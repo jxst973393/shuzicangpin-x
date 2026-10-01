@@ -32,6 +32,13 @@ export function setUnauthorizedHandler(fn: () => void) { onUnauthorized = fn }
 // 防止多个请求同时 401 时重复跳转登录页
 let redirectingToLogin = false
 
+// 日志里只显示 token 首尾几位，确认请求带了 token，又不把完整 token 打印出来
+function maskToken(t: string): string {
+	if (t == '') return '无'
+	if (t.length <= 12) return '***'
+	return `${t.substring(0, 6)}…${t.substring(t.length - 4)}（共${t.length}位）`
+}
+
 // 取返回体里的 code，兼容字符串 "200" 和数字 200
 function codeOf(body: UTSJSONObject | null): string {
 	if (body == null) return ''
@@ -72,7 +79,7 @@ export function request(url: string, method: RequestMethod, data: UTSJSONObject 
 			success: (res) => {
 				const body = res.data
 				const code = codeOf(body)
-				if (API_LOG) console.log(`[API] ${method} ${url}`, data, '→', res.statusCode, body)
+				if (API_LOG) console.log(`[API] ${method} ${url}`, data, `[token ${maskToken(token)}]`, '→', res.statusCode, body)
 
 				if (res.statusCode == 401 || code == UNAUTHORIZED_CODE) {
 					if (!silent401) handleUnauthorized()

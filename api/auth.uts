@@ -4,6 +4,7 @@
  * 后端接口（docs/api/openapi.json「dream/用户端/用户」）：
  *  - 发送验证码  POST /api/user/sendMsg        { phone, captchaType }
  *  - 登录注册    POST /api/user/login          { phone, code, password, loginType: 1 密码 | 2 验证码, inviteCode? }
+ *               密码登录也必须带验证码；成功返回 data.tokenInfo.tokenValue（Sa-Token，tokenName 为 Authorization）
  *               登录和注册共用此接口，区别在验证码类型：已注册用户用 login 验证码，新用户用 register 验证码
  *  - 找回密码    POST /api/user/updatePassWord { phone, code, newPassword }（验证码类型 reset_login_password）
  *  - 退出登录    POST /api/user/logOut
@@ -11,11 +12,11 @@
  */
 import { LoginResult, OneKeyPreLogin, UserInfo } from '@/types/index.uts'
 import { MOCK_AUTH } from '@/config/env.uts'
-import { post, request, setToken, clearToken } from '@/utils/request.uts'
+import { post, request, setToken } from '@/utils/request.uts'
 import { clearLogin } from '@/utils/auth.uts'
 import { asObj, jStr, jObj } from '@/utils/json.uts'
 import { getOneKeyPhone, preLoginOneKey } from '@/utils/one-key.uts'
-import { getUserInfo } from '@/api/user.uts'
+import { getUserInfo, toUserInfo } from '@/api/user.uts'
 import {
 	mockSendSms, mockLoginByPassword, mockLoginBySms, mockPreLogin,
 	mockLoginByOneKey, mockRegister, mockResetPassword
@@ -56,8 +57,9 @@ function extractToken(data: any | null): string {
 }
 
 /**
- * 登录接口公共流程：调用 /api/user/login → 取 token 并先保存（后续请求要带上）→ 拉取用户信息
- * 用户信息获取失败时清掉 token，避免停留在「有 token 没用户」的半登录状态
+ * 登录接口公共流程：调用 /api/user/login → 取 token 并保存（后续请求要带上）→ 拉取用户信息
+ * 用户信息获取失败时（如后端 getUserInfo 报 500）不影响登录结果：
+ * 用登录返回的 loginId + 手机号生成基础用户信息先进入 App，「我的」页会重新请求并在失败时显示重试
  */
 async function doLogin(body: UTSJSONObject): Promise<LoginResult> {
 	const data = await post('/api/user/login', body)
@@ -68,9 +70,19 @@ async function doLogin(body: UTSJSONObject): Promise<LoginResult> {
 		const user: UserInfo = await getUserInfo()
 		return { token: token, user: user } as LoginResult
 	} catch (e) {
-		clearToken()
-		throw e
+		console.log('[登录] 获取用户信息失败，使用登录返回的基础信息', e)
+		return { token: token, user: basicUser(data, jStr(body, 'phone')) } as LoginResult
 	}
+}
+
+// 基础用户信息：优先用登录返回 data 里的用户字段（phone、nickName、avatar、userCode 等，有就用），
+// 缺 id 时取 tokenInfo.loginId，缺手机号时用登录输入的手机号
+function basicUser(loginData: any | null, phone: string): UserInfo {
+	const data = asObj(loginData)
+	const o = data != null ? data! : ({} as UTSJSONObject)
+	if (jStr(o, 'id') == '') o['id'] = jStr(jObj(data, 'tokenInfo'), 'loginId')
+	if (jStr(o, 'phone') == '') o['phone'] = phone
+	return toUserInfo(o)
 }
 
 // 发送短信验证码，scene：login 登录 | register 注册 | reset 找回密码
@@ -80,10 +92,10 @@ export async function sendSmsCode(phone: string, scene: string): Promise<boolean
 	return true
 }
 
-// 密码登录（接口要求 code 字段必传，密码登录时传空字符串）
-export async function loginByPassword(phone: string, password: string): Promise<LoginResult> {
-	if (MOCK_AUTH) return await mockLoginByPassword(phone, password)
-	return await doLogin({ phone: phone, password: password, code: '', loginType: LOGIN_TYPE_PASSWORD } as UTSJSONObject)
+// 密码登录：后端要求同时校验验证码（login 类型），code 必传
+export async function loginByPassword(phone: string, password: string, code: string): Promise<LoginResult> {
+	if (MOCK_AUTH) return await mockLoginByPassword(phone, password, code)
+	return await doLogin({ phone: phone, password: password, code: code, loginType: LOGIN_TYPE_PASSWORD } as UTSJSONObject)
 }
 
 // 验证码登录（仅已注册用户，验证码类型 login；接口要求 password 字段必传，传空字符串）

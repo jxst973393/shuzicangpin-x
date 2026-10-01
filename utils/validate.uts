@@ -6,10 +6,10 @@ export function checkPhone(phone: string): string {
 	return ''
 }
 
-// 校验验证码：4-6 位数字
+// 校验验证码：只要求非空，位数暂不限制（后端短信调试中，验证码长度未定）
+// TODO 后端确认验证码位数后可恢复长度校验，如 /^\d{6}$/
 export function checkSmsCode(code: string): string {
 	if (code == '') return '请输入验证码'
-	if (!/^\d{4,6}$/.test(code)) return '验证码格式不正确'
 	return ''
 }
 

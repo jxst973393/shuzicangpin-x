@@ -1,5 +1,5 @@
 <template>
-	<!-- 账号登录：密码登录（design/登录1.png）/ 验证码登录（design/登录2.png），左侧 ⇋ 切换 -->
+	<!-- 账号登录：密码登录（design/登录1.png，后端要求密码登录也带验证码）/ 验证码登录（design/登录2.png），左侧 ⇋ 切换 -->
 	<auth-layout v-model:agreed="agreed">
 		<view class="card" :style="{ marginTop: cardTop + 'px' }">
 			<text class="title">登录应用</text>
@@ -12,6 +12,15 @@
 					placeholder="输入密码"
 					:switchable="true"
 					@switch="switchMode"
+				/>
+				<!-- 密码登录也需要验证码（后端 /api/user/login 校验 code） -->
+				<form-row
+					v-if="mode == 'password'"
+					v-model="code"
+					kind="code"
+					placeholder="输入验证码"
+					:phone="phone"
+					scene="login"
 				/>
 				<form-row
 					v-else
@@ -84,7 +93,7 @@
 		loading.value = true
 		try {
 			const res = mode.value == 'password'
-				? await loginByPassword(phone.value, password.value)
+				? await loginByPassword(phone.value, password.value, code.value)
 				: await loginBySms(phone.value, code.value)
 			saveLogin(res.token, res.user)
 			toast('登录成功')
@@ -100,7 +109,9 @@
 	const submit = () => {
 		if (loading.value) return
 		let err = checkPhone(phone.value)
-		if (err == '') err = mode.value == 'password' ? checkLoginPassword(password.value) : checkSmsCode(code.value)
+		// 密码登录：校验密码 + 验证码；验证码登录：校验验证码
+		if (err == '' && mode.value == 'password') err = checkLoginPassword(password.value)
+		if (err == '') err = checkSmsCode(code.value)
 		if (err != '') { toast(err); return }
 		if (!agreed.value) {
 			askAgreement(() => { agreed.value = true; doLogin() })

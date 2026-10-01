@@ -159,7 +159,7 @@
 	import { UserInfo, Moment, CollectionItem, PageResult, TabOption } from '@/types/index.uts'
 	import { getUserInfo, getMyMoments, getMyCollections, deleteMoment } from '@/api/user.uts'
 	import { STATUS_BAR_HEIGHT, TABBAR_SPACE, rpx } from '@/utils/device.uts'
-	import { authState, requireLogin } from '@/utils/auth.uts'
+	import { authState, requireLogin, updateUser } from '@/utils/auth.uts'
 	import { logout } from '@/api/auth.uts'
 
 	type Stat = { label: string, value: string, action: string }
@@ -396,14 +396,24 @@
 		ensureTabLoaded()
 	}
 
-	// 加载用户信息，成功后测量 Tab 位置
+	// 加载用户信息，成功后测量 Tab 位置并更新本地缓存
+	// 失败时（如后端 getUserInfo 报错）：有登录时保存的基础信息就先显示它并提示，没有才显示「加载失败，点击重试」
 	async function loadUser(): Promise<void> {
 		loadError.value = false
 		try {
-			user.value = await getUserInfo()
+			const info = await getUserInfo()
+			user.value = info
+			updateUser(info)
 			measureTabs()
 		} catch (e) {
-			loadError.value = true
+			const cached = authState.user
+			if (cached != null) {
+				user.value = cached
+				measureTabs()
+				uni.showToast({ title: '用户信息加载失败，下拉可刷新', icon: 'none' })
+			} else {
+				loadError.value = true
+			}
 		}
 	}
 

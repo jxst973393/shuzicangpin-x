@@ -38,10 +38,10 @@
 	}>()
 
 	const showPwd = ref(false)
-	// 输入长度限制：手机号 11 位、验证码 6 位、密码 20 位
+	// 输入长度限制：手机号 11 位、密码 20 位；验证码位数暂不限制（-1 表示不限）
 	const maxlength = computed((): number => {
 		if (props.kind == 'phone') return 11
-		if (props.kind == 'code') return 6
+		if (props.kind == 'code') return -1
 		return 20
 	})
 
@@ -50,7 +50,7 @@
 		let v = e.detail.value
 		if (props.kind == 'phone' || props.kind == 'code') {
 			v = v.replace(/\D/g, '')
-			if (v.length > maxlength.value) v = v.substring(0, maxlength.value)
+			if (maxlength.value > 0 && v.length > maxlength.value) v = v.substring(0, maxlength.value)
 		}
 		emit('update:modelValue', v)
 	}

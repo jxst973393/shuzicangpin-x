@@ -41,8 +41,9 @@ export function mockSendSms(phone: string, scene: string): Promise<boolean> {
 	return delay<boolean>(true)
 }
 
-// 模拟密码登录：账号不存在或密码错误会报错
-export function mockLoginByPassword(phone: string, password: string): Promise<LoginResult> {
+// 模拟密码登录：验证码错误、账号不存在或密码错误会报错
+export function mockLoginByPassword(phone: string, password: string, code: string): Promise<LoginResult> {
+	if (code != MOCK_SMS_CODE) return fail<LoginResult>('验证码错误')
 	const a = findAccount(phone)
 	if (a == null) return fail<LoginResult>('该手机号未注册')
 	if (a.password != password) return fail<LoginResult>('手机号或密码错误')
