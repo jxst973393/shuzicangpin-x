@@ -6,3 +6,6 @@ unpackage/
 *.log
 .idea/
 .vscode/
+
+# 接口探测结果（含账号数据，仅本地使用）
+docs/api/samples/
