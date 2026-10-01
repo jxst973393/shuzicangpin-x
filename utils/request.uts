@@ -1,0 +1,102 @@
+/**
+ * 统一请求封装（所有接口都通过 api/*.uts 调用这里，页面不直接用 uni.request）
+ *
+ * 后端约定（已用测试环境实测，见 docs/api/接口对照.md）：
+ *  - 返回结构 { code, msg, data }，code 为字符串 "200" 表示成功
+ *  - 未登录 / token 失效：HTTP 仍是 200，body 里 code 为 "401"
+ *  - 鉴权：Header `Authorization: <token>`（前缀见 config/env.uts 的 TOKEN_PREFIX）
+ *
+ * 失败时 reject 一个 Error，message 为后端 msg（或网络错误提示），由页面决定弹提示还是显示重试
+ */
+import { BASE_URL, TOKEN_PREFIX, API_LOG } from '@/config/env.uts'
+
+const TOKEN_KEY = 'token'
+const SUCCESS_CODES = ['200', '0']
+const UNAUTHORIZED_CODE = '401'
+
+// 读取本地 token，没有返回空字符串
+export function getToken(): string {
+	const t = uni.getStorageSync(TOKEN_KEY)
+	return typeof t == 'string' ? (t as string) : ''
+}
+// 保存 token
+export function setToken(t: string) { uni.setStorageSync(TOKEN_KEY, t) }
+// 删除 token
+export function clearToken() { uni.removeStorageSync(TOKEN_KEY) }
+
+// 401 时的回调，由 utils/auth.uts 注册（避免两个模块循环引用）
+let onUnauthorized: () => void = () => { clearToken() }
+// 注册 401 回调（utils/auth.uts 的 initAuth 中调用）
+export function setUnauthorizedHandler(fn: () => void) { onUnauthorized = fn }
+
+// 防止多个请求同时 401 时重复跳转登录页
+let redirectingToLogin = false
+
+// 取返回体里的 code，兼容字符串 "200" 和数字 200
+function codeOf(body: UTSJSONObject | null): string {
+	if (body == null) return ''
+	const c = body.get('code')
+	if (c == null) return ''
+	if (typeof c == 'string') return c as string
+	if (typeof c == 'number') return `${c as number}`
+	return ''
+}
+
+// token 失效：清登录态并跳登录页（登录页为栈底，登录后回首页）
+function handleUnauthorized() {
+	onUnauthorized()
+	if (redirectingToLogin) return
+	redirectingToLogin = true
+	uni.reLaunch({
+		url: '/pages/login/index',
+		complete: (_) => { setTimeout(() => { redirectingToLogin = false }, 1000) }
+	})
+}
+
+/**
+ * 发起请求，成功返回后端的 data 字段（对象 / 数组 / 字符串，由 api 层转成具体类型）
+ * url：接口路径（不含域名），如 '/api/user/login'
+ * silent401：为 true 时 401 只 reject 不跳登录页（如退出登录时 token 已失效）
+ */
+export function request(url: string, method: RequestMethod, data: UTSJSONObject | null, silent401: boolean = false): Promise<any | null> {
+	return new Promise<any | null>((resolve, reject) => {
+		const token = getToken()
+		const header = {} as UTSJSONObject
+		header['Content-Type'] = 'application/json'
+		if (token != '') header['Authorization'] = `${TOKEN_PREFIX}${token}`
+		uni.request<UTSJSONObject>({
+			url: BASE_URL + url,
+			method: method,
+			data: data,
+			header: header,
+			success: (res) => {
+				const body = res.data
+				const code = codeOf(body)
+				if (API_LOG) console.log(`[API] ${method} ${url}`, data, '→', res.statusCode, body)
+
+				if (res.statusCode == 401 || code == UNAUTHORIZED_CODE) {
+					if (!silent401) handleUnauthorized()
+					reject(new Error(body?.getString('msg') ?? '登录已失效，请重新登录'))
+					return
+				}
+				if (res.statusCode >= 200 && res.statusCode < 300 && SUCCESS_CODES.includes(code)) {
+					resolve(body?.get('data'))
+					return
+				}
+				const msg = body?.getString('msg') ?? body?.getString('message') ?? `请求失败（${res.statusCode}）`
+				reject(new Error(msg))
+			},
+			fail: (err) => {
+				if (API_LOG) console.log(`[API] ${method} ${url} 网络失败`, err)
+				reject(new Error('网络连接失败，请检查网络'))
+			}
+		})
+	})
+}
+
+// GET 请求简写：data 会作为 query 参数拼到 url 上
+export function get(url: string, data: UTSJSONObject | null = null): Promise<any | null> { return request(url, 'GET', data) }
+// POST 请求简写（JSON body）
+export function post(url: string, data: UTSJSONObject | null = null): Promise<any | null> { return request(url, 'POST', data) }
+// DELETE 请求简写
+export function del(url: string, data: UTSJSONObject | null = null): Promise<any | null> { return request(url, 'DELETE', data) }

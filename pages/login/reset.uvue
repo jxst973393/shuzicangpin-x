@@ -1,0 +1,77 @@
+<template>
+	<!-- 找回密码（无设计稿，沿用登录页样式） -->
+	<auth-layout v-model:agreed="agreed" :show-agreement="false">
+		<view class="card" :style="{ marginTop: cardTop + 'px' }">
+			<text class="title">找回密码</text>
+			<view class="form">
+				<form-row v-model="phone" kind="phone" placeholder="请输入手机号" />
+				<form-row v-model="code" kind="code" placeholder="输入验证码" :phone="phone" scene="reset" />
+				<form-row v-model="password" kind="password" placeholder="设置新密码（8-20 位字母+数字）" />
+				<form-row v-model="password2" kind="password" placeholder="再次输入新密码" />
+			</view>
+			<view :class="loading ? 'btn btn-disabled' : 'btn'" @click="submit">
+				<text class="btn-text">{{ loading ? '提交中…' : '重置密码' }}</text>
+			</view>
+		</view>
+	</auth-layout>
+</template>
+
+<script setup lang="uts">
+	import { LOGIN_CARD_TOP } from '@/utils/device.uts'
+	import { resetPassword } from '@/api/auth.uts'
+	import { checkPhone, checkSmsCode, checkNewPassword, toast, errorMessage } from '@/utils/validate.uts'
+
+	// 找回密码不涉及新账号，不显示协议勾选
+	const agreed = ref(true)
+	const cardTop = LOGIN_CARD_TOP
+	const loading = ref(false)
+	const phone = ref('')
+	const code = ref('')
+	const password = ref('')
+	const password2 = ref('')
+
+	// 调用重置密码接口，成功后提示并返回登录页
+	async function doReset(): Promise<void> {
+		loading.value = true
+		try {
+			await resetPassword(phone.value, code.value, password.value)
+			uni.showModal({
+				title: '密码已重置',
+				content: '请使用新密码登录',
+				showCancel: false,
+				success: (_) => {
+					uni.$emit('auth:reset-done', phone.value)
+					uni.navigateBack({})
+				}
+			})
+		} catch (e) {
+			const msg = errorMessage(e)
+			if (msg != '') toast(msg)
+		}
+		loading.value = false
+	}
+
+	// 点击「重置密码」：校验表单后提交
+	const submit = () => {
+		if (loading.value) return
+		let err = checkPhone(phone.value)
+		if (err == '') err = checkSmsCode(code.value)
+		if (err == '') err = checkNewPassword(password.value)
+		if (err == '' && password.value != password2.value) err = '两次输入的密码不一致'
+		if (err != '') { toast(err); return }
+		doReset()
+	}
+
+	onLoad((options: OnLoadOptions) => {
+		phone.value = options['phone'] ?? ''
+	})
+</script>
+
+<style lang="scss">
+	.card { background-color: $color-bg; border-top-left-radius: 40rpx; border-top-right-radius: 40rpx; padding: 34rpx 48rpx 0; }
+	.title { text-align: center; font-size: $font-lg; font-weight: 700; color: $color-text; }
+	.form { margin-top: 40rpx; border-top: 1rpx solid $color-line-login; }
+	.btn { margin-top: 80rpx; height: 96rpx; border-radius: $radius-md; background-color: $color-primary; align-items: center; justify-content: center; }
+	.btn-disabled { background-color: $color-disabled; }
+	.btn-text { font-size: $font-md; color: $color-white; font-weight: 500; }
+</style>

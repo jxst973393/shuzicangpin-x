@@ -1,0 +1,66 @@
+// 用户 / 我的 接口
+import { UserInfo, UserAssets, OrderCounts, Moment, CollectionItem, PageResult } from '@/types/index.uts'
+import { MOCK_AUTH } from '@/config/env.uts'
+import { get } from '@/utils/request.uts'
+import { jStr, jNum, asObj } from '@/utils/json.uts'
+import { delay, paginate, AVATAR } from '@/mock/common.uts'
+import { mockUserInfo, allMoments, mockAllCollections } from '@/mock/mine.uts'
+
+/**
+ * 后端用户信息 → 页面使用的 UserInfo
+ * 字段对照（GET /api/user/getUserInfo）：
+ *   id → id，phone → phone，nickName → nickname（为空时显示脱敏手机号），avatar → avatar（为空用默认头像），
+ *   userCode → uid（花藏号），nativeAddress / hexAddress → walletAddress，userLevel → level，
+ *   authState(1 已实名) → verified，balance → assets.balance
+ * 后端暂无：藏品数量、资产预估、文脉积分、订单角标 → 先显示 0，接口补充后在这里接上
+ */
+export function toUserInfo(data: any | null): UserInfo {
+	const o = asObj(data)
+	const phone = jStr(o, 'phone')
+	const maskedPhone = phone.length == 11 ? `${phone.substring(0, 3)}****${phone.substring(7)}` : phone
+	const nickName = jStr(o, 'nickName')
+	const avatar = jStr(o, 'avatar')
+	const nativeAddress = jStr(o, 'nativeAddress')
+	return {
+		id: jStr(o, 'id'),
+		phone: phone,
+		nickname: nickName != '' ? nickName : (maskedPhone != '' ? maskedPhone : '花藏用户'),
+		level: jNum(o, 'userLevel', 1),
+		verified: jNum(o, 'authState') == 1,
+		avatar: avatar != '' ? avatar : AVATAR,
+		uid: jStr(o, 'userCode'),
+		walletAddress: nativeAddress != '' ? nativeAddress : jStr(o, 'hexAddress'),
+		assets: {
+			collectionCount: 0,
+			estimate: '0.00',
+			points: 0,
+			balance: jNum(o, 'balance').toFixed(2)
+		} as UserAssets,
+		orderCounts: { unpaid: 0, unshipped: 0, unreceived: 0, afterSale: 0, listing: 0 } as OrderCounts
+	} as UserInfo
+}
+
+// 获取当前登录用户信息（含资产、订单角标数量）
+// 接口：GET /api/user/getUserInfo（需要登录）
+export async function getUserInfo(): Promise<UserInfo> {
+	if (MOCK_AUTH) return await delay<UserInfo>(mockUserInfo())
+	return toUserInfo(await get('/api/user/getUserInfo', null))
+}
+
+// 「我的-动态」列表（分页，按时间倒序）—— 暂为 mock，对应接口 GET /api/post/my-posts 待联调
+export function getMyMoments(page: number, pageSize: number): Promise<PageResult<Moment>> {
+	return delay<PageResult<Moment>>(paginate<Moment>(allMoments, page, pageSize))
+}
+
+// 删除自己的一条动态 —— 暂为 mock，对应接口 DELETE /api/post/delete/{postId} 待联调
+export function deleteMoment(id: number): Promise<boolean> {
+	const i = allMoments.findIndex((m: Moment): boolean => m.id == id)
+	if (i >= 0) allMoments.splice(i, 1)
+	return delay<boolean>(true, 150)
+}
+
+// 「我的-藏品展示」列表（分页，keyword 按藏品名称搜索）—— 暂为 mock，对应接口 GET /api/controller/getCollectionByGroup 待联调
+export function getMyCollections(keyword: string, page: number, pageSize: number): Promise<PageResult<CollectionItem>> {
+	const list = mockAllCollections().filter((c: CollectionItem): boolean => keyword == '' || c.name.includes(keyword))
+	return delay<PageResult<CollectionItem>>(paginate<CollectionItem>(list, page, pageSize))
+}

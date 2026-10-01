@@ -1,0 +1,19 @@
+// 商城接口。接口文档到位前返回 mock
+import { MallHome, Goods, PageResult } from '@/types/index.uts'
+import { delay, paginate } from '@/mock/common.uts'
+import { mockMallHome, mockAllGoods } from '@/mock/mall.uts'
+
+// 获取商城首页聚合数据：购物车数量、轮播、文脉专区、原创艺术、花藏精选
+export function getMallHome(): Promise<MallHome> {
+	return delay<MallHome>(mockMallHome())
+}
+
+// category: recommend 推荐 | all 全部 | new 新品 | follow 关注
+export function getGoodsList(category: string, page: number, pageSize: number): Promise<PageResult<Goods>> {
+	const all = mockAllGoods().filter((g: Goods): boolean => {
+		if (category == 'new') return g.isNew
+		if (category == 'follow') return g.author.followed
+		return true
+	})
+	return delay<PageResult<Goods>>(paginate<Goods>(all, page, pageSize))
+}

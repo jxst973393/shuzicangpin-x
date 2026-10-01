@@ -1,0 +1,16 @@
+// 设备尺寸：状态栏高度、底部安全区、rpx 换算（App 端 CSS 不支持 calc，需在脚本里算好再绑定 style）
+const win = uni.getWindowInfo()
+
+export const STATUS_BAR_HEIGHT: number = win.statusBarHeight
+export const SAFE_BOTTOM: number = win.safeAreaInsets.bottom
+
+// rpx 转 px（用于需要在脚本里计算尺寸的地方）
+export function rpx(v: number): number {
+	return uni.rpx2px(v)
+}
+
+// 底部悬浮 TabBar 占位高度：胶囊 120rpx + 上下留白 60rpx + 安全区
+export const TABBAR_SPACE: number = uni.rpx2px(180) + win.safeAreaInsets.bottom
+
+// 登录注册卡片距顶部：设计稿 508rpx，矮屏（如 iPhone SE）按屏高 28% 收缩，避免表单被挤出屏幕
+export const LOGIN_CARD_TOP: number = Math.min(uni.rpx2px(508), win.windowHeight * 0.28)

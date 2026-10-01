@@ -1,0 +1,214 @@
+<template>
+	<view class="page" :style="{ paddingBottom: tabbarSpace + 'px' }">
+		<!-- 加载失败 -->
+		<view v-if="loadError && home == null" class="state" :style="{ paddingTop: navHeight + 'px' }">
+			<list-status status="error" @retry="loadHome" />
+		</view>
+
+		<view v-if="home != null">
+			<!-- 头图 -->
+			<view class="header">
+				<swiper class="banner-swiper" :circular="true" :autoplay="true" :interval="4000" @change="onBannerChange">
+					<swiper-item v-for="b in home!.banners" :key="b.id">
+						<view class="banner">
+							<image class="banner-img" :src="b.image" mode="aspectFill" />
+							<view class="banner-card" @click="toNotices">
+								<text class="banner-title">{{ b.title }}</text>
+								<text class="banner-subtitle">{{ b.subtitle }}</text>
+							</view>
+						</view>
+					</swiper-item>
+				</swiper>
+				<view class="indicator">
+					<view v-for="(b, i) in home!.banners" :key="b.id" :class="i == bannerIndex ? 'indicator-dot indicator-dot-active' : 'indicator-dot'" />
+				</view>
+			</view>
+
+			<!-- 发售日历 + 专区 -->
+			<view class="row-calendar">
+				<view class="calendar">
+					<section-header title="发售日历" @more="toCalendar" />
+					<view class="calendar-list">
+						<calendar-item v-for="(c, i) in home!.calendar" :key="c.id" :item="c" :last="i == home!.calendar.length - 1" @select="toCalendar()" />
+					</view>
+				</view>
+				<view class="zones">
+					<image v-for="z in home!.zones" :key="z.id" class="zone" :src="z.image" mode="aspectFill" @click="toast(z.name)" />
+				</view>
+			</view>
+
+			<!-- 藏品集市 -->
+			<view class="market">
+				<view class="market-head">
+					<section-header title="藏品集市" subtitle="实时更新的热门藏品" :dark="true" @more="toast('藏品集市')" />
+				</view>
+				<scroll-view class="market-scroll" direction="horizontal" :show-scrollbar="false">
+					<view v-for="m in home!.market" :key="m.id" class="market-card">
+						<collection-card :item="m" />
+					</view>
+				</scroll-view>
+			</view>
+
+			<!-- 文章列表（第 MUSEUM_AFTER 条后插入博物馆卡） -->
+			<view class="articles">
+				<article-item v-for="a in articlesHead" :key="a.id" :item="a" @select="toArticle" />
+			</view>
+			<scroll-view v-if="home!.museums.length > 0 && articles.length >= MUSEUM_AFTER" class="museum-scroll" direction="horizontal" :show-scrollbar="false">
+				<view v-for="m in home!.museums" :key="m.id" class="museum-item">
+					<museum-card :item="m" />
+				</view>
+			</scroll-view>
+			<view class="articles">
+				<article-item v-for="a in articlesTail" :key="a.id" :item="a" @select="toArticle" />
+			</view>
+
+			<list-status :status="listStatus" empty-text="暂无文章" @retry="loadArticles(false)" />
+		</view>
+
+		<!-- 顶部搜索栏放在内容之后，保证层级在上 -->
+		<nav-search :solid="navSolid" @search="toast('搜索')" @scan="toast('扫码')" @message="toast('消息')" />
+		<tab-bar current="home" />
+	</view>
+</template>
+
+<script setup lang="uts">
+	import { HomeData, Article, PageResult } from '@/types/index.uts'
+	import { getHomeData, getArticleList } from '@/api/home.uts'
+	import { STATUS_BAR_HEIGHT, TABBAR_SPACE, rpx } from '@/utils/device.uts'
+
+	const MUSEUM_AFTER = 3
+	const PAGE_SIZE = 6
+
+	const tabbarSpace = TABBAR_SPACE
+	const navHeight = STATUS_BAR_HEIGHT + rpx(112)
+
+	const home = ref<HomeData | null>(null)
+	const loadError = ref(false)
+	const bannerIndex = ref(0)
+	const navSolid = ref(false)
+
+	// 文章分页
+	const articles = ref<Article[]>([])
+	const listStatus = ref('more')
+	let page = 1
+	let reqId = 0
+
+	// 博物馆卡片之前的文章（前 MUSEUM_AFTER 条）
+	const articlesHead = computed((): Article[] => articles.value.slice(0, MUSEUM_AFTER))
+	// 博物馆卡片之后的文章
+	const articlesTail = computed((): Article[] => articles.value.slice(MUSEUM_AFTER))
+
+	// 未开发功能的统一提示
+	const toast = (title: string) => {
+		uni.showToast({ title: `${title}（待开发）`, icon: 'none' })
+	}
+
+	// 发售日历：「查看更多」和日历条目都进入发售日历页
+	const toCalendar = () => {
+		uni.navigateTo({ url: '/pages/calendar/index' })
+	}
+
+	// 头图下方文字卡片：进入公告列表
+	const toNotices = () => {
+		uni.navigateTo({ url: '/pages/notice/list' })
+	}
+
+	// 文章：进入正文页（与公告共用详情页）
+	const toArticle = (a: Article) => {
+		uni.navigateTo({ url: `/pages/notice/detail?id=${a.id}` })
+	}
+
+	// 头图轮播切换时同步自定义指示条
+	const onBannerChange = (e: UniSwiperChangeEvent) => {
+		bannerIndex.value = e.detail.current
+	}
+
+	// 加载首页聚合数据，失败且没有旧数据时显示重试
+	async function loadHome(): Promise<void> {
+		loadError.value = false
+		try {
+			home.value = await getHomeData()
+		} catch (e) {
+			loadError.value = true
+		}
+	}
+
+	// 加载文章列表：reset=true 重新加载第一页，false 加载下一页；reqId 用于丢弃过期请求结果
+	async function loadArticles(reset: boolean): Promise<void> {
+		const s = listStatus.value
+		if (!reset && (s == 'loading' || s == 'noMore' || s == 'empty')) return
+		if (reset) page = 1
+		const id = ++reqId
+		listStatus.value = 'loading'
+		try {
+			const res: PageResult<Article> = await getArticleList(page, PAGE_SIZE)
+			if (id != reqId) return
+			articles.value = reset ? res.list : articles.value.concat(res.list)
+			page++
+			if (articles.value.length == 0) listStatus.value = 'empty'
+			else listStatus.value = (articles.value.length >= res.total || res.list.length == 0) ? 'noMore' : 'more'
+		} catch (e) {
+			if (id == reqId) listStatus.value = 'error'
+		}
+	}
+
+	onLoad((_) => {
+		loadHome()
+		loadArticles(true)
+	})
+
+	// 下拉刷新：重新加载首页数据和文章第一页
+	async function refreshAll(): Promise<void> {
+		await loadHome()
+		await loadArticles(true)
+		uni.stopPullDownRefresh()
+	}
+
+	onPullDownRefresh(() => {
+		refreshAll()
+	})
+
+	onReachBottom(() => {
+		loadArticles(false)
+	})
+
+	onPageScroll((e: OnPageScrollOptions) => {
+		const solid = e.scrollTop > rpx(300)
+		if (solid != navSolid.value) navSolid.value = solid
+	})
+</script>
+
+<style lang="scss">
+	.page { background-color: $color-bg; }
+	.state { padding-bottom: 200rpx; }
+
+	/* 头图：App 端渐变只支持两个颜色 */
+	.header { height: 820rpx; background-image: linear-gradient(to bottom, $color-header-top, $color-bg); }
+	.banner-swiper { height: 820rpx; }
+	.banner { height: 820rpx; }
+	.banner-img { position: absolute; left: 0; top: 170rpx; width: 750rpx; height: 450rpx; }
+	.banner-card { position: absolute; left: 18rpx; right: 18rpx; top: 562rpx; height: 258rpx; border-radius: $radius-xl; padding: 86rpx 44rpx 0; background-image: linear-gradient(to bottom right, $color-bg, $color-card-warm); }
+	.banner-title { white-space: nowrap; font-size: $font-lg; color: $color-title-dark; font-weight: 700; line-height: 50rpx; }
+	.banner-subtitle { font-size: 26rpx; color: $color-text-4; margin-top: 16rpx; lines: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.indicator { position: absolute; left: 0; right: 0; top: 790rpx; flex-direction: row; justify-content: center; }
+	.indicator-dot { width: 20rpx; height: 4rpx; margin: 0 4rpx; background-color: $color-border; border-radius: 2rpx; }
+	.indicator-dot-active { width: 46rpx; background-color: $color-text-4; }
+
+	/* 发售日历 + 专区 */
+	.row-calendar { flex-direction: row; justify-content: space-between; padding: 44rpx 18rpx 0; }
+	.calendar { width: 396rpx; height: 330rpx; background-color: $color-block-gray; border-radius: $radius-lg; padding: 20rpx 22rpx 0; }
+	.calendar-list { margin-top: 12rpx; }
+	.zones { width: 300rpx; justify-content: space-between; }
+	.zone { width: 300rpx; height: 156rpx; border-radius: $radius-lg; }
+
+	/* 藏品集市 */
+	.market { margin: 44rpx 18rpx 0; height: 526rpx; border-radius: $radius-xl; background-image: linear-gradient(to bottom, $color-market-top, $color-market-bottom); }
+	.market-head { padding: 30rpx 22rpx 0; }
+	.market-scroll { margin-top: 26rpx; width: 100%; height: 330rpx; flex-direction: row; padding: 0 22rpx; }
+	.market-card { margin-right: 22rpx; }
+
+	/* 文章 */
+	.articles { padding: 0 44rpx 0 20rpx; }
+	.museum-scroll { margin-top: 32rpx; width: 100%; height: 330rpx; flex-direction: row; padding-left: 30rpx; }
+	.museum-item { margin-right: 30rpx; }
+</style>

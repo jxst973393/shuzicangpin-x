@@ -1,0 +1,54 @@
+import { HomeData, Banner, Article } from '@/types/index.uts'
+
+// 首页临时切图路径
+const img = (n: string): string => `/static/images/home/${n}`
+
+// 生成 5 张头图轮播数据
+function makeBanners(): Banner[] {
+	const list: Banner[] = []
+	for (let i = 0; i < 5; i++) {
+		list.push({
+			id: i + 1,
+			image: img('banner-jade-seal-bg.png'),
+			title: i == 1 ? '工匠精神，薪火相传' : '时间的礼物，历史的财富',
+			subtitle: i == 1 ? '探寻千年玉作背后的匠心故事' : '央视文博类节目《如果国宝会说话》受到观众热捧',
+			link: ''
+		} as Banner)
+	}
+	return list
+}
+
+// 模拟首页聚合数据
+export function mockHome(): HomeData {
+	return {
+		banners: makeBanners(),
+		calendar: [
+			{ id: 101, name: '蓬莱仙境 人间烟火', cover: img('calendar-thumb-1.png'), limitTotal: 20034, price: '188.00', saleTime: '2026-10-01 10:00:00', isCurrent: true },
+			{ id: 102, name: '蓬莱仙境 人间烟火', cover: img('calendar-thumb-2.png'), limitTotal: 20034, price: '188.00', saleTime: '2026-10-02 10:00:00', isCurrent: false }
+		],
+		zones: [
+			{ id: 1, name: '文脉藏馆', image: img('zone-wenmai-cangguan.png'), link: '' },
+			{ id: 2, name: '西京印迹', image: img('zone-xijing-yinji.png'), link: '' }
+		],
+		market: [
+			{ id: 201, name: '西汉青铜器', desc: '实时更新藏品发售日期', cover: img('market-bronze-1.png') },
+			{ id: 202, name: '西汉青铜器', desc: '实时更新藏品发售日期', cover: img('market-bronze-2.png') },
+			{ id: 203, name: '西汉青铜器', desc: '实时更新藏品发售日期', cover: img('market-bronze-3.png') }
+		],
+		museums: [
+			{ id: 301, museum: '湖北博物馆', dynasty: '东汉', name: '青铜子母鼎', cover: img('museum-ding.png'), theme: 'green' },
+			{ id: 302, museum: '湖北博物馆', dynasty: '宋青', name: '釉刻花缠枝牡丹纹瓶', cover: '', theme: 'brown' }
+		]
+	} as HomeData
+}
+
+const COVERS = ['article-vase.png', 'article-bronze-mask-1.png', 'article-bronze-mask-2.png', 'article-museum-day-1.png', 'article-museum-day-2.png']
+
+// 生成 15 篇模拟文章（由 api 层分页）
+export function mockAllArticles(): Article[] {
+	const list: Article[] = []
+	for (let i = 0; i < 15; i++) {
+		list.push({ id: 1000 + i, title: '中国古代文化常识——古董编', author: '汉玉衡', cover: img(COVERS[i % COVERS.length]), publishTime: '2026-09-12 12:12:12' } as Article)
+	}
+	return list
+}

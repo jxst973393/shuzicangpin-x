@@ -1,0 +1,113 @@
+<template>
+	<!-- 发售日历卡片（design/发售日历.png）：封面+开售倒计时、名称、限量/流通、本期限量、价格、状态按钮 -->
+	<view class="card" @click="emit('open', item)">
+		<view class="cover-wrap">
+			<image class="cover" :src="item.cover" mode="aspectFill" />
+			<!-- 未开售时显示倒计时；已开售/售罄显示状态 -->
+			<view class="countdown">
+				<image class="clock" src="/static/images/calendar/icon-clock.png" mode="aspectFit" />
+				<text class="countdown-text">{{ coverText }}</text>
+			</view>
+		</view>
+		<view class="info">
+			<text class="name">{{ item.name }}</text>
+			<view class="tags">
+				<limit-tag :count="item.limitTotal" />
+				<view class="tag-gap" />
+				<limit-tag label="流通" :count="item.circulation" :plain="true" />
+			</view>
+			<!-- 「本期 限量售卖N份」箭头条：渐变矩形 + 旋转方块做箭头尖 -->
+			<view class="ribbon">
+				<view class="ribbon-body">
+					<text class="ribbon-label">本期</text>
+					<text class="ribbon-text">限量售卖{{ item.periodLimit }}份</text>
+				</view>
+				<view class="ribbon-tip" />
+			</view>
+			<view class="bottom">
+				<price-text :price="item.price" :price-type="item.priceType" />
+				<view :class="btnClass" @click.stop="onBtn">
+					<text :class="btnTextClass">{{ btnText }}</text>
+				</view>
+			</view>
+		</view>
+	</view>
+</template>
+
+<script setup lang="uts">
+	import { SaleItem } from '@/types/index.uts'
+	import { formatCountdown } from '@/utils/time.uts'
+
+	// now：当前时间戳，由页面统一每秒更新（所有卡片共用一个定时器）
+	const props = defineProps<{ item: SaleItem, now: number }>()
+	const emit = defineEmits<{
+		(e: 'open', item: SaleItem): void
+		(e: 'remind', item: SaleItem): void
+		(e: 'buy', item: SaleItem): void
+	}>()
+
+	// 实际状态：未开售的到了开售时间自动视为已开售（不用等刷新）
+	const status = computed((): string => {
+		if (props.item.status == 'upcoming' && props.now >= props.item.saleTime) return 'onsale'
+		return props.item.status
+	})
+
+	// 封面胶囊文字：开售倒计时 / 已开售 / 已售罄
+	const coverText = computed((): string => {
+		if (status.value == 'upcoming') return `开售倒计时${formatCountdown(props.item.saleTime - props.now)}`
+		if (status.value == 'onsale') return '已开售'
+		return '已售罄'
+	})
+
+	// 按钮文字：未开售 开售提醒/已设提醒；已开售 立即购买；售罄 已售罄
+	const btnText = computed((): string => {
+		if (status.value == 'upcoming') return props.item.reminded ? '已设提醒' : '开售提醒'
+		if (status.value == 'onsale') return '立即购买'
+		return '已售罄'
+	})
+
+	// 按钮样式：已设提醒为描边样式，售罄为灰色
+	const btnClass = computed((): string => {
+		if (status.value == 'soldout') return 'btn btn-disabled'
+		if (status.value == 'upcoming' && props.item.reminded) return 'btn btn-outline'
+		return 'btn'
+	})
+
+	// 按钮文字样式：与按钮底色对应（描边按钮用深红字，售罄用灰字）
+	const btnTextClass = computed((): string => {
+		if (status.value == 'soldout') return 'btn-text btn-text-disabled'
+		if (status.value == 'upcoming' && props.item.reminded) return 'btn-text btn-text-outline'
+		return 'btn-text'
+	})
+
+	// 点击按钮：未开售 → 设置/取消提醒；已开售 → 购买；售罄不响应
+	const onBtn = () => {
+		if (status.value == 'upcoming') emit('remind', props.item)
+		else if (status.value == 'onsale') emit('buy', props.item)
+	}
+</script>
+
+<style lang="scss">
+	.card { flex-direction: row; padding: 14rpx 20rpx 28rpx 20rpx; background-color: $color-sale-card; border-radius: $radius-lg; }
+	.cover-wrap { width: 264rpx; height: 242rpx; border-radius: $radius-md; }
+	.cover { width: 264rpx; height: 242rpx; }
+	.countdown { position: absolute; top: 14rpx; right: 10rpx; height: 44rpx; padding: 0 14rpx 0 10rpx; border-radius: $radius-pill; background-color: $color-countdown-bg; flex-direction: row; align-items: center; }
+	.clock { width: 26rpx; height: 26rpx; }
+	.countdown-text { margin-left: 6rpx; font-size: 22rpx; color: $color-white; white-space: nowrap; }
+	.info { flex: 1; margin-left: 18rpx; }
+	.name { margin-top: 8rpx; font-size: $font-md; font-weight: 700; color: $color-text; lines: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.tags { margin-top: 10rpx; flex-direction: row; }
+	.tag-gap { width: 14rpx; }
+	.ribbon { margin-top: 14rpx; flex-direction: row; align-items: center; height: 56rpx; }
+	.ribbon-body { height: 56rpx; flex-direction: row; align-items: center; padding: 0 0 0 16rpx; width: 240rpx; background-image: linear-gradient(to right, $color-ribbon-start, $color-ribbon-end); }
+	.ribbon-tip { width: 40rpx; height: 40rpx; margin-left: -20rpx; background-color: $color-ribbon-end; transform: rotate(45deg); }
+	.ribbon-label { font-size: 22rpx; color: $color-text-2; white-space: nowrap; }
+	.ribbon-text { margin-left: 12rpx; font-size: $font-sm; color: $color-text; white-space: nowrap; }
+	.bottom { margin-top: 24rpx; flex-direction: row; align-items: center; justify-content: space-between; padding-right: 50rpx; }
+	.btn { height: 58rpx; padding: 0 24rpx; border-radius: $radius-pill; background-color: $color-remind; align-items: center; justify-content: center; }
+	.btn-outline { background-color: $color-bg; border: 1rpx solid $color-remind; }
+	.btn-disabled { background-color: $color-border; }
+	.btn-text { font-size: $font-base; color: $color-white; white-space: nowrap; }
+	.btn-text-disabled { color: $color-text-3; }
+	.btn-text-outline { color: $color-remind; }
+</style>

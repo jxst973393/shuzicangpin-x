@@ -1,0 +1,50 @@
+<template>
+	<!-- 自定义底部导航：design/首页.png 悬浮胶囊样式；普通态深灰图标，选中态品牌红图标 + 文字 -->
+	<view class="wrap" :style="{ bottom: bottom + 'px' }">
+		<view class="bar">
+			<view v-for="t in tabs" :key="t.key" :class="current == t.key ? 'item item-active' : 'item'" @click="go(t)">
+				<image class="icon" :src="iconOf(t)" mode="aspectFit" />
+				<text v-if="current == t.key" class="text">{{ t.text }}</text>
+			</view>
+		</view>
+	</view>
+</template>
+
+<script setup lang="uts">
+	import { SAFE_BOTTOM, rpx } from '@/utils/device.uts'
+
+	type Tab = { key: string, text: string, path: string }
+
+	const props = withDefaults(defineProps<{ current?: string }>(), { current: 'home' })
+
+	const tabs: Tab[] = [
+		{ key: 'home', text: '首页', path: '/pages/home/index' },
+		{ key: 'mall', text: '商城', path: '/pages/mall/index' },
+		{ key: 'community', text: '社区', path: '/pages/community/index' },
+		{ key: 'mine', text: '我的', path: '/pages/mine/index' }
+	]
+	const bottom = SAFE_BOTTOM + rpx(20)
+
+	// Tab 图标路径：选中用 <key>-active.png（品牌红），未选中用 <key>.png（深灰）
+	const iconOf = (t: Tab): string => `/static/tabbar/${t.key}${props.current == t.key ? '-active' : ''}.png`
+
+	// 切换 Tab 页（点击当前页不处理）
+	const go = (t: Tab) => {
+		if (t.key == props.current) return
+		uni.switchTab({ url: t.path })
+	}
+
+	// 隐藏原生 TabBar：App.uvue onLaunch 时原生 TabBar 可能尚未创建，挂载后再隐藏一次
+	onMounted(() => {
+		uni.hideTabBar({ animation: false, fail: (_) => {} })
+	})
+</script>
+
+<style lang="scss">
+	.wrap { position: fixed; left: 0; right: 0; z-index: 99; align-items: center; overflow: visible; }
+	.bar { width: 596rpx; height: $tabbar-height; padding: 0 8rpx; flex-direction: row; align-items: center; background-color: $color-tabbar-bg; border-radius: $radius-pill; box-shadow: $shadow-tabbar; overflow: visible; }
+	.item { flex: 1; height: 104rpx; flex-direction: row; align-items: center; justify-content: center; border-radius: $radius-pill; }
+	.item-active { flex: 0 0 166rpx; background-color: $color-bg; box-shadow: $shadow-tab-active; }
+	.icon { width: 48rpx; height: 48rpx; }
+	.text { white-space: nowrap; font-size: $font-base; color: $color-text; margin-left: 12rpx; }
+</style>

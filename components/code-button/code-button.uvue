@@ -1,0 +1,72 @@
+<template>
+	<!-- 获取验证码按钮：校验手机号 → 调接口 → 60s 倒计时 -->
+	<view class="btn" @click="send">
+		<text :class="counting || sending ? 'text text-disabled' : 'text'">{{ label }}</text>
+	</view>
+</template>
+
+<script setup lang="uts">
+	import { sendSmsCode } from '@/api/auth.uts'
+	import { checkPhone, toast, errorMessage } from '@/utils/validate.uts'
+	import { markSmsSent, smsRemaining } from '@/utils/sms-countdown.uts'
+
+	const COUNTDOWN = 60
+	const props = defineProps<{ phone: string, scene: string }>()
+
+	const seconds = ref(0)
+	const sending = ref(false)
+	// 是否处于倒计时中（倒计时期间不可再次发送）
+	const counting = computed((): boolean => seconds.value > 0)
+	let timer = 0
+
+	// 按钮文字：发送中 / 重新获取(Ns) / 获取验证码
+	const label = computed((): string => {
+		if (sending.value) return '发送中…'
+		if (counting.value) return `重新获取(${seconds.value}s)`
+		return '获取验证码'
+	})
+
+	// 按模块记录的剩余时间走倒计时（每秒重新计算，切到后台再回来也准确）
+	function tick() {
+		clearInterval(timer)
+		seconds.value = smsRemaining(props.scene)
+		if (seconds.value <= 0) return
+		timer = setInterval(() => {
+			seconds.value = smsRemaining(props.scene)
+			if (seconds.value <= 0) clearInterval(timer)
+		}, 1000)
+	}
+
+	// 调用发送验证码接口，成功后开始倒计时；失败提示原因
+	async function doSend(): Promise<void> {
+		sending.value = true
+		try {
+			await sendSmsCode(props.phone, props.scene)
+			toast('验证码已发送')
+			markSmsSent(props.scene, COUNTDOWN)
+			tick()
+		} catch (e) {
+			const msg = errorMessage(e)
+			if (msg != '') toast(msg)
+		}
+		sending.value = false
+	}
+
+	// 点击按钮：倒计时/发送中忽略，先校验手机号再发送
+	const send = () => {
+		if (counting.value || sending.value) return
+		const err = checkPhone(props.phone)
+		if (err != '') { toast(err); return }
+		doSend()
+	}
+
+	// 组件创建时恢复未结束的倒计时（例如切换登录方式后重新显示）
+	onMounted(() => { tick() })
+	onUnmounted(() => { clearInterval(timer) })
+</script>
+
+<style lang="scss">
+	.btn { height: 100%; width: 220rpx; align-items: center; justify-content: center; }
+	.text { white-space: nowrap; font-size: $font-md; color: $color-text; }
+	.text-disabled { color: $color-text-4; }
+</style>

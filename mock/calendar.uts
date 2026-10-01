@@ -1,0 +1,51 @@
+// 发售日历 mock：开售时间按「当前时间」生成，保证倒计时、开售、售罄几种状态都能看到
+import { SaleItem } from '@/types/index.uts'
+
+const COVER = '/static/images/calendar/sale-bronze.png'
+const MINUTE = 60 * 1000
+const HOUR = 60 * MINUTE
+const DAY = 24 * HOUR
+
+// 今天 0 点的时间戳
+function todayStart(): number {
+	const d = new Date()
+	const passed = ((d.getHours() * 60 + d.getMinutes()) * 60 + d.getSeconds()) * 1000 + d.getMilliseconds()
+	return d.getTime() - passed
+}
+
+// 生成一条发售数据
+function makeItem(id: number, saleTime: number, status: string): SaleItem {
+	return {
+		id: id,
+		name: '蓬莱仙境 人参果园',
+		cover: COVER,
+		saleTime: saleTime,
+		limitTotal: 20034,
+		circulation: status == 'upcoming' ? 0 : 1260,
+		periodLimit: 200,
+		price: '188.00',
+		priceType: 'cash',
+		status: status,
+		reminded: false
+	} as SaleItem
+}
+
+// 生成 4 天的发售计划（今天起），共 14 条，由 api 层分页
+export function mockAllSales(): SaleItem[] {
+	const now = Date.now()
+	const day0 = todayStart()
+	const list: SaleItem[] = [
+		makeItem(1, now - 2 * HOUR, 'soldout'), // 今天已售罄
+		makeItem(2, now - 10 * MINUTE, 'onsale'), // 今天已开售
+		makeItem(3, now + 30 * MINUTE, 'upcoming'), // 半小时后开售（倒计时 mm:ss）
+		makeItem(4, now + 30 * MINUTE, 'upcoming'), // 同一时间点多件
+		makeItem(5, now + 3 * HOUR, 'upcoming') // 3 小时后（倒计时 hh:mm:ss）
+	]
+	let id = 6
+	for (let d = 1; d <= 3; d++) {
+		list.push(makeItem(id++, day0 + d * DAY + 12 * HOUR, 'upcoming'))
+		list.push(makeItem(id++, day0 + d * DAY + 13 * HOUR, 'upcoming'))
+		list.push(makeItem(id++, day0 + d * DAY + 13 * HOUR, 'upcoming'))
+	}
+	return list
+}

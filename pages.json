@@ -1,0 +1,33 @@
+{
+	"pages": [
+		{ "path": "pages/home/index", "style": { "navigationStyle": "custom", "enablePullDownRefresh": true, "onReachBottomDistance": 100 } },
+		{ "path": "pages/mall/index", "style": { "navigationStyle": "custom", "enablePullDownRefresh": true, "onReachBottomDistance": 100 } },
+		{ "path": "pages/community/index", "style": { "navigationStyle": "custom", "enablePullDownRefresh": true, "onReachBottomDistance": 100 } },
+		{ "path": "pages/mine/index", "style": { "navigationStyle": "custom", "enablePullDownRefresh": true, "onReachBottomDistance": 100 } },
+		{ "path": "pages/login/index", "style": { "navigationStyle": "custom" } },
+		{ "path": "pages/login/account", "style": { "navigationStyle": "custom" } },
+		{ "path": "pages/login/register", "style": { "navigationStyle": "custom" } },
+		{ "path": "pages/login/reset", "style": { "navigationStyle": "custom" } },
+		{ "path": "pages/common/agreement", "style": { "navigationStyle": "custom" } },
+		{ "path": "pages/calendar/index", "style": { "navigationStyle": "custom", "enablePullDownRefresh": true, "onReachBottomDistance": 100 } },
+		{ "path": "pages/notice/list", "style": { "navigationStyle": "custom", "enablePullDownRefresh": true, "onReachBottomDistance": 100 } },
+		{ "path": "pages/notice/detail", "style": { "navigationStyle": "custom" } }
+	],
+	"tabBar": {
+		"color": "#808080",
+		"selectedColor": "#B22222",
+		"backgroundColor": "#FFFFFF",
+		"list": [
+			{ "pagePath": "pages/home/index", "text": "首页" },
+			{ "pagePath": "pages/mall/index", "text": "商城" },
+			{ "pagePath": "pages/community/index", "text": "社区" },
+			{ "pagePath": "pages/mine/index", "text": "我的" }
+		]
+	},
+	"globalStyle": {
+		"navigationBarTextStyle": "black",
+		"navigationBarTitleText": "",
+		"navigationBarBackgroundColor": "#FFFFFF",
+		"backgroundColor": "#FFFFFF"
+	}
+}

@@ -1,0 +1,597 @@
+<template>
+	<!-- 我的（design/我的-(1).png）：未登录只显示品牌与登录入口；已登录显示用户信息、总资产、订单入口、动态/藏品展示 -->
+	<view class="page" :style="{ paddingBottom: tabbarSpace + 'px' }">
+		<!-- 未登录：只显示品牌和登录入口，不展示任何账户相关内容 -->
+		<view v-if="!loggedIn" class="guest" :style="{ height: guestHeight + 'px' }">
+			<view class="guest-logo"><text class="guest-logo-text">花藏</text></view>
+			<text class="guest-title">登录花藏</text>
+			<text class="guest-desc">收藏千年文脉，珍藏你的数字藏品</text>
+			<view class="guest-btn" @click="toLogin"><text class="guest-btn-text">登录 / 注册</text></view>
+			<text class="guest-tip">登录后可查看藏品、资产、订单与动态</text>
+		</view>
+
+		<view v-if="loggedIn" class="top" :style="{ paddingTop: navHeight + 'px' }">
+			<view v-if="loggedIn && loadError && user == null" class="state">
+				<list-status status="error" @retry="loadUser" />
+			</view>
+
+			<view v-if="user != null">
+				<!-- 用户信息 -->
+				<view class="user">
+					<image class="avatar" :src="user!.avatar" mode="aspectFill" />
+					<view class="user-info">
+						<view class="user-row">
+							<text class="nickname">{{ user!.nickname }}</text>
+							<text class="level">LV{{ user!.level }}</text>
+							<view v-if="user!.verified" class="verified">
+								<image class="verified-icon" src="/static/images/common/icon-verified.png" mode="aspectFit" />
+								<text class="verified-text">官方认证</text>
+							</view>
+						</view>
+						<text class="meta" @click="copy(user!.uid, '花藏号')">花藏号：{{ user!.uid }}</text>
+						<text class="meta" @click="copy(user!.walletAddress, '钱包地址')">钱包地址：{{ shortAddress }}</text>
+					</view>
+					<view class="home-link" @click="toast('我的个人主页')">
+						<text class="home-link-text">进入主页</text>
+						<text class="home-link-arrow">›</text>
+					</view>
+				</view>
+
+				<!-- 藏品图鉴 + 总资产 -->
+				<image class="tujian" src="/static/images/mine/banner-tujian.png" mode="aspectFill" @click="toast('藏品图鉴')" />
+				<view class="card card-assets">
+					<view class="card-head">
+						<view class="card-title-wrap">
+							<text class="card-title">总资产</text>
+							<image :class="showAssets ? 'eye' : 'eye eye-closed'" src="/static/images/mine/icon-eye.png" mode="aspectFit" @click="toggleAssets" />
+						</view>
+						<view class="card-more" @click="toast('我的钱包')">
+							<text class="card-more-text">进入钱包</text>
+							<view class="dot-arrow"><text class="dot-arrow-text">›</text></view>
+						</view>
+					</view>
+					<view class="stats">
+						<view v-for="s in stats" :key="s.label" class="stat" @click="onStat(s)">
+							<text class="stat-value">{{ showAssets ? s.value : '****' }}</text>
+							<text class="stat-label">{{ s.action != '' ? `${s.label} ›` : s.label }}</text>
+						</view>
+					</view>
+				</view>
+
+				<!-- 我的订单 -->
+				<view class="card card-orders">
+					<view class="card-head card-head-orders">
+						<text class="card-title">我的订单</text>
+						<view class="card-more" @click="toast('全部订单')">
+							<text class="card-more-text">全部</text>
+							<view class="dot-arrow"><text class="dot-arrow-text">›</text></view>
+						</view>
+					</view>
+					<view class="order-list">
+						<view v-for="(o, i) in orderEntries" :key="o.key" class="order" @click="toast(o.label)">
+							<view class="order-icon-wrap">
+								<image class="order-icon" :src="`/static/images/mine/icon-order-${i}.png`" mode="aspectFit" />
+								<view v-if="orderCount(o.key) > 0" class="badge"><text class="badge-text">{{ orderCount(o.key) > 99 ? '99+' : `${orderCount(o.key)}` }}</text></view>
+							</view>
+							<text class="order-label">{{ o.label }}</text>
+						</view>
+					</view>
+				</view>
+			</view>
+		</view>
+
+		<!-- 动态 / 藏品展示 -->
+		<view v-if="loggedIn && user != null" class="panel">
+			<view ref="tabsRef" class="panel-tabs">
+				<tab-switch v-model="tab" :tabs="tabs" :center="true" @change="onTabChange" />
+			</view>
+
+			<!-- 动态 -->
+			<view v-show="tab == 'moments'">
+				<view class="compose" @click="toast('发布动态')">
+					<image class="compose-avatar" :src="user!.avatar" mode="aspectFill" />
+					<view class="compose-input">
+						<image class="compose-icon" src="/static/images/mine/icon-edit.png" mode="aspectFit" />
+						<text class="compose-text">发表下你对中国文博的知识</text>
+					</view>
+				</view>
+				<view class="timeline">
+					<view v-for="(m, i) in moments" :key="m.id" class="moment">
+						<view v-if="isFirstOfDay(i)" class="date">
+							<text class="date-month">{{ monthOf(m) }}</text>
+							<text class="date-day">{{ dayOf(m) }}</text>
+						</view>
+						<view class="moment-head">
+							<text class="moment-time">{{ m.createTime.substring(11, 16) }}</text>
+							<text class="moment-delete" @click="onDelete(m)">删除</text>
+						</view>
+						<text class="moment-content">{{ briefOf(m) }}</text>
+						<view class="moment-images">
+							<image v-for="(img, j) in m.images" :key="j" class="moment-img" :src="img" mode="aspectFill" @click="preview(m.images, j)" />
+						</view>
+					</view>
+				</view>
+				<list-status :status="momentStatus" empty-text="还没有发布过动态" @retry="loadMoments(false)" />
+			</view>
+
+			<!-- 藏品展示 -->
+			<view v-show="tab == 'collections'">
+				<view class="search-row">
+					<view class="search">
+						<image class="search-icon" src="/static/images/home/icon-search.png" mode="aspectFit" />
+						<view class="search-divider" />
+						<input v-model="keyword" class="search-input" placeholder="藏品名称" confirm-type="search" @confirm="searchCollections" />
+						<text v-if="keyword != ''" class="search-clear" @click="clearKeyword">×</text>
+					</view>
+					<image class="filter" src="/static/images/mine/icon-filter.png" mode="aspectFit" @click="toast('筛选')" />
+				</view>
+				<view class="grid">
+					<image v-for="(c, i) in collections" :key="c.id" :class="i % 4 == 3 ? 'grid-item grid-item-last' : 'grid-item'" :src="c.cover" mode="aspectFill" @click="toast(c.name)" />
+				</view>
+				<list-status :status="collectionStatus" :empty-text="keyword != '' ? '没有找到相关藏品' : '还没有藏品'" @retry="loadCollections(false)" />
+			</view>
+		</view>
+
+		<!-- 吸顶 Tab 副本 -->
+		<view v-if="tabsFixed" class="panel-tabs panel-tabs-fixed" :style="{ top: navHeight + 'px' }">
+			<tab-switch v-model="tab" :tabs="tabs" :center="true" @change="onTabChange" />
+		</view>
+
+		<!-- 顶部操作栏 -->
+		<view v-if="loggedIn" :class="navSolid ? 'nav nav-solid' : 'nav'" :style="{ paddingTop: statusBarHeight + 'px' }">
+			<view class="nav-bar">
+				<image class="nav-icon" src="/static/images/mine/icon-layers.png" mode="aspectFit" @click="showDrawer = true" />
+				<view class="nav-right">
+					<image class="nav-icon" src="/static/images/mine/icon-scan.png" mode="aspectFit" @click="toast('扫码')" />
+					<image class="nav-icon nav-icon-bell" src="/static/images/mine/icon-bell.png" mode="aspectFit" @click="toast('消息')" />
+				</view>
+			</view>
+		</view>
+
+		<tab-bar current="mine" />
+
+		<!-- 侧边栏：层级最高，盖住导航和底部 TabBar -->
+		<side-drawer :show="showDrawer" :logged-in="loggedIn" task-tip="200积分未领取" @close="showDrawer = false" @select="onDrawerSelect" />
+	</view>
+</template>
+
+<script setup lang="uts">
+	import { UserInfo, Moment, CollectionItem, PageResult, TabOption } from '@/types/index.uts'
+	import { getUserInfo, getMyMoments, getMyCollections, deleteMoment } from '@/api/user.uts'
+	import { STATUS_BAR_HEIGHT, TABBAR_SPACE, rpx } from '@/utils/device.uts'
+	import { authState, requireLogin } from '@/utils/auth.uts'
+	import { logout } from '@/api/auth.uts'
+
+	type Stat = { label: string, value: string, action: string }
+	type OrderEntry = { key: string, label: string }
+
+	const ASSETS_KEY = 'mine_show_assets'
+	const statusBarHeight = STATUS_BAR_HEIGHT
+	const navHeight = STATUS_BAR_HEIGHT + rpx(96)
+	const tabbarSpace = TABBAR_SPACE
+
+	const user = ref<UserInfo | null>(null)
+	// 是否已登录：随 authState 响应式变化（登录、退出、token 失效都会触发）
+	const loggedIn = computed((): boolean => authState.token != '')
+	const loadError = ref(false)
+	const navSolid = ref(false)
+	// 未登录引导区高度：整屏减去底部悬浮 TabBar 占位，内容垂直居中
+	const guestHeight = uni.getWindowInfo().windowHeight - TABBAR_SPACE
+	// 侧边栏是否打开
+	const showDrawer = ref(false)
+	// 资产显示状态：存字符串 '1' 显示 / '0' 隐藏，未设置过默认显示
+	function readShowAssets(): boolean {
+		const saved = uni.getStorageSync(ASSETS_KEY)
+		return !(typeof saved == 'string' && (saved as string) == '0')
+	}
+	const showAssets = ref(readShowAssets())
+
+	const tabs: TabOption[] = [
+		{ label: '动态', value: 'moments' },
+		{ label: '藏品展示', value: 'collections' }
+	]
+	const tab = ref('moments')
+	const keyword = ref('')
+	let momentsLoaded = false
+	let collectionsLoaded = false
+
+	const orderEntries: OrderEntry[] = [
+		{ key: 'unpaid', label: '待付款' },
+		{ key: 'unshipped', label: '待发货' },
+		{ key: 'unreceived', label: '待收货' },
+		{ key: 'afterSale', label: '退款售后' },
+		{ key: 'listing', label: '挂售' }
+	]
+
+	// 总资产四格数据；带 action 的格子可点击（文脉积分）
+	const stats = computed((): Stat[] => {
+		const u = user.value
+		if (u == null) return []
+		const a = u.assets
+		return [
+			{ label: '藏品数量', value: `${a.collectionCount}`, action: '' },
+			{ label: '资产预估', value: a.estimate, action: '' },
+			{ label: '文脉积分', value: `${a.points}`, action: '文脉积分' },
+			{ label: '钱包余额', value: a.balance, action: '' }
+		]
+	})
+
+	// 钱包地址只显示前 8 位，点击可复制完整地址
+	const shortAddress = computed((): string => {
+		const addr = user.value?.walletAddress ?? ''
+		return addr.length > 8 ? `${addr.substring(0, 8)}...` : addr
+	})
+
+	// 订单入口角标数量（按订单状态 key 取值）
+	function orderCount(key: string): number {
+		const u = user.value
+		if (u == null) return 0
+		const c = u.orderCounts
+		if (key == 'unpaid') return c.unpaid
+		if (key == 'unshipped') return c.unshipped
+		if (key == 'unreceived') return c.unreceived
+		if (key == 'afterSale') return c.afterSale
+		return c.listing
+	}
+
+	// 未开发功能的统一提示
+	const toast = (title: string) => {
+		uni.showToast({ title: `${title}（待开发）`, icon: 'none' })
+	}
+
+	// 复制文本到剪贴板并提示（花藏号、钱包地址）
+	const copy = (data: string, name: string) => {
+		uni.setClipboardData({
+			data: data,
+			success: (_) => { uni.showToast({ title: `${name}已复制`, icon: 'none' }) }
+		})
+	}
+
+	// 动态图片全屏预览
+	const preview = (urls: string[], current: number) => {
+		uni.previewImage({ urls: urls, current: current })
+	}
+
+	// 点击资产格子：只有带 action 的才响应
+	const onStat = (s: Stat) => {
+		if (s.action != '') toast(s.action)
+	}
+
+	// 小眼睛：切换资产显示/隐藏，并记住选择
+	const toggleAssets = () => {
+		showAssets.value = !showAssets.value
+		uni.setStorageSync(ASSETS_KEY, showAssets.value ? '1' : '0')
+	}
+
+	/* ---------- 动态 ---------- */
+	const moments = ref<Moment[]>([])
+	const momentStatus = ref('more')
+	let momentPage = 1
+	let momentReqId = 0
+
+	// 加载动态列表：reset=true 重新加载第一页，false 加载下一页
+	async function loadMoments(reset: boolean): Promise<void> {
+		const s = momentStatus.value
+		if (!reset && (s == 'loading' || s == 'noMore' || s == 'empty')) return
+		if (reset) momentPage = 1
+		const id = ++momentReqId
+		momentStatus.value = 'loading'
+		try {
+			const res: PageResult<Moment> = await getMyMoments(momentPage, 6)
+			if (id != momentReqId) return
+			moments.value = reset ? res.list : moments.value.concat(res.list)
+			momentPage++
+			if (moments.value.length == 0) momentStatus.value = 'empty'
+			else momentStatus.value = (moments.value.length >= res.total || res.list.length == 0) ? 'noMore' : 'more'
+		} catch (e) {
+			if (id == momentReqId) momentStatus.value = 'error'
+		}
+	}
+
+	// 正文最多约 4 行：蒸汽模式下 lines 多行截断不生效，按字数截断兜底（每行约 23 字）
+	const BRIEF_MAX = 84
+	// 动态正文摘要（超过 BRIEF_MAX 字截断并加省略号）
+	const briefOf = (m: Moment): string => m.content.length > BRIEF_MAX ? `${m.content.substring(0, BRIEF_MAX)}……` : m.content
+
+	// 时间轴：同一天只在第一条显示日期
+	const monthOf = (m: Moment): string => `${parseInt(m.createTime.substring(5, 7))}`
+	// 动态日期的「日」，用于时间轴日期气泡
+	const dayOf = (m: Moment): string => `${parseInt(m.createTime.substring(8, 10))}`
+	// 是否为当天第一条动态（同一天只在第一条显示日期气泡）
+	function isFirstOfDay(i: number): boolean {
+		if (i == 0) return true
+		const list = moments.value
+		return list[i].createTime.substring(0, 10) != list[i - 1].createTime.substring(0, 10)
+	}
+
+	// 调用删除接口，成功后从列表移除
+	async function doDelete(m: Moment): Promise<void> {
+		try {
+			await deleteMoment(m.id)
+			moments.value = moments.value.filter((x: Moment): boolean => x.id != m.id)
+			if (moments.value.length == 0) momentStatus.value = 'empty'
+			uni.showToast({ title: '已删除', icon: 'none' })
+		} catch (e) {
+			uni.showToast({ title: '删除失败', icon: 'none' })
+		}
+	}
+
+	// 点击「删除」：二次确认后删除
+	const onDelete = (m: Moment) => {
+		uni.showModal({
+			title: '提示',
+			content: '确定删除这条动态吗？删除后不可恢复',
+			success: (res) => {
+				if (res.confirm) doDelete(m)
+			}
+		})
+	}
+
+	/* ---------- 藏品展示 ---------- */
+	const collections = ref<CollectionItem[]>([])
+	const collectionStatus = ref('more')
+	let collectionPage = 1
+	let collectionReqId = 0
+
+	// 加载藏品列表：reset=true 重新加载第一页（搜索、清空、下拉刷新），false 加载下一页
+	async function loadCollections(reset: boolean): Promise<void> {
+		const s = collectionStatus.value
+		if (!reset && (s == 'loading' || s == 'noMore' || s == 'empty')) return
+		if (reset) collectionPage = 1
+		const id = ++collectionReqId
+		collectionStatus.value = 'loading'
+		try {
+			const res: PageResult<CollectionItem> = await getMyCollections(keyword.value.trim(), collectionPage, 20)
+			if (id != collectionReqId) return
+			collections.value = reset ? res.list : collections.value.concat(res.list)
+			collectionPage++
+			if (collections.value.length == 0) collectionStatus.value = 'empty'
+			else collectionStatus.value = (collections.value.length >= res.total || res.list.length == 0) ? 'noMore' : 'more'
+		} catch (e) {
+			if (id == collectionReqId) collectionStatus.value = 'error'
+		}
+	}
+
+	// 搜索框点键盘「搜索」：按名称重新加载
+	const searchCollections = (_: UniInputConfirmEvent) => { loadCollections(true) }
+	// 清空搜索词并重新加载全部藏品
+	const clearKeyword = () => {
+		keyword.value = ''
+		loadCollections(true)
+	}
+
+	/* ---------- Tab / 吸顶 ---------- */
+	const tabsRef = ref<UniElement | null>(null)
+	const tabsFixed = ref(false)
+	let tabsTop = -1
+	let scrollTop = 0
+
+	// 测量 动态/藏品展示 Tab 在页面中的位置，用于模拟吸顶
+	function measureTabs() {
+		setTimeout(() => {
+			const el = tabsRef.value
+			if (el == null) return
+			el.getBoundingClientRectAsync()!.then((rect: DOMRect) => {
+				tabsTop = rect.top + scrollTop
+			})
+		}, 100)
+	}
+
+	// 切到某个 Tab 时才首次加载
+	function ensureTabLoaded() {
+		if (tab.value == 'moments' && !momentsLoaded) {
+			momentsLoaded = true
+			loadMoments(true)
+		} else if (tab.value == 'collections' && !collectionsLoaded) {
+			collectionsLoaded = true
+			loadCollections(true)
+		}
+	}
+
+	// 切换 动态/藏品展示：已吸顶时回到 Tab 位置，并按需首次加载
+	const onTabChange = (_: string) => {
+		if (tabsFixed.value && tabsTop > 0) {
+			uni.pageScrollTo({ scrollTop: tabsTop - navHeight, duration: 0 })
+		}
+		ensureTabLoaded()
+	}
+
+	// 加载用户信息，成功后测量 Tab 位置
+	async function loadUser(): Promise<void> {
+		loadError.value = false
+		try {
+			user.value = await getUserInfo()
+			measureTabs()
+		} catch (e) {
+			loadError.value = true
+		}
+	}
+
+	// 去登录页，登录成功后回到「我的」
+	const toLogin = () => { requireLogin('/pages/mine/index') }
+
+	// 退出后清空本页数据，下次登录重新加载
+	function resetData() {
+		user.value = null
+		moments.value = []
+		collections.value = []
+		momentStatus.value = 'more'
+		collectionStatus.value = 'more'
+		momentsLoaded = false
+		collectionsLoaded = false
+		tabsTop = -1
+		tabsFixed.value = false
+	}
+
+	// 退出登录：二次确认 → 调接口（失败也清本地）→ 清页面数据
+	const onLogout = () => {
+		uni.showModal({
+			title: '提示',
+			content: '确定退出当前账号吗？',
+			success: (res) => {
+				if (!res.confirm) return
+				logout().then(() => {
+					resetData()
+					uni.pageScrollTo({ scrollTop: 0, duration: 0 })
+					uni.showToast({ title: '已退出登录', icon: 'none' })
+				})
+			}
+		})
+	}
+
+	// 侧边栏菜单 key 对应的名称（用于「待开发」提示）
+	function drawerName(key: string): string {
+		if (key == 'rank') return '榜单'
+		if (key == 'task') return '每日任务'
+		if (key == 'invite') return '邀请好友'
+		if (key == 'service') return '客服中心'
+		if (key == 'address') return '收货地址'
+		if (key == 'coupon') return '优惠券'
+		return '设置'
+	}
+
+	// 侧边栏菜单：退出账号走退出流程，其余页面尚未开发（需要登录的先登录）
+	const onDrawerSelect = (key: string) => {
+		if (key == 'logout') { onLogout(); return }
+		const needLogin = key == 'task' || key == 'invite' || key == 'address' || key == 'coupon'
+		if (needLogin && !requireLogin('/pages/mine/index')) return
+		toast(drawerName(key))
+	}
+
+	// 下拉刷新：未登录直接结束；已登录刷新用户信息和当前 Tab 列表
+	async function refreshAll(): Promise<void> {
+		if (!loggedIn.value) { uni.stopPullDownRefresh(); return }
+		await loadUser()
+		if (tab.value == 'moments') await loadMoments(true)
+		else await loadCollections(true)
+		uni.stopPullDownRefresh()
+	}
+
+	// 每次显示时同步登录态：刚登录 → 加载数据；已退出/ token 失效 → 清空
+	onShow(() => {
+		if (loggedIn.value && user.value == null) {
+			loadUser()
+			ensureTabLoaded()
+		} else if (!loggedIn.value && user.value != null) {
+			resetData()
+		}
+	})
+
+	onPullDownRefresh(() => { refreshAll() })
+
+	onReachBottom(() => {
+		if (!loggedIn.value) return
+		if (tab.value == 'moments') loadMoments(false)
+		else loadCollections(false)
+	})
+
+	onPageScroll((e: OnPageScrollOptions) => {
+		scrollTop = e.scrollTop
+		const solid = scrollTop > 20
+		if (solid != navSolid.value) navSolid.value = solid
+		const fixed = tabsTop > 0 && scrollTop + navHeight >= tabsTop
+		if (fixed != tabsFixed.value) tabsFixed.value = fixed
+	})
+</script>
+
+<style lang="scss">
+	.page { background-color: $color-mine-bg; }
+
+	/* 导航 */
+	.nav { position: fixed; top: 0; left: 0; right: 0; z-index: 90; }
+	.nav-solid { background-color: $color-mine-top; }
+	.nav-bar { height: 96rpx; flex-direction: row; align-items: center; justify-content: space-between; padding: 0 18rpx; }
+	.nav-right { flex-direction: row; align-items: center; }
+	.nav-icon { width: 40rpx; height: 42rpx; }
+	.nav-icon-bell { margin-left: 44rpx; }
+
+	.top { background-image: linear-gradient(to bottom, $color-mine-top, $color-mine-bg); padding-bottom: 22rpx; }
+	.state { padding: 100rpx 0; }
+	/* 未登录 */
+	.guest { align-items: center; justify-content: center; padding: 0 64rpx; background-image: linear-gradient(to bottom, $color-mine-top, $color-mine-bg); }
+	.guest-logo { width: 148rpx; height: 148rpx; border-radius: 40rpx; background-color: $color-primary; align-items: center; justify-content: center; box-shadow: $shadow-float; }
+	.guest-logo-text { font-size: 44rpx; color: $color-white; font-weight: 700; } /* 占位：拿到 App 图标后换成 image */
+	.guest-title { margin-top: 48rpx; font-size: $font-xl; font-weight: 700; color: $color-text; }
+	.guest-desc { margin-top: 16rpx; font-size: $font-base; color: $color-text-3; }
+	.guest-btn { margin-top: 80rpx; width: 100%; height: 96rpx; border-radius: $radius-md; background-color: $color-primary; align-items: center; justify-content: center; }
+	.guest-btn-text { font-size: $font-md; color: $color-white; font-weight: 500; }
+	.guest-tip { margin-top: 24rpx; font-size: $font-sm; color: $color-text-4; }
+
+
+	/* 用户 */
+	.user { flex-direction: row; padding: 10rpx 18rpx 0; }
+	.avatar { width: 102rpx; height: 102rpx; border-radius: 51rpx; }
+	.user-info { flex: 1; margin-left: 14rpx; }
+	.user-row { flex-direction: row; align-items: center; }
+	.nickname { font-size: $font-lg; color: $color-text; font-weight: 500; max-width: 260rpx; lines: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.level { white-space: nowrap; margin-left: 20rpx; font-size: $font-lg; color: $color-text; font-weight: 500; }
+	.verified { flex-direction: row; align-items: center; margin-left: 16rpx; }
+	.verified-icon { width: 36rpx; height: 36rpx; }
+	.verified-text { white-space: nowrap; font-size: $font-xs; color: $color-verified; }
+	.meta { margin-top: 6rpx; font-size: $font-sm; color: $color-text-3; line-height: 36rpx; lines: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.home-link { flex-direction: row; align-items: center; padding-top: 16rpx; height: 56rpx; }
+	.home-link-text { white-space: nowrap; font-size: $font-sm; color: $color-text-2; }
+	.home-link-arrow { margin-left: 6rpx; font-size: $font-md; color: $color-text-2; }
+
+	/* 卡片 */
+	.tujian { margin: 0 18rpx; width: 714rpx; height: 126rpx; }
+	.card { margin: 0 18rpx; background-color: $color-bg; border-radius: $radius-lg; padding: 0 12rpx 20rpx; }
+	.card-assets { margin-top: -6rpx; }
+	.card-orders { margin-top: 20rpx; padding-bottom: 36rpx; overflow: visible; }
+	.card-head { flex-direction: row; align-items: center; justify-content: space-between; height: 72rpx; padding: 0 4rpx; margin-bottom: 8rpx; }
+	.card-head-orders { height: 80rpx; margin-bottom: 20rpx; }
+	.card-title-wrap { flex-direction: row; align-items: center; }
+	.card-title { font-size: $font-md; font-weight: 700; color: $color-text; }
+	.eye { width: 28rpx; height: 28rpx; margin-left: 12rpx; }
+	.eye-closed { opacity: 0.4; }
+	.card-more { flex-direction: row; align-items: center; }
+	.card-more-text { white-space: nowrap; font-size: 22rpx; color: $color-text; }
+	.dot-arrow { margin-left: 8rpx; width: 26rpx; height: 26rpx; border-radius: 13rpx; background-color: $color-text-2; align-items: center; justify-content: center; }
+	.dot-arrow-text { font-size: $font-xs; color: $color-white; }
+	.stats { flex-direction: row; justify-content: space-between; }
+	.stat { width: 160rpx; height: 106rpx; border-radius: $radius-md; background-color: $color-mine-bg; align-items: center; justify-content: center; }
+	.stat-value { white-space: nowrap; font-size: $font-base; color: $color-text; font-weight: 500; }
+	.stat-label { white-space: nowrap; margin-top: 6rpx; font-size: $font-sm; color: $color-text-3; }
+	.order-list { flex-direction: row; overflow: visible; }
+	.order { flex: 1; align-items: center; overflow: visible; }
+	.order-icon-wrap { overflow: visible; }
+	.order-icon { width: 46rpx; height: 48rpx; }
+	.badge { position: absolute; top: -12rpx; right: -18rpx; min-width: 30rpx; height: 30rpx; padding: 0 6rpx; border-radius: $radius-pill; background-color: $color-badge; align-items: center; justify-content: center; }
+	.badge-text { white-space: nowrap; font-size: 18rpx; color: $color-white; }
+	.order-label { white-space: nowrap; margin-top: 14rpx; font-size: 26rpx; color: $color-text; }
+
+	/* 面板 */
+	.panel { background-color: $color-bg; border-top-left-radius: $radius-xl; border-top-right-radius: $radius-xl; min-height: 800rpx; }
+	.panel-tabs { background-color: $color-bg; border-top-left-radius: $radius-xl; border-top-right-radius: $radius-xl; padding: 0 140rpx; }
+	.panel-tabs-fixed { position: fixed; left: 0; right: 0; z-index: 80; border-top-left-radius: 0; border-top-right-radius: 0; }
+
+	/* 动态 */
+	.compose { flex-direction: row; align-items: center; padding: 16rpx 18rpx 0; }
+	.compose-avatar { width: 44rpx; height: 44rpx; border-radius: 22rpx; }
+	.compose-input { flex: 1; margin-left: 14rpx; height: 84rpx; border-radius: $radius-lg; background-color: $color-mine-bg; flex-direction: row; align-items: center; padding: 0 26rpx; }
+	.compose-icon { width: 36rpx; height: 36rpx; }
+	.compose-text { flex: 1; white-space: nowrap; overflow: hidden; margin-left: 16rpx; font-size: $font-base; color: $color-text-2; }
+	.timeline { margin-left: 36rpx; border-left: 1rpx solid $color-border; padding-right: 22rpx; overflow: visible; }
+	.moment { padding: 40rpx 0 0 38rpx; overflow: visible; }
+	.date { position: absolute; left: -20rpx; top: 110rpx; width: 38rpx; height: 74rpx; border: 1rpx solid $color-border; border-radius: $radius-pill; background-color: $color-bg; align-items: center; justify-content: center; }
+	.date-month { font-size: $font-xs; color: $color-text-2; line-height: 24rpx; }
+	.date-day { font-size: $font-sm; color: $color-text; font-weight: 700; line-height: 30rpx; }
+	.moment-head { flex-direction: row; align-items: center; justify-content: space-between; }
+	.moment-time { font-size: $font-lg; font-weight: 700; color: $color-text; }
+	.moment-delete { white-space: nowrap; font-size: $font-sm; color: $color-text-3; padding: 8rpx 0 8rpx 20rpx; }
+	.moment-content { margin-top: 10rpx; font-size: $font-base; line-height: 40rpx; color: $color-text-2; lines: 4; max-height: 160rpx; overflow: hidden; text-overflow: ellipsis; }
+	.moment-images { flex-direction: row; justify-content: space-between; margin-top: 20rpx; }
+	.moment-img { width: 308rpx; height: 294rpx; border-radius: $radius-md; }
+
+	/* 藏品展示 */
+	.search-row { flex-direction: row; align-items: center; padding: 16rpx 18rpx 0 26rpx; }
+	.search { flex: 1; height: 66rpx; border: 2rpx solid $color-text; border-radius: $radius-md; flex-direction: row; align-items: center; padding: 0 24rpx; }
+	.search-icon { width: 36rpx; height: 36rpx; }
+	.search-divider { width: 2rpx; height: 28rpx; background-color: $color-text-4; margin: 0 20rpx; }
+	.search-input { flex: 1; font-size: $font-base; color: $color-text; }
+	.search-clear { font-size: $font-lg; color: $color-text-4; padding-left: 16rpx; }
+	.filter { width: 36rpx; height: 36rpx; margin-left: 40rpx; }
+	.grid { flex-direction: row; flex-wrap: wrap; padding: 22rpx 26rpx 0; }
+	.grid-item { width: 162rpx; height: 162rpx; border-radius: $radius-md; margin: 0 16rpx 16rpx 0; }
+	.grid-item-last { margin-right: 0; }
+</style>

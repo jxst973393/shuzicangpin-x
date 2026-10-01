@@ -1,0 +1,92 @@
+<template>
+	<!-- 本机号码一键登录（design/登录.png）；不可用时自动转到账号登录 -->
+	<auth-layout v-model:agreed="agreed">
+		<view v-if="info != null" class="main" :style="{ paddingTop: mainTop + 'px' }">
+			<view class="logo"><text class="logo-text">花藏</text></view>
+			<text class="phone">{{ info!.maskedPhone }}</text>
+			<text class="operator">认证服务由{{ info!.operator }}提供</text>
+			<view :class="loading ? 'btn btn-disabled' : 'btn'" @click="submit">
+				<text class="btn-text">{{ loading ? '登录中…' : '本机号码一键登录' }}</text>
+			</view>
+			<text class="other" @click="toAccount">其他方式登录</text>
+		</view>
+		<view v-else class="main">
+			<text class="loading-text">加载中…</text>
+		</view>
+	</auth-layout>
+</template>
+
+<script setup lang="uts">
+	import { LOGIN_CARD_TOP, rpx } from '@/utils/device.uts'
+	import { OneKeyPreLogin } from '@/types/index.uts'
+	import { preLogin, loginByOneKey } from '@/api/auth.uts'
+	import { saveLogin, finishLogin } from '@/utils/auth.uts'
+	import { toast, errorMessage, askAgreement } from '@/utils/validate.uts'
+
+	const agreed = ref(false)
+	const loading = ref(false)
+	const info = ref<OneKeyPreLogin | null>(null)
+	let redirect = ''
+	// logo 距顶部：设计稿 534rpx，矮屏按比例收缩
+	const mainTop = LOGIN_CARD_TOP + rpx(26)
+
+	// 转到账号登录（密码/验证码），带上 redirect
+	function toAccount() {
+		const q = redirect != '' ? `?redirect=${encodeURIComponent(redirect)}` : ''
+		uni.redirectTo({ url: `/pages/login/account${q}` })
+	}
+
+	// 页面加载时预取号：一键登录不可用（或出错）直接转到账号登录
+	async function init(): Promise<void> {
+		try {
+			const res = await preLogin()
+			if (!res.available) { toAccount(); return }
+			info.value = res
+		} catch (e) {
+			toAccount()
+		}
+	}
+
+	// 调用一键登录接口，成功后保存登录态并跳回
+	async function doLogin(): Promise<void> {
+		loading.value = true
+		try {
+			const res = await loginByOneKey()
+			saveLogin(res.token, res.user)
+			toast('登录成功')
+			finishLogin(redirect)
+		} catch (e) {
+			const msg = errorMessage(e)
+			if (msg != '') toast(msg)
+		}
+		loading.value = false
+	}
+
+	// 点击「本机号码一键登录」：未勾选协议先弹窗确认
+	const submit = () => {
+		if (loading.value) return
+		if (!agreed.value) {
+			askAgreement(() => { agreed.value = true; doLogin() })
+			return
+		}
+		doLogin()
+	}
+
+	onLoad((options: OnLoadOptions) => {
+		redirect = options['redirect'] ?? ''
+		init()
+	})
+</script>
+
+<style lang="scss">
+	.main { align-items: center; }
+	.logo { width: 160rpx; height: 160rpx; border-radius: 40rpx; background-color: $color-primary; align-items: center; justify-content: center; box-shadow: $shadow-float; }
+	.logo-text { font-size: 48rpx; color: $color-white; font-weight: 700; } /* 占位：拿到 App 图标后换成 image */
+	.phone { margin-top: 82rpx; font-size: 56rpx; font-weight: 500; color: $color-text; }
+	.operator { margin-top: 20rpx; font-size: $font-base; color: $color-text-4; }
+	.btn { margin-top: 82rpx; width: 654rpx; height: 96rpx; border-radius: $radius-md; background-color: $color-primary; align-items: center; justify-content: center; }
+	.btn-disabled { background-color: $color-disabled; }
+	.btn-text { font-size: $font-md; color: $color-white; font-weight: 500; }
+	.other { margin-top: 40rpx; padding: 10rpx 20rpx; font-size: $font-base; color: $color-text-3; }
+	.loading-text { margin-top: 200rpx; font-size: $font-base; color: $color-text-4; }
+</style>

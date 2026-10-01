@@ -1,0 +1,18 @@
+/**
+ * 验证码倒计时记录（模块级，按场景保存「可再次发送的时间点」）
+ * 作用：验证码按钮被销毁重建（切换登录方式、离开再回到注册页）时倒计时不丢失，防止绕过 60s 限制重复发送
+ */
+const endAtMap = new Map<string, number>()
+
+// 发送成功后记录：seconds 秒后才能再次发送
+export function markSmsSent(scene: string, seconds: number) {
+	endAtMap.set(scene, Date.now() + seconds * 1000)
+}
+
+// 剩余秒数（0 表示可以发送）
+export function smsRemaining(scene: string): number {
+	const endAt = endAtMap.get(scene)
+	if (endAt == null) return 0
+	const left = Math.ceil((endAt - Date.now()) / 1000)
+	return left > 0 ? left : 0
+}

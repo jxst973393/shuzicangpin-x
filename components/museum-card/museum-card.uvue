@@ -1,0 +1,31 @@
+<template>
+	<!-- 博物馆藏品卡：深色底 + 边框 + 馆名/朝代/藏品名 + 右侧藏品图 -->
+	<view :class="item.theme == 'brown' ? 'card card-brown' : 'card card-green'" @click="emit('select', item)">
+		<view class="frame" />
+		<image v-if="item.cover != ''" class="cover" :src="item.cover" mode="aspectFill" />
+		<view class="info">
+			<text class="museum">{{ item.museum }}</text>
+			<text class="dynasty">{{ item.dynasty }}</text>
+			<text class="name">{{ item.name }}</text>
+		</view>
+	</view>
+</template>
+
+<script setup lang="uts">
+	import { MuseumItem } from '@/types/index.uts'
+
+	defineProps<{ item: MuseumItem }>()
+	const emit = defineEmits<{ (e: 'select', item: MuseumItem): void }>()
+</script>
+
+<style lang="scss">
+	.card { width: 472rpx; height: 330rpx; border-radius: $radius-lg; }
+	.card-green { background-image: linear-gradient(to bottom right, $color-museum-green, $color-museum-green-2); }
+	.card-brown { background-image: linear-gradient(to bottom right, $color-museum-brown, $color-museum-brown-2); }
+	.frame { position: absolute; left: 22rpx; right: 22rpx; top: 22rpx; bottom: 22rpx; border: 2rpx solid $color-museum-frame; border-radius: $radius-sm; }
+	.cover { position: absolute; right: 22rpx; top: 22rpx; width: 240rpx; height: 286rpx; }
+	.info { position: absolute; left: 42rpx; top: 70rpx; }
+	.museum { font-size: $font-base; color: $color-white-60; }
+	.dynasty { font-size: $font-md; color: $color-museum-text; margin-top: 64rpx; font-weight: 500; }
+	.name { font-size: $font-md; color: $color-museum-text; margin-top: 16rpx; font-weight: 700; max-width: 400rpx; lines: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+</style>

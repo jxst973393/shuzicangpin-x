@@ -1,0 +1,45 @@
+<template>
+	<!-- 文字 Tab：选中加粗放大 + 红色下划线。center 为居中均分样式（我的页） -->
+	<view :class="center ? 'tabs tabs-center' : 'tabs'">
+		<view v-for="t in tabs" :key="t.value" :class="center ? 'tab tab-center' : 'tab'" @click="select(t)">
+			<text :class="textClass(t)">{{ t.label }}</text>
+			<view v-if="modelValue == t.value" class="line" />
+		</view>
+	</view>
+</template>
+
+<script setup lang="uts">
+	import { TabOption } from '@/types/index.uts'
+
+	const props = withDefaults(defineProps<{ tabs: TabOption[], modelValue: string, center?: boolean }>(), { center: false })
+	const emit = defineEmits<{
+		(e: 'update:modelValue', v: string): void
+		(e: 'change', v: string): void
+	}>()
+
+	// 计算 Tab 文字的 class（uvue 不支持组合选择器，选中态用不同 class 名区分）
+	const textClass = (t: TabOption): string => {
+		const active = props.modelValue == t.value
+		if (props.center) return active ? 'text text-center-active' : 'text text-center'
+		return active ? 'text text-active' : 'text'
+	}
+
+	// 点击 Tab：更新 v-model 并通知父组件 change
+	const select = (t: TabOption) => {
+		if (t.value == props.modelValue) return
+		emit('update:modelValue', t.value)
+		emit('change', t.value)
+	}
+</script>
+
+<style lang="scss">
+	.tabs { flex-direction: row; align-items: flex-end; height: 88rpx; }
+	.tabs-center { justify-content: center; }
+	.tab { margin-right: 56rpx; height: 88rpx; justify-content: center; align-items: center; }
+	.tab-center { flex: 1; margin-right: 0; }
+	.text { white-space: nowrap; font-size: $font-md; color: $color-text-2; }
+	.text-active { font-size: $font-lg; color: $color-text; font-weight: 700; }
+	.text-center { font-size: $font-md; color: $color-text-3; }
+	.text-center-active { font-size: $font-md; color: $color-text; font-weight: 700; }
+	.line { position: absolute; left: 50%; bottom: 6rpx; width: 40rpx; height: 4rpx; margin-left: -20rpx; background-color: $color-primary; border-radius: 2rpx; }
+</style>

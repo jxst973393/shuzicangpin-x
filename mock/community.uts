@@ -1,0 +1,41 @@
+import { Post, Activity, Topic } from '@/types/index.uts'
+import { makeAuthor } from './common.uts'
+
+// 社区临时切图路径
+const img = (n: string): string => `/static/images/community/${n}`
+const CONTENT = '央视文博类节目《如果国宝会说话》受到观众热捧，如今已播完第三季。该片每集用5分钟的时间讲述一件文物。令我们惊艳的不仅是那一件件传世国宝，还有其文采飞扬的解说词。正所谓字字入心，有文化，亦贴心。我们整理了第三季中最为出彩的10段文案，我们在作文中或许能用到。即使用不上，读一读也是一种享受和熏陶。正如节目中所言：如果国宝会说话，泱泱华夏，浮沉千年，我必洗耳恭听。'
+
+// 模拟「热门活动」数据
+export function mockActivities(): Activity[] {
+	return [
+		{ id: 1, title: '三星堆文物出土', desc: '等你来开启属于这个秋天的闪耀时刻', cover: img('activity-guqin.png') },
+		{ id: 2, title: '三星堆文物出土', desc: '等你来开启属于这个秋天的闪耀时刻', cover: img('activity-guqin.png') }
+	] as Activity[]
+}
+
+// 模拟服务端数据：关注状态按作者 id 保存，模拟接口的关注/点赞会修改这里
+export const followedAuthors: number[] = [11]
+
+// 生成 18 条模拟帖子（作者 id 10~12 轮换，偶数条为热门）
+function buildPosts(): Post[] {
+	const list: Post[] = []
+	for (let i = 0; i < 18; i++) {
+	const authorId = 10 + (i % 3)
+		list.push({
+		id: 500 + i,
+		author: makeAuthor(authorId, false),
+		content: CONTENT,
+		images: [img('post-bronze.png'), img('post-vase.png')],
+		topic: { id: 1, name: '话题' } as Topic,
+		timeText: '分布于3分钟前',
+		commentCount: 213,
+		likeCount: 213,
+		liked: false,
+		hot: i % 2 == 0,
+		isSelf: false
+	} as Post)
+	}
+	return list
+}
+
+export const allPosts: Post[] = buildPosts()

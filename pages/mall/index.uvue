@@ -1,0 +1,327 @@
+<template>
+	<!-- 商城（design/商城.png）：轮播、文脉专区/原创艺术、花藏精选、分类 Tab（模拟吸顶）+ 瀑布流商品；购物车需要登录 -->
+	<view class="page" :style="{ paddingTop: navHeight + 'px', paddingBottom: tabbarSpace + 'px' }">
+		<view v-if="loadError && mall == null" class="state">
+			<list-status status="error" @retry="loadMall" />
+		</view>
+
+		<view v-if="mall != null">
+			<!-- 轮播 -->
+			<view class="banner">
+				<swiper class="banner-swiper" :circular="true" :autoplay="true" :interval="4000" @change="onBannerChange">
+					<swiper-item v-for="b in mall!.banners" :key="b.id">
+						<image class="banner-img" :src="b.image" mode="aspectFill" />
+					</swiper-item>
+				</swiper>
+				<view class="indicator">
+					<view v-for="(b, i) in mall!.banners" :key="b.id" :class="i == bannerIndex ? 'indicator-dot indicator-dot-active' : 'indicator-dot'" />
+				</view>
+			</view>
+
+			<!-- 专区 -->
+			<view class="zones">
+				<view class="zone" @click="toast('文脉专区')">
+					<view class="zone-head">
+						<text class="zone-title">文脉专区</text>
+						<text class="zone-arrow">›</text>
+					</view>
+					<view class="zone-body">
+						<view v-for="w in mall!.wenmaiZone" :key="w.id" class="wenmai-item">
+							<image class="wenmai-cover" :src="w.cover" mode="aspectFill" />
+							<view class="wenmai-author">
+								<image class="wenmai-avatar" :src="w.author.avatar" mode="aspectFill" />
+								<text class="wenmai-name">{{ w.author.name }}</text>
+							</view>
+						</view>
+					</view>
+				</view>
+				<view class="zone" @click="toast('原创艺术')">
+					<view class="zone-head">
+						<text class="zone-title">原创艺术</text>
+						<view class="chip" @click.stop="toast('实体藏品')">
+							<text class="chip-text">实体藏品</text>
+							<text class="chip-arrow">›</text>
+						</view>
+					</view>
+					<view class="zone-body">
+						<view v-for="(a, i) in mall!.artZone" :key="a.id" :class="i > 0 ? 'art-item art-item-divider' : 'art-item'">
+							<image class="art-cover" :src="a.cover" mode="aspectFit" />
+							<text class="art-name">{{ a.name }}</text>
+						</view>
+					</view>
+				</view>
+			</view>
+
+			<!-- 花藏精选：中间卡片放大，两侧露边 -->
+			<text class="section-title">花藏精选</text>
+			<swiper class="featured" :circular="true" previous-margin="204rpx" next-margin="204rpx" :current="featuredIndex" @change="onFeaturedChange">
+				<swiper-item v-for="(f, i) in mall!.featured" :key="f.id">
+					<view :class="i == featuredIndex ? 'featured-card featured-card-current' : 'featured-card'" @click="toast(f.name)">
+						<image class="featured-img" :src="f.cover" mode="aspectFill" />
+						<view class="featured-mask" />
+						<view v-if="f.limitTotal > 0 && i == featuredIndex" class="featured-limit">
+							<limit-tag :count="f.limitTotal" />
+						</view>
+						<view class="featured-info">
+							<view class="featured-row">
+								<text class="featured-name">{{ f.name }}</text>
+								<text class="featured-type">数字凭证</text>
+							</view>
+							<view class="featured-row featured-row-between">
+								<view class="featured-author">
+									<image class="featured-avatar" :src="f.author.avatar" mode="aspectFill" />
+									<text class="featured-author-name">{{ f.author.name }}</text>
+								</view>
+								<price-text :price="f.price" :price-type="f.priceType" :light="true" />
+							</view>
+						</view>
+					</view>
+				</swiper-item>
+			</swiper>
+
+			<!-- 分类（滚动经过后由下方固定副本接替，模拟吸顶） -->
+			<view ref="tabsRef" class="tabs">
+				<tab-switch v-model="category" :tabs="categories" @change="onCategoryChange" />
+			</view>
+
+			<!-- 瀑布流 -->
+			<view class="waterfall">
+				<view class="column">
+					<goods-card v-for="g in leftColumn" :key="g.id" :item="g" @select="toast(g.name)" />
+				</view>
+				<view class="column">
+					<goods-card v-for="g in rightColumn" :key="g.id" :item="g" @select="toast(g.name)" />
+				</view>
+			</view>
+			<list-status :status="listStatus" empty-text="暂无商品" @retry="loadGoods(false)" />
+		</view>
+
+		<!-- 吸顶分类副本 -->
+		<view v-if="tabsFixed" class="tabs tabs-fixed" :style="{ top: navHeight + 'px' }">
+			<tab-switch v-model="category" :tabs="categories" @change="onCategoryChange" />
+		</view>
+
+		<!-- 顶部导航 -->
+		<view class="nav" :style="{ paddingTop: statusBarHeight + 'px' }">
+			<view class="nav-bar">
+				<text class="nav-title">花藏</text>
+				<view class="nav-btn" @click="onCart">
+					<image class="icon-cart" src="/static/images/mall/icon-cart.png" mode="aspectFit" />
+					<view v-if="cartCount > 0" class="badge"><text class="badge-text">{{ cartCount > 99 ? '99+' : `${cartCount}` }}</text></view>
+				</view>
+				<image class="icon-search" src="/static/images/mall/icon-search.png" mode="aspectFit" @click="toast('搜索')" />
+			</view>
+		</view>
+
+		<tab-bar current="mall" />
+	</view>
+</template>
+
+<script setup lang="uts">
+	import { MallHome, Goods, PageResult, TabOption } from '@/types/index.uts'
+	import { getMallHome, getGoodsList } from '@/api/mall.uts'
+	import { STATUS_BAR_HEIGHT, TABBAR_SPACE, rpx } from '@/utils/device.uts'
+	import { requireLogin } from '@/utils/auth.uts'
+
+	const PAGE_SIZE = 10
+	const statusBarHeight = STATUS_BAR_HEIGHT
+	const navHeight = STATUS_BAR_HEIGHT + rpx(100)
+	const tabbarSpace = TABBAR_SPACE
+
+	const mall = ref<MallHome | null>(null)
+	const loadError = ref(false)
+	const bannerIndex = ref(0)
+	const featuredIndex = ref(0)
+	// 购物车角标数量（0 时不显示）
+	const cartCount = computed((): number => mall.value?.cartCount ?? 0)
+
+	const categories: TabOption[] = [
+		{ label: '推荐', value: 'recommend' },
+		{ label: '全部', value: 'all' },
+		{ label: '新品', value: 'new' },
+		{ label: '关注', value: 'follow' }
+	]
+	const category = ref('recommend')
+
+	// 商品分页
+	const goods = ref<Goods[]>([])
+	const listStatus = ref('more')
+	let page = 1
+	let reqId = 0
+
+	// 瀑布流：按估算高度放入较矮的一列（带限量标签的卡片更高）
+	const columns = computed((): Goods[][] => {
+		const left: Goods[] = []
+		const right: Goods[] = []
+		let hl = 0
+		let hr = 0
+		goods.value.forEach((g: Goods) => {
+			const h = 470 + (g.limitTotal > 0 ? 48 : 0)
+			if (hl <= hr) { left.push(g); hl += h } else { right.push(g); hr += h }
+		})
+		return [left, right]
+	})
+	// 瀑布流左列商品
+	const leftColumn = computed((): Goods[] => columns.value[0])
+	// 瀑布流右列商品
+	const rightColumn = computed((): Goods[] => columns.value[1])
+
+	// 模拟吸顶：记录分类栏在页面中的位置，滚动超过后显示固定副本
+	const tabsRef = ref<UniElement | null>(null)
+	const tabsFixed = ref(false)
+	let tabsTop = -1
+	let scrollTop = 0
+
+	// 测量分类栏在页面中的位置，用于模拟吸顶（数据渲染后延迟测量）
+	function measureTabs() {
+		setTimeout(() => {
+			const el = tabsRef.value
+			if (el == null) return
+			el.getBoundingClientRectAsync()!.then((rect: DOMRect) => {
+				tabsTop = rect.top + scrollTop
+			})
+		}, 100)
+	}
+
+	// 未开发功能的统一提示
+	const toast = (title: string) => {
+		uni.showToast({ title: `${title}（待开发）`, icon: 'none' })
+	}
+
+	// 购物车需要登录
+	const onCart = () => {
+		if (!requireLogin()) return
+		toast('购物车')
+	}
+
+	// 轮播切换时同步自定义指示条
+	const onBannerChange = (e: UniSwiperChangeEvent) => { bannerIndex.value = e.detail.current }
+	// 花藏精选切换时记录当前卡片（当前卡片放大并显示限量标签）
+	const onFeaturedChange = (e: UniSwiperChangeEvent) => { featuredIndex.value = e.detail.current }
+
+	// 加载商城首页聚合数据，成功后重新测量分类栏位置
+	async function loadMall(): Promise<void> {
+		loadError.value = false
+		try {
+			mall.value = await getMallHome()
+			measureTabs()
+		} catch (e) {
+			loadError.value = true
+		}
+	}
+
+	// 加载商品列表：reset=true 重新加载第一页（切分类、下拉刷新），false 加载下一页；reqId 用于丢弃过期请求结果
+	async function loadGoods(reset: boolean): Promise<void> {
+		const s = listStatus.value
+		if (!reset && (s == 'loading' || s == 'noMore' || s == 'empty')) return
+		if (reset) page = 1
+		const id = ++reqId
+		listStatus.value = 'loading'
+		try {
+			const res: PageResult<Goods> = await getGoodsList(category.value, page, PAGE_SIZE)
+			if (id != reqId) return
+			goods.value = reset ? res.list : goods.value.concat(res.list)
+			page++
+			if (goods.value.length == 0) listStatus.value = 'empty'
+			else listStatus.value = (goods.value.length >= res.total || res.list.length == 0) ? 'noMore' : 'more'
+		} catch (e) {
+			if (id == reqId) listStatus.value = 'error'
+		}
+	}
+
+	// 切换分类：已吸顶时回到分类栏位置，避免停留在列表中间
+	const onCategoryChange = (_: string) => {
+		if (tabsFixed.value && tabsTop > 0) {
+			uni.pageScrollTo({ scrollTop: tabsTop - navHeight, duration: 0 })
+		}
+		loadGoods(true)
+	}
+
+	// 下拉刷新：重新加载商城数据和当前分类商品第一页
+	async function refreshAll(): Promise<void> {
+		await loadMall()
+		await loadGoods(true)
+		uni.stopPullDownRefresh()
+	}
+
+	onLoad((_) => {
+		loadMall()
+		loadGoods(true)
+	})
+
+	onPullDownRefresh(() => { refreshAll() })
+
+	onReachBottom(() => { loadGoods(false) })
+
+	onPageScroll((e: OnPageScrollOptions) => {
+		scrollTop = e.scrollTop
+		const fixed = tabsTop > 0 && scrollTop + navHeight >= tabsTop
+		if (fixed != tabsFixed.value) tabsFixed.value = fixed
+	})
+</script>
+
+<style lang="scss">
+	.page { background-color: $color-bg; }
+	.state { padding-top: 100rpx; }
+
+	/* 导航 */
+	.nav { position: fixed; top: 0; left: 0; right: 0; z-index: 90; background-color: $color-bg; }
+	.nav-bar { height: 100rpx; flex-direction: row; align-items: center; padding: 0 20rpx; }
+	.nav-title { flex: 1; white-space: nowrap; font-size: $font-xl; font-weight: 700; color: $color-text; }
+	.nav-btn { width: 44rpx; height: 44rpx; margin-right: 44rpx; overflow: visible; }
+	.icon-cart { width: 44rpx; height: 44rpx; }
+	.badge { position: absolute; top: -14rpx; left: 22rpx; min-width: 32rpx; height: 32rpx; padding: 0 8rpx; border-radius: $radius-pill; background-color: $color-badge; align-items: center; justify-content: center; }
+	.badge-text { white-space: nowrap; font-size: $font-xs; color: $color-white; }
+	.icon-search { width: 40rpx; height: 40rpx; }
+
+	/* 轮播 */
+	.banner { margin: 12rpx 18rpx 0; height: 256rpx; border-radius: $radius-lg; }
+	.banner-swiper { width: 100%; height: 256rpx; }
+	.banner-img { width: 100%; height: 256rpx; }
+	.indicator { position: absolute; left: 0; right: 0; bottom: 14rpx; flex-direction: row; justify-content: center; }
+	.indicator-dot { width: 20rpx; height: 4rpx; margin: 0 4rpx; background-color: $color-white-60; border-radius: 2rpx; }
+	.indicator-dot-active { width: 46rpx; background-color: $color-white; }
+
+	/* 专区 */
+	.zones { flex-direction: row; justify-content: space-between; padding: 44rpx 18rpx 0; }
+	.zone { width: 352rpx; height: 282rpx; background-color: $color-zone-bg; border-radius: $radius-lg; padding: 18rpx 16rpx 0 18rpx; }
+	.zone-head { flex-direction: row; align-items: center; justify-content: space-between; height: 56rpx; }
+	.zone-title { white-space: nowrap; font-size: $font-md; color: $color-text; font-weight: 500; }
+	.zone-arrow { font-size: $font-lg; color: $color-text; }
+	.chip { flex-direction: row; align-items: center; height: 46rpx; padding: 0 14rpx; background-color: $color-chip-bg; border-radius: $radius-pill; }
+	.chip-text { white-space: nowrap; font-size: $font-sm; color: $color-text-3; }
+	.chip-arrow { margin-left: 6rpx; font-size: $font-base; color: $color-text-2; }
+	.zone-body { flex-direction: row; justify-content: space-between; margin-top: 18rpx; }
+	.wenmai-item { width: 146rpx; }
+	.wenmai-cover { width: 146rpx; height: 144rpx; border-radius: $radius-md; }
+	.wenmai-author { flex-direction: row; align-items: center; margin-top: 12rpx; }
+	.wenmai-avatar { width: 28rpx; height: 28rpx; border-radius: 14rpx; }
+	.wenmai-name { flex: 1; margin-left: 6rpx; font-size: 22rpx; color: $color-text-2; lines: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.art-item { flex: 1; align-items: center; }
+	.art-item-divider { border-left: 1rpx solid $color-border; }
+	.art-cover { width: 100rpx; height: 144rpx; }
+	.art-name { max-width: 100%; margin-top: 12rpx; font-size: 22rpx; color: $color-text-2; lines: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+	/* 花藏精选 */
+	.section-title { padding: 48rpx 30rpx 28rpx; font-size: $font-lg; font-weight: 700; color: $color-text; }
+	.featured { height: 334rpx; }
+	.featured-card { margin: 14rpx 10rpx 0; height: 306rpx; border-radius: $radius-lg; background-color: $color-featured-bg; }
+	.featured-card-current { margin-top: 0; height: 334rpx; }
+	.featured-img { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+	.featured-mask { position: absolute; left: 0; right: 0; bottom: 0; height: 60%; background-image: linear-gradient(to bottom, $color-featured-bg-0, $color-featured-bg); }
+	.featured-limit { position: absolute; left: 18rpx; top: 20rpx; }
+	.featured-info { position: absolute; left: 14rpx; right: 14rpx; bottom: 22rpx; }
+	.featured-row { flex-direction: row; align-items: center; }
+	.featured-row-between { justify-content: space-between; margin-top: 20rpx; }
+	.featured-name { font-size: $font-md; font-weight: 700; color: $color-white; max-width: 190rpx; lines: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.featured-type { white-space: nowrap; margin-left: 12rpx; padding: 0 10rpx; font-size: 22rpx; color: $color-featured-tag; background-color: $color-featured-tag-bg; border-radius: 6rpx; }
+	.featured-author { flex-direction: row; align-items: center; flex: 1; }
+	.featured-avatar { width: 28rpx; height: 28rpx; border-radius: 14rpx; }
+	.featured-author-name { flex: 1; margin-left: 6rpx; font-size: 22rpx; color: $color-white-60; lines: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+	/* 分类 + 瀑布流 */
+	.tabs { background-color: $color-bg; padding: 0 20rpx; border-bottom: 1rpx solid $color-bg-block; margin-top: 10rpx; }
+	.tabs-fixed { position: fixed; left: 0; right: 0; z-index: 80; margin-top: 0; }
+	.waterfall { overflow: visible; flex-direction: row; justify-content: space-between; padding: 24rpx 18rpx 0; }
+	.column { width: 350rpx; overflow: visible; }
+</style>

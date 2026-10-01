@@ -1,0 +1,25 @@
+/**
+ * 运营商一键登录（本机号码）适配层
+ * 目前未接入 SDK：preLoginOneKey 返回不可用，页面会自动降级到账号登录。
+ * 接入时二选一，只改这个文件：
+ *  1. DCloud uni 一键登录（univerify，需开通 uniCloud 并在 manifest 勾选模块）
+ *  2. 运营商/第三方 SDK（如中国移动、阿里云号码认证）的 UTS 插件
+ * 后端负责用 SDK 返回的 token 换取真实手机号。
+ */
+import { OneKeyPreLogin } from '@/types/index.uts'
+
+// 预取号：获取本机脱敏手机号，用于一键登录页展示
+export function preLoginOneKey(): Promise<OneKeyPreLogin> {
+	return new Promise<OneKeyPreLogin>((resolve, _) => {
+		// TODO 接入 SDK 预取号，成功后返回 { available: true, maskedPhone, operator }
+		resolve({ available: false, maskedPhone: '', operator: '' } as OneKeyPreLogin)
+	})
+}
+
+// 拉起授权并返回给后端换号用的 token
+export function getOneKeyPhone(): Promise<string> {
+	return new Promise<string>((_, reject) => {
+		// TODO 接入 SDK 后返回 accessToken
+		reject(new Error('一键登录暂不可用，请使用其他方式登录'))
+	})
+}

@@ -1,0 +1,17 @@
+<script setup lang="uts">
+	import { initAuth } from '@/utils/auth.uts'
+
+	// 设计稿使用自定义 TabBar（components/tab-bar），隐藏原生 TabBar；
+	// onLaunch 时原生 TabBar 可能尚未创建，tab-bar 组件挂载后还会再隐藏一次
+	const hideNativeTabBar = () => {
+		uni.hideTabBar({ animation: false, fail: (_) => {} })
+	}
+	onLaunch(() => {
+		initAuth()
+		hideNativeTabBar()
+	})
+	onShow(() => { hideNativeTabBar() })
+</script>
+
+<style>
+</style>

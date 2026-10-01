@@ -1,0 +1,36 @@
+<template>
+	<!-- 列表底部状态：加载中 / 上拉加载 / 没有更多 / 空状态 / 失败重试 -->
+	<view :class="status == 'empty' || status == 'error' ? 'box box-block' : 'box'" @click="onTap">
+		<text v-if="status == 'empty'" class="text">{{ emptyText }}</text>
+		<view v-else-if="status == 'error'" class="error">
+			<text class="text">加载失败</text>
+			<view class="retry"><text class="retry-text">点击重试</text></view>
+		</view>
+		<text v-else class="text">{{ statusText }}</text>
+	</view>
+</template>
+
+<script setup lang="uts">
+	const props = withDefaults(defineProps<{ status: string, emptyText?: string }>(), { emptyText: '暂无数据' })
+	const emit = defineEmits<{ (e: 'retry'): void }>()
+
+	// 普通状态下的底部文字：加载中 / 没有更多了 / 上拉加载更多
+	const statusText = computed((): string => {
+		if (props.status == 'loading') return '加载中…'
+		if (props.status == 'noMore') return '没有更多了'
+		return '上拉加载更多'
+	})
+	// 只有加载失败时点击才触发重试
+	const onTap = () => {
+		if (props.status == 'error') emit('retry')
+	}
+</script>
+
+<style lang="scss">
+	.box { padding: 30rpx 0; align-items: center; }
+	.box-block { padding: 120rpx 0; }
+	.error { align-items: center; }
+	.text { font-size: $font-sm; color: $color-text-4; }
+	.retry { margin-top: 24rpx; padding: 12rpx 40rpx; border: 1rpx solid $color-border; border-radius: $radius-pill; }
+	.retry-text { font-size: $font-sm; color: $color-text-2; }
+</style>

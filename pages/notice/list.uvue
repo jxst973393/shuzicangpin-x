@@ -1,0 +1,62 @@
+<template>
+	<!-- 公告列表（design/公告详情.png，设计稿标题为「公告详情」，实际为公告列表）：点击进入公告正文；首页头图文字卡片进入 -->
+	<view class="page">
+		<page-nav title="公告" />
+		<view class="list">
+			<article-item v-for="n in notices" :key="n.id" :item="n" @select="onOpen" />
+		</view>
+		<list-status :status="listStatus" empty-text="暂无公告" @retry="loadNotices(false)" />
+	</view>
+</template>
+
+<script setup lang="uts">
+	import { Article, PageResult } from '@/types/index.uts'
+	import { getNoticeList } from '@/api/notice.uts'
+
+	const PAGE_SIZE = 10
+
+	// 公告列表（结构与首页文章相同，复用 article-item 组件）
+	const notices = ref<Article[]>([])
+	const listStatus = ref('more')
+	let page = 1
+	let reqId = 0
+
+	// 加载公告：reset=true 重新加载第一页（进入、下拉刷新），false 加载下一页；reqId 丢弃过期请求结果
+	async function loadNotices(reset: boolean): Promise<void> {
+		const s = listStatus.value
+		if (!reset && (s == 'loading' || s == 'noMore' || s == 'empty')) return
+		if (reset) page = 1
+		const id = ++reqId
+		listStatus.value = 'loading'
+		try {
+			const res: PageResult<Article> = await getNoticeList(page, PAGE_SIZE)
+			if (id != reqId) return
+			notices.value = reset ? res.list : notices.value.concat(res.list)
+			page++
+			if (notices.value.length == 0) listStatus.value = 'empty'
+			else listStatus.value = (notices.value.length >= res.total || res.list.length == 0) ? 'noMore' : 'more'
+		} catch (e) {
+			if (id == reqId) listStatus.value = 'error'
+		}
+	}
+
+	// 点击公告：进入正文页
+	const onOpen = (n: Article) => {
+		uni.navigateTo({ url: `/pages/notice/detail?id=${n.id}` })
+	}
+
+	// 下拉刷新
+	async function refresh(): Promise<void> {
+		await loadNotices(true)
+		uni.stopPullDownRefresh()
+	}
+
+	onLoad((_) => { loadNotices(true) })
+	onPullDownRefresh(() => { refresh() })
+	onReachBottom(() => { loadNotices(false) })
+</script>
+
+<style lang="scss">
+	.page { background-color: $color-bg; padding-bottom: 60rpx; }
+	.list { padding: 0 30rpx 0 34rpx; }
+</style>

@@ -1,0 +1,39 @@
+// 通用接口
+import { Agreement } from '@/types/index.uts'
+import { MOCK_POLICY } from '@/config/env.uts'
+import { get } from '@/utils/request.uts'
+import { asObj, jStr } from '@/utils/json.uts'
+import { delay } from '@/mock/common.uts'
+
+/**
+ * 页面协议类型 → 后端政策编码（policyCode）
+ *  terms 服务条款 → USER_AGREEMENT（用户服务协议；后端 TERMS_OF_SERVICE 目前无数据）
+ *  privacy 隐私协议 → PRIVACY_POLICY
+ * 后端还有 REFUND_POLICY 退款政策、BUY_POLICY 购买须知，后续购买/售后页面可复用本接口
+ */
+function policyCodeOf(type: string): string {
+	if (type == 'privacy') return 'PRIVACY_POLICY'
+	if (type == 'refund') return 'REFUND_POLICY'
+	if (type == 'buy') return 'BUY_POLICY'
+	return 'USER_AGREEMENT'
+}
+
+/**
+ * 协议内容
+ * 接口：GET /api/configPolicy/getConfigPolicyInfo?policyCode= → { policyName, contentHtml, publishTime }
+ * content 为 HTML（contentHtml 为空时返回空字符串，页面显示「暂无内容」）
+ */
+export async function getAgreement(type: string): Promise<Agreement> {
+	if (MOCK_POLICY) {
+		const title = type == 'privacy' ? '花藏隐私协议' : '服务条款'
+		return await delay<Agreement>({ title: title, content: `<p>【${title}】正文待运营提供。</p>`, updateTime: '2026-10-01' } as Agreement)
+	}
+	const o = asObj(await get(`/api/configPolicy/getConfigPolicyInfo?policyCode=${policyCodeOf(type)}`, null))
+	const fallback = type == 'privacy' ? '隐私协议' : '服务条款'
+	const name = jStr(o, 'policyName')
+	return {
+		title: name != '' ? name : fallback,
+		content: jStr(o, 'contentHtml'),
+		updateTime: jStr(o, 'publishTime').substring(0, 10)
+	} as Agreement
+}

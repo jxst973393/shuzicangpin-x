@@ -1,0 +1,14 @@
+// 首页接口。接口文档到位前返回 mock，之后改为 get('/xxx') 并把结果转换成对应类型
+import { HomeData, Article, PageResult } from '@/types/index.uts'
+import { delay, paginate } from '@/mock/common.uts'
+import { mockHome, mockAllArticles } from '@/mock/home.uts'
+
+// 获取首页聚合数据：头图轮播、发售日历、专区入口、藏品集市、博物馆卡片
+export function getHomeData(): Promise<HomeData> {
+	return delay<HomeData>(mockHome())
+}
+
+// 首页文章列表（分页）
+export function getArticleList(page: number, pageSize: number): Promise<PageResult<Article>> {
+	return delay<PageResult<Article>>(paginate<Article>(mockAllArticles(), page, pageSize))
+}

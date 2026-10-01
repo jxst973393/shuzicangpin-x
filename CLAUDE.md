@@ -1,0 +1,110 @@
+# 数字藏品 App（uni-app x 蒸汽模式版）
+
+**uni-app x（uvue + UTS + `<script setup lang="uts">` + SCSS），manifest 中 `"uni-app-x": { "vapor": true }` 开启蒸汽模式**，发布到 iOS、Android、HarmonyOS 三端。
+由 `~/projects/shuzicangpin`（普通 uni-app 版）迁移而来，两个工程并存对比；本工程不用 Pinia。
+**只做前端**：后端已完整存在（含支付、实名、上链），前端负责复刻设计稿并调用后端接口。
+开发者本人负责在 HBuilderX / DevEco Studio / Xcode 中编译到真机调试，会把截图和报错日志发过来。
+
+## 设计稿
+
+- 全部在 `design/` 目录，宽度 750px，**1px = 1rpx**，所有尺寸直接用 rpx 写，不要换算。
+- 部分长图是整页滚动截图（首页、商城、藏品详情等）。
+- 同一页面的多个文件是不同状态，例如 `订单详情*.png` 是各订单状态，`登录/登录1/登录2` 是登录流程的不同步骤。
+- 目前只有 PNG，没有设计源文件，间距、字号、颜色靠对照估算。颜色统一在 `uni.scss` 里维护，新发现的颜色先加变量再使用。
+- 切图资源（藏品图、书法字、背景、图标）暂时没有，先用纯色占位或从设计稿裁剪临时图，放在 `static/images/`，文件名写清用途，后续替换。
+
+## 开发规范
+
+- 页面：`pages/<模块>/<页面>.uvue`；组件：`components/<名>/<名>.uvue`（easycom 免引入）；脚本文件一律 `.uts`，import 写全扩展名。
+- 所有颜色、字号、圆角、间距引用 `uni.scss` 变量，禁止在页面里写死色值。
+- 请求统一走 `utils/request.uts`，接口按模块写在 `api/*.uts`；接口文档到位前用 `mock/*.uts`。
+- **注释要求**：每个页面/组件顶部写一行说明（对应哪张设计稿、做什么）；每个函数、computed、接口上方写注释说明用途和注意点，方便他人接手。
+- 列表页统一处理：下拉刷新、上拉加载更多、空状态、加载失败重试（`components/list-status`）。
+- 顶部统一自定义导航栏，状态栏高度、底部安全区、rpx 换算用 `utils/device.uts`。
+
+### UTS（强类型）
+
+- 数据结构在 `types/index.uts` 用 `type` 声明；对象字面量要 `as 类型`，空数组要写类型：`ref<Goods[]>([])`。
+- 组件 props/emits 用类型声明：`defineProps<{ item: Goods }>()`、`defineEmits<{ (e: 'select', item: Goods): void }>()`。
+- 判断用 `==`；可空类型 `T | null`，访问用 `?.`、`!`；不要在模块顶层写循环等语句，放进函数里。
+- uni API 用 success/fail 回调（如 `uni.showModal`），不要依赖返回 Promise；不用 `Promise.all`，按顺序 `await`。
+- ref、computed、onLoad、onPageScroll 等自动导入，不用 import。
+
+### uvue 样式限制（App 端）
+
+- 只支持**单个 class 选择器**：不能用后代、子代、组合（`.a.b`）、伪类（`:nth-child`）、标签选择器。状态用不同 class 名切换（如 `item item-active`）。
+- 只有 flex 布局，**默认 `flex-direction: column`**，横排要写 `flex-direction: row`；没有 `display: inline-flex/block/grid`。
+- **样式不继承**：文字必须包在 `<text>` 里，颜色字号写在 `text` 上；单行省略用 `lines: 1; text-overflow: ellipsis;`。
+- `linear-gradient` 只能**两个颜色**，方向只能 `to bottom/right/...`；不支持背景图 `url()`。
+- **不支持 `calc()`**：需要和安全区相加的尺寸在脚本里算好，用 `:style` 绑定。
+- **不支持 `position: sticky`**：吸顶用「监听 onPageScroll + 显示 fixed 副本」（见商城、我的）。`fixed` 相对页面定位。
+- `backdrop-filter` 各端不一致，统一用半透明底色。
+- 蒸汽模式页面自带滚动，onPageScroll / onReachBottom / onPullDownRefresh 正常可用。
+- `scroll-view` 横向用 `direction="horizontal"` 并给它 `flex-direction: row`；`swiper` 必须写高度，`circular`/`autoplay` 等布尔属性要显式传 `:circular="true"`。
+- 组件样式默认隔离，外部 class 影响不到组件，需要给组件加间距时在外面包一层 view。
+
+## 底部导航
+
+原生 TabBar 在 `App.uvue` 和 tab-bar 组件挂载时隐藏，使用 `components/tab-bar` 自定义组件。
+设计稿里有**两种样式**，待确认用哪种：
+1. `design/商城.png`、`design/社区.png` 底部：首页 / 商城 / 中间圆形山水图大按钮 / 社区 / 我的。
+2. `design/首页.png` 底部：悬浮胶囊式，四个图标（首页 / 商城 / 钻石 / 笑脸）。
+中间圆形按钮跳转哪个页面尚未确认。
+
+## 3D 藏品展示
+
+藏品详情里的 3D 模型：后端提供 GLB 文件，前端只需自动旋转、单指旋转、双指缩放。
+方案：`web-view` 加载本地 `static/3d/viewer.html`，页面内用 Google `<model-viewer>`（auto-rotate + camera-controls），GLB 地址通过 URL 参数传入。
+`model-viewer` 和 Draco 解码器需下载后放到 `static/3d/` 本地打包，不依赖外网 CDN。加载时先显示封面图。
+
+## 页面清单（按模块，括号内为对应设计稿）
+
+1. **基础**：登录（登录、登录1、登录2）、底部导航、侧边栏（侧边栏）
+2. **首页**：首页（首页）、发售日历（发售日历）、公告详情（公告详情）、文脉专区（文脉专区）、榜单（榜单）
+3. **商城与支付**：商城（商城）、实物藏品详情（实物藏品详情）、数字藏品详情（数字藏品详情、数字藏品详情-(1)）、文脉藏品详情（文脉藏品详情）、购物车（购物车）、立即支付（立即支付、立即支付-(1)）、优惠券（优惠券）、更换地址（更换地址）
+4. **藏品集市**：集市（藏品集市、藏品集市1）、市场详情（市场详情-挂售、市场详情-求购）、挂售弹窗（挂售弹窗-批量下单、挂售弹窗-批量下单1）、寄售弹窗（寄售弹窗1、寄售弹窗2）、挂售详情（挂售详情）、批量购买订单（批量购买订单）、成交记录（成交记录）、藏品百科（藏品百科、藏品百科-筛选）、藏品图鉴（藏品图鉴）
+5. **我的**：我的（我的、我的-(1)）、我的个人主页（我的个人主页）、他人个人主页（他人个人主页*）、博古架（博古架）、我的藏品详情（我的藏品详情）、转赠（转赠、转赠-(1)、转增支付）、接收（接收）、我的钱包（我的钱包）、邀请好友（邀请好友）、每日任务（每日任务）、阶段弹窗（阶段弹窗）、消息（消息、消息通知）、分享（分享）
+6. **订单与售后**：我的订单（我的订单）、藏品订单（藏品订单）、订单详情（订单详情*）、售后（售后）、申请退款（申请退款）、申请退货退款（申请退货退款）、申请换货（申请换货）、退货原因（退货原因）
+7. **社区**：社区（社区）、帖子详情（帖子详情、帖子详情分享）、发布（发布）、话题（话题）、话题选择（话题选择）
+8. **设置**：设置（设置）、通用设置（通用设置）、账号安全（账号安全）、隐私信息（隐私信息）
+
+## 待确认事项
+
+- 后端接口文档、测试环境地址、鉴权方式（`utils/request.js` 中的 header 名、状态码约定是临时写法）
+- 支付接口返回 SDK 参数还是 H5 收银台链接；实名认证是否需要人脸 SDK
+- 底部导航用哪种样式，中间按钮去哪里
+- 藏品集市的挂售、求购、寄售等二级交易功能需先确认合规，再决定是否上线
+
+## 登录注册
+
+- 页面：`pages/login/index`（本机号码一键登录，design/登录.png）→ 不可用时自动转 `pages/login/account`（密码 / 验证码登录，⇋ 切换，design/登录1、登录2）；`register` 注册、`reset` 找回密码（无设计稿，沿用登录样式）；`pages/common/agreement` 协议页。
+- 登录态：`utils/auth.uts`（`authState` 响应式、`saveLogin` / `clearLogin`、`requireLogin()` 需要登录的操作前调用、`finishLogin()` 登录后跳回）。401 由 `utils/request.uts` 回调清登录态并跳登录页。
+- 需要登录的操作：社区关注/点赞/发布、商城购物车、「我的」页（未登录显示登录入口）、侧边栏的每日任务/邀请好友/收货地址/优惠券。
+- 退出登录：「我的」左上角侧边栏 →「退出账号」（未登录时不显示）。
+- 协议必须用户主动勾选，未勾选时弹窗确认（`askAgreement`）。
+- 一键登录 SDK 未接入：只改 `utils/one-key.uts`（目前返回不可用 → 自动降级账号登录）。
+
+## 接口联调
+
+- 接口文档：`docs/api/openapi.json`（Apifox 导出）；与设计稿的对照、缺失接口、待后端确认的问题见 `docs/api/接口对照.md`。
+- 文档大部分接口没写返回字段，**字段说明多写在接口 description 里（Java 字段注释）**，实在没有就用测试环境实际请求确认。
+- 通用约定（已实测）：返回 `{ code, msg, data }`，`code` 为字符串 `"200"`；未登录时 HTTP 200 + `code: "401"`；分页入参 `current` / `size`，返回 `records` / `total`；Long、BigDecimal 等数字返回为字符串 → 读取统一用 `utils/json.uts`（jStr / jNum / jObj）。
+- 鉴权：`Authorization: <token>`（无 Bearer，前缀在 `config/env.uts` 的 TOKEN_PREFIX）。
+- mock 开关按模块：`config/env.uts` 的 `MOCK_AUTH`（登录注册/用户信息，已关闭）、`MOCK_POLICY`（协议，已关闭）、`USE_MOCK`（其余模块，仍开启）。联调一个模块就为它加一个开关并关闭。
+- 开发环境控制台会打印 `[API] 方法 路径 参数 → 状态码 返回体`，真机联调出问题时把这段日志发过来。
+- 测试环境是 HTTP：项目根目录 `AndroidManifest.xml`（usesCleartextTraffic）和 `Info.plist`（NSAllowsArbitraryLoads）放开了明文请求，**后端切 HTTPS 后删除这两个文件**。
+- 已接入真实接口（待真机验证）：发送验证码、密码登录、验证码登录、注册、找回登录密码、退出登录、用户信息、服务条款 / 隐私协议。
+- 验证码类型（后端确认）：新用户注册 `register`，已注册用户登录 `login`，找回密码 `reset_login_password`；验证码登录不再自动注册，新用户走注册页。
+- mock 规则（仅 MOCK_AUTH = true 时）：验证码固定 `123456`；测试账号 `13800000000 / abc12345`。
+
+## 当前进度
+
+- [x] 工程骨架（manifest 开启 vapor）、类型定义、请求封装、mock
+- [x] 自定义底部导航（悬浮胶囊：首页/商城/钻石→社区/笑脸→我的）
+- [x] 首页、商城、社区、我的（从普通 uni-app 版迁移）
+- [x] 登录注册全流程（已接真实接口：验证码、密码/验证码登录、注册、找回密码、退出、用户信息、协议）
+- [x] 侧边栏（「我的」左上角打开，design/侧边栏.png；含「退出账号」，其余菜单页面待开发）
+- [x] 发售日历（时间轴分组、倒计时、开售提醒/立即购买/售罄状态）、公告列表 + 公告/文章正文
+- [x] 通用二级页导航 `components/page-nav`（返回 + 左对齐标题），后续二级页统一使用
+- [ ] 设置页及侧边栏各菜单页面
+- 鸿蒙：`manifest.json` 的 `app-harmony.distribute.bundleName` 待填；`.hbuilderx/launch.json` 鸿蒙输出目录已设为工程内 `unpackage/dist/*/app-harmony`

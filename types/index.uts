@@ -1,0 +1,238 @@
+// 全局数据类型：结构尽量贴近真实接口，后端文档到位后按字段调整
+
+// 分页结果
+export type PageResult<T> = {
+	list: T[]
+	total: number
+	page: number
+	pageSize: number
+}
+
+// 列表加载状态：more 可加载 | loading 加载中 | noMore 没有更多 | empty 空 | error 失败
+export type ListStatus = 'more' | 'loading' | 'noMore' | 'empty' | 'error'
+
+export type Author = {
+	id: number
+	name: string
+	avatar: string
+	verified: boolean
+	followed: boolean
+}
+
+/* ---------- 首页 ---------- */
+export type Banner = {
+	id: number
+	image: string
+	title: string
+	subtitle: string
+	link: string
+}
+
+export type CalendarItem = {
+	id: number
+	name: string
+	cover: string
+	limitTotal: number
+	price: string
+	saleTime: string
+	isCurrent: boolean
+}
+
+export type Zone = {
+	id: number
+	name: string
+	image: string
+	link: string
+}
+
+export type MarketItem = {
+	id: number
+	name: string
+	desc: string
+	cover: string
+}
+
+export type MuseumItem = {
+	id: number
+	museum: string
+	dynasty: string
+	name: string
+	cover: string
+	theme: string // green | brown
+}
+
+export type Article = {
+	id: number
+	title: string
+	author: string
+	cover: string
+	publishTime: string
+}
+
+export type HomeData = {
+	banners: Banner[]
+	calendar: CalendarItem[]
+	zones: Zone[]
+	market: MarketItem[]
+	museums: MuseumItem[]
+}
+
+/* ---------- 商城 ---------- */
+export type WenmaiZoneItem = {
+	id: number
+	cover: string
+	author: Author
+}
+
+export type ArtZoneItem = {
+	id: number
+	name: string
+	cover: string
+}
+
+// type: physical 实物产品 | digital 数字凭证 | heirloom 传家宝
+// priceType: cash 现金（¥）| points 文脉积分
+export type Goods = {
+	id: number
+	name: string
+	cover: string
+	type: string
+	limitTotal: number
+	price: string
+	priceType: string
+	isNew: boolean
+	author: Author
+}
+
+export type MallHome = {
+	cartCount: number
+	banners: Banner[]
+	wenmaiZone: WenmaiZoneItem[]
+	artZone: ArtZoneItem[]
+	featured: Goods[]
+}
+
+/* ---------- 社区 ---------- */
+export type Topic = {
+	id: number
+	name: string
+}
+
+export type Post = {
+	id: number
+	author: Author
+	content: string
+	images: string[]
+	topic: Topic | null
+	timeText: string
+	commentCount: number
+	likeCount: number
+	liked: boolean
+	hot: boolean
+	isSelf: boolean
+}
+
+export type Activity = {
+	id: number
+	title: string
+	desc: string
+	cover: string
+}
+
+/* ---------- 我的 ---------- */
+export type UserAssets = {
+	collectionCount: number
+	estimate: string
+	points: number
+	balance: string
+}
+
+export type OrderCounts = {
+	unpaid: number
+	unshipped: number
+	unreceived: number
+	afterSale: number
+	listing: number
+}
+
+// 当前用户（字段来自 GET /api/user/getUserInfo，由 api/user.uts 的 toUserInfo 转换）
+export type UserInfo = {
+	id: string // 后端 Long，用字符串避免精度丢失
+	phone: string
+	nickname: string
+	level: number
+	verified: boolean
+	avatar: string
+	uid: string
+	walletAddress: string
+	assets: UserAssets
+	orderCounts: OrderCounts
+}
+
+export type Moment = {
+	id: number
+	createTime: string // yyyy-MM-dd HH:mm:ss
+	content: string
+	images: string[]
+}
+
+export type CollectionItem = {
+	id: number
+	name: string
+	cover: string
+	serialNo: string
+}
+
+/* ---------- 组件 ---------- */
+export type TabOption = {
+	label: string
+	value: string
+}
+
+/* ---------- 登录注册 ---------- */
+// 短信验证码场景：login 登录 | register 注册 | reset 找回密码
+export type SmsScene = 'login' | 'register' | 'reset'
+
+export type LoginResult = {
+	token: string
+	user: UserInfo
+}
+
+// 一键登录预取号结果：available 为 false 时（无 SIM、运营商不支持、SDK 未接入）降级到账号登录
+export type OneKeyPreLogin = {
+	available: boolean
+	maskedPhone: string
+	operator: string // 认证服务提供方，如「中国移动」
+}
+
+export type Agreement = {
+	title: string
+	content: string
+	updateTime: string
+}
+
+/* ---------- 发售日历 ---------- */
+// status：upcoming 未开售 | onsale 已开售 | soldout 已售罄
+export type SaleItem = {
+	id: number
+	name: string
+	cover: string
+	saleTime: number // 开售时间戳（毫秒）
+	limitTotal: number // 限量总份数
+	circulation: number // 当前流通份数
+	periodLimit: number // 本期限量售卖份数
+	price: string
+	priceType: string // cash | points
+	status: string
+	reminded: boolean // 是否已设置开售提醒
+}
+
+/* ---------- 公告 ---------- */
+export type NoticeDetail = {
+	id: number
+	title: string
+	author: string
+	cover: string
+	publishTime: string
+	content: string
+}

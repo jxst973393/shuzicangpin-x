@@ -1,0 +1,43 @@
+/**
+ * 后端返回数据的安全读取工具
+ * 后端 Long / BigDecimal 等数字会序列化成字符串（如 "200"、"12.50"），字段也可能缺失或为 null，
+ * 这里统一兼容「字符串 / 数字 / 空」，避免直接取值类型不符导致崩溃
+ */
+
+// 读取字符串字段：数字转字符串，缺失返回默认值
+export function jStr(obj: UTSJSONObject | null, key: string, def: string = ''): string {
+	if (obj == null) return def
+	const v = obj.get(key)
+	if (v == null) return def
+	if (typeof v == 'string') return v as string
+	if (typeof v == 'number') return `${v as number}`
+	if (typeof v == 'boolean') return (v as boolean) ? 'true' : 'false'
+	return def
+}
+
+// 读取数字字段：字符串转数字，缺失或无法转换返回默认值
+export function jNum(obj: UTSJSONObject | null, key: string, def: number = 0): number {
+	if (obj == null) return def
+	const v = obj.get(key)
+	if (v == null) return def
+	if (typeof v == 'number') return v as number
+	if (typeof v == 'string') {
+		const n = parseFloat(v as string)
+		return isNaN(n) ? def : n
+	}
+	return def
+}
+
+// 读取对象字段，不是对象返回 null
+export function jObj(obj: UTSJSONObject | null, key: string): UTSJSONObject | null {
+	if (obj == null) return null
+	const v = obj.get(key)
+	if (v != null && v instanceof UTSJSONObject) return v as UTSJSONObject
+	return null
+}
+
+// 把接口返回的 data（any）转成对象，不是对象返回 null
+export function asObj(data: any | null): UTSJSONObject | null {
+	if (data != null && data instanceof UTSJSONObject) return data as UTSJSONObject
+	return null
+}

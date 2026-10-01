@@ -1,0 +1,49 @@
+import { UserInfo, Moment, CollectionItem, UserAssets, OrderCounts } from '@/types/index.uts'
+import { AVATAR } from './common.uts'
+
+// 「我的」临时切图路径
+const img = (n: string): string => `/static/images/mine/${n}`
+// 动态配图复用社区切图
+const post = (n: string): string => `/static/images/community/${n}`
+const CONTENT = '央视文博类节目《如果国宝会说话》受到观众热捧，如今已播完第三季。该片每集用5分钟的时间讲述一件文物。令我们惊艳的不仅是那一件件传世国宝，还有其文采飞扬的解说词。正所谓字字入心，有文化，亦贴心。'
+
+// 模拟当前用户信息
+export function mockUserInfo(): UserInfo {
+	return {
+		id: '1',
+		phone: '13800000000',
+		nickname: '小红设计师',
+		level: 5,
+		verified: true,
+		avatar: AVATAR,
+		uid: '218123414',
+		walletAddress: 'sas3345a8f7c2d91e0b4',
+		assets: { collectionCount: 213, estimate: '2313.09', points: 1000, balance: '2313.09' } as UserAssets,
+		orderCounts: { unpaid: 1, unshipped: 0, unreceived: 2, afterSale: 0, listing: 0 } as OrderCounts
+	} as UserInfo
+}
+
+// 模拟服务端数据：删除动态会修改这里
+function buildMoments(): Moment[] {
+	const list: Moment[] = []
+	for (let i = 0; i < 12; i++) {
+		list.push({
+		id: 800 + i,
+		createTime: `2026-${i < 6 ? '09-10' : '10-10'} 12:${i % 2 == 1 ? '30' : '00'}:00`,
+		content: CONTENT,
+		images: [post('post-bronze.png'), post('post-vase.png')]
+	} as Moment)
+	}
+	return list
+}
+
+export const allMoments: Moment[] = buildMoments()
+
+// 生成 30 个模拟藏品（名称两种，便于测试搜索）
+export function mockAllCollections(): CollectionItem[] {
+	const list: CollectionItem[] = []
+	for (let i = 0; i < 30; i++) {
+		list.push({ id: 900 + i, name: i % 3 == 0 ? '东汉青铜鼎' : '西周青铜尊', cover: img('collection-zun.png'), serialNo: `#${i + 1}` } as CollectionItem)
+	}
+	return list
+}

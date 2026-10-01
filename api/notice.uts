@@ -1,0 +1,30 @@
+/**
+ * 公告 / 文章接口
+ * USE_MOCK 为 true 时走 mock；联调时核对下面 TODO 标注的路径和字段
+ */
+import { Article, NoticeDetail, PageResult } from '@/types/index.uts'
+import { USE_MOCK } from '@/config/env.uts'
+import { get } from '@/utils/request.uts'
+import { delay, paginate } from '@/mock/common.uts'
+import { mockAllNotices, mockNoticeDetail } from '@/mock/notice.uts'
+
+/**
+ * 公告列表（分页），列表项结构与首页文章相同，复用 article-item 组件
+ * TODO 接口：GET /notice/list?page=&pageSize= → { list, total }
+ */
+export async function getNoticeList(page: number, pageSize: number): Promise<PageResult<Article>> {
+	if (USE_MOCK) return await delay<PageResult<Article>>(paginate<Article>(mockAllNotices(), page, pageSize))
+	const data = await get(`/notice/list?page=${page}&pageSize=${pageSize}`, null)
+	return JSON.parse<PageResult<Article>>(JSON.stringify(data))!
+}
+
+/**
+ * 公告 / 文章正文
+ * TODO 接口：GET /notice/detail?id= → { id, title, author, cover, publishTime, content }
+ * content 目前按纯文本处理；如后端返回富文本 HTML，详情页改用 rich-text 组件
+ */
+export async function getNoticeDetail(id: number): Promise<NoticeDetail> {
+	if (USE_MOCK) return await delay<NoticeDetail>(mockNoticeDetail(id))
+	const data = await get(`/notice/detail?id=${id}`, null)
+	return JSON.parse<NoticeDetail>(JSON.stringify(data))!
+}

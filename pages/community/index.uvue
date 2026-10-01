@@ -1,0 +1,206 @@
+<template>
+	<!-- 社区（design/社区.png）：全部/关注/热门 Tab、帖子列表、热门活动横滑、发布按钮；关注/点赞/发布需要登录 -->
+	<view class="page" :style="{ paddingTop: navHeight + 'px', paddingBottom: tabbarSpace + 'px' }">
+		<view v-for="(p, i) in posts" :key="p.id">
+			<post-item
+				:item="p"
+				:show-time-in-head="i > 0"
+				@open="toast('帖子详情')"
+				@user="toast('个人主页')"
+				@follow="onFollow"
+				@like="onLike"
+				@comment="toast('评论')"
+				@topic="toast('话题')"
+			/>
+			<!-- 热门活动：插在「全部」第 ACTIVITY_AFTER 条之后 -->
+			<view v-if="tab == 'all' && i == ACTIVITY_AFTER - 1 && activities.length > 0" class="activity">
+				<text class="activity-title">热门活动</text>
+				<scroll-view class="activity-scroll" direction="horizontal" :show-scrollbar="false">
+					<view v-for="a in activities" :key="a.id" class="activity-card" @click="toast(a.title)">
+						<image class="activity-cover" :src="a.cover" mode="aspectFill" />
+						<view class="activity-info">
+							<text class="activity-name">{{ a.title }}</text>
+							<text class="activity-desc">{{ a.desc }}</text>
+						</view>
+					</view>
+				</scroll-view>
+			</view>
+		</view>
+
+		<list-status :status="listStatus" :empty-text="tab == 'follow' ? '还没有关注的人发布动态' : '暂无动态'" @retry="loadPosts(false)" />
+
+		<!-- 顶部 Tab（固定） -->
+		<view class="nav" :style="{ paddingTop: statusBarHeight + 'px' }">
+			<view class="nav-bar">
+				<tab-switch v-model="tab" :tabs="tabs" @change="onTabChange" />
+			</view>
+		</view>
+
+		<!-- 发布 -->
+		<image class="publish" :style="{ bottom: publishBottom + 'px' }" src="/static/images/community/btn-publish.png" mode="aspectFill" @click="onPublish" />
+
+		<tab-bar current="community" />
+	</view>
+</template>
+
+<script setup lang="uts">
+	import { Post, Activity, Author, PageResult, TabOption } from '@/types/index.uts'
+	import { getPostList, getActivities, followUser, likePost } from '@/api/community.uts'
+	import { STATUS_BAR_HEIGHT, TABBAR_SPACE, rpx } from '@/utils/device.uts'
+	import { requireLogin } from '@/utils/auth.uts'
+
+	const ACTIVITY_AFTER = 2
+	const PAGE_SIZE = 6
+	const statusBarHeight = STATUS_BAR_HEIGHT
+	const navHeight = STATUS_BAR_HEIGHT + rpx(120)
+	const tabbarSpace = TABBAR_SPACE
+	const publishBottom = TABBAR_SPACE + rpx(20)
+
+	const tabs: TabOption[] = [
+		{ label: '全部', value: 'all' },
+		{ label: '关注', value: 'follow' },
+		{ label: '热门', value: 'hot' }
+	]
+	const tab = ref('all')
+	const activities = ref<Activity[]>([])
+
+	// 帖子分页
+	const posts = ref<Post[]>([])
+	const listStatus = ref('more')
+	let page = 1
+	let reqId = 0
+
+	// 未开发功能的统一提示
+	const toast = (title: string) => {
+		uni.showToast({ title: `${title}（待开发）`, icon: 'none' })
+	}
+
+	// 加载帖子列表：reset=true 重新加载第一页（切 Tab、下拉刷新），false 加载下一页；reqId 用于丢弃切换 Tab 后返回的过期结果
+	async function loadPosts(reset: boolean): Promise<void> {
+		const s = listStatus.value
+		if (!reset && (s == 'loading' || s == 'noMore' || s == 'empty')) return
+		if (reset) page = 1
+		const id = ++reqId
+		listStatus.value = 'loading'
+		try {
+			const res: PageResult<Post> = await getPostList(tab.value, page, PAGE_SIZE)
+			if (id != reqId) return
+			posts.value = reset ? res.list : posts.value.concat(res.list)
+			page++
+			if (posts.value.length == 0) listStatus.value = 'empty'
+			else listStatus.value = (posts.value.length >= res.total || res.list.length == 0) ? 'noMore' : 'more'
+		} catch (e) {
+			if (id == reqId) listStatus.value = 'error'
+		}
+	}
+
+	// 加载热门活动，失败时不展示该模块
+	async function loadActivities(): Promise<void> {
+		try {
+			activities.value = await getActivities()
+		} catch (e) {
+			activities.value = []
+		}
+	}
+
+	// 切换 全部/关注/热门：回到顶部并重新加载
+	const onTabChange = (_: string) => {
+		uni.pageScrollTo({ scrollTop: 0, duration: 0 })
+		loadPosts(true)
+	}
+
+	// 同一作者的所有帖子同步关注状态
+	function syncFollow(authorId: number, followed: boolean) {
+		posts.value.forEach((p: Post) => {
+			if (p.author.id == authorId) p.author.followed = followed
+		})
+	}
+
+	// 执行关注/取消关注：先更新界面，接口失败再回滚
+	async function doFollow(author: Author, next: boolean): Promise<void> {
+		syncFollow(author.id, next) // 先更新界面，失败回滚
+		try {
+			await followUser(author.id, next)
+			uni.showToast({ title: next ? '已关注' : '已取消关注', icon: 'none' })
+		} catch (e) {
+			syncFollow(author.id, !next)
+		}
+	}
+
+	// 关注直接生效；取消关注前二次确认
+	const onFollow = (author: Author) => {
+		if (!requireLogin()) return
+		const next = !author.followed
+		if (next) {
+			doFollow(author, true)
+			return
+		}
+		uni.showModal({
+			title: '提示',
+			content: `确定不再关注「${author.name}」吗？`,
+			success: (res) => {
+				if (res.confirm) doFollow(author, false)
+			}
+		})
+	}
+
+	// 执行点赞/取消点赞：先更新界面和数量，接口失败再回滚
+	async function doLike(post: Post): Promise<void> {
+		const next = !post.liked
+		post.liked = next
+		post.likeCount += next ? 1 : -1
+		try {
+			await likePost(post.id, next)
+		} catch (e) {
+			post.liked = !next
+			post.likeCount += next ? -1 : 1
+		}
+	}
+	// 点击点赞（需要登录）
+	const onLike = (post: Post) => {
+		if (!requireLogin()) return
+		doLike(post)
+	}
+
+	// 发布动态需要登录
+	const onPublish = () => {
+		if (!requireLogin()) return
+		toast('发布')
+	}
+
+	// 下拉刷新：重新加载热门活动和帖子第一页
+	async function refreshAll(): Promise<void> {
+		await loadActivities()
+		await loadPosts(true)
+		uni.stopPullDownRefresh()
+	}
+
+	onLoad((_) => {
+		loadActivities()
+		loadPosts(true)
+	})
+
+	onPullDownRefresh(() => { refreshAll() })
+
+	onReachBottom(() => { loadPosts(false) })
+</script>
+
+<style lang="scss">
+	.page { background-color: $color-bg; }
+
+	.nav { position: fixed; top: 0; left: 0; right: 0; z-index: 90; background-color: $color-bg; }
+	.nav-bar { height: 120rpx; justify-content: flex-end; margin: 0 52rpx 0 20rpx; border-bottom: 2rpx solid $color-bg-block; }
+
+	/* 热门活动 */
+	.activity { padding-top: 40rpx; }
+	.activity-title { padding-left: 20rpx; font-size: $font-lg; font-weight: 700; color: $color-text; }
+	.activity-scroll { margin-top: 14rpx; width: 100%; height: 510rpx; flex-direction: row; padding: 10rpx 20rpx 30rpx; }
+	.activity-card { width: 554rpx; height: 470rpx; margin-right: 32rpx; border-radius: $radius-lg; background-color: $color-bg; box-shadow: $shadow-card; }
+	.activity-cover { width: 554rpx; height: 316rpx; border-top-left-radius: $radius-lg; border-top-right-radius: $radius-lg; }
+	.activity-info { padding: 36rpx 32rpx 32rpx; }
+	.activity-name { font-size: $font-md; color: $color-title-dark; font-weight: 500; lines: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.activity-desc { margin-top: 14rpx; font-size: 26rpx; color: $color-text-3; lines: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+	/* 发布按钮 */
+	.publish { position: fixed; right: 22rpx; z-index: 95; width: 96rpx; height: 96rpx; border-radius: 48rpx; box-shadow: $shadow-float; }
+</style>

@@ -1,0 +1,68 @@
+<template>
+	<!-- 登录表单行：kind = phone 手机号 | password 密码（带显隐） | code 验证码（带获取按钮）；switchable 时左侧显示切换按钮 -->
+	<view class="row">
+		<view v-if="switchable" class="switch" @click="emit('switch')">
+			<text class="switch-icon">⇋</text>
+		</view>
+		<input
+			class="input"
+			:value="modelValue"
+			:type="kind == 'phone' || kind == 'code' ? 'number' : 'text'"
+			:password="kind == 'password' && !showPwd"
+			:maxlength="kind == 'phone' ? 13 : maxlength"
+			:placeholder="placeholder"
+			placeholder-style="color: #C2C2C2"
+			@input="onInput"
+		/>
+		<view v-if="kind == 'password'" class="eye" @click="showPwd = !showPwd">
+			<image :class="showPwd ? 'eye-icon' : 'eye-icon eye-icon-closed'" src="/static/images/mine/icon-eye.png" mode="aspectFit" />
+		</view>
+		<view v-if="kind == 'code'" class="code">
+			<code-button :phone="phone" :scene="scene" />
+		</view>
+	</view>
+</template>
+
+<script setup lang="uts">
+	const props = withDefaults(defineProps<{
+		modelValue: string
+		kind?: string
+		placeholder?: string
+		switchable?: boolean
+		phone?: string
+		scene?: string
+	}>(), { kind: 'phone', placeholder: '', switchable: false, phone: '', scene: 'login' })
+	const emit = defineEmits<{
+		(e: 'update:modelValue', v: string): void
+		(e: 'switch'): void
+	}>()
+
+	const showPwd = ref(false)
+	// 输入长度限制：手机号 11 位、验证码 6 位、密码 20 位
+	const maxlength = computed((): number => {
+		if (props.kind == 'phone') return 11
+		if (props.kind == 'code') return 6
+		return 20
+	})
+
+	// 输入时同步到父组件的 v-model；手机号、验证码去掉空格等非数字（粘贴「138 0000 0000」也能识别）
+	const onInput = (e: UniInputEvent) => {
+		let v = e.detail.value
+		if (props.kind == 'phone' || props.kind == 'code') {
+			v = v.replace(/\D/g, '')
+			if (v.length > maxlength.value) v = v.substring(0, maxlength.value)
+		}
+		emit('update:modelValue', v)
+	}
+</script>
+
+<style lang="scss">
+	.row { flex-direction: row; align-items: center; height: 112rpx; border-bottom: 1rpx solid $color-line-login; }
+	.switch { width: 112rpx; height: 100%; align-items: center; justify-content: center; border-right: 1rpx solid $color-line-login; margin-right: 36rpx; }
+	.switch-icon { font-size: $font-lg; color: $color-text; }
+	.input { flex: 1; height: 100%; font-size: $font-md; color: $color-text; }
+	.eye { width: 80rpx; height: 100%; align-items: center; justify-content: center; }
+	.eye-icon { width: 32rpx; height: 32rpx; }
+	.eye-icon-closed { opacity: 0.4; }
+	.code { height: 100%; border-left: 1rpx solid $color-line-login; }
+</style>

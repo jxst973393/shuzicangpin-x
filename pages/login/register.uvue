@@ -1,0 +1,89 @@
+<template>
+	<!-- 注册（无设计稿，沿用登录页样式） -->
+	<auth-layout v-model:agreed="agreed">
+		<view class="card" :style="{ marginTop: cardTop + 'px' }">
+			<text class="title">注册账号</text>
+			<view class="form">
+				<form-row v-model="phone" kind="phone" placeholder="请输入手机号" />
+				<form-row v-model="code" kind="code" placeholder="输入验证码" :phone="phone" scene="register" />
+				<form-row v-model="password" kind="password" placeholder="设置密码（8-20 位字母+数字）" />
+				<form-row v-model="password2" kind="password" placeholder="再次输入密码" />
+			</view>
+			<view :class="loading ? 'btn btn-disabled' : 'btn'" @click="submit">
+				<text class="btn-text">{{ loading ? '注册中…' : '注册并登录' }}</text>
+			</view>
+			<view class="link-row">
+				<text class="link-text">已有账号？</text>
+				<text class="link" @click="toLogin">去登录</text>
+			</view>
+		</view>
+	</auth-layout>
+</template>
+
+<script setup lang="uts">
+	import { LOGIN_CARD_TOP } from '@/utils/device.uts'
+	import { register } from '@/api/auth.uts'
+	import { saveLogin, finishLogin } from '@/utils/auth.uts'
+	import { checkPhone, checkSmsCode, checkNewPassword, toast, errorMessage, askAgreement } from '@/utils/validate.uts'
+
+	const agreed = ref(false)
+	const loading = ref(false)
+	const phone = ref('')
+	const code = ref('')
+	const password = ref('')
+	const password2 = ref('')
+	let redirect = ''
+	const cardTop = LOGIN_CARD_TOP
+
+	// 「已有账号？去登录」：返回上一页（登录页），没有上一页则打开账号登录
+	const toLogin = () => {
+		if (getCurrentPages().length > 1) uni.navigateBack({})
+		else uni.redirectTo({ url: '/pages/login/account' })
+	}
+
+	// 调用注册接口，成功后直接视为登录并跳回
+	async function doRegister(): Promise<void> {
+		loading.value = true
+		try {
+			const res = await register(phone.value, code.value, password.value)
+			saveLogin(res.token, res.user)
+			toast('注册成功')
+			finishLogin(redirect)
+		} catch (e) {
+			const msg = errorMessage(e)
+			if (msg != '') toast(msg)
+		}
+		loading.value = false
+	}
+
+	// 点击「注册并登录」：校验手机号、验证码、密码规则、两次密码一致 → 协议确认 → 注册
+	const submit = () => {
+		if (loading.value) return
+		let err = checkPhone(phone.value)
+		if (err == '') err = checkSmsCode(code.value)
+		if (err == '') err = checkNewPassword(password.value)
+		if (err == '' && password.value != password2.value) err = '两次输入的密码不一致'
+		if (err != '') { toast(err); return }
+		if (!agreed.value) {
+			askAgreement(() => { agreed.value = true; doRegister() })
+			return
+		}
+		doRegister()
+	}
+
+	onLoad((options: OnLoadOptions) => {
+		redirect = options['redirect'] ?? ''
+	})
+</script>
+
+<style lang="scss">
+	.card { background-color: $color-bg; border-top-left-radius: 40rpx; border-top-right-radius: 40rpx; padding: 34rpx 48rpx 0; }
+	.title { text-align: center; font-size: $font-lg; font-weight: 700; color: $color-text; }
+	.form { margin-top: 40rpx; border-top: 1rpx solid $color-line-login; }
+	.btn { margin-top: 80rpx; height: 96rpx; border-radius: $radius-md; background-color: $color-primary; align-items: center; justify-content: center; }
+	.btn-disabled { background-color: $color-disabled; }
+	.btn-text { font-size: $font-md; color: $color-white; font-weight: 500; }
+	.link-row { flex-direction: row; justify-content: center; margin-top: 36rpx; }
+	.link-text { font-size: $font-base; color: $color-text-3; }
+	.link { font-size: $font-base; color: $color-primary; }
+</style>

@@ -1,0 +1,33 @@
+// 社区接口。接口文档到位前返回 mock
+import { Post, Activity, PageResult } from '@/types/index.uts'
+import { delay, paginate } from '@/mock/common.uts'
+import { allPosts, followedAuthors, mockActivities } from '@/mock/community.uts'
+
+// tab: all 全部 | follow 关注 | hot 热门
+export function getPostList(tab: string, page: number, pageSize: number): Promise<PageResult<Post>> {
+	allPosts.forEach((p: Post) => { p.author.followed = followedAuthors.includes(p.author.id) })
+	const list = allPosts.filter((p: Post): boolean => {
+		if (tab == 'follow') return p.author.followed
+		if (tab == 'hot') return p.hot
+		return true
+	})
+	return delay<PageResult<Post>>(paginate<Post>(list, page, pageSize))
+}
+
+// 获取社区「热门活动」横滑卡片列表
+export function getActivities(): Promise<Activity[]> {
+	return delay<Activity[]>(mockActivities())
+}
+
+// 写操作：真实接口需返回最新状态，mock 直接成功
+export function followUser(userId: number, follow: boolean): Promise<boolean> {
+	const i = followedAuthors.indexOf(userId)
+	if (follow && i < 0) followedAuthors.push(userId)
+	if (!follow && i >= 0) followedAuthors.splice(i, 1)
+	return delay<boolean>(true, 150)
+}
+
+// 点赞 / 取消点赞帖子（like=true 点赞）
+export function likePost(postId: number, like: boolean): Promise<boolean> {
+	return delay<boolean>(true, 150)
+}

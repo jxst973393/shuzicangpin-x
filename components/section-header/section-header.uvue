@@ -1,0 +1,32 @@
+<template>
+	<!-- 模块标题：标题 + 可选副标题 + 查看更多。dark 用于深色背景 -->
+	<view class="header">
+		<view class="left">
+			<text :class="dark ? 'title title-dark' : 'title'">{{ title }}</text>
+			<text v-if="subtitle != ''" class="subtitle">{{ subtitle }}</text>
+		</view>
+		<view v-if="more != ''" :class="dark ? 'more more-outline' : 'more'" @click="emit('more')">
+			<text :class="dark ? 'more-text more-text-dark' : 'more-text'">{{ more }}</text>
+			<text :class="dark ? 'arrow arrow-dark' : 'arrow'">›</text>
+		</view>
+	</view>
+</template>
+
+<script setup lang="uts">
+	withDefaults(defineProps<{ title: string, subtitle?: string, more?: string, dark?: boolean }>(), { subtitle: '', more: '查看更多', dark: false })
+	const emit = defineEmits<{ (e: 'more'): void }>()
+</script>
+
+<style lang="scss">
+	.header { flex-direction: row; justify-content: space-between; align-items: flex-start; }
+	.left { flex-direction: column; }
+	.title { white-space: nowrap; font-size: $font-lg; color: $color-text; font-weight: 500; line-height: 50rpx; }
+	.title-dark { color: $color-white; font-weight: 700; }
+	.subtitle { font-size: $font-base; color: $color-white-60; margin-top: 18rpx; }
+	.more { flex-direction: row; align-items: center; padding-top: 6rpx; }
+	.more-outline { height: 60rpx; padding: 0 20rpx; border: 2rpx solid $color-white-60; border-radius: $radius-pill; }
+	.more-text { white-space: nowrap; font-size: $font-sm; color: $color-text-3; }
+	.more-text-dark { font-size: $font-base; color: $color-white; }
+	.arrow { font-size: $font-md; color: $color-text-3; margin-left: 6rpx; }
+	.arrow-dark { color: $color-white; }
+</style>

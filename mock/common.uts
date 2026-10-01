@@ -1,0 +1,23 @@
+import { PageResult, Author } from '@/types/index.uts'
+
+export const AVATAR = '/static/images/common/avatar-xiaohong.png'
+
+// 模拟网络延迟
+export function delay<T>(data: T, ms: number = 300): Promise<T> {
+	return new Promise<T>((resolve, _) => {
+		setTimeout(() => { resolve(data) }, ms)
+	})
+}
+
+// 按页切片
+export function paginate<T>(all: T[], page: number, pageSize: number): PageResult<T> {
+	const start = (page - 1) * pageSize
+	const end = Math.min(page * pageSize, all.length)
+	const list: T[] = start < all.length ? all.slice(start, end) : []
+	return { list: list, total: all.length, page: page, pageSize: pageSize } as PageResult<T>
+}
+
+// 生成模拟作者信息（商城、社区共用）
+export function makeAuthor(id: number, followed: boolean): Author {
+	return { id: id, name: '小红设计师', avatar: AVATAR, verified: true, followed: followed } as Author
+}

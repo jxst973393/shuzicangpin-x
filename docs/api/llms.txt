@@ -1,0 +1,126 @@
+# dream copy
+
+## Docs
+- dream [响应状态码信息&后台地址](https://s.apifox.cn/a0443511-9faf-408f-95eb-038957518983/9517308m0.md): 
+
+## API Docs
+- dream > 用户端 > 用户 [发送验证码](https://s.apifox.cn/a0443511-9faf-408f-95eb-038957518983/521279615e0.md):     LOGIN("login", "SMS_123456", "用户登录验证码", 1),
+- dream > 用户端 > 用户 [上传头像](https://s.apifox.cn/a0443511-9faf-408f-95eb-038957518983/521279616e0.md): 
+- dream > 用户端 > 用户 [登录注册](https://s.apifox.cn/a0443511-9faf-408f-95eb-038957518983/521279617e0.md): 
+- dream > 用户端 > 用户 [实名认证](https://s.apifox.cn/a0443511-9faf-408f-95eb-038957518983/521279618e0.md): 
+- dream > 用户端 > 用户 [修改登录密码](https://s.apifox.cn/a0443511-9faf-408f-95eb-038957518983/521279619e0.md):     @NotEmpty(message = "手机号不能为空")
+- dream > 用户端 > 用户 [修改支付密码](https://s.apifox.cn/a0443511-9faf-408f-95eb-038957518983/521279620e0.md): 
+- dream > 用户端 > 用户 [修改用户信息](https://s.apifox.cn/a0443511-9faf-408f-95eb-038957518983/521279621e0.md): 
+- dream > 用户端 > 用户 [退出登录](https://s.apifox.cn/a0443511-9faf-408f-95eb-038957518983/521279622e0.md): 
+- dream > 用户端 > 用户 [获取其他用户信息](https://s.apifox.cn/a0443511-9faf-408f-95eb-038957518983/521279623e0.md): 
+- dream > 用户端 > 用户 [获取用户钱包列表](https://s.apifox.cn/a0443511-9faf-408f-95eb-038957518983/521279624e0.md): /**
+- dream > 用户端 > 用户 [注册/打开钱包](https://s.apifox.cn/a0443511-9faf-408f-95eb-038957518983/521279625e0.md): 
+- dream > 用户端 > 用户 [获取用户代币列表信息](https://s.apifox.cn/a0443511-9faf-408f-95eb-038957518983/521279626e0.md): 
+- dream > 用户端 > 用户 [查询指定用户的一级邀请列表](https://s.apifox.cn/a0443511-9faf-408f-95eb-038957518983/521279627e0.md): 
+- dream > 用户端 > 用户 [绑定上级](https://s.apifox.cn/a0443511-9faf-408f-95eb-038957518983/521279628e0.md): 
+- dream > 用户端 > 用户 [获取用户代币日志](https://s.apifox.cn/a0443511-9faf-408f-95eb-038957518983/521279629e0.md): 
+- dream > 用户端 > 用户 [联系客服](https://s.apifox.cn/a0443511-9faf-408f-95eb-038957518983/521279630e0.md): 
+- dream > 用户端 > 用户 [getBang](https://s.apifox.cn/a0443511-9faf-408f-95eb-038957518983/521279631e0.md): 
+- dream > 用户端 > 公告模块 [分页获取公告列表](https://s.apifox.cn/a0443511-9faf-408f-95eb-038957518983/521279632e0.md): 
+- dream > 用户端 > 公告模块 [获取公告详情](https://s.apifox.cn/a0443511-9faf-408f-95eb-038957518983/521279633e0.md): 
+- dream > 用户端 > socket [用户1](https://s.apifox.cn/a0443511-9faf-408f-95eb-038957518983/3908105w0.md): 
+- dream > 用户端 > 微信相关接口 [微信登陆接口](https://s.apifox.cn/a0443511-9faf-408f-95eb-038957518983/521279634e0.md): 
+- dream > 用户端 > 微信相关接口 [获取用户信息接口](https://s.apifox.cn/a0443511-9faf-408f-95eb-038957518983/521279635e0.md): 
+- dream > 用户端 > 微信相关接口 [获取用户绑定手机号信息](https://s.apifox.cn/a0443511-9faf-408f-95eb-038957518983/521279636e0.md): 
+- dream > 用户端 > 社区 > 用户关注 [关注或取消关注用户](https://s.apifox.cn/a0443511-9faf-408f-95eb-038957518983/521279645e0.md): 
+- dream > 用户端 > 社区 > 用户关注 [获取我的关注列表](https://s.apifox.cn/a0443511-9faf-408f-95eb-038957518983/521279646e0.md):     /**
+- dream > 用户端 > 社区 > 用户关注 [获取我的粉丝列表](https://s.apifox.cn/a0443511-9faf-408f-95eb-038957518983/521279647e0.md): 
+- dream > 用户端 > 社区 > 评论 [添加评论](https://s.apifox.cn/a0443511-9faf-408f-95eb-038957518983/521279648e0.md):     /**
+- dream > 用户端 > 社区 > 评论 [获取帖子的评论列表](https://s.apifox.cn/a0443511-9faf-408f-95eb-038957518983/521279649e0.md): 
+- dream > 用户端 > 社区 > 评论 [删除评论](https://s.apifox.cn/a0443511-9faf-408f-95eb-038957518983/521279650e0.md): 
+- dream > 用户端 > 社区 > 评论 [点赞/取消点赞评论](https://s.apifox.cn/a0443511-9faf-408f-95eb-038957518983/521279651e0.md): 
+- dream > 用户端 > 社区 [发布帖子](https://s.apifox.cn/a0443511-9faf-408f-95eb-038957518983/521279637e0.md): 
+- dream > 用户端 > 社区 [点赞/取消点赞帖子](https://s.apifox.cn/a0443511-9faf-408f-95eb-038957518983/521279638e0.md): 
+- dream > 用户端 > 社区 [收藏/取消收藏帖子](https://s.apifox.cn/a0443511-9faf-408f-95eb-038957518983/521279639e0.md): 
+- dream > 用户端 > 社区 [获取帖子列表](https://s.apifox.cn/a0443511-9faf-408f-95eb-038957518983/521279640e0.md):  /**
+- dream > 用户端 > 社区 [获取帖子详情](https://s.apifox.cn/a0443511-9faf-408f-95eb-038957518983/521279641e0.md): 
+- dream > 用户端 > 社区 [获取我发布的帖子列表](https://s.apifox.cn/a0443511-9faf-408f-95eb-038957518983/521279642e0.md): 
+- dream > 用户端 > 社区 [删除帖子](https://s.apifox.cn/a0443511-9faf-408f-95eb-038957518983/521279643e0.md): 
+- dream > 用户端 > 社区 [获取我收藏的帖子列表](https://s.apifox.cn/a0443511-9faf-408f-95eb-038957518983/521279644e0.md):   /**
+- dream > 用户端 > 图鉴 [查询图鉴分类列表](https://s.apifox.cn/a0443511-9faf-408f-95eb-038957518983/521279652e0.md): 
+- dream > 用户端 > 图鉴 [根据类别查询图鉴藏品列表](https://s.apifox.cn/a0443511-9faf-408f-95eb-038957518983/521279653e0.md): 
+- dream > 用户端 > 抽奖 [执行抽奖](https://s.apifox.cn/a0443511-9faf-408f-95eb-038957518983/521279654e0.md): 
+- dream > 用户端 > 抽奖 [获取抽奖列表](https://s.apifox.cn/a0443511-9faf-408f-95eb-038957518983/521279655e0.md): 
+- dream > 用户端 > 抽奖 [抽奖记录](https://s.apifox.cn/a0443511-9faf-408f-95eb-038957518983/521279656e0.md): 
+- dream > 用户端 > 抽奖 [查询奖品详情](https://s.apifox.cn/a0443511-9faf-408f-95eb-038957518983/521279657e0.md): 
+- dream > 用户端 > 矿机 [领取矿厂产出代币](https://s.apifox.cn/a0443511-9faf-408f-95eb-038957518983/521279658e0.md): 
+- dream > 用户端 > 矿机 [查询当前矿机类型信息](https://s.apifox.cn/a0443511-9faf-408f-95eb-038957518983/521279659e0.md): /**
+- dream > 用户端 > 矿机 [给指定矿机加油](https://s.apifox.cn/a0443511-9faf-408f-95eb-038957518983/521279660e0.md): 
+- dream > 用户端 > 矿机 [查询矿机列表](https://s.apifox.cn/a0443511-9faf-408f-95eb-038957518983/521279661e0.md): 		stringObjectHashMap.put("runningCount", runningCount);//运行中
+- dream > 用户端 > 矿机 [一键喂养](https://s.apifox.cn/a0443511-9faf-408f-95eb-038957518983/521279662e0.md): 
+- dream > 用户端 > 平台政策获取 [根据政策编码获取政策](https://s.apifox.cn/a0443511-9faf-408f-95eb-038957518983/521279663e0.md): USER_AGREEMENT	用户服务协议
+- dream > 用户端 > 材料市场 [市场获取代币列表](https://s.apifox.cn/a0443511-9faf-408f-95eb-038957518983/521279664e0.md): /**
+- dream > 用户端 > 材料市场 [市场获取代币订单列表](https://s.apifox.cn/a0443511-9faf-408f-95eb-038957518983/521279665e0.md): /**
+- dream > 用户端 > 材料市场 [委托订单](https://s.apifox.cn/a0443511-9faf-408f-95eb-038957518983/521279666e0.md): 
+- dream > 用户端 > 材料市场 [用户委托列表](https://s.apifox.cn/a0443511-9faf-408f-95eb-038957518983/521279667e0.md): 	/**
+- dream > 用户端 > 材料市场 [继续操作委托订单](https://s.apifox.cn/a0443511-9faf-408f-95eb-038957518983/521279668e0.md): 
+- dream > 用户端 > 背包藏品 [用户藏品分组列表](https://s.apifox.cn/a0443511-9faf-408f-95eb-038957518983/521279669e0.md): 
+- dream > 用户端 > 背包藏品 [用户藏品编号详细列表](https://s.apifox.cn/a0443511-9faf-408f-95eb-038957518983/521279670e0.md): /**
+- dream > 用户端 > 背包藏品 [藏品编号详情](https://s.apifox.cn/a0443511-9faf-408f-95eb-038957518983/521279671e0.md): public class CollectionItemVo implements Serializable {
+- dream > 用户端 > 背包藏品 [转赠藏品](https://s.apifox.cn/a0443511-9faf-408f-95eb-038957518983/521279672e0.md): 
+- dream > 用户端 > 背包藏品 [打开藏品](https://s.apifox.cn/a0443511-9faf-408f-95eb-038957518983/521279673e0.md): 
+- dream > 用户端 > 背包藏品 [寄售藏品](https://s.apifox.cn/a0443511-9faf-408f-95eb-038957518983/521279674e0.md): 
+- dream > 用户端 > 背包藏品 [放置藏品到矿厂](https://s.apifox.cn/a0443511-9faf-408f-95eb-038957518983/521279675e0.md): 
+- dream > 用户端 > 背包藏品 [取消寄售](https://s.apifox.cn/a0443511-9faf-408f-95eb-038957518983/521279676e0.md): 
+- dream > 用户端 > 背包藏品 [藏品寄售中列表/已出售列表](https://s.apifox.cn/a0443511-9faf-408f-95eb-038957518983/521279677e0.md): 
+- dream > 用户端 > 背包藏品 [进化藏品](https://s.apifox.cn/a0443511-9faf-408f-95eb-038957518983/521279678e0.md): 
+- dream > 用户端 > 背包藏品 [藏品求购中列表/已购买列表](https://s.apifox.cn/a0443511-9faf-408f-95eb-038957518983/521279679e0.md): 
+- dream > 用户端 > 背包藏品 [取消求购](https://s.apifox.cn/a0443511-9faf-408f-95eb-038957518983/521279680e0.md): 
+- dream > 用户端 > 首页 [获取藏品首发列表](https://s.apifox.cn/a0443511-9faf-408f-95eb-038957518983/521279681e0.md):    /**
+- dream > 用户端 > 首页 [获取藏品首发详情](https://s.apifox.cn/a0443511-9faf-408f-95eb-038957518983/521279682e0.md):     @Serial
+- dream > 用户端 > 首页 [一级购买](https://s.apifox.cn/a0443511-9faf-408f-95eb-038957518983/521279683e0.md): 
+- dream > 用户端 > 版本更新 [检查更新](https://s.apifox.cn/a0443511-9faf-408f-95eb-038957518983/521279684e0.md): {
+- dream > 用户端 > 夺宝 [分页获取夺宝列表](https://s.apifox.cn/a0443511-9faf-408f-95eb-038957518983/521279685e0.md): /**
+- dream > 用户端 > 夺宝 [进行夺宝](https://s.apifox.cn/a0443511-9faf-408f-95eb-038957518983/521279686e0.md): 
+- dream > 用户端 > 夺宝 [分页获取夺宝订单列表](https://s.apifox.cn/a0443511-9faf-408f-95eb-038957518983/521279687e0.md): 	/**
+- dream > 用户端 > 夺宝 [继续操作夺宝订单](https://s.apifox.cn/a0443511-9faf-408f-95eb-038957518983/521279688e0.md): 
+- dream > 用户端 > 轮播图 [获取首页轮播图列表](https://s.apifox.cn/a0443511-9faf-408f-95eb-038957518983/521279689e0.md): 
+- dream > 用户端 > 藏品市场 > 二级市场批量 [二级市场批量预锁单](https://s.apifox.cn/a0443511-9faf-408f-95eb-038957518983/521279695e0.md): 
+- dream > 用户端 > 藏品市场 > 二级市场批量 [获取预锁单列表](https://s.apifox.cn/a0443511-9faf-408f-95eb-038957518983/521279696e0.md): 
+- dream > 用户端 > 藏品市场 > 二级市场批量 [二级市场预锁单筛选](https://s.apifox.cn/a0443511-9faf-408f-95eb-038957518983/521279697e0.md): 
+- dream > 用户端 > 藏品市场 > 二级市场批量 [取消预锁单](https://s.apifox.cn/a0443511-9faf-408f-95eb-038957518983/521279698e0.md): 
+- dream > 用户端 > 藏品市场 > 二级市场批量 [二级市场批量购买](https://s.apifox.cn/a0443511-9faf-408f-95eb-038957518983/521279699e0.md): 
+- dream > 用户端 > 藏品市场 > 求购 [获取藏品求购列表](https://s.apifox.cn/a0443511-9faf-408f-95eb-038957518983/521279700e0.md): 
+- dream > 用户端 > 藏品市场 > 求购 [发布求购藏品](https://s.apifox.cn/a0443511-9faf-408f-95eb-038957518983/521279701e0.md): 
+- dream > 用户端 > 藏品市场 > 求购 [求购出售藏品](https://s.apifox.cn/a0443511-9faf-408f-95eb-038957518983/521279702e0.md): 
+- dream > 用户端 > 藏品市场 [获取藏品市场分类](https://s.apifox.cn/a0443511-9faf-408f-95eb-038957518983/521279690e0.md): 
+- dream > 用户端 > 藏品市场 [根据分类获取市场藏品列表](https://s.apifox.cn/a0443511-9faf-408f-95eb-038957518983/521279691e0.md):     /**
+- dream > 用户端 > 藏品市场 [获取市场藏品详情](https://s.apifox.cn/a0443511-9faf-408f-95eb-038957518983/521279692e0.md): 
+- dream > 用户端 > 藏品市场 [获取藏品寄售列表](https://s.apifox.cn/a0443511-9faf-408f-95eb-038957518983/521279693e0.md): 
+- dream > 用户端 > 藏品市场 [二级市场购买藏品](https://s.apifox.cn/a0443511-9faf-408f-95eb-038957518983/521279694e0.md): 
+- dream > 用户端 > 藏品订单 [获取购买藏品订单列表](https://s.apifox.cn/a0443511-9faf-408f-95eb-038957518983/521279703e0.md):   /**
+- dream > 用户端 > 藏品订单 [继续操作藏品订单](https://s.apifox.cn/a0443511-9faf-408f-95eb-038957518983/521279704e0.md): 
+- dream > 用户端 > 藏品订单 [获取藏品订单详情](https://s.apifox.cn/a0443511-9faf-408f-95eb-038957518983/521279705e0.md):  /**
+- dream > 用户端 > 合成活动 [获取合成活动列表](https://s.apifox.cn/a0443511-9faf-408f-95eb-038957518983/521279706e0.md):   /**
+- dream > 用户端 > 合成活动 [获取合成活动详情](https://s.apifox.cn/a0443511-9faf-408f-95eb-038957518983/521279707e0.md): 
+- dream > 用户端 > 合成活动 [进行合成](https://s.apifox.cn/a0443511-9faf-408f-95eb-038957518983/521279708e0.md): 
+- dream > 用户端 > 合成活动 [获取合成记录](https://s.apifox.cn/a0443511-9faf-408f-95eb-038957518983/521279709e0.md): 
+- dream > 用户端 > 新修改接口 > 矿机 [获取矿机可合成列表](https://s.apifox.cn/a0443511-9faf-408f-95eb-038957518983/521279713e0.md): 	/**
+- dream > 用户端 > 新修改接口 > 矿机 [分页获取我的矿机列表](https://s.apifox.cn/a0443511-9faf-408f-95eb-038957518983/521279714e0.md):       "sumCount": 0.000,    总产量算力
+- dream > 用户端 > 新修改接口 > 矿机 [补充能量](https://s.apifox.cn/a0443511-9faf-408f-95eb-038957518983/521279715e0.md): 
+- dream > 用户端 > 新修改接口 > 矿机 [合成](https://s.apifox.cn/a0443511-9faf-408f-95eb-038957518983/521279716e0.md): 
+- dream > 用户端 > 新修改接口 > 矿机 [领取收益](https://s.apifox.cn/a0443511-9faf-408f-95eb-038957518983/521279717e0.md): 
+- dream > 用户端 > 新修改接口 > 小程序 [小程序抽奖](https://s.apifox.cn/a0443511-9faf-408f-95eb-038957518983/521279718e0.md): 
+- dream > 用户端 > 新修改接口 > 小程序 [抽奖记录](https://s.apifox.cn/a0443511-9faf-408f-95eb-038957518983/521279719e0.md): 
+- dream > 用户端 > 新修改接口 > 小程序 [小程序qq群图片 wx群图片](https://s.apifox.cn/a0443511-9faf-408f-95eb-038957518983/521279720e0.md): 
+- dream > 用户端 > 新修改接口 > 小程序 [获取用户一级邀请列表](https://s.apifox.cn/a0443511-9faf-408f-95eb-038957518983/521279721e0.md):  /**
+- dream > 用户端 > 新修改接口 > 小程序 [获取弹幕](https://s.apifox.cn/a0443511-9faf-408f-95eb-038957518983/521279722e0.md): 
+- dream > 用户端 > 新修改接口 > 用户 [获取用户信息](https://s.apifox.cn/a0443511-9faf-408f-95eb-038957518983/521279723e0.md): /**
+- dream > 用户端 > 新修改接口 > 用户 [我的队伍](https://s.apifox.cn/a0443511-9faf-408f-95eb-038957518983/521279724e0.md):         //上级信息
+- dream > 用户端 > 新修改接口 > 用户 [切换团队长](https://s.apifox.cn/a0443511-9faf-408f-95eb-038957518983/521279725e0.md): 
+- dream > 用户端 > 新修改接口 > 用户 [领取钻石](https://s.apifox.cn/a0443511-9faf-408f-95eb-038957518983/521279726e0.md): 
+- dream > 用户端 > 新修改接口 > 用户 [转赠钻石](https://s.apifox.cn/a0443511-9faf-408f-95eb-038957518983/521279727e0.md): 
+- dream > 用户端 > 新修改接口 > 用户 [升级藏品](https://s.apifox.cn/a0443511-9faf-408f-95eb-038957518983/521279728e0.md): 
+- dream > 用户端 > 新修改接口 > 用户 [机器人开关](https://s.apifox.cn/a0443511-9faf-408f-95eb-038957518983/521279729e0.md):     /**
+- dream > 用户端 > 新修改接口 [开启盲盒](https://s.apifox.cn/a0443511-9faf-408f-95eb-038957518983/521279710e0.md): 
+- dream > 用户端 > 新修改接口 [合成成长兔](https://s.apifox.cn/a0443511-9faf-408f-95eb-038957518983/521279711e0.md): 
+- dream > 用户端 > 新修改接口 [获取首页弹框加群信息](https://s.apifox.cn/a0443511-9faf-408f-95eb-038957518983/521279712e0.md): 群号
+- dream > 用户端 > 兔子实例相关接口 [我的静态矿机列表](https://s.apifox.cn/a0443511-9faf-408f-95eb-038957518983/521279730e0.md): 
+- dream > 用户端 > 签到 [getSignInfo](https://s.apifox.cn/a0443511-9faf-408f-95eb-038957518983/521279731e0.md): 
+- dream > 用户端 > 签到 [doSign](https://s.apifox.cn/a0443511-9faf-408f-95eb-038957518983/521279732e0.md): 
+- dream > 用户端 [测试](https://s.apifox.cn/a0443511-9faf-408f-95eb-038957518983/521279614e0.md): 

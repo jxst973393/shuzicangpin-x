@@ -1,0 +1,35 @@
+<template>
+	<!-- 发售日历单项：左侧时间轴 + 缩略图 + 名称/限量/价格 -->
+	<view :class="last ? 'item item-last' : 'item'" @click="emit('select', item)">
+		<view class="axis">
+			<view :class="item.isCurrent ? 'dot dot-current' : 'dot'" />
+			<view v-if="!last" class="line" />
+		</view>
+		<image class="cover" :src="item.cover" mode="aspectFill" />
+		<view class="info">
+			<text class="name">{{ item.name }}</text>
+			<limit-tag :count="item.limitTotal" />
+			<text class="price">¥{{ item.price }}</text>
+		</view>
+	</view>
+</template>
+
+<script setup lang="uts">
+	import { CalendarItem } from '@/types/index.uts'
+
+	withDefaults(defineProps<{ item: CalendarItem, last?: boolean }>(), { last: false })
+	const emit = defineEmits<{ (e: 'select', item: CalendarItem): void }>()
+</script>
+
+<style lang="scss">
+	.item { flex-direction: row; height: 132rpx; }
+	.item-last { height: 104rpx; } /* 最后一项不留底部间距，保证卡片高度与设计稿一致 */
+	.axis { width: 22rpx; margin-right: 8rpx; align-items: center; padding-top: 4rpx; }
+	.dot { width: 18rpx; height: 18rpx; border-radius: 9rpx; background-color: $color-timeline-idle; }
+	.dot-current { background-color: $color-timeline-dot; }
+	.line { flex: 1; width: 2rpx; background-color: $color-timeline-idle; }
+	.cover { width: 104rpx; height: 104rpx; border-radius: $radius-sm; }
+	.info { flex: 1; margin-left: 14rpx; justify-content: space-between; height: 104rpx; }
+	.name { font-size: $font-base; color: $color-text; line-height: 32rpx; lines: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.price { font-size: $font-base; color: $color-text; font-weight: 500; line-height: 30rpx; }
+</style>

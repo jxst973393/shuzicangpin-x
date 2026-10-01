@@ -1,0 +1,102 @@
+/* 全局设计变量（从设计稿取色，750 设计稿宽度，1px = 1rpx）
+   随着页面实现补充和修正，所有页面只引用这里的变量 */
+
+$color-primary: #B22222;        // 主色：藏品红（关注按钮、价格强调、选中态）
+$color-primary-light: #F3DCDC;  // 主色浅底
+$color-gold: #C8A063;           // 限量标签金色（待按设计稿校准）
+$color-rise: #E53935;           // 涨
+$color-fall: #2E9E5B;           // 跌
+
+$color-text: #000000;
+$color-text-2: #404040;
+$color-text-3: #808080;
+$color-text-4: #B3B3B3;
+
+$color-bg: #FFFFFF;
+$color-bg-page: #F8F7F8;
+$color-bg-block: #F3F3F3;
+$color-border: #DFDFDF;
+
+$font-xs: 20rpx;
+$font-sm: 24rpx;
+$font-base: 28rpx;
+$font-md: 32rpx;
+$font-lg: 36rpx;
+$font-xl: 44rpx;
+
+$radius-sm: 8rpx;
+$radius-md: 16rpx;
+$radius-lg: 24rpx;
+
+$page-padding: 32rpx;
+$tabbar-height: 120rpx;
+
+// ===== 首页（design/首页.png）=====
+$color-header-top: #F9A15A;       // 头图顶部橙
+$color-header-mid: #F6C08E;       // 头图中部浅橙
+$color-search-bg: rgba(255, 255, 255, 0.3); // 搜索框半透明底
+$color-title-dark: #2B1A0E;       // 头图卡片标题深棕
+$color-block-gray: #F5F5F5;       // 发售日历卡片底
+$color-timeline-dot: #B22222;     // 时间轴当前点
+$color-timeline-idle: #DDDDDD;    // 时间轴其它点/线
+$color-limit-dark: #000000;       // 限量标签左侧黑底
+$color-limit-gold: #B8904F;       // 限量标签金字
+$color-limit-gold-bg: #FBF6EC;    // 限量标签右侧浅金底
+$color-market-top: #8A6A55;       // 藏品集市渐变顶
+$color-market-bottom: #5A2A0C;    // 藏品集市渐变底
+$color-glass: rgba(255, 255, 255, 0.25); // 毛玻璃信息条
+$color-white: #FFFFFF;
+$color-white-60: rgba(255, 255, 255, 0.6);
+$color-museum-green: #2D4A3A;     // 博物馆卡 绿
+$color-museum-green-2: #1F3328;
+$color-museum-brown: #8A4A06;     // 博物馆卡 棕
+$color-museum-brown-2: #6E3A04;
+$color-museum-text: #E9D3A6;      // 博物馆卡 金色字
+$color-museum-frame: rgba(233, 211, 166, 0.35);
+$color-tabbar-bg: rgba(248, 248, 248, 0.92);
+$shadow-tabbar: 0 12rpx 40rpx rgba(0, 0, 0, 0.12);
+$font-xxl: 48rpx;
+$radius-xl: 32rpx;
+$radius-pill: 999rpx;
+$shadow-tab-active: 0 4rpx 16rpx rgba(0, 0, 0, 0.06);
+$color-card-warm: #FFF4EA;        // 头图卡片右下暖色
+$color-glass-harmony: rgba(255, 255, 255, 0.35); // 鸿蒙端毛玻璃降级：半透明白底
+
+// ===== 商城 / 社区 / 我的 =====
+$color-badge: #B22222;            // 角标红
+$color-tag-green: #1DB39A;        // 商品类型标签字（实物产品/数字凭证/传家宝）
+$color-tag-green-bg: #E9F8F4;     // 商品类型标签底
+$color-featured-bg: #0E2A22;      // 花藏精选卡深绿底
+$color-featured-tag: #2EC4A0;     // 花藏精选 数字凭证字
+$color-featured-tag-bg: rgba(46, 196, 160, 0.15);
+$color-zone-bg: #F7F7F9;          // 商城专区卡底
+$color-chip-bg: #EEEEEE;          // 实体藏品胶囊底
+$color-follow: #B22222;           // 关注按钮
+$color-verified-bg: #FDECEC;      // 官方认证底
+$color-verified: #C0262D;         // 官方认证字
+$color-mine-top: #FDECEC;         // 我的页顶部粉
+$color-mine-bg: #F6F6F8;          // 我的页灰底
+$color-mask: rgba(0, 0, 0, 0.5);
+$shadow-card: 0 8rpx 24rpx rgba(0, 0, 0, 0.06);
+$shadow-float: 0 8rpx 24rpx rgba(178, 34, 34, 0.35);
+$color-featured-bg-0: rgba(14, 42, 34, 0);  // 花藏精选遮罩渐变起点（透明）
+
+// ===== 登录注册（design/登录*.png）=====
+$color-login-top: #FCE1D6;        // 登录页顶部粉橙
+$color-line-login: #BDBDBD;       // 登录表单分割线
+$color-placeholder: #C2C2C2;      // 输入框占位文字
+$color-disabled: #D9A0A0;         // 主按钮不可用（主色变浅）
+$login-card-top: 508rpx;          // 登录卡片距顶部
+
+// ===== 侧边栏（design/侧边栏.png）=====
+$color-drawer-bg: #F8F8F8;        // 侧边栏底色
+$color-drawer-mask: rgba(0, 0, 0, 0.4); // 侧边栏右侧遮罩
+$drawer-width: 570rpx;
+
+// ===== 发售日历（design/发售日历.png）=====
+$color-sale-card: #F7F7F9;        // 发售卡片底
+$color-remind: #7A1416;           // 开售提醒按钮深红
+$color-ribbon-start: #FFFFFF;     // 「本期限量」箭头条渐变起
+$color-ribbon-end: #EDEDED;       // 「本期限量」箭头条渐变止
+$color-countdown-bg: rgba(255, 255, 255, 0.35); // 封面倒计时胶囊底
+$color-timeline-line: #E5E5E5;    // 时间轴竖线

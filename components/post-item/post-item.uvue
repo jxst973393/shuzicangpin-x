@@ -1,0 +1,92 @@
+<template>
+	<!-- 社区帖子：作者/认证/时间/关注 + 正文 + 图片 + 话题 + 评论/点赞 -->
+	<view class="post" @click="emit('open', item)">
+		<view class="head">
+			<image class="avatar" :src="item.author.avatar" mode="aspectFill" @click.stop="emit('user', item.author)" />
+			<view class="author">
+				<text class="name">{{ item.author.name }}</text>
+				<view v-if="item.author.verified" class="verified">
+					<image class="verified-icon" src="/static/images/common/icon-verified.png" mode="aspectFit" />
+					<text class="verified-text">官方认证</text>
+				</view>
+			</view>
+			<text v-if="showTimeInHead" class="time">{{ item.timeText }}</text>
+			<view v-if="!item.isSelf" :class="item.author.followed ? 'follow follow-done' : 'follow'" @click.stop="emit('follow', item.author)">
+				<text :class="item.author.followed ? 'follow-text follow-text-done' : 'follow-text'">{{ item.author.followed ? '已关注' : '关注' }}</text>
+			</view>
+		</view>
+
+		<text class="content">{{ item.content }}</text>
+
+		<view v-if="item.images.length > 0" class="images">
+			<image v-for="(img, i) in item.images" :key="i" class="img" :src="img" mode="aspectFill" @click.stop="preview(i)" />
+		</view>
+
+		<view v-if="item.topic != null" class="topic" @click.stop="emit('topic', item)">
+			<image class="topic-icon" src="/static/images/community/icon-topic.png" mode="aspectFit" />
+			<text class="topic-name">{{ item.topic?.name }}</text>
+			<text v-if="!showTimeInHead" class="topic-time">{{ item.timeText }}</text>
+		</view>
+
+		<view class="actions">
+			<view class="action" @click.stop="emit('comment', item)">
+				<image class="action-icon" src="/static/images/community/icon-comment.png" mode="aspectFit" />
+				<text class="action-num">{{ item.commentCount }}</text>
+			</view>
+			<view class="action-divider" />
+			<view class="action" @click.stop="emit('like', item)">
+				<image class="action-icon" :src="item.liked ? '/static/images/community/icon-like-active.png' : '/static/images/community/icon-like.png'" mode="aspectFit" />
+				<text :class="item.liked ? 'action-num action-num-liked' : 'action-num'">{{ item.likeCount }}</text>
+			</view>
+		</view>
+	</view>
+</template>
+
+<script setup lang="uts">
+	import { Post, Author } from '@/types/index.uts'
+
+	// showTimeInHead：设计稿第一条时间在话题行，其余在头部
+	const props = withDefaults(defineProps<{ item: Post, showTimeInHead?: boolean }>(), { showTimeInHead: false })
+	const emit = defineEmits<{
+		(e: 'open', item: Post): void
+		(e: 'user', author: Author): void
+		(e: 'follow', author: Author): void
+		(e: 'like', item: Post): void
+		(e: 'comment', item: Post): void
+		(e: 'topic', item: Post): void
+	}>()
+
+	// 点击帖子图片，全屏预览（可左右滑动）
+	const preview = (i: number) => {
+		uni.previewImage({ urls: props.item.images, current: i })
+	}
+</script>
+
+<style lang="scss">
+	.post { padding: 34rpx 18rpx 0 20rpx; }
+	.head { flex-direction: row; align-items: center; }
+	.avatar { width: 86rpx; height: 86rpx; border-radius: 43rpx; }
+	.author { flex: 1; margin-left: 16rpx; }
+	.name { font-size: $font-md; color: $color-text; lines: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.verified { flex-direction: row; align-items: center; align-self: flex-start; margin-top: 8rpx; background-color: $color-verified-bg; border-radius: 6rpx; padding-right: 8rpx; }
+	.verified-icon { width: 34rpx; height: 34rpx; }
+	.verified-text { white-space: nowrap; font-size: $font-xs; color: $color-verified; }
+	.time { white-space: nowrap; font-size: $font-sm; color: $color-text-4; margin-right: 18rpx; }
+	.follow { width: 122rpx; height: 54rpx; border-radius: $radius-pill; background-color: $color-follow; align-items: center; justify-content: center; }
+	.follow-done { background-color: $color-bg-block; }
+	.follow-text { white-space: nowrap; font-size: $font-base; color: $color-white; }
+	.follow-text-done { color: $color-text-3; }
+	.content { margin-top: 24rpx; font-size: $font-base; line-height: 40rpx; color: $color-text; }
+	.images { margin-top: 20rpx; flex-direction: row; }
+	.img { width: 308rpx; height: 294rpx; border-radius: $radius-md; margin-right: 14rpx; }
+	.topic { margin-top: 20rpx; flex-direction: row; align-items: center; padding-left: 6rpx; }
+	.topic-icon { width: 34rpx; height: 34rpx; }
+	.topic-name { margin-left: 24rpx; font-size: $font-base; color: $color-text; }
+	.topic-time { white-space: nowrap; margin-left: 20rpx; font-size: $font-sm; color: $color-text-4; }
+	.actions { flex-direction: row; align-items: center; height: 96rpx; border-bottom: 1rpx solid $color-border; margin-top: 4rpx; }
+	.action { flex: 1; flex-direction: row; align-items: center; justify-content: center; }
+	.action-icon { width: 44rpx; height: 44rpx; }
+	.action-num { white-space: nowrap; margin-left: 12rpx; font-size: $font-base; color: $color-text-4; }
+	.action-num-liked { color: $color-primary; }
+	.action-divider { width: 1rpx; height: 50rpx; background-color: $color-border; }
+</style>

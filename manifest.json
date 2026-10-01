@@ -1,0 +1,36 @@
+{
+    "name" : "数字藏品",
+    "appid" : "",
+    "description" : "数字藏品 App（uni-app x 蒸汽模式版）",
+    "versionName" : "1.0.0",
+    "versionCode" : "100",
+    "uni-app-x" : {
+        "vapor" : true
+    },
+    "app" : {
+        "distribute" : {
+            "icons" : {}
+        }
+    },
+    "app-android" : {
+        "distribute" : {
+            "modules" : {},
+            "icons" : {}
+        }
+    },
+    "app-ios" : {
+        "distribute" : {
+            "modules" : {},
+            "icons" : {}
+        }
+    },
+    "app-harmony" : {
+        "distribute" : {
+            "bundleName" : "",
+            "modules" : {}
+        }
+    },
+    "web" : {
+        "title" : "数字藏品"
+    }
+}

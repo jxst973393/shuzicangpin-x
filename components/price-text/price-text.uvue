@@ -1,0 +1,13 @@
+<template>
+	<!-- 价格：cash 显示 ¥188.00，points 显示 188文脉 -->
+	<text :class="light ? 'price price-light' : 'price'">{{ priceType == 'points' ? `${price}文脉` : `¥${price}` }}</text>
+</template>
+
+<script setup lang="uts">
+	withDefaults(defineProps<{ price: string, priceType?: string, light?: boolean }>(), { priceType: 'cash', light: false })
+</script>
+
+<style lang="scss">
+	.price { white-space: nowrap; font-size: $font-md; color: $color-text; font-weight: 500; }
+	.price-light { color: $color-white; font-size: $font-lg; }
+</style>

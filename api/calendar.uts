@@ -1,0 +1,41 @@
+/**
+ * 发售日历接口
+ * USE_MOCK 为 true 时走 mock；联调时核对下面 TODO 标注的路径和字段
+ */
+import { SaleItem, PageResult } from '@/types/index.uts'
+import { USE_MOCK } from '@/config/env.uts'
+import { get, post } from '@/utils/request.uts'
+import { delay, paginate } from '@/mock/common.uts'
+import { mockAllSales } from '@/mock/calendar.uts'
+
+// mock 数据只生成一次，保证分页、设置提醒前后数据一致
+let mockSales: SaleItem[] | null = null
+// 取 mock 发售数据（首次调用时生成）
+function getMockSales(): SaleItem[] {
+	if (mockSales == null) mockSales = mockAllSales()
+	return mockSales!
+}
+
+/**
+ * 发售日历列表（按开售时间升序，分页）
+ * TODO 接口：GET /sale/calendar?page=&pageSize= → { list: SaleItem[], total }
+ */
+export async function getSaleCalendar(page: number, pageSize: number): Promise<PageResult<SaleItem>> {
+	if (USE_MOCK) return await delay<PageResult<SaleItem>>(paginate<SaleItem>(getMockSales(), page, pageSize))
+	const data = await get(`/sale/calendar?page=${page}&pageSize=${pageSize}`, null)
+	return JSON.parse<PageResult<SaleItem>>(JSON.stringify(data))!
+}
+
+/**
+ * 设置 / 取消开售提醒（需要登录）
+ * TODO 接口：POST /sale/reminder  { id, remind: boolean }
+ */
+export async function setSaleReminder(id: number, remind: boolean): Promise<boolean> {
+	if (USE_MOCK) {
+		const item = getMockSales().find((s: SaleItem): boolean => s.id == id)
+		if (item != null) item.reminded = remind
+		return await delay<boolean>(true, 150)
+	}
+	await post('/sale/reminder', { id: id, remind: remind } as UTSJSONObject)
+	return true
+}

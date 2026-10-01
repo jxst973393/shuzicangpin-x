@@ -1,0 +1,18 @@
+<template>
+	<!-- 限量标签：黑底「限量」+ 金字「N份」（商品卡、发售日历、花藏精选共用）；plain 时为「流通 N份」黑字样式 -->
+	<view class="tag">
+		<text class="label">{{ label }}</text>
+		<text :class="plain ? 'count count-plain' : 'count'">{{ count }}份</text>
+	</view>
+</template>
+
+<script setup lang="uts">
+	// label：左侧文字（限量 / 流通）；plain：右侧数字用黑色普通样式（流通份数），默认金色（限量份数）
+	withDefaults(defineProps<{ label?: string, count: number, plain?: boolean }>(), { label: '限量', plain: false })
+</script>
+
+<style lang="scss">
+	.tag { flex-direction: row; align-self: flex-start; height: 34rpx; border: 1rpx solid $color-limit-gold-bg; border-radius: 4rpx; }
+	.label { white-space: nowrap; background-color: $color-limit-dark; color: $color-white; font-size: $font-xs; padding: 0 8rpx; line-height: 34rpx; }
+	.count { white-space: nowrap; background-color: $color-limit-gold-bg; color: $color-limit-gold; font-size: $font-xs; padding: 0 8rpx; line-height: 34rpx; }
+</style>

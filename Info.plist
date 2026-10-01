@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+	iOS 原生配置（uni-app x 编译时合并到 App 的 Info.plist）
+	NSAllowsArbitraryLoads：允许 HTTP 明文请求。测试环境是 IP 地址 + HTTP，iOS ATS 默认拦截，且 IP 无法按域名单独放行。
+	TODO 后端切换 HTTPS 后删除本文件；正式上架允许任意明文请求可能被 App Store 审核询问。
+-->
+<plist version="1.0">
+<dict>
+	<key>NSAppTransportSecurity</key>
+	<dict>
+		<key>NSAllowsArbitraryLoads</key>
+		<true/>
+	</dict>
+</dict>
+</plist>

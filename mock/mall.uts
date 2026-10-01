@@ -1,0 +1,53 @@
+import { MallHome, Banner, Goods } from '@/types/index.uts'
+import { makeAuthor } from './common.uts'
+
+// 商城临时切图路径
+const img = (n: string): string => `/static/images/mall/${n}`
+
+// 模拟商城首页聚合数据
+export function mockMallHome(): MallHome {
+	const banners: Banner[] = []
+	for (let i = 0; i < 5; i++) {
+		banners.push({ id: i + 1, image: img('banner-diguo-nanjiang.png'), title: '', subtitle: '', link: '' } as Banner)
+	}
+	const author = makeAuthor(1, false)
+	return {
+		cartCount: 12,
+		banners: banners,
+		wenmaiZone: [
+			{ id: 11, cover: img('zone-wenmai-1.png'), author: author },
+			{ id: 12, cover: img('zone-wenmai-2.png'), author: author }
+		],
+		artZone: [
+			{ id: 21, name: '唐代青花瓷', cover: img('zone-art-vase-1.png') },
+			{ id: 22, name: '青花瓷', cover: img('zone-art-vase-2.png') }
+		],
+		featured: [
+			{ id: 31, name: '东汉青铜器', type: 'digital', cover: img('featured-bronze.png'), limitTotal: 20034, price: '188', priceType: 'points', isNew: false, author: author },
+			{ id: 32, name: '东汉青铜器', type: 'digital', cover: img('featured-bronze.png'), limitTotal: 20034, price: '188.00', priceType: 'cash', isNew: false, author: author },
+			{ id: 33, name: '东汉青铜器', type: 'digital', cover: img('featured-bronze.png'), limitTotal: 20034, price: '188.00', priceType: 'cash', isNew: false, author: author }
+		]
+	} as MallHome
+}
+
+const TYPES = ['physical', 'physical', 'digital', 'heirloom', 'heirloom', 'heirloom']
+
+// 生成 26 个模拟商品：每 4 个有一个文脉积分价，每 3 个有一个新品，每 5 个有一个已关注作者
+export function mockAllGoods(): Goods[] {
+	const list: Goods[] = []
+	for (let i = 0; i < 26; i++) {
+		const isPoints = i % 4 == 0
+		list.push({
+			id: 100 + i,
+			name: '西汉青铜器',
+			cover: img(i % 2 == 1 ? 'goods-niuzun.png' : 'goods-bronze-cup.png'),
+			type: TYPES[i % TYPES.length],
+			limitTotal: isPoints ? 0 : 20034,
+			price: isPoints ? '188' : '188.00',
+			priceType: isPoints ? 'points' : 'cash',
+			isNew: i % 3 == 0,
+			author: makeAuthor(1, i % 5 == 0)
+		} as Goods)
+	}
+	return list
+}

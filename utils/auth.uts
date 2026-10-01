@@ -1,0 +1,91 @@
+// 登录态：token + 当前用户，持久化到本地存储；页面通过 authState 响应式读取
+import { UserInfo } from '@/types/index.uts'
+import { getToken, setToken, clearToken, setUnauthorizedHandler } from '@/utils/request.uts'
+
+const USER_KEY = 'auth_user'
+
+export type AuthState = {
+	token: string
+	user: UserInfo | null
+}
+
+// 启动时从本地存储读取上次登录的用户信息
+function readUser(): UserInfo | null {
+	const raw = uni.getStorageSync(USER_KEY)
+	if (typeof raw != 'string' || (raw as string) == '') return null
+	try {
+		return JSON.parse<UserInfo>(raw as string)
+	} catch (e) {
+		return null
+	}
+}
+
+export const authState = reactive({ token: getToken(), user: readUser() } as AuthState)
+
+// 是否已登录（有 token 即视为已登录，token 是否过期由接口 401 判断）
+export function isLogin(): boolean {
+	return authState.token != ''
+}
+
+// 登录/注册成功后调用
+export function saveLogin(token: string, user: UserInfo) {
+	setToken(token)
+	uni.setStorageSync(USER_KEY, JSON.stringify(user))
+	authState.token = token
+	authState.user = user
+}
+
+// 更新本地缓存的用户信息（修改资料后调用）
+export function updateUser(user: UserInfo) {
+	uni.setStorageSync(USER_KEY, JSON.stringify(user))
+	authState.user = user
+}
+
+// 只清本地登录态（token 失效、退出登录都会调用）
+export function clearLogin() {
+	clearToken()
+	uni.removeStorageSync(USER_KEY)
+	authState.token = ''
+	authState.user = null
+}
+
+// 应用启动时调用（App.uvue onLaunch）：注册 401 处理
+export function initAuth() {
+	setUnauthorizedHandler(() => { clearLogin() })
+}
+
+const TAB_PAGES = ['/pages/home/index', '/pages/mall/index', '/pages/community/index', '/pages/mine/index']
+
+/**
+ * 需要登录的操作前调用：已登录返回 true；未登录跳登录页并返回 false
+ * redirect：登录成功后回到的页面，不传则返回上一页
+ */
+export function requireLogin(redirect: string = ''): boolean {
+	if (isLogin()) return true
+	const q = redirect != '' ? `?redirect=${encodeURIComponent(redirect)}` : ''
+	uni.navigateTo({ url: `/pages/login/index${q}` })
+	return false
+}
+
+/**
+ * 登录成功后的跳转：有 redirect 去 redirect；否则返回登录前的页面；
+ * 登录页是栈底（如 token 失效时 reLaunch 进来）则回首页
+ */
+export function finishLogin(redirect: string) {
+	if (redirect != '') {
+		const url = decodeURIComponent(redirect)
+		const path = url.split('?')[0]
+		if (TAB_PAGES.includes(path)) uni.switchTab({ url: path })
+		else uni.redirectTo({ url: url })
+		return
+	}
+	// 回到进入登录流程之前的页面（跳过登录相关页面）
+	const pages = getCurrentPages()
+	let delta = 0
+	for (let i = pages.length - 1; i >= 0; i--) {
+		if (pages[i].route.startsWith('pages/login/')) delta++
+		else break
+	}
+	if (delta >= pages.length) uni.switchTab({ url: '/pages/home/index' })
+	else uni.navigateBack({ delta: delta })
+}

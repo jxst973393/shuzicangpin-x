@@ -1,0 +1,38 @@
+<template>
+	<!-- 顶部搜索导航：状态栏占位 + 搜索框 + 扫码 + 消息。solid 为 true 时显示白底 -->
+	<view :class="solid ? 'nav nav-solid' : 'nav'" :style="{ paddingTop: statusBarHeight + 'px' }">
+		<view class="bar">
+			<view :class="solid ? 'search search-solid' : 'search'" @click="emit('search')">
+				<image class="icon-search" src="/static/images/home/icon-search.png" mode="aspectFit" />
+				<view class="divider" />
+				<text class="placeholder">{{ placeholder }}</text>
+			</view>
+			<image class="icon-btn" src="/static/images/home/icon-scan.png" mode="aspectFit" @click="emit('scan')" />
+			<image class="icon-btn" src="/static/images/home/icon-bell.png" mode="aspectFit" @click="emit('message')" />
+		</view>
+	</view>
+</template>
+
+<script setup lang="uts">
+	import { STATUS_BAR_HEIGHT } from '@/utils/device.uts'
+
+	withDefaults(defineProps<{ placeholder?: string, solid?: boolean }>(), { placeholder: '搜索你想要的商品', solid: false })
+	const emit = defineEmits<{
+		(e: 'search'): void
+		(e: 'scan'): void
+		(e: 'message'): void
+	}>()
+	const statusBarHeight = STATUS_BAR_HEIGHT
+</script>
+
+<style lang="scss">
+	.nav { position: fixed; top: 0; left: 0; right: 0; z-index: 90; }
+	.nav-solid { background-color: $color-bg; }
+	.bar { height: 112rpx; flex-direction: row; align-items: center; padding: 0 30rpx; }
+	.search { flex: 1; height: 68rpx; margin-right: 40rpx; flex-direction: row; align-items: center; padding: 0 24rpx; background-color: $color-search-bg; border-radius: $radius-md; }
+	.search-solid { background-color: $color-bg-block; }
+	.icon-search { width: 36rpx; height: 36rpx; }
+	.divider { width: 2rpx; height: 28rpx; background-color: $color-text-3; margin: 0 20rpx; }
+	.placeholder { flex: 1; white-space: nowrap; overflow: hidden; font-size: $font-base; color: $color-text-2; }
+	.icon-btn { width: 40rpx; height: 44rpx; margin-left: 40rpx; }
+</style>

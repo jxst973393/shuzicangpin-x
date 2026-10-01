@@ -1,0 +1,161 @@
+<template>
+	<!-- 发售日历（design/发售日历.png）：按「日期 → 时间点 → 藏品」分组的时间轴；首页「发售日历 · 查看更多」进入 -->
+	<view class="page">
+		<page-nav title="发售日历" />
+
+		<view class="timeline">
+			<view v-for="(g, gi) in groups" :key="g.dayKey" class="day">
+				<view v-for="(slot, si) in g.slots" :key="slot.time" class="slot">
+					<!-- 每天第一个时间点显示日期 + 时间，其余只显示时间 -->
+					<view class="slot-head">
+						<view :class="dotClass(gi, si)" />
+						<view class="slot-texts">
+							<text v-if="si == 0" class="day-text">{{ g.dayText }}</text>
+							<text class="time-text">{{ slot.timeText }}</text>
+						</view>
+					</view>
+					<view v-for="item in slot.items" :key="item.id" class="card-wrap">
+						<sale-card :item="item" :now="now" @open="onOpen" @remind="onRemind" @buy="onBuy" />
+					</view>
+				</view>
+			</view>
+		</view>
+
+		<list-status :status="listStatus" empty-text="近期暂无发售计划" @retry="loadSales(false)" />
+	</view>
+</template>
+
+<script setup lang="uts">
+	import { SaleItem, PageResult } from '@/types/index.uts'
+	import { getSaleCalendar, setSaleReminder } from '@/api/calendar.uts'
+	import { requireLogin } from '@/utils/auth.uts'
+	import { formatMonthDay, formatHourMinute, formatDayKey } from '@/utils/time.uts'
+	import { toast } from '@/utils/validate.uts'
+
+	// 同一时间点的一组藏品
+	type SaleSlot = { time: number, timeText: string, items: SaleItem[] }
+	// 同一天的所有时间点
+	type SaleDay = { dayKey: string, dayText: string, slots: SaleSlot[] }
+
+	const PAGE_SIZE = 6
+
+	// 当前时间：每秒更新，驱动所有卡片的倒计时
+	const now = ref(Date.now())
+	let timer = 0
+
+	// 发售列表（接口返回按开售时间升序的扁平列表，页面再分组）
+	const sales = ref<SaleItem[]>([])
+	const listStatus = ref('more')
+	let page = 1
+	let reqId = 0
+
+	// 把扁平列表按「天 → 时间点」分组，用于时间轴展示
+	const groups = computed((): SaleDay[] => {
+		const days: SaleDay[] = []
+		sales.value.forEach((item: SaleItem) => {
+			const dayKey = formatDayKey(item.saleTime)
+			let day: SaleDay | null = days.length > 0 && days[days.length - 1].dayKey == dayKey ? days[days.length - 1] : null
+			if (day == null) {
+				day = { dayKey: dayKey, dayText: formatMonthDay(item.saleTime), slots: [] as SaleSlot[] } as SaleDay
+				days.push(day!)
+			}
+			const slots = day!.slots
+			if (slots.length > 0 && slots[slots.length - 1].time == item.saleTime) {
+				slots[slots.length - 1].items.push(item)
+			} else {
+				slots.push({ time: item.saleTime, timeText: formatHourMinute(item.saleTime), items: [item] } as SaleSlot)
+			}
+		})
+		return days
+	})
+
+	// 时间轴圆点样式：第一天的日期点为红色（最近一场），其余灰色；日期点比时间点大
+	const dotClass = (gi: number, si: number): string => {
+		if (si == 0) return gi == 0 ? 'dot dot-day dot-active' : 'dot dot-day'
+		return 'dot'
+	}
+
+	// 加载发售列表：reset=true 重新加载第一页（进入、下拉刷新），false 加载下一页；reqId 丢弃过期请求结果
+	async function loadSales(reset: boolean): Promise<void> {
+		const s = listStatus.value
+		if (!reset && (s == 'loading' || s == 'noMore' || s == 'empty')) return
+		if (reset) page = 1
+		const id = ++reqId
+		listStatus.value = 'loading'
+		try {
+			const res: PageResult<SaleItem> = await getSaleCalendar(page, PAGE_SIZE)
+			if (id != reqId) return
+			sales.value = reset ? res.list : sales.value.concat(res.list)
+			page++
+			if (sales.value.length == 0) listStatus.value = 'empty'
+			else listStatus.value = (sales.value.length >= res.total || res.list.length == 0) ? 'noMore' : 'more'
+		} catch (e) {
+			if (id == reqId) listStatus.value = 'error'
+		}
+	}
+
+	// 点击卡片：进入藏品详情（数字藏品详情页待开发）
+	const onOpen = (item: SaleItem) => {
+		toast(`${item.name}（详情页待开发）`)
+	}
+
+	// 设置/取消开售提醒：需要登录；先更新界面，接口失败回滚
+	async function doRemind(item: SaleItem, next: boolean): Promise<void> {
+		item.reminded = next
+		try {
+			await setSaleReminder(item.id, next)
+			toast(next ? '已设置提醒，开售前 5 分钟通知你' : '已取消提醒')
+		} catch (e) {
+			item.reminded = !next
+			toast('操作失败，请重试')
+		}
+	}
+	// 点击「开售提醒 / 已设提醒」：未登录先去登录，登录后回到本页
+	const onRemind = (item: SaleItem) => {
+		if (!requireLogin('/pages/calendar/index')) return
+		doRemind(item, !item.reminded)
+	}
+
+	// 立即购买：需要登录，之后进入下单流程（立即支付页待开发）
+	const onBuy = (item: SaleItem) => {
+		if (!requireLogin('/pages/calendar/index')) return
+		toast('下单流程待开发')
+	}
+
+	// 启动倒计时定时器（页面显示时）
+	function startTimer() {
+		clearInterval(timer)
+		now.value = Date.now()
+		timer = setInterval(() => { now.value = Date.now() }, 1000)
+	}
+
+	// 下拉刷新：重新加载第一页
+	async function refresh(): Promise<void> {
+		await loadSales(true)
+		uni.stopPullDownRefresh()
+	}
+
+	onLoad((_) => { loadSales(true) })
+	// 页面可见时才走倒计时，切走时停止，节省性能
+	onShow(() => { startTimer() })
+	onHide(() => { clearInterval(timer) })
+	onUnload(() => { clearInterval(timer) })
+	onPullDownRefresh(() => { refresh() })
+	onReachBottom(() => { loadSales(false) })
+</script>
+
+<style lang="scss">
+	.page { background-color: $color-bg; padding-bottom: 60rpx; }
+	/* 时间轴：左侧竖线，圆点用负 margin 压在竖线上 */
+	.timeline { margin-left: 28rpx; border-left: 2rpx solid $color-timeline-line; overflow: visible; }
+	.day { overflow: visible; }
+	.slot { padding: 10rpx 18rpx 10rpx 0; overflow: visible; }
+	.slot-head { flex-direction: row; align-items: flex-start; overflow: visible; }
+	.dot { width: 16rpx; height: 16rpx; border-radius: 8rpx; background-color: $color-text-4; margin-left: -9rpx; margin-top: 18rpx; }
+	.dot-day { width: 18rpx; height: 18rpx; border-radius: 9rpx; margin-left: -10rpx; }
+	.dot-active { background-color: $color-primary; }
+	.slot-texts { margin-left: 18rpx; }
+	.day-text { font-size: $font-lg; font-weight: 700; color: $color-text; line-height: 52rpx; }
+	.time-text { font-size: $font-md; color: $color-text-3; line-height: 52rpx; }
+	.card-wrap { margin: 20rpx 0 20rpx 28rpx; }
+</style>

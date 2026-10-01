@@ -1,0 +1,84 @@
+// 登录注册 mock：模拟后端规则，便于走通完整流程
+// 验证码固定 123456；测试账号 13800000000 / abc12345
+import { LoginResult, OneKeyPreLogin, UserInfo } from '@/types/index.uts'
+import { delay } from './common.uts'
+import { mockUserInfo } from './mine.uts'
+
+export const MOCK_SMS_CODE = '123456'
+
+type MockAccount = { phone: string, password: string }
+
+// 模拟服务端已注册账号（注册/重置会修改这里）
+const accounts: MockAccount[] = [{ phone: '13800000000', password: 'abc12345' } as MockAccount]
+
+// 按手机号查找模拟账号，找不到返回 null
+function findAccount(phone: string): MockAccount | null {
+	const i = accounts.findIndex((a: MockAccount): boolean => a.phone == phone)
+	return i >= 0 ? accounts[i] : null
+}
+
+// 模拟接口报错：延迟 300ms 后 reject 一个带提示文字的 Error
+function fail<T>(msg: string): Promise<T> {
+	return new Promise<T>((_, reject) => {
+		setTimeout(() => { reject(new Error(msg)) }, 300)
+	})
+}
+
+// 生成模拟登录结果：mock token + 用户信息（花藏号取手机号后 8 位）
+function result(phone: string): LoginResult {
+	const user: UserInfo = mockUserInfo()
+	user.uid = phone.substring(3)
+	user.phone = phone
+	return { token: `mock-token-${phone}-${Date.now()}`, user: user } as LoginResult
+}
+
+// 模拟发送验证码：注册时手机号已存在、登录/找回密码时手机号不存在会报错
+export function mockSendSms(phone: string, scene: string): Promise<boolean> {
+	const exists = findAccount(phone) != null
+	if (scene == 'register' && exists) return fail<boolean>('该手机号已注册，请直接登录')
+	if (scene == 'login' && !exists) return fail<boolean>('该手机号未注册，请先注册')
+	if (scene == 'reset' && !exists) return fail<boolean>('该手机号未注册')
+	return delay<boolean>(true)
+}
+
+// 模拟密码登录：账号不存在或密码错误会报错
+export function mockLoginByPassword(phone: string, password: string): Promise<LoginResult> {
+	const a = findAccount(phone)
+	if (a == null) return fail<LoginResult>('该手机号未注册')
+	if (a.password != password) return fail<LoginResult>('手机号或密码错误')
+	return delay<LoginResult>(result(phone))
+}
+
+// 验证码登录：仅已注册用户（新用户需走注册页，与后端规则一致）
+export function mockLoginBySms(phone: string, code: string): Promise<LoginResult> {
+	if (code != MOCK_SMS_CODE) return fail<LoginResult>('验证码错误')
+	if (findAccount(phone) == null) return fail<LoginResult>('该手机号未注册，请先注册')
+	return delay<LoginResult>(result(phone))
+}
+
+// 模拟一键登录预取号：返回脱敏手机号
+export function mockPreLogin(): Promise<OneKeyPreLogin> {
+	return delay<OneKeyPreLogin>({ available: true, maskedPhone: '199****3244', operator: '中国移动' } as OneKeyPreLogin)
+}
+
+// 模拟一键登录：直接登录成功
+export function mockLoginByOneKey(_: string): Promise<LoginResult> {
+	return delay<LoginResult>(result('19900003244'))
+}
+
+// 模拟注册：校验验证码、手机号未注册，成功后直接登录
+export function mockRegister(phone: string, code: string, password: string): Promise<LoginResult> {
+	if (code != MOCK_SMS_CODE) return fail<LoginResult>('验证码错误')
+	if (findAccount(phone) != null) return fail<LoginResult>('该手机号已注册，请直接登录')
+	accounts.push({ phone: phone, password: password } as MockAccount)
+	return delay<LoginResult>(result(phone))
+}
+
+// 模拟找回密码：校验验证码和账号存在后修改密码
+export function mockResetPassword(phone: string, code: string, password: string): Promise<boolean> {
+	if (code != MOCK_SMS_CODE) return fail<boolean>('验证码错误')
+	const a = findAccount(phone)
+	if (a == null) return fail<boolean>('该手机号未注册')
+	a.password = password
+	return delay<boolean>(true)
+}

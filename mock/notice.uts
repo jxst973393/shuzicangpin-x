@@ -1,0 +1,26 @@
+// 公告 mock
+import { Article, NoticeDetail } from '@/types/index.uts'
+
+const COVERS = ['/static/images/home/article-vase.png', '/static/images/home/article-bronze-mask-1.png']
+const CONTENT = '一、兑换说明\n用户可使用文脉积分兑换指定数字藏品，每个账号每期限兑 1 份，兑换成功后藏品将发放至「我的-藏品展示」。\n\n二、兑换时间\n每周一 10:00 至周日 22:00，具体以活动页面为准。\n\n三、注意事项\n1. 兑换成功后不支持退换；\n2. 如发现通过非正常手段参与活动，平台有权取消兑换资格；\n3. 本规则最终解释权归花藏所有。'
+
+// 公告列表（2 条，对应设计稿）
+export function mockAllNotices(): Article[] {
+	const list: Article[] = []
+	for (let i = 0; i < 2; i++) {
+		list.push({ id: 700 + i, title: '兑换规则详情', author: '汉玉衡', cover: COVERS[i % 2], publishTime: '2026-09-12 12:12:12' } as Article)
+	}
+	return list
+}
+
+// 公告/文章正文：任意 id 都返回一篇示例内容（首页文章也复用此详情页）
+export function mockNoticeDetail(id: number): NoticeDetail {
+	return {
+		id: id,
+		title: id >= 1000 ? '中国古代文化常识——古董编' : '兑换规则详情',
+		author: '汉玉衡',
+		cover: COVERS[id % 2],
+		publishTime: '2026-09-12 12:12:12',
+		content: CONTENT
+	} as NoticeDetail
+}
