@@ -1,6 +1,6 @@
 // 用户 / 我的 接口
 import { UserInfo, UserAssets, OrderCounts, Moment, CollectionItem, PageResult } from '@/types/index.uts'
-import { MOCK_AUTH } from '@/config/env.uts'
+import { MOCK_AUTH, API_LOG } from '@/config/env.uts'
 import { get } from '@/utils/request.uts'
 import { jStr, jNum, asObj } from '@/utils/json.uts'
 import { delay, paginate, AVATAR } from '@/mock/common.uts'
@@ -11,11 +11,37 @@ import { mockUserInfo, allMoments, mockAllCollections } from '@/mock/mine.uts'
  * 字段对照（GET /api/user/getUserInfo）：
  *   id → id，phone → phone，nickName → nickname（为空时显示脱敏手机号），avatar → avatar（为空用默认头像），
  *   userCode → uid（花藏号），nativeAddress / hexAddress → walletAddress，userLevel → level，
- *   authState(1 已实名) → verified，balance → assets.balance
+ *   authState(1 已实名) → verified，balance → assets.balance，hasPassword 等（见 PASSWORD_FLAG_KEYS）→ hasPassword
  * 后端暂无：藏品数量、资产预估、文脉积分、订单角标 → 先显示 0，接口补充后在这里接上
  */
+// 后端表示「是否已设置登录密码」的字段，按顺序尝试（后端确认字段名后可只保留一个）
+const PASSWORD_FLAG_KEYS = ['hasPassword', 'isSetPassword', 'setPassword', 'passwordSet', 'isPassword', 'hasPwd', 'pwdSet']
+// 只在开发环境打印一次用户信息原始数据（转成字符串，控制台不会截断），便于确认后端用哪个字段
+let keysLogged = false
+
+/**
+ * 是否已设置登录密码：取到字段时 true / false（兼容 true、1、"1"、"true"），取不到返回 null
+ * 返回 null 时登录后不弹设置密码提示，避免字段不对导致每次登录都提示
+ */
+function passwordFlagOf(o: UTSJSONObject | null): boolean | null {
+	if (o == null) return null
+	for (let i = 0; i < PASSWORD_FLAG_KEYS.length; i++) {
+		const v = o.get(PASSWORD_FLAG_KEYS[i])
+		if (v == null) continue
+		if (typeof v == 'boolean') return v as boolean
+		const s = jStr(o, PASSWORD_FLAG_KEYS[i])
+		return s == '1' || s == 'true'
+	}
+	return null
+}
+
+// 转换后端用户信息为页面使用的 UserInfo（字段对照见文件上方说明）
 export function toUserInfo(data: any | null): UserInfo {
 	const o = asObj(data)
+	if (API_LOG && !keysLogged && o != null) {
+		keysLogged = true
+		console.log('[用户信息原始数据]', JSON.stringify(o))
+	}
 	const phone = jStr(o, 'phone')
 	const maskedPhone = phone.length == 11 ? `${phone.substring(0, 3)}****${phone.substring(7)}` : phone
 	const nickName = jStr(o, 'nickName')
@@ -24,6 +50,7 @@ export function toUserInfo(data: any | null): UserInfo {
 	return {
 		id: jStr(o, 'id'),
 		phone: phone,
+		hasPassword: passwordFlagOf(o),
 		nickname: nickName != '' ? nickName : (maskedPhone != '' ? maskedPhone : '花藏用户'),
 		level: jNum(o, 'userLevel', 1),
 		verified: jNum(o, 'authState') == 1,

@@ -1,17 +1,22 @@
 <template>
-	<!-- 找回密码（无设计稿，沿用登录页样式） -->
+	<!-- 找回密码 / 设置登录密码（无设计稿，沿用登录页样式）
+	     mode=reset（默认）：忘记密码，手动输入手机号，完成后回登录页
+	     mode=set：登录后首次设置密码，手机号取当前账号且不可改，完成后跳回登录前的页面 -->
 	<auth-layout v-model:agreed="agreed" :show-agreement="false">
 		<view class="card" :style="{ marginTop: cardTop + 'px' }">
-			<text class="title">找回密码</text>
+			<text class="title">{{ isSet ? '设置登录密码' : '找回密码' }}</text>
+			<text v-if="isSet" class="sub-title">为账号 {{ maskedPhone }} 设置登录密码，验证码将发送至该手机号</text>
 			<view class="form">
-				<form-row v-model="phone" kind="phone" placeholder="请输入手机号" />
+				<form-row v-if="!isSet" v-model="phone" kind="phone" placeholder="请输入手机号" />
 				<form-row v-model="code" kind="code" placeholder="输入验证码" :phone="phone" scene="reset" />
 				<form-row v-model="password" kind="password" placeholder="设置新密码（8-20 位字母+数字）" />
 				<form-row v-model="password2" kind="password" placeholder="再次输入新密码" />
 			</view>
 			<view :class="loading ? 'btn btn-disabled' : 'btn'" @click="submit">
-				<text class="btn-text">{{ loading ? '提交中…' : '重置密码' }}</text>
+				<text class="btn-text">{{ loading ? '提交中…' : (isSet ? '完成' : '重置密码') }}</text>
 			</view>
+			<!-- 设置密码可以跳过，直接进入 App -->
+			<text v-if="isSet" class="skip" @click="skip">暂不设置</text>
 		</view>
 	</auth-layout>
 </template>
@@ -20,8 +25,10 @@
 	import { LOGIN_CARD_TOP } from '@/utils/device.uts'
 	import { resetPassword } from '@/api/auth.uts'
 	import { checkPhone, checkSmsCode, checkNewPassword, toast, errorMessage } from '@/utils/validate.uts'
+	import { authState, updateUser, finishLogin } from '@/utils/auth.uts'
+	import { markPasswordSet } from '@/utils/password-flag.uts'
 
-	// 找回密码不涉及新账号，不显示协议勾选
+	// 找回 / 设置密码不涉及新账号，不显示协议勾选
 	const agreed = ref(true)
 	const cardTop = LOGIN_CARD_TOP
 	const loading = ref(false)
@@ -29,12 +36,42 @@
 	const code = ref('')
 	const password = ref('')
 	const password2 = ref('')
+	// 页面模式：false 找回密码 | true 登录后首次设置密码
+	const isSet = ref(false)
+	// 设置成功后跳回的页面（来自登录页的 redirect）
+	let redirect = ''
 
-	// 调用重置密码接口，成功后提示并返回登录页
+	// 设置密码模式下显示的脱敏手机号
+	const maskedPhone = computed((): string => {
+		const p = phone.value
+		return p.length == 11 ? `${p.substring(0, 3)}****${p.substring(7)}` : p
+	})
+
+	// 暂不设置：直接进入 App（跳回登录前的页面）
+	const skip = () => { finishLogin(redirect) }
+
+	// 设置密码成功：本地用户标记为已设置密码，提示后跳回登录前的页面
+	function onSetDone() {
+		const u = authState.user
+		if (u != null) {
+			u.hasPassword = true
+			updateUser(u)
+		}
+		uni.showToast({ title: '登录密码设置成功', icon: 'none' })
+		finishLogin(redirect)
+	}
+
+	// 调用重置密码接口：设置模式成功后跳回登录前页面；找回模式成功后提示并返回登录页
 	async function doReset(): Promise<void> {
 		loading.value = true
 		try {
 			await resetPassword(phone.value, code.value, password.value)
+			markPasswordSet(phone.value) // 本机记录该手机号已设置密码，之后登录不再提示
+			if (isSet.value) {
+				onSetDone()
+				loading.value = false
+				return
+			}
 			uni.showModal({
 				title: '密码已重置',
 				content: '请使用新密码登录',
@@ -51,7 +88,7 @@
 		loading.value = false
 	}
 
-	// 点击「重置密码」：校验表单后提交
+	// 点击「重置密码 / 完成」：校验表单后提交
 	const submit = () => {
 		if (loading.value) return
 		let err = checkPhone(phone.value)
@@ -62,8 +99,12 @@
 		doReset()
 	}
 
+	// 参数：mode=set 设置密码（手机号取当前登录账号）；phone 找回密码时预填手机号；redirect 设置完成后跳回的页面
 	onLoad((options: OnLoadOptions) => {
-		phone.value = options['phone'] ?? ''
+		isSet.value = options['mode'] == 'set'
+		redirect = options['redirect'] ?? ''
+		if (isSet.value) phone.value = authState.user?.phone ?? ''
+		else phone.value = options['phone'] ?? ''
 	})
 </script>
 
@@ -73,5 +114,7 @@
 	.form { margin-top: 40rpx; border-top: 1rpx solid $color-line-login; }
 	.btn { margin-top: 80rpx; height: 96rpx; border-radius: $radius-md; background-color: $color-primary; align-items: center; justify-content: center; }
 	.btn-disabled { background-color: $color-disabled; }
+	.sub-title { margin-top: 16rpx; text-align: center; font-size: $font-sm; color: $color-text-3; }
+	.skip { margin-top: 32rpx; text-align: center; font-size: $font-base; color: $color-text-3; padding: 10rpx; }
 	.btn-text { font-size: $font-md; color: $color-white; font-weight: 500; }
 </style>

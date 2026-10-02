@@ -1,5 +1,5 @@
 <template>
-	<!-- 账号登录：密码登录（design/登录1.png，后端要求密码登录也带验证码）/ 验证码登录（design/登录2.png），左侧 ⇋ 切换 -->
+	<!-- 账号登录（免注册）：验证码登录为默认方式（design/登录2.png），未注册手机号自动注册；密码登录（design/登录1.png，后端要求也带验证码）；左侧 ⇋ 切换 -->
 	<auth-layout v-model:agreed="agreed">
 		<view class="card" :style="{ marginTop: cardTop + 'px' }">
 			<text class="title">登录应用</text>
@@ -34,9 +34,8 @@
 				/>
 			</view>
 			<view class="mode-row">
-				<!-- 验证码登录仅限已注册用户，新用户引导去注册 -->
-				<text v-if="mode == 'sms'" class="mode-tip" @click="toRegister">新用户请先<text class="mode-tip-link">注册</text></text>
-				<text v-else class="mode-tip"></text>
+				<!-- 免注册：验证码登录时提示新手机号会自动注册 -->
+				<text class="mode-tip">{{ mode == 'sms' ? '未注册的手机号验证后将自动注册' : '' }}</text>
 				<text class="mode-link" @click="switchMode">{{ mode == 'password' ? '验证码登录' : '密码登录' }}</text>
 			</view>
 			<view :class="loading ? 'btn btn-disabled' : 'btn'" @click="submit">
@@ -46,10 +45,6 @@
 
 		<template v-slot:bottom>
 			<view class="actions">
-				<view class="action" @click="toRegister">
-					<view class="action-circle"><text class="action-plus">+</text></view>
-					<text class="action-text">注册</text>
-				</view>
 				<view class="action" @click="toReset">
 					<view class="action-circle">
 						<image class="action-icon" src="/static/images/common/icon-forget-password.png" mode="aspectFit" />
@@ -64,12 +59,12 @@
 <script setup lang="uts">
 	import { LOGIN_CARD_TOP } from '@/utils/device.uts'
 	import { loginByPassword, loginBySms } from '@/api/auth.uts'
-	import { saveLogin, finishLogin } from '@/utils/auth.uts'
+	import { afterLogin } from '@/utils/auth.uts'
 	import { checkPhone, checkSmsCode, checkLoginPassword, toast, errorMessage, askAgreement } from '@/utils/validate.uts'
 
 	const agreed = ref(false)
 	const loading = ref(false)
-	const mode = ref('password') // password | sms
+	const mode = ref('sms') // sms 验证码登录（默认）| password 密码登录
 	const phone = ref('')
 	const password = ref('')
 	const code = ref('')
@@ -81,23 +76,17 @@
 		mode.value = mode.value == 'password' ? 'sms' : 'password'
 	}
 
-	// 跳转注册页时带上 redirect，注册成功后回到最初要去的页面
-	const withRedirect = (url: string): string => redirect != '' ? `${url}?redirect=${encodeURIComponent(redirect)}` : url
-	// 去注册页
-	const toRegister = () => { uni.navigateTo({ url: withRedirect('/pages/login/register') }) }
 	// 去找回密码页（带上已输入的手机号）
 	const toReset = () => { uni.navigateTo({ url: `/pages/login/reset?phone=${phone.value}` }) }
 
-	// 调用密码/验证码登录接口，成功后保存登录态并跳回
+	// 调用密码/验证码登录接口；成功后交给 afterLogin：保存登录态，未设置密码时提示设置，然后跳回
 	async function doLogin(): Promise<void> {
 		loading.value = true
 		try {
 			const res = mode.value == 'password'
 				? await loginByPassword(phone.value, password.value, code.value)
 				: await loginBySms(phone.value, code.value)
-			saveLogin(res.token, res.user)
-			toast('登录成功')
-			finishLogin(redirect)
+			afterLogin(res.token, res.user, redirect, mode.value == 'password')
 		} catch (e) {
 			const msg = errorMessage(e)
 			if (msg != '') toast(msg)
@@ -129,7 +118,7 @@
 
 	onLoad((options: OnLoadOptions) => {
 		redirect = options['redirect'] ?? ''
-		if (options['mode'] == 'sms') mode.value = 'sms'
+		if (options['mode'] == 'password') mode.value = 'password'
 		uni.$on('auth:reset-done', onResetDone)
 	})
 
@@ -144,7 +133,6 @@
 	.form { margin-top: 40rpx; border-top: 1rpx solid $color-line-login; }
 	.mode-row { margin-top: 24rpx; flex-direction: row; justify-content: space-between; align-items: center; }
 	.mode-tip { font-size: $font-sm; color: $color-text-4; }
-	.mode-tip-link { font-size: $font-sm; color: $color-primary; }
 	.mode-link { font-size: $font-sm; color: $color-text-2; padding: 8rpx 0 8rpx 20rpx; white-space: nowrap; }
 	.btn { margin-top: 80rpx; height: 96rpx; border-radius: $radius-md; background-color: $color-primary; align-items: center; justify-content: center; }
 	.btn-disabled { background-color: $color-disabled; }
@@ -152,7 +140,6 @@
 	.actions { flex-direction: row; justify-content: center; margin-bottom: 50rpx; }
 	.action { align-items: center; margin: 0 35rpx; }
 	.action-circle { width: 80rpx; height: 80rpx; border-radius: 40rpx; border: 1rpx solid $color-border; align-items: center; justify-content: center; }
-	.action-plus { font-size: 44rpx; color: $color-text; }
 	.action-icon { width: 42rpx; height: 42rpx; }
 	.action-text { margin-top: 16rpx; font-size: $font-base; color: $color-text; }
 </style>

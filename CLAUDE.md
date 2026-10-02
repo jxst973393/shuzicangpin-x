@@ -77,7 +77,7 @@
 
 ## 登录注册
 
-- 页面：`pages/login/index`（本机号码一键登录，design/登录.png）→ 不可用时自动转 `pages/login/account`（密码 / 验证码登录，⇋ 切换，design/登录1、登录2；密码登录也要验证码，验证码登录仅限已注册用户）；`register` 注册、`reset` 找回密码（无设计稿，沿用登录样式）；`pages/common/agreement` 协议页。
+- 页面：`pages/login/index`（本机号码一键登录，design/登录.png）→ 不可用时自动转 `pages/login/account`（密码 / 验证码登录，⇋ 切换，design/登录1、登录2；默认验证码登录，免注册（新手机号自动注册）；密码登录也要验证码）；`reset` 找回密码 / 设置登录密码（无设计稿，沿用登录样式）；`pages/common/agreement` 协议页。
 - 登录态：`utils/auth.uts`（`authState` 响应式、`saveLogin` / `clearLogin`、`requireLogin()` 需要登录的操作前调用、`finishLogin()` 登录后跳回）。401 由 `utils/request.uts` 回调清登录态并跳登录页。
 - 需要登录的操作：社区关注/点赞/发布、商城购物车、「我的」页（未登录显示登录入口）、侧边栏的每日任务/邀请好友/收货地址/优惠券。
 - 退出登录：「我的」左上角侧边栏 →「退出账号」（未登录时不显示）。
@@ -95,7 +95,8 @@
 - 测试环境是 HTTP：项目根目录 `AndroidManifest.xml`（usesCleartextTraffic）和 `Info.plist`（NSAllowsArbitraryLoads）放开了明文请求，**后端切 HTTPS 后删除这两个文件**。
 - 已接入真实接口（待真机验证）：发送验证码、密码登录、验证码登录、注册、找回登录密码、退出登录、用户信息、服务条款 / 隐私协议。
 - 登录返回（Apifox 实测）：`data.tokenInfo.tokenValue` 为 token（Sa-Token，`tokenName: Authorization`），另有 `qcCode` 邀请链接。
-- 验证码类型（后端确认）：新用户注册 `register`，已注册用户登录 `login`，找回密码 `reset_login_password`；验证码登录不再自动注册，新用户走注册页。
+- **免注册**：没有注册页，验证码登录时新手机号自动注册（验证码类型 `login`）；找回 / 设置密码用 `reset_login_password`。
+- **登录后设置密码**：`utils/auth.uts` 的 `afterLogin` 判断 `user.hasPassword`，为 false 时弹窗「去设置 / 稍后」，去设置进入 `pages/login/reset?mode=set`（手机号取当前账号，可「暂不设置」）。是否已设置密码：后端字段优先（`api/user.uts` 的 PASSWORD_FLAG_KEYS，字段名待后端确认）；取不到字段时用本机记录兜底（`utils/password-flag.uts`：密码登录成功、设置 / 找回密码成功会记录该手机号）；换手机 / 重装后无记录，按「新设备登录，为账号安全请重新设置密码」提示。
 - mock 规则（仅 MOCK_AUTH = true 时）：验证码固定 `123456`；测试账号 `13800000000 / abc12345`。
 
 ## 当前进度

@@ -5,7 +5,7 @@
  *  - 发送验证码  POST /api/user/sendMsg        { phone, captchaType }
  *  - 登录注册    POST /api/user/login          { phone, code, password, loginType: 1 密码 | 2 验证码, inviteCode? }
  *               密码登录也必须带验证码；成功返回 data.tokenInfo.tokenValue（Sa-Token，tokenName 为 Authorization）
- *               登录和注册共用此接口，区别在验证码类型：已注册用户用 login 验证码，新用户用 register 验证码
+ *               免注册：验证码登录时未注册手机号自动注册（验证码类型 login）；登录后如未设置密码，引导去设置
  *  - 找回密码    POST /api/user/updatePassWord { phone, code, newPassword }（验证码类型 reset_login_password）
  *  - 退出登录    POST /api/user/logOut
  *  - 用户信息    GET  /api/user/getUserInfo（登录后立即调用，拿到完整用户信息）
@@ -19,7 +19,7 @@ import { getOneKeyPhone, preLoginOneKey } from '@/utils/one-key.uts'
 import { getUserInfo, toUserInfo } from '@/api/user.uts'
 import {
 	mockSendSms, mockLoginByPassword, mockLoginBySms, mockPreLogin,
-	mockLoginByOneKey, mockRegister, mockResetPassword
+	mockLoginByOneKey, mockResetPassword
 } from '@/mock/auth.uts'
 
 // 登录方式（后端 loginType）
@@ -27,13 +27,11 @@ const LOGIN_TYPE_PASSWORD = 1
 const LOGIN_TYPE_SMS = 2
 
 /**
- * 页面的验证码场景 → 后端 captchaType（后端确认：新用户 register，已注册用户 login）
- *  login → 'login'（验证码登录，仅已注册用户）
- *  register → 'register'（注册页，新用户）
- *  reset → 'reset_login_password'（找回登录密码）
+ * 页面的验证码场景 → 后端 captchaType
+ *  login → 'login'（验证码登录 / 密码登录，免注册：新手机号验证后自动注册）
+ *  reset → 'reset_login_password'（找回密码、首次设置密码）
  */
 function captchaTypeOf(scene: string): string {
-	if (scene == 'register') return 'register'
 	if (scene == 'reset') return 'reset_login_password'
 	return 'login'
 }
@@ -44,6 +42,7 @@ function captchaTypeOf(scene: string): string {
  * 如果都取不到，说明字段名不同：看控制台 [API] POST /api/user/login 的日志，把字段名补到 TOKEN_KEYS
  */
 const TOKEN_KEYS = ['token', 'accessToken', 'access_token', 'tokenValue', 'Authorization', 'authorization']
+// 按 TOKEN_KEYS 依次查找 token，最后兼容 tokenInfo.tokenValue（当前后端实际返回位置）
 function extractToken(data: any | null): string {
 	if (data != null && typeof data == 'string') return data as string
 	const o = asObj(data)
@@ -85,7 +84,7 @@ function basicUser(loginData: any | null, phone: string): UserInfo {
 	return toUserInfo(o)
 }
 
-// 发送短信验证码，scene：login 登录 | register 注册 | reset 找回密码
+// 发送短信验证码，scene：login 登录 | reset 找回 / 设置密码
 export async function sendSmsCode(phone: string, scene: string): Promise<boolean> {
 	if (MOCK_AUTH) return await mockSendSms(phone, scene)
 	await post('/api/user/sendMsg', { phone: phone, captchaType: captchaTypeOf(scene) } as UTSJSONObject)
@@ -98,7 +97,7 @@ export async function loginByPassword(phone: string, password: string, code: str
 	return await doLogin({ phone: phone, password: password, code: code, loginType: LOGIN_TYPE_PASSWORD } as UTSJSONObject)
 }
 
-// 验证码登录（仅已注册用户，验证码类型 login；接口要求 password 字段必传，传空字符串）
+// 验证码登录（免注册：未注册手机号自动注册；接口要求 password 字段必传，传空字符串）
 export async function loginBySms(phone: string, code: string): Promise<LoginResult> {
 	if (MOCK_AUTH) return await mockLoginBySms(phone, code)
 	return await doLogin({ phone: phone, code: code, password: '', loginType: LOGIN_TYPE_SMS } as UTSJSONObject)
@@ -124,17 +123,8 @@ export async function loginByOneKey(): Promise<LoginResult> {
 }
 
 /**
- * 注册：后端没有独立注册接口，用登录注册接口（loginType 2）+ register 类型验证码完成注册，同时传入设置的密码
- * 注意：后端是否在注册时保存 password 需确认；如未保存，用户可通过「忘记密码」设置
- */
-export async function register(phone: string, code: string, password: string): Promise<LoginResult> {
-	if (MOCK_AUTH) return await mockRegister(phone, code, password)
-	return await doLogin({ phone: phone, code: code, password: password, loginType: LOGIN_TYPE_SMS } as UTSJSONObject)
-}
-
-/**
- * 找回登录密码：手机号 + 验证码（reset_login_password）+ 新密码
- * 未登录状态调用，401 时不跳登录页（silent401），直接提示错误
+ * 找回 / 设置登录密码：手机号 + 验证码（reset_login_password）+ 新密码
+ * 用于「忘记密码」和登录后「首次设置密码」两种场景；401 时不跳登录页（silent401），直接提示错误
  */
 export async function resetPassword(phone: string, code: string, password: string): Promise<boolean> {
 	if (MOCK_AUTH) return await mockResetPassword(phone, code, password)

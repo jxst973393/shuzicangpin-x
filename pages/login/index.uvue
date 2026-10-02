@@ -20,7 +20,7 @@
 	import { LOGIN_CARD_TOP, rpx } from '@/utils/device.uts'
 	import { OneKeyPreLogin } from '@/types/index.uts'
 	import { preLogin, loginByOneKey } from '@/api/auth.uts'
-	import { saveLogin, finishLogin } from '@/utils/auth.uts'
+	import { afterLogin } from '@/utils/auth.uts'
 	import { toast, errorMessage, askAgreement } from '@/utils/validate.uts'
 
 	const agreed = ref(false)
@@ -47,14 +47,12 @@
 		}
 	}
 
-	// 调用一键登录接口，成功后保存登录态并跳回
+	// 调用一键登录接口；成功后交给 afterLogin：保存登录态，未设置密码时提示设置，然后跳回
 	async function doLogin(): Promise<void> {
 		loading.value = true
 		try {
 			const res = await loginByOneKey()
-			saveLogin(res.token, res.user)
-			toast('登录成功')
-			finishLogin(redirect)
+			afterLogin(res.token, res.user, redirect)
 		} catch (e) {
 			const msg = errorMessage(e)
 			if (msg != '') toast(msg)

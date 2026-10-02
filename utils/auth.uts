@@ -1,6 +1,7 @@
 // 登录态：token + 当前用户，持久化到本地存储；页面通过 authState 响应式读取
 import { UserInfo } from '@/types/index.uts'
 import { getToken, setToken, clearToken, setUnauthorizedHandler } from '@/utils/request.uts'
+import { markPasswordSet, isPasswordMarked } from '@/utils/password-flag.uts'
 
 const USER_KEY = 'auth_user'
 
@@ -88,4 +89,52 @@ export function finishLogin(redirect: string) {
 	}
 	if (delta >= pages.length) uni.switchTab({ url: '/pages/home/index' })
 	else uni.navigateBack({ delta: delta })
+}
+
+/**
+ * 是否需要提示设置登录密码：
+ *  - 后端返回了「是否设置密码」字段（hasPassword 不为 null）→ 以后端为准
+ *  - 后端没有该字段 → 看本机记录（utils/password-flag.uts），没记录过就提示
+ */
+function needSetPassword(user: UserInfo): boolean {
+	if (user.hasPassword != null) return user.hasPassword == false
+	return !isPasswordMarked(user.phone)
+}
+
+/**
+ * 登录成功后的统一处理（一键登录、密码登录、验证码登录都调用）：
+ *  1. 保存登录态；用密码登录的，本机记录「已设置密码」
+ *  2. 需要设置密码（见 needSetPassword）→ 弹窗提示：
+ *     「去设置」进入设置密码页（设置完成后再跳回 redirect）；「稍后」直接进入 App，下次登录还会提示
+ *     本机无记录（换手机 / 重装）统一按「新设备登录，出于安全重新设置密码」提示
+ *  3. 不需要 → 直接跳回登录前的页面
+ * byPassword：本次是否用密码登录（密码登录成功说明该账号已有密码）
+ */
+export function afterLogin(token: string, user: UserInfo, redirect: string, byPassword: boolean = false) {
+	saveLogin(token, user)
+	if (byPassword) markPasswordSet(user.phone)
+	if (byPassword || !needSetPassword(user)) {
+		uni.showToast({ title: '登录成功', icon: 'none' })
+		finishLogin(redirect)
+		return
+	}
+	// 文案：后端明确返回未设置密码 → 「还没有设置」；本机无记录（新设备 / 重装）→ 以账号安全为由重新设置
+	const neverSet = user.hasPassword == false
+	uni.showModal({
+		title: neverSet ? '设置登录密码' : '账号安全提示',
+		content: neverSet
+			? '你还没有设置登录密码，设置后可使用「手机号 + 密码」登录，账号更安全'
+			: '检测到你在新设备上登录，为保障账号安全，请重新设置登录密码',
+		confirmText: '去设置',
+		cancelText: '稍后',
+		success: (res) => {
+			if (res.confirm) {
+				const q = redirect != '' ? `&redirect=${encodeURIComponent(redirect)}` : ''
+				// redirectTo：替换当前登录页，设置完成后 finishLogin 能正确跳回
+				uni.redirectTo({ url: `/pages/login/reset?mode=set${q}` })
+			} else {
+				finishLogin(redirect)
+			}
+		}
+	})
 }

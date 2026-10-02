@@ -6,7 +6,6 @@
 		{ "path": "pages/mine/index", "style": { "navigationStyle": "custom", "enablePullDownRefresh": true, "onReachBottomDistance": 100 } },
 		{ "path": "pages/login/index", "style": { "navigationStyle": "custom" } },
 		{ "path": "pages/login/account", "style": { "navigationStyle": "custom" } },
-		{ "path": "pages/login/register", "style": { "navigationStyle": "custom" } },
 		{ "path": "pages/login/reset", "style": { "navigationStyle": "custom" } },
 		{ "path": "pages/common/agreement", "style": { "navigationStyle": "custom" } },
 		{ "path": "pages/calendar/index", "style": { "navigationStyle": "custom", "enablePullDownRefresh": true, "onReachBottomDistance": 100 } },

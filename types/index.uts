@@ -159,6 +159,8 @@ export type OrderCounts = {
 export type UserInfo = {
 	id: string // 后端 Long，用字符串避免精度丢失
 	phone: string
+	// 是否已设置登录密码：true 已设置 | false 未设置（登录后提示设置）| null 后端未返回该字段（不提示）
+	hasPassword: boolean | null
 	nickname: string
 	level: number
 	verified: boolean
@@ -190,8 +192,8 @@ export type TabOption = {
 }
 
 /* ---------- 登录注册 ---------- */
-// 短信验证码场景：login 登录 | register 注册 | reset 找回密码
-export type SmsScene = 'login' | 'register' | 'reset'
+// 短信验证码场景：login 登录（免注册，新用户自动注册）| reset 找回 / 设置密码
+export type SmsScene = 'login' | 'reset'
 
 export type LoginResult = {
 	token: string
