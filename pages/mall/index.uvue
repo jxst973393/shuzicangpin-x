@@ -104,24 +104,29 @@
 		<!-- 顶部导航 -->
 		<view class="nav" :style="{ paddingTop: statusBarHeight + 'px' }">
 			<view class="nav-bar">
+				<image class="icon-menu" src="/static/images/mine/icon-layers.png" mode="aspectFit" @click="showDrawer = true" />
 				<text class="nav-title">花藏</text>
 				<view class="nav-btn" @click="onCart">
 					<image class="icon-cart" src="/static/images/mall/icon-cart.png" mode="aspectFit" />
 					<view v-if="cartCount > 0" class="badge"><text class="badge-text">{{ cartCount > 99 ? '99+' : `${cartCount}` }}</text></view>
 				</view>
 				<image class="icon-search" src="/static/images/mall/icon-search.png" mode="aspectFit" @click="toast('搜索')" />
+				<image class="icon-bell" src="/static/images/home/icon-bell.png" mode="aspectFit" @click="openMessages" />
 			</view>
 		</view>
 
 		<tab-bar current="mall" />
+		<!-- 侧边栏（所有一级页面都有，docs/产品逻辑.md 第 6 节） -->
+		<side-drawer :show="showDrawer" :logged-in="loggedIn" @close="showDrawer = false" @select="onDrawerSelect" />
 	</view>
 </template>
 
 <script setup lang="uts">
+	import { handleDrawerSelect, openMessages } from '@/utils/drawer.uts'
 	import { MallHome, Goods, PageResult, TabOption } from '@/types/index.uts'
 	import { getMallHome, getGoodsList } from '@/api/mall.uts'
 	import { STATUS_BAR_HEIGHT, TABBAR_SPACE, rpx } from '@/utils/device.uts'
-	import { requireLogin } from '@/utils/auth.uts'
+	import { authState, requireLogin } from '@/utils/auth.uts'
 
 	const PAGE_SIZE = 10
 	const statusBarHeight = STATUS_BAR_HEIGHT
@@ -182,6 +187,12 @@
 			})
 		}, 100)
 	}
+	// 侧边栏是否打开
+	const showDrawer = ref(false)
+	// 是否已登录（侧边栏未登录时不显示「退出账号」）
+	const loggedIn = computed((): boolean => authState.token != '')
+	// 侧边栏菜单点击：统一由 utils/drawer.uts 处理
+	const onDrawerSelect = (key: string) => { handleDrawerSelect(key, () => {}) }
 
 	// 未开发功能的统一提示
 	const toast = (title: string) => {
@@ -273,6 +284,8 @@
 	.badge { position: absolute; top: -14rpx; left: 22rpx; min-width: 32rpx; height: 32rpx; padding: 0 8rpx; border-radius: $radius-pill; background-color: $color-badge; align-items: center; justify-content: center; }
 	.badge-text { white-space: nowrap; font-size: $font-xs; color: $color-white; }
 	.icon-search { width: 40rpx; height: 40rpx; }
+	.icon-menu { width: 40rpx; height: 42rpx; margin-right: 20rpx; }
+	.icon-bell { width: 40rpx; height: 44rpx; margin-left: 40rpx; }
 
 	/* 轮播 */
 	.banner { margin: 12rpx 18rpx 0; height: 256rpx; border-radius: $radius-lg; }

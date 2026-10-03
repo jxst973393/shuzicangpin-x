@@ -1,0 +1,127 @@
+<template>
+	<!-- 实名认证（KYC，docs/产品逻辑.md 第 9 节）：姓名 + 身份证号 → 认证成功；无设计稿
+	     入口：登录后提示（from=login）、「我的」页「去实名」、需要实名的操作（购买 / 转赠 / 寄售）前 -->
+	<view class="page">
+		<page-nav title="实名认证" />
+
+		<view v-if="verified" class="done">
+			<text class="done-icon">✓</text>
+			<text class="done-title">已完成实名认证</text>
+			<text class="done-desc">可以正常购买、转赠、寄售藏品</text>
+		</view>
+
+		<view v-else class="body">
+			<text class="tip">根据相关法律法规，购买、转赠、寄售数字藏品需完成实名认证。信息仅用于身份核验，平台将严格保密。</text>
+			<view class="form">
+				<view class="row">
+					<text class="label">真实姓名</text>
+					<input v-model="realName" class="input" placeholder="请输入身份证上的姓名" maxlength="20" />
+				</view>
+				<view class="row">
+					<text class="label">身份证号</text>
+					<input v-model="idCard" class="input" placeholder="请输入 18 位身份证号" maxlength="18" />
+				</view>
+			</view>
+			<view :class="loading ? 'btn btn-disabled' : 'btn'" @click="submit">
+				<text class="btn-text">{{ loading ? '提交中…' : '提交认证' }}</text>
+			</view>
+			<text v-if="fromLogin" class="skip" @click="skip">稍后认证</text>
+		</view>
+	</view>
+</template>
+
+<script setup lang="uts">
+	import { realNameAuth } from '@/api/user.uts'
+	import { authState, updateUser, finishLogin } from '@/utils/auth.uts'
+	import { toast, errorMessage } from '@/utils/validate.uts'
+
+	const realName = ref('')
+	const idCard = ref('')
+	const loading = ref(false)
+	// 是否已实名（进入页面时读取当前用户）
+	const verified = ref(authState.user?.verified ?? false)
+	// 是否从登录流程进入：是则完成 / 跳过后回到登录前的页面
+	const fromLogin = ref(false)
+	let redirect = ''
+
+	// 校验姓名：2-20 位中文（可含少数民族姓名中的「·」）
+	function checkName(name: string): string {
+		if (name == '') return '请输入真实姓名'
+		if (!/^[一-龥·]{2,20}$/.test(name)) return '请输入正确的中文姓名'
+		return ''
+	}
+
+	// 校验 18 位身份证号：格式 + 最后一位校验码（GB 11643）
+	function checkIdCard(id: string): string {
+		if (id == '') return '请输入身份证号'
+		const v = id.toUpperCase()
+		if (!/^\d{17}[\dX]$/.test(v)) return '身份证号格式不正确'
+		const weights = [7, 9, 10, 5, 8, 4, 2, 1, 6, 3, 7, 9, 10, 5, 8, 4, 2]
+		const codes = ['1', '0', 'X', '9', '8', '7', '6', '5', '4', '3', '2']
+		let sum = 0
+		for (let i = 0; i < 17; i++) sum += parseInt(v.substring(i, i + 1)) * weights[i]
+		if (codes[sum % 11] != v.substring(17, 18)) return '身份证号校验不通过，请检查'
+		return ''
+	}
+
+	// 认证完成后：登录流程中 → 回到登录前页面；其他入口 → 返回上一页
+	function leave() {
+		if (fromLogin.value) finishLogin(redirect)
+		else uni.navigateBack({})
+	}
+
+	// 稍后认证（仅登录流程中显示）
+	const skip = () => { finishLogin(redirect) }
+
+	// 提交认证：成功后本地用户标记为已实名
+	async function doSubmit(): Promise<void> {
+		loading.value = true
+		try {
+			await realNameAuth(realName.value.trim(), idCard.value.trim().toUpperCase())
+			const u = authState.user
+			if (u != null) {
+				u.verified = true
+				updateUser(u)
+			}
+			uni.showToast({ title: '实名认证成功', icon: 'none' })
+			setTimeout(() => { leave() }, 800)
+		} catch (e) {
+			const msg = errorMessage(e)
+			toast(msg != '' ? msg : '认证失败，请核对信息后重试')
+		}
+		loading.value = false
+	}
+
+	// 点击提交：校验姓名、身份证号后确认提交
+	const submit = () => {
+		if (loading.value) return
+		let err = checkName(realName.value.trim())
+		if (err == '') err = checkIdCard(idCard.value.trim())
+		if (err != '') { toast(err); return }
+		doSubmit()
+	}
+
+	// 参数：from=login 表示从登录流程进入；redirect 认证完成后要回到的页面
+	onLoad((options: OnLoadOptions) => {
+		fromLogin.value = options['from'] == 'login'
+		redirect = options['redirect'] ?? ''
+	})
+</script>
+
+<style lang="scss">
+	.page { background-color: $color-bg; }
+	.body { padding: 20rpx 40rpx 0; }
+	.tip { font-size: $font-sm; line-height: 40rpx; color: $color-text-3; }
+	.form { margin-top: 40rpx; border-top: 1rpx solid $color-line-login; }
+	.row { flex-direction: row; align-items: center; height: 112rpx; border-bottom: 1rpx solid $color-line-login; }
+	.label { width: 160rpx; font-size: $font-md; color: $color-text; white-space: nowrap; }
+	.input { flex: 1; height: 100%; font-size: $font-md; color: $color-text; }
+	.btn { margin-top: 80rpx; height: 96rpx; border-radius: $radius-md; background-color: $color-primary; align-items: center; justify-content: center; }
+	.btn-disabled { background-color: $color-disabled; }
+	.btn-text { font-size: $font-md; color: $color-white; font-weight: 500; }
+	.skip { margin-top: 32rpx; text-align: center; font-size: $font-base; color: $color-text-3; padding: 10rpx; }
+	.done { align-items: center; padding-top: 160rpx; }
+	.done-icon { width: 120rpx; height: 120rpx; line-height: 120rpx; border-radius: 60rpx; background-color: $color-primary; text-align: center; font-size: 64rpx; color: $color-white; }
+	.done-title { margin-top: 32rpx; font-size: $font-lg; font-weight: 700; color: $color-text; }
+	.done-desc { margin-top: 12rpx; font-size: $font-base; color: $color-text-3; }
+</style>

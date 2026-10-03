@@ -161,6 +161,7 @@ export type UserInfo = {
 	phone: string
 	followCount: number // 关注数
 	followerCount: number // 粉丝数
+	followed: boolean // 当前用户是否已关注该用户（看他人主页时有效）
 	inviteQrCode: string // 邀请二维码 URL（qrCode）
 	invitePoster: string // 邀请海报 URL
 	// 是否已设置登录密码：true 已设置 | false 未设置（登录后提示设置）| null 后端未返回该字段（不提示）

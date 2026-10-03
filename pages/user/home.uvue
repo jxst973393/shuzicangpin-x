@@ -1,5 +1,7 @@
 <template>
-	<!-- 我的个人主页（design/我的个人主页.png）：头图 + 头像 / 昵称 / 认证 / 粉丝关注数，下方 动态 / 发售藏品；「我的」页「进入主页」进入 -->
+	<!-- 作者 / 用户主页（design/我的个人主页.png、他人个人主页*.png；逻辑见 docs/产品逻辑.md 第 8 节）
+	     参数 userId：不传或为本人 → 我的主页（显示【编辑资料】）；他人 → 显示【关注】
+	     Tab：商城（认证商户一级售卖）/ 动态 / 藏品（二级市场寄售中的数字凭证） -->
 	<view class="page">
 		<!-- 头图区：背景为临时模糊图，叠加暗色遮罩保证文字可读 -->
 		<view class="header">
@@ -20,12 +22,20 @@
 					</view>
 				</view>
 				<!-- 个人简介：后端暂无该字段，显示花藏号 -->
-				<text class="bio">花藏号：{{ user!.uid }}</text>
+				<text v-if="user!.uid != ''" class="bio">花藏号：{{ user!.uid }}</text>
 				<view class="counts">
 					<text class="count-label">粉丝</text>
 					<text class="count-value">{{ formatCount(user!.followerCount) }}</text>
 					<text class="count-label count-gap">关注</text>
 					<text class="count-value">{{ formatCount(user!.followCount) }}</text>
+					<view class="counts-space" />
+					<!-- 本人：编辑资料；他人：关注 / 已关注 -->
+					<view v-if="isSelf" class="action-btn action-btn-outline" @click="toEdit">
+						<text class="action-text">编辑资料</text>
+					</view>
+					<view v-else :class="user!.followed ? 'action-btn action-btn-outline' : 'action-btn'" @click="onFollow">
+						<text class="action-text">{{ user!.followed ? '已关注' : '关注' }}</text>
+					</view>
 				</view>
 			</view>
 		</view>
@@ -36,33 +46,43 @@
 				<tab-switch v-model="tab" :tabs="tabs" />
 			</view>
 
+			<!-- 动态：本人走「我的帖子」接口；他人后端暂无按用户查询帖子的接口 -->
 			<view v-if="tab == 'posts'">
-				<post-item v-for="(p, i) in posts" :key="p.id" :item="p" :show-time-in-head="true" @open="toast('帖子详情')" @like="toast('点赞')" @comment="toast('评论')" />
-				<list-status :status="listStatus" empty-text="还没有发布过动态" @retry="loadPosts(false)" />
+				<view v-if="isSelf">
+					<post-item v-for="(p, i) in posts" :key="p.id" :item="p" :show-time-in-head="true" @open="toast('帖子详情')" @like="toast('点赞')" @comment="toast('评论')" />
+					<list-status :status="listStatus" empty-text="还没有发布过动态" @retry="loadPosts(false)" />
+				</view>
+				<list-status v-else status="empty" empty-text="暂无动态" />
 			</view>
-			<!-- 发售藏品：创作者在售藏品，后端暂无接口 -->
-			<view v-else>
-				<list-status status="empty" empty-text="暂无发售藏品" />
-			</view>
+			<!-- 商城：认证商户的一级售卖商品，后端暂无接口 -->
+			<list-status v-else-if="tab == 'shop'" status="empty" empty-text="暂无在售商品" />
+			<!-- 藏品：二级市场寄售中的数字凭证，后端暂无按用户查询的接口 -->
+			<list-status v-else status="empty" empty-text="暂无寄售藏品" />
 		</view>
 	</view>
 </template>
 
 <script setup lang="uts">
 	import { UserInfo, Moment, Post, Author, PageResult, TabOption } from '@/types/index.uts'
-	import { getUserInfo, getMyMoments } from '@/api/user.uts'
-	import { authState } from '@/utils/auth.uts'
+	import { getUserInfo, getMyMoments, getOtherUserInfo, toggleFollow } from '@/api/user.uts'
+	import { authState, requireLogin } from '@/utils/auth.uts'
 	import { STATUS_BAR_HEIGHT } from '@/utils/device.uts'
 
 	const PAGE_SIZE = 10
 	const statusBarHeight = STATUS_BAR_HEIGHT
 
-	// 当前用户：先显示登录时缓存的信息，再刷新为接口最新数据
-	const user = ref<UserInfo | null>(authState.user)
+	// 主页所属用户 ID（空表示本人）；isSelf 本人查看
+	let userId = ''
+	const isSelf = ref(true)
+	// 主页用户信息：本人先显示登录时缓存的信息，再刷新为接口最新数据
+	const user = ref<UserInfo | null>(null)
+	// 关注操作进行中，防止重复点击
+	let following = false
 
 	const tabs: TabOption[] = [
+		{ label: '商城', value: 'shop' },
 		{ label: '动态', value: 'posts' },
-		{ label: '发售藏品', value: 'sale' }
+		{ label: '藏品', value: 'collections' }
 	]
 	const tab = ref('posts')
 
@@ -121,26 +141,65 @@
 		}
 	}
 
-	// 刷新用户信息（粉丝、关注数等），失败时保留缓存信息
+	// 刷新主页用户信息（本人：我的信息；他人：其他用户信息），失败时保留已显示的信息
 	async function loadUser(): Promise<void> {
 		try {
-			user.value = await getUserInfo()
+			user.value = isSelf.value ? await getUserInfo() : await getOtherUserInfo(userId)
 		} catch (e) {}
+	}
+
+	// 编辑资料（本人）
+	const toEdit = () => { uni.navigateTo({ url: '/pages/user/edit' }) }
+
+	// 关注 / 取消关注（他人主页，需要登录）：先更新界面和粉丝数，失败回滚
+	async function doFollow(): Promise<void> {
+		const u = user.value
+		if (u == null) return
+		following = true
+		const next = !u.followed
+		u.followed = next
+		u.followerCount += next ? 1 : -1
+		try {
+			await toggleFollow(userId)
+			uni.showToast({ title: next ? '已关注' : '已取消关注', icon: 'none' })
+		} catch (e) {
+			u.followed = !next
+			u.followerCount += next ? -1 : 1
+			uni.showToast({ title: '操作失败，请重试', icon: 'none' })
+		}
+		following = false
+	}
+	// 点击关注按钮：取消关注前二次确认
+	const onFollow = () => {
+		if (following || !requireLogin()) return
+		const u = user.value
+		if (u == null) return
+		if (!u.followed) { doFollow(); return }
+		uni.showModal({ title: '提示', content: `确定不再关注「${u.nickname}」吗？`, success: (res) => { if (res.confirm) doFollow() } })
 	}
 
 	// 下拉刷新：用户信息 + 动态第一页
 	async function refreshAll(): Promise<void> {
 		await loadUser()
-		await loadPosts(true)
+		if (isSelf.value) await loadPosts(true)
 		uni.stopPullDownRefresh()
 	}
 
-	onLoad((_) => {
+	// 参数 userId：主页所属用户，不传或为本人时显示我的主页
+	onLoad((options: OnLoadOptions) => {
+		userId = options['userId'] ?? ''
+		const me = authState.user
+		isSelf.value = userId == '' || (me != null && me.id == userId)
+		if (isSelf.value) {
+			user.value = me
+			loadPosts(true)
+		}
 		loadUser()
-		loadPosts(true)
 	})
+	// 从编辑资料返回时刷新昵称、头像
+	onShow(() => { if (isSelf.value && authState.user != null) user.value = authState.user })
 	onPullDownRefresh(() => { refreshAll() })
-	onReachBottom(() => { if (tab.value == 'posts') loadPosts(false) })
+	onReachBottom(() => { if (tab.value == 'posts' && isSelf.value) loadPosts(false) })
 </script>
 
 <style lang="scss">
@@ -165,6 +224,10 @@
 	.count-label { font-size: $font-base; color: $color-white-60; }
 	.count-gap { margin-left: 56rpx; }
 	.count-value { margin-left: 12rpx; font-size: $font-lg; color: $color-white; font-weight: 500; }
+	.counts-space { flex: 1; }
+	.action-btn { height: 56rpx; padding: 0 28rpx; border-radius: $radius-pill; background-color: $color-follow; justify-content: center; }
+	.action-btn-outline { background-color: $color-profile-mask; border: 1rpx solid $color-white-60; }
+	.action-text { font-size: $font-sm; color: $color-white; white-space: nowrap; }
 
 	/* 内容 */
 	.panel { margin-top: -28rpx; background-color: $color-bg; border-top-left-radius: $radius-xl; border-top-right-radius: $radius-xl; min-height: 800rpx; }

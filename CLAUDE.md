@@ -5,6 +5,10 @@
 **只做前端**：后端已完整存在（含支付、实名、上链），前端负责复刻设计稿并调用后端接口。
 开发者本人负责在 HBuilderX / DevEco Studio / Xcode 中编译到真机调试，会把截图和报错日志发过来。
 
+## 产品逻辑
+
+- 对方提供的功能逻辑（PPT）整理在 `docs/产品逻辑.md`：**设计稿看样式，交互流程以该文档为准**。
+
 ## 设计稿
 
 - 全部在 `design/` 目录，宽度 750px，**1px = 1rpx**，所有尺寸直接用 rpx 写，不要换算。
@@ -45,7 +49,8 @@
 
 ## 底部导航
 
-原生 TabBar 在 `App.uvue` 和 tab-bar 组件挂载时隐藏，使用 `components/tab-bar` 自定义组件。
+原生 TabBar 在 `App.uvue` 和 tab-bar 组件挂载时隐藏。
+**四个一级页面都有侧边栏和消息入口**（左上角侧边栏图标 `side-drawer`、右上角铃铛），菜单点击统一走 `utils/drawer.uts`，使用 `components/tab-bar` 自定义组件。
 设计稿里有**两种样式**，待确认用哪种：
 1. `design/商城.png`、`design/社区.png` 底部：首页 / 商城 / 中间圆形山水图大按钮 / 社区 / 我的。
 2. `design/首页.png` 底部：悬浮胶囊式，四个图标（首页 / 商城 / 钻石 / 笑脸）。
@@ -80,7 +85,9 @@
 - 页面：`pages/login/index`（本机号码一键登录，design/登录.png）→ 不可用时自动转 `pages/login/account`（密码 / 验证码登录，⇋ 切换，design/登录1、登录2；默认验证码登录，免注册（新手机号自动注册）；密码登录也要验证码）；`reset` 找回密码 / 设置登录密码（无设计稿，沿用登录样式）；`pages/common/agreement` 协议页。
 - 登录态：`utils/auth.uts`（`authState` 响应式、`saveLogin` / `clearLogin`、`requireLogin()` 需要登录的操作前调用、`finishLogin()` 登录后跳回）。401 由 `utils/request.uts` 回调清登录态并跳登录页。
 - 需要登录的操作：社区关注/点赞/发布、商城购物车、「我的」页（未登录显示登录入口）、侧边栏的每日任务/邀请好友/收货地址/优惠券。
-- 退出登录：「我的」左上角侧边栏 →「退出账号」（未登录时不显示）。
+- 退出登录：侧边栏 →「退出账号」（未登录时不显示）。
+- **登录流程（按 docs/产品逻辑.md）**：验证码 / 密码登录 → 未设置密码提示设置（`afterLogin`）→ 未实名提示实名认证（`completeLogin`，`pages/user/realname`）→ 回到登录前页面（`finishLogin`）。每一步都可「稍后」。
+- 需要实名的操作（购买、转赠、寄售）前调用 `requireRealName()`。
 - 协议必须用户主动勾选，未勾选时弹窗确认（`askAgreement`）。
 - 一键登录 SDK 未接入：只改 `utils/one-key.uts`（目前返回不可用 → 自动降级账号登录）。
 
@@ -113,6 +120,7 @@
   - 个人主页 `pages/user/home`、钱包 `pages/wallet/index`（开通返回 URL 时用 `pages/common/webview` 打开）
   - 藏品图鉴 `pages/handbook/index`、订单列表 / 详情 `pages/order/list`、`pages/order/detail`（组件 `order-card`，操作在 `utils/order-actions.uts`）
   - 订单「取消 / 支付」接口 `keepCollectionOrder` 的 type 取值未确认：`api/order.uts` 的 `ORDER_ACTION_CONFIRMED = false`，确认后改 true
+- [x] 按产品逻辑修正：登录后实名认证（KYC）；个人主页 Tab 改为 商城 / 动态 / 藏品，本人【编辑资料】（`pages/user/edit`）、他人【关注】（`?userId=`）；社区点作者进主页；四个一级页面加侧边栏 + 消息入口，侧边栏补藏品图鉴 / 藏品帮 DNA / NFC 验真 / 寄回托管；「我的」加会员中心入口、实名状态、功能区（图鉴 / 邀请 / NFC / 寄回托管 / 卡券）
 - [ ] 「我的」第二批：设置（账号安全、修改密码 / 支付密码、实名认证、编辑资料）、邀请好友、每日任务（签到）、客服、榜单
 - [ ] 设置页及侧边栏其余菜单页面
 - 鸿蒙：`manifest.json` 的 `app-harmony.distribute.bundleName` 待填；`.hbuilderx/launch.json` 鸿蒙输出目录已设为工程内 `unpackage/dist/*/app-harmony`

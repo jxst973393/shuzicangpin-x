@@ -1,7 +1,7 @@
 // 用户 / 我的 接口
 import { UserInfo, UserAssets, OrderCounts, Moment, CollectionItem, PageResult } from '@/types/index.uts'
-import { MOCK_AUTH, MOCK_MINE, API_LOG } from '@/config/env.uts'
-import { get, del } from '@/utils/request.uts'
+import { MOCK_AUTH, MOCK_MINE, API_LOG, BASE_URL, TOKEN_PREFIX } from '@/config/env.uts'
+import { get, del, post, getToken } from '@/utils/request.uts'
 import { jStr, jNum, asObj, jStrAny, rawPage, parseImages } from '@/utils/json.uts'
 import { delay, paginate, AVATAR } from '@/mock/common.uts'
 import { mockUserInfo, allMoments, mockAllCollections } from '@/mock/mine.uts'
@@ -53,6 +53,7 @@ export function toUserInfo(data: any | null): UserInfo {
 		hasPassword: passwordFlagOf(o),
 		followCount: jNum(o, 'followCount'),
 		followerCount: jNum(o, 'followerCount'),
+		followed: jStrAny(o, ['isFollowed', 'followed', 'isFollow']) == 'true' || jStrAny(o, ['isFollowed', 'followed', 'isFollow']) == '1',
 		inviteQrCode: jStr(o, 'qrCode'),
 		invitePoster: jStr(o, 'invitePoster'),
 		nickname: nickName != '' ? nickName : (maskedPhone != '' ? maskedPhone : '花藏用户'),
@@ -154,4 +155,86 @@ export async function getMyCollections(keyword: string, page: number, pageSize: 
 	const data = await get(`/api/controller/getCollectionByGroup?collectionName=${encodeURIComponent(keyword)}`, null)
 	const all = rawPage(data).items.map((x: any): CollectionItem => toCollection(x))
 	return paginate<CollectionItem>(all, page, pageSize)
+}
+
+/* ---------- 他人主页 / 关注 ---------- */
+
+/**
+ * 获取其他用户信息（作者 / 商户主页）
+ * 接口：GET /api/user/getOtherUserInfo/{userId}（返回字段文档未写，按用户信息字段解析，是否已关注取 isFollowed）
+ */
+export async function getOtherUserInfo(userId: string): Promise<UserInfo> {
+	if (MOCK_MINE) {
+		const u = mockUserInfo()
+		u.id = userId
+		return await delay<UserInfo>(u)
+	}
+	return toUserInfo(await get(`/api/user/getOtherUserInfo/${userId}`, null))
+}
+
+/**
+ * 关注 / 取消关注（同一个接口切换）
+ * 接口：POST /api/user/follow/toggle { followeeUserId }
+ */
+export async function toggleFollow(userId: string): Promise<boolean> {
+	if (MOCK_MINE) return await delay<boolean>(true, 150)
+	await post('/api/user/follow/toggle', { followeeUserId: parseInt(userId) } as UTSJSONObject)
+	return true
+}
+
+/* ---------- 实名认证 / 编辑资料 ---------- */
+
+/**
+ * 实名认证（KYC）：姓名 + 身份证号
+ * 接口：POST /api/user/authenticateRealName { realName, idCard }
+ */
+export async function realNameAuth(realName: string, idCard: string): Promise<boolean> {
+	if (MOCK_MINE) return await delay<boolean>(true)
+	await post('/api/user/authenticateRealName', { realName: realName, idCard: idCard } as UTSJSONObject)
+	return true
+}
+
+/**
+ * 修改资料：昵称、头像（头像先用 uploadAvatar 上传拿到 URL）
+ * 接口：POST /api/user/updateUserInfo { nickName, avatar }
+ */
+export async function updateProfile(nickName: string, avatar: string): Promise<boolean> {
+	if (MOCK_MINE) return await delay<boolean>(true)
+	await post('/api/user/updateUserInfo', { nickName: nickName, avatar: avatar } as UTSJSONObject)
+	return true
+}
+
+/**
+ * 上传头像图片，返回图片 URL
+ * 接口：POST /api/user/upload（multipart/form-data，字段 file；返回结构文档未写，兼容 data 为 URL 字符串或 { url }）
+ */
+export function uploadAvatar(filePath: string): Promise<string> {
+	return new Promise<string>((resolve, reject) => {
+		if (MOCK_MINE) { resolve(filePath); return }
+		const header = {} as UTSJSONObject
+		const token = getToken()
+		if (token != '') header['Authorization'] = `${TOKEN_PREFIX}${token}`
+		uni.uploadFile({
+			url: `${BASE_URL}/api/user/upload`,
+			filePath: filePath,
+			name: 'file',
+			header: header,
+			success: (res) => {
+				if (API_LOG) console.log('[API] POST /api/user/upload →', res.statusCode, res.data)
+				try {
+					const body = JSON.parse<UTSJSONObject>(res.data)
+					const code = jStr(body, 'code')
+					if (code != '200' && code != '0') { reject(new Error(jStr(body, 'msg', '上传失败'))); return }
+					const data = body?.get('data')
+					if (data != null && typeof data == 'string') { resolve(data as string); return }
+					const url = jStrAny(asObj(data), ['url', 'path', 'fileUrl'])
+					if (url != '') resolve(url)
+					else reject(new Error('上传成功但未返回图片地址'))
+				} catch (e) {
+					reject(new Error('上传失败'))
+				}
+			},
+			fail: (_) => { reject(new Error('网络连接失败，请检查网络')) }
+		})
+	})
 }

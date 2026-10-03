@@ -25,7 +25,7 @@
 	import { LOGIN_CARD_TOP } from '@/utils/device.uts'
 	import { resetPassword } from '@/api/auth.uts'
 	import { checkPhone, checkSmsCode, checkNewPassword, toast, errorMessage } from '@/utils/validate.uts'
-	import { authState, updateUser, finishLogin } from '@/utils/auth.uts'
+	import { authState, updateUser, completeLogin } from '@/utils/auth.uts'
 	import { markPasswordSet } from '@/utils/password-flag.uts'
 
 	// 找回 / 设置密码不涉及新账号，不显示协议勾选
@@ -47,10 +47,10 @@
 		return p.length == 11 ? `${p.substring(0, 3)}****${p.substring(7)}` : p
 	})
 
-	// 暂不设置：直接进入 App（跳回登录前的页面）
-	const skip = () => { finishLogin(redirect) }
+	// 暂不设置：继续登录流程（实名认证检查后跳回登录前的页面）
+	const skip = () => { completeLogin(redirect) }
 
-	// 设置密码成功：本地用户标记为已设置密码，提示后跳回登录前的页面
+	// 设置密码成功：本地用户标记为已设置密码，提示后继续登录流程（实名认证检查）
 	function onSetDone() {
 		const u = authState.user
 		if (u != null) {
@@ -58,7 +58,7 @@
 			updateUser(u)
 		}
 		uni.showToast({ title: '登录密码设置成功', icon: 'none' })
-		finishLogin(redirect)
+		completeLogin(redirect)
 	}
 
 	// 调用重置密码接口：设置模式成功后跳回登录前页面；找回模式成功后提示并返回登录页

@@ -1,0 +1,56 @@
+/**
+ * 侧边栏菜单点击处理（首页、商城、社区、我的四个一级页面共用）
+ * 入口清单见 docs/产品逻辑.md 第 6 节「侧边栏集合所有入口」
+ */
+import { requireLogin } from '@/utils/auth.uts'
+import { logout } from '@/api/auth.uts'
+
+// 菜单 key 对应的名称（用于「待开发」提示）
+function drawerName(key: string): string {
+	if (key == 'rank') return '榜单'
+	if (key == 'task') return '每日任务'
+	if (key == 'dna') return '藏品帮 DNA'
+	if (key == 'nfc') return 'NFC 验真'
+	if (key == 'ship') return '寄回托管'
+	if (key == 'invite') return '邀请好友'
+	if (key == 'service') return '客服中心'
+	if (key == 'address') return '收货地址'
+	if (key == 'coupon') return '优惠券'
+	return '设置'
+}
+
+// 需要登录才能进入的菜单
+const NEED_LOGIN_KEYS = ['task', 'handbook', 'ship', 'invite', 'address', 'coupon']
+
+/**
+ * 处理侧边栏菜单选择
+ * onLogout：退出成功后的页面回调（如「我的」页清空数据），不需要时传空函数
+ */
+export function handleDrawerSelect(key: string, onLogout: () => void) {
+	if (key == 'logout') {
+		uni.showModal({
+			title: '提示',
+			content: '确定退出当前账号吗？',
+			success: (res) => {
+				if (!res.confirm) return
+				logout().then(() => {
+					onLogout()
+					uni.showToast({ title: '已退出登录', icon: 'none' })
+				})
+			}
+		})
+		return
+	}
+	if (NEED_LOGIN_KEYS.includes(key) && !requireLogin()) return
+	if (key == 'handbook') {
+		uni.navigateTo({ url: '/pages/handbook/index' })
+		return
+	}
+	uni.showToast({ title: `${drawerName(key)}（待开发）`, icon: 'none' })
+}
+
+// 消息入口（各一级页面右上角铃铛）：消息中心需要登录，页面待开发（后端暂无接口）
+export function openMessages() {
+	if (!requireLogin()) return
+	uni.showToast({ title: '消息中心（待开发）', icon: 'none' })
+}

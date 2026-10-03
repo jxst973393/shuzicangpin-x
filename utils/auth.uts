@@ -55,6 +55,11 @@ export function initAuth() {
 	setUnauthorizedHandler(() => { clearLogin() })
 }
 
+// 登录流程中的页面：登录相关页面 + 登录后跳转的实名认证页
+function isLoginFlowPage(route: string): boolean {
+	return route.startsWith('pages/login/') || route == 'pages/user/realname'
+}
+
 const TAB_PAGES = ['/pages/home/index', '/pages/mall/index', '/pages/community/index', '/pages/mine/index']
 
 /**
@@ -80,14 +85,14 @@ export function finishLogin(redirect: string) {
 		else uni.redirectTo({ url: url })
 		return
 	}
-	// 回到进入登录流程之前的页面（跳过登录相关页面）
+	// 回到进入登录流程之前的页面（跳过登录流程中的页面：登录、设置密码、登录后的实名认证）
 	const pages = getCurrentPages()
 	let delta = 0
 	for (let i = pages.length - 1; i >= 0; i--) {
-		if (pages[i].route.startsWith('pages/login/')) delta++
+		if (isLoginFlowPage(pages[i].route)) delta++
 		else break
 	}
-	if (delta >= pages.length) uni.switchTab({ url: '/pages/home/index' })
+	if (delta == 0 || delta >= pages.length) uni.switchTab({ url: '/pages/home/index' })
 	else uni.navigateBack({ delta: delta })
 }
 
@@ -107,7 +112,7 @@ function needSetPassword(user: UserInfo): boolean {
  *  2. 需要设置密码（见 needSetPassword）→ 弹窗提示：
  *     「去设置」进入设置密码页（设置完成后再跳回 redirect）；「稍后」直接进入 App，下次登录还会提示
  *     本机无记录（换手机 / 重装）统一按「新设备登录，出于安全重新设置密码」提示
- *  3. 不需要 → 直接跳回登录前的页面
+ *  3. 不需要 → 进入实名认证检查（completeLogin），再跳回登录前的页面
  * byPassword：本次是否用密码登录（密码登录成功说明该账号已有密码）
  */
 export function afterLogin(token: string, user: UserInfo, redirect: string, byPassword: boolean = false) {
@@ -115,7 +120,7 @@ export function afterLogin(token: string, user: UserInfo, redirect: string, byPa
 	if (byPassword) markPasswordSet(user.phone)
 	if (byPassword || !needSetPassword(user)) {
 		uni.showToast({ title: '登录成功', icon: 'none' })
-		finishLogin(redirect)
+		completeLogin(redirect)
 		return
 	}
 	// 文案：后端明确返回未设置密码 → 「还没有设置」；本机无记录（新设备 / 重装）→ 以账号安全为由重新设置
@@ -133,8 +138,53 @@ export function afterLogin(token: string, user: UserInfo, redirect: string, byPa
 				// redirectTo：替换当前登录页，设置完成后 finishLogin 能正确跳回
 				uni.redirectTo({ url: `/pages/login/reset?mode=set${q}` })
 			} else {
+				completeLogin(redirect)
+			}
+		}
+	})
+}
+
+/**
+ * 登录流程收尾（设置密码之后）：按 PPT「登录与注册」流程检查实名认证（KYC）
+ *  - 未实名 → 弹窗「去认证 / 稍后」：去认证进入实名认证页（完成后再跳回 redirect）；稍后直接跳回
+ *  - 已实名 → 直接跳回登录前的页面
+ * 设置密码页完成 / 暂不设置时也调用本函数
+ */
+export function completeLogin(redirect: string) {
+	const u = authState.user
+	if (u == null || u.verified) {
+		finishLogin(redirect)
+		return
+	}
+	uni.showModal({
+		title: '实名认证',
+		content: '根据相关规定，购买、转赠、寄售藏品前需要完成实名认证',
+		confirmText: '去认证',
+		cancelText: '稍后',
+		success: (res) => {
+			if (res.confirm) {
+				const q = redirect != '' ? `&redirect=${encodeURIComponent(redirect)}` : ''
+				uni.redirectTo({ url: `/pages/user/realname?from=login${q}` })
+			} else {
 				finishLogin(redirect)
 			}
 		}
 	})
+}
+
+/**
+ * 需要实名的操作前调用（购买、转赠、寄售等）：已实名返回 true；未实名弹窗引导去认证并返回 false
+ * 未登录时先走 requireLogin
+ */
+export function requireRealName(): boolean {
+	if (!requireLogin()) return false
+	const u = authState.user
+	if (u != null && u.verified) return true
+	uni.showModal({
+		title: '实名认证',
+		content: '该操作需要先完成实名认证',
+		confirmText: '去认证',
+		success: (res) => { if (res.confirm) uni.navigateTo({ url: '/pages/user/realname' }) }
+	})
+	return false
 }

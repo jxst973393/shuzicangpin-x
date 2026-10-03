@@ -15,6 +15,7 @@ export function mockUserInfo(): UserInfo {
 		hasPassword: true,
 		followCount: 12000,
 		followerCount: 12000,
+		followed: false,
 		inviteQrCode: '',
 		invitePoster: '',
 		nickname: '小红设计师',

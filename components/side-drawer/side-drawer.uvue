@@ -1,5 +1,6 @@
 <template>
-	<!-- 侧边栏（design/侧边栏.png）：「我的」页左上角图标打开；点击右侧遮罩关闭；选中菜单通过 select 事件交给页面处理 -->
+	<!-- 侧边栏（design/侧边栏.png + docs/产品逻辑.md 第 6 节「侧边栏集合所有入口」）：四个一级页面左上角图标打开；点击右侧遮罩关闭；
+	     选中菜单通过 select 事件交给页面，页面统一调用 utils/drawer.uts 的 handleDrawerSelect 处理 -->
 	<view v-if="show" class="drawer">
 		<view class="panel" :style="{ paddingTop: panelTop + 'px' }">
 			<view v-for="(group, gi) in groups" :key="gi" class="group">
@@ -39,12 +40,18 @@
 
 	const panelTop = STATUS_BAR_HEIGHT + rpx(30)
 
-	// 菜单分组：未登录时不显示「退出账号」
+	// 菜单分组：榜单 / 任务；藏品相关（PPT 新增）；邀请与服务；退出（未登录时不显示）
 	const groups = computed((): DrawerItem[][] => {
 		const list: DrawerItem[][] = [
 			[
 				{ key: 'rank', label: '榜单', tip: props.rankTip },
 				{ key: 'task', label: '每日任务', tip: props.taskTip }
+			],
+			[
+				{ key: 'handbook', label: '藏品图鉴', tip: '' },
+				{ key: 'dna', label: '藏品帮 DNA', tip: '' },
+				{ key: 'nfc', label: 'NFC 验真', tip: '' },
+				{ key: 'ship', label: '寄回托管', tip: '' }
 			],
 			[
 				{ key: 'invite', label: '邀请好友', tip: '' },

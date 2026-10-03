@@ -22,10 +22,15 @@
 					<view class="user-info">
 						<view class="user-row">
 							<text class="nickname">{{ user!.nickname }}</text>
-							<text class="level">LV{{ user!.level }}</text>
+							<!-- 等级：点击进入会员中心（等级 / 签到 / 任务，docs/产品逻辑.md 第 6 节） -->
+							<text class="level" @click="toast('会员中心')">LV{{ user!.level }}</text>
+							<!-- 实名状态：已实名显示标识，未实名点击去认证（官方认证 / 荣誉徽章后端暂无字段） -->
 							<view v-if="user!.verified" class="verified">
 								<image class="verified-icon" src="/static/images/common/icon-verified.png" mode="aspectFit" />
-								<text class="verified-text">官方认证</text>
+								<text class="verified-text">已实名</text>
+							</view>
+							<view v-else class="unverified" @click="go('/pages/user/realname')">
+								<text class="unverified-text">去实名 ›</text>
 							</view>
 						</view>
 						<text class="meta" @click="copy(user!.uid, '花藏号')">花藏号：{{ user!.uid }}</text>
@@ -75,6 +80,14 @@
 							</view>
 							<text class="order-label">{{ o.label }}</text>
 						</view>
+					</view>
+				</view>
+
+				<!-- 功能区（docs/产品逻辑.md 第 6 节）：藏品图鉴 / 邀请好友 / NFC 验真 / 寄回托管 / 卡券 -->
+				<view class="card card-func">
+					<view v-for="f in funcEntries" :key="f.key" class="func" @click="onFunc(f.key)">
+						<image class="func-icon" :src="`/static/images/drawer/icon-${f.icon}.png`" mode="aspectFit" />
+						<text class="func-label">{{ f.label }}</text>
 					</view>
 				</view>
 			</view>
@@ -143,7 +156,7 @@
 				<image class="nav-icon" src="/static/images/mine/icon-layers.png" mode="aspectFit" @click="showDrawer = true" />
 				<view class="nav-right">
 					<image class="nav-icon" src="/static/images/mine/icon-scan.png" mode="aspectFit" @click="toast('扫码')" />
-					<image class="nav-icon nav-icon-bell" src="/static/images/mine/icon-bell.png" mode="aspectFit" @click="toast('消息')" />
+					<image class="nav-icon nav-icon-bell" src="/static/images/mine/icon-bell.png" mode="aspectFit" @click="openMessages" />
 				</view>
 			</view>
 		</view>
@@ -160,7 +173,7 @@
 	import { getUserInfo, getMyMoments, getMyCollections, deleteMoment } from '@/api/user.uts'
 	import { STATUS_BAR_HEIGHT, TABBAR_SPACE, rpx } from '@/utils/device.uts'
 	import { authState, requireLogin, updateUser } from '@/utils/auth.uts'
-	import { logout } from '@/api/auth.uts'
+	import { handleDrawerSelect, openMessages } from '@/utils/drawer.uts'
 
 	type Stat = { label: string, value: string, action: string }
 	type OrderEntry = { key: string, label: string }
@@ -194,6 +207,18 @@
 	const keyword = ref('')
 	let momentsLoaded = false
 	let collectionsLoaded = false
+
+	// 功能区入口：key 交给侧边栏同一套处理（卡券对应优惠券）；icon 为 static/images/drawer 下的图标名
+	type FuncEntry = { key: string, label: string, icon: string }
+	const funcEntries: FuncEntry[] = [
+		{ key: 'handbook', label: '藏品图鉴', icon: 'handbook' },
+		{ key: 'invite', label: '邀请好友', icon: 'invite' },
+		{ key: 'nfc', label: 'NFC验真', icon: 'nfc' },
+		{ key: 'ship', label: '寄回托管', icon: 'ship' },
+		{ key: 'coupon', label: '卡券', icon: 'coupon' }
+	]
+	// 功能区点击：与侧边栏菜单同一套处理
+	const onFunc = (key: string) => { handleDrawerSelect(key, () => {}) }
 
 	const orderEntries: OrderEntry[] = [
 		{ key: 'unpaid', label: '待付款' },
@@ -450,39 +475,12 @@
 		tabsFixed.value = false
 	}
 
-	// 退出登录：二次确认 → 调接口（失败也清本地）→ 清页面数据
-	const onLogout = () => {
-		uni.showModal({
-			title: '提示',
-			content: '确定退出当前账号吗？',
-			success: (res) => {
-				if (!res.confirm) return
-				logout().then(() => {
-					resetData()
-					uni.pageScrollTo({ scrollTop: 0, duration: 0 })
-					uni.showToast({ title: '已退出登录', icon: 'none' })
-				})
-			}
-		})
-	}
-
-	// 侧边栏菜单 key 对应的名称（用于「待开发」提示）
-	function drawerName(key: string): string {
-		if (key == 'rank') return '榜单'
-		if (key == 'task') return '每日任务'
-		if (key == 'invite') return '邀请好友'
-		if (key == 'service') return '客服中心'
-		if (key == 'address') return '收货地址'
-		if (key == 'coupon') return '优惠券'
-		return '设置'
-	}
-
-	// 侧边栏菜单：退出账号走退出流程，其余页面尚未开发（需要登录的先登录）
+	// 侧边栏菜单：统一由 utils/drawer.uts 处理；退出成功后清空本页数据并回到顶部
 	const onDrawerSelect = (key: string) => {
-		if (key == 'logout') { onLogout(); return }
-		const needLogin = key == 'task' || key == 'invite' || key == 'address' || key == 'coupon'
-		if (needLogin && !requireLogin('/pages/mine/index')) return
-		toast(drawerName(key))
+		handleDrawerSelect(key, () => {
+			resetData()
+			uni.pageScrollTo({ scrollTop: 0, duration: 0 })
+		})
 	}
 
 	// 下拉刷新：未登录直接结束；已登录刷新用户信息和当前 Tab 列表
@@ -585,6 +583,12 @@
 	.order-icon { width: 46rpx; height: 48rpx; }
 	.badge { position: absolute; top: -12rpx; right: -18rpx; min-width: 30rpx; height: 30rpx; padding: 0 6rpx; border-radius: $radius-pill; background-color: $color-badge; align-items: center; justify-content: center; }
 	.badge-text { white-space: nowrap; font-size: 18rpx; color: $color-white; }
+	.unverified { margin-left: 16rpx; padding: 4rpx 14rpx; border-radius: $radius-pill; border: 1rpx solid $color-primary; }
+	.unverified-text { font-size: $font-xs; color: $color-primary; white-space: nowrap; }
+	.card-func { margin-top: 20rpx; flex-direction: row; padding: 30rpx 0; }
+	.func { flex: 1; align-items: center; }
+	.func-icon { width: 44rpx; height: 44rpx; }
+	.func-label { margin-top: 14rpx; font-size: $font-sm; color: $color-text; white-space: nowrap; }
 	.order-label { white-space: nowrap; margin-top: 14rpx; font-size: 26rpx; color: $color-text; }
 
 	/* 面板 */

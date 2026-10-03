@@ -1,0 +1,98 @@
+<template>
+	<!-- 编辑资料（个人主页本人查看时的【编辑资料】，docs/产品逻辑.md 第 8 节）：头像、昵称；无设计稿 -->
+	<view class="page">
+		<page-nav title="编辑资料" />
+
+		<view class="avatar-wrap" @click="chooseAvatar">
+			<image class="avatar" :src="avatar" mode="aspectFill" />
+			<text class="avatar-tip">点击更换头像</text>
+		</view>
+
+		<view class="form">
+			<view class="row">
+				<text class="label">昵称</text>
+				<input v-model="nickname" class="input" placeholder="请输入昵称" maxlength="16" />
+			</view>
+			<view class="row">
+				<text class="label">花藏号</text>
+				<text class="value">{{ uid }}</text>
+			</view>
+		</view>
+
+		<view :class="saving ? 'btn btn-disabled' : 'btn'" @click="save">
+			<text class="btn-text">{{ saving ? '保存中…' : '保存' }}</text>
+		</view>
+	</view>
+</template>
+
+<script setup lang="uts">
+	import { updateProfile, uploadAvatar } from '@/api/user.uts'
+	import { authState, updateUser } from '@/utils/auth.uts'
+	import { toast, errorMessage } from '@/utils/validate.uts'
+
+	// 表单初始值取当前登录用户
+	const avatar = ref(authState.user?.avatar ?? '')
+	const nickname = ref(authState.user?.nickname ?? '')
+	const uid = authState.user?.uid ?? ''
+	const saving = ref(false)
+	// 本次新选的本地图片路径（保存时才上传）
+	let localAvatar = ''
+
+	// 选择头像：相册或拍照，选中后先本地预览，保存时再上传
+	const chooseAvatar = () => {
+		uni.chooseImage({
+			count: 1,
+			sizeType: ['compressed'],
+			success: (res) => {
+				if (res.tempFilePaths.length == 0) return
+				localAvatar = res.tempFilePaths[0]
+				avatar.value = localAvatar
+			}
+		})
+	}
+
+	// 保存：有新头像先上传拿到 URL，再提交昵称和头像；成功后更新本地用户信息并返回
+	async function doSave(): Promise<void> {
+		saving.value = true
+		try {
+			let avatarUrl = authState.user?.avatar ?? ''
+			if (localAvatar != '') avatarUrl = await uploadAvatar(localAvatar)
+			const name = nickname.value.trim()
+			await updateProfile(name, avatarUrl)
+			const u = authState.user
+			if (u != null) {
+				u.nickname = name
+				u.avatar = avatarUrl
+				updateUser(u)
+			}
+			uni.showToast({ title: '保存成功', icon: 'none' })
+			setTimeout(() => { uni.navigateBack({}) }, 600)
+		} catch (e) {
+			const msg = errorMessage(e)
+			toast(msg != '' ? msg : '保存失败，请稍后重试')
+		}
+		saving.value = false
+	}
+
+	// 点击保存：昵称不能为空
+	const save = () => {
+		if (saving.value) return
+		if (nickname.value.trim() == '') { toast('请输入昵称'); return }
+		doSave()
+	}
+</script>
+
+<style lang="scss">
+	.page { background-color: $color-bg; }
+	.avatar-wrap { align-items: center; padding: 40rpx 0 30rpx; }
+	.avatar { width: 160rpx; height: 160rpx; border-radius: 80rpx; background-color: $color-bg-block; }
+	.avatar-tip { margin-top: 16rpx; font-size: $font-sm; color: $color-text-3; }
+	.form { margin: 0 40rpx; border-top: 1rpx solid $color-line-login; }
+	.row { flex-direction: row; align-items: center; height: 112rpx; border-bottom: 1rpx solid $color-line-login; }
+	.label { width: 140rpx; font-size: $font-md; color: $color-text; white-space: nowrap; }
+	.input { flex: 1; height: 100%; font-size: $font-md; color: $color-text; }
+	.value { flex: 1; font-size: $font-md; color: $color-text-3; }
+	.btn { margin: 80rpx 40rpx 0; height: 96rpx; border-radius: $radius-md; background-color: $color-primary; align-items: center; justify-content: center; }
+	.btn-disabled { background-color: $color-disabled; }
+	.btn-text { font-size: $font-md; color: $color-white; font-weight: 500; }
+</style>

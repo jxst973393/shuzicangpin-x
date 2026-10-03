@@ -66,12 +66,16 @@
 		</view>
 
 		<!-- 顶部搜索栏放在内容之后，保证层级在上 -->
-		<nav-search :solid="navSolid" @search="toast('搜索')" @scan="toast('扫码')" @message="toast('消息')" />
+		<nav-search :solid="navSolid" @menu="showDrawer = true" @search="toast('搜索')" @scan="toast('扫码')" @message="openMessages" />
 		<tab-bar current="home" />
+		<!-- 侧边栏（所有一级页面都有，docs/产品逻辑.md 第 6 节） -->
+		<side-drawer :show="showDrawer" :logged-in="loggedIn" @close="showDrawer = false" @select="onDrawerSelect" />
 	</view>
 </template>
 
 <script setup lang="uts">
+	import { handleDrawerSelect, openMessages } from '@/utils/drawer.uts'
+	import { authState } from '@/utils/auth.uts'
 	import { HomeData, Article, PageResult } from '@/types/index.uts'
 	import { getHomeData, getArticleList } from '@/api/home.uts'
 	import { STATUS_BAR_HEIGHT, TABBAR_SPACE, rpx } from '@/utils/device.uts'
@@ -97,6 +101,12 @@
 	const articlesHead = computed((): Article[] => articles.value.slice(0, MUSEUM_AFTER))
 	// 博物馆卡片之后的文章
 	const articlesTail = computed((): Article[] => articles.value.slice(MUSEUM_AFTER))
+	// 侧边栏是否打开
+	const showDrawer = ref(false)
+	// 是否已登录（侧边栏未登录时不显示「退出账号」）
+	const loggedIn = computed((): boolean => authState.token != '')
+	// 侧边栏菜单点击：统一由 utils/drawer.uts 处理
+	const onDrawerSelect = (key: string) => { handleDrawerSelect(key, () => {}) }
 
 	// 未开发功能的统一提示
 	const toast = (title: string) => {
