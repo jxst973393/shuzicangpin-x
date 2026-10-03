@@ -1,0 +1,172 @@
+<template>
+	<!-- 我的个人主页（design/我的个人主页.png）：头图 + 头像 / 昵称 / 认证 / 粉丝关注数，下方 动态 / 发售藏品；「我的」页「进入主页」进入 -->
+	<view class="page">
+		<!-- 头图区：背景为临时模糊图，叠加暗色遮罩保证文字可读 -->
+		<view class="header">
+			<image class="header-bg" src="/static/images/user/header-bg.jpg" mode="aspectFill" />
+			<view class="header-mask" />
+			<view class="back" :style="{ top: statusBarHeight + 'px' }" @click="back">
+				<text class="back-icon">‹</text>
+			</view>
+			<view v-if="user != null" class="profile">
+				<view class="profile-row">
+					<image class="avatar" :src="user!.avatar" mode="aspectFill" />
+					<view class="profile-info">
+						<text class="nickname">{{ user!.nickname }}</text>
+						<view v-if="user!.verified" class="verified">
+							<image class="verified-icon" src="/static/images/common/icon-verified.png" mode="aspectFit" />
+							<text class="verified-text">实名认证</text>
+						</view>
+					</view>
+				</view>
+				<!-- 个人简介：后端暂无该字段，显示花藏号 -->
+				<text class="bio">花藏号：{{ user!.uid }}</text>
+				<view class="counts">
+					<text class="count-label">粉丝</text>
+					<text class="count-value">{{ formatCount(user!.followerCount) }}</text>
+					<text class="count-label count-gap">关注</text>
+					<text class="count-value">{{ formatCount(user!.followCount) }}</text>
+				</view>
+			</view>
+		</view>
+
+		<!-- 内容区 -->
+		<view class="panel">
+			<view class="tabs">
+				<tab-switch v-model="tab" :tabs="tabs" />
+			</view>
+
+			<view v-if="tab == 'posts'">
+				<post-item v-for="(p, i) in posts" :key="p.id" :item="p" :show-time-in-head="true" @open="toast('帖子详情')" @like="toast('点赞')" @comment="toast('评论')" />
+				<list-status :status="listStatus" empty-text="还没有发布过动态" @retry="loadPosts(false)" />
+			</view>
+			<!-- 发售藏品：创作者在售藏品，后端暂无接口 -->
+			<view v-else>
+				<list-status status="empty" empty-text="暂无发售藏品" />
+			</view>
+		</view>
+	</view>
+</template>
+
+<script setup lang="uts">
+	import { UserInfo, Moment, Post, Author, PageResult, TabOption } from '@/types/index.uts'
+	import { getUserInfo, getMyMoments } from '@/api/user.uts'
+	import { authState } from '@/utils/auth.uts'
+	import { STATUS_BAR_HEIGHT } from '@/utils/device.uts'
+
+	const PAGE_SIZE = 10
+	const statusBarHeight = STATUS_BAR_HEIGHT
+
+	// 当前用户：先显示登录时缓存的信息，再刷新为接口最新数据
+	const user = ref<UserInfo | null>(authState.user)
+
+	const tabs: TabOption[] = [
+		{ label: '动态', value: 'posts' },
+		{ label: '发售藏品', value: 'sale' }
+	]
+	const tab = ref('posts')
+
+	// 动态分页（与「我的」页同一个接口，转换成社区帖子格式以复用 post-item 组件）
+	const posts = ref<Post[]>([])
+	const listStatus = ref('more')
+	let page = 1
+	let reqId = 0
+
+	// 返回上一页
+	const back = () => { uni.navigateBack({}) }
+
+	// 未开发功能的统一提示
+	const toast = (title: string) => {
+		uni.showToast({ title: `${title}（待开发）`, icon: 'none' })
+	}
+
+	// 数量格式化：1 万以上显示「1.2万」
+	const formatCount = (n: number): string => n >= 10000 ? `${(n / 10000).toFixed(1)}万` : `${n}`
+
+	// 我的动态 → 社区帖子格式（作者为当前用户，自己的帖子不显示关注按钮）
+	function toPost(m: Moment): Post {
+		const u = user.value
+		return {
+			id: parseInt(m.id),
+			author: { id: 0, name: u?.nickname ?? '', avatar: u?.avatar ?? '', verified: u?.verified ?? false, followed: false } as Author,
+			content: m.title != '' ? `${m.title}\n${m.content}` : m.content,
+			images: m.images,
+			topic: null,
+			timeText: m.timeText != '' ? m.timeText : m.createTime,
+			commentCount: m.commentCount,
+			likeCount: m.likeCount,
+			liked: false,
+			hot: false,
+			isSelf: true
+		} as Post
+	}
+
+	// 加载动态：reset=true 重新加载第一页，false 加载下一页；reqId 丢弃过期请求结果
+	async function loadPosts(reset: boolean): Promise<void> {
+		const s = listStatus.value
+		if (!reset && (s == 'loading' || s == 'noMore' || s == 'empty')) return
+		if (reset) page = 1
+		const id = ++reqId
+		listStatus.value = 'loading'
+		try {
+			const res: PageResult<Moment> = await getMyMoments(page, PAGE_SIZE)
+			if (id != reqId) return
+			const list = res.list.map((m: Moment): Post => toPost(m))
+			posts.value = reset ? list : posts.value.concat(list)
+			page++
+			if (posts.value.length == 0) listStatus.value = 'empty'
+			else listStatus.value = (posts.value.length >= res.total || res.list.length == 0) ? 'noMore' : 'more'
+		} catch (e) {
+			if (id == reqId) listStatus.value = 'error'
+		}
+	}
+
+	// 刷新用户信息（粉丝、关注数等），失败时保留缓存信息
+	async function loadUser(): Promise<void> {
+		try {
+			user.value = await getUserInfo()
+		} catch (e) {}
+	}
+
+	// 下拉刷新：用户信息 + 动态第一页
+	async function refreshAll(): Promise<void> {
+		await loadUser()
+		await loadPosts(true)
+		uni.stopPullDownRefresh()
+	}
+
+	onLoad((_) => {
+		loadUser()
+		loadPosts(true)
+	})
+	onPullDownRefresh(() => { refreshAll() })
+	onReachBottom(() => { if (tab.value == 'posts') loadPosts(false) })
+</script>
+
+<style lang="scss">
+	.page { background-color: $color-bg; }
+
+	/* 头图 */
+	.header { height: 560rpx; }
+	.header-bg { position: absolute; left: 0; top: 0; width: 750rpx; height: 560rpx; }
+	.header-mask { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background-color: $color-profile-mask; }
+	.back { position: absolute; left: 0; width: 96rpx; height: 88rpx; align-items: center; justify-content: center; }
+	.back-icon { font-size: 56rpx; color: $color-white; }
+	.profile { position: absolute; left: 18rpx; right: 22rpx; top: 218rpx; }
+	.profile-row { flex-direction: row; align-items: center; }
+	.avatar { width: 112rpx; height: 112rpx; border-radius: 56rpx; border: 2rpx solid $color-white-60; }
+	.profile-info { margin-left: 16rpx; }
+	.nickname { font-size: $font-xl; font-weight: 500; color: $color-white; lines: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 520rpx; }
+	.verified { flex-direction: row; align-items: center; align-self: flex-start; margin-top: 6rpx; background-color: $color-verified-bg; border-radius: 6rpx; padding-right: 8rpx; }
+	.verified-icon { width: 34rpx; height: 34rpx; }
+	.verified-text { font-size: $font-xs; color: $color-verified; white-space: nowrap; }
+	.bio { margin-top: 30rpx; font-size: $font-base; line-height: 44rpx; color: $color-white; }
+	.counts { margin-top: 40rpx; flex-direction: row; align-items: center; }
+	.count-label { font-size: $font-base; color: $color-white-60; }
+	.count-gap { margin-left: 56rpx; }
+	.count-value { margin-left: 12rpx; font-size: $font-lg; color: $color-white; font-weight: 500; }
+
+	/* 内容 */
+	.panel { margin-top: -28rpx; background-color: $color-bg; border-top-left-radius: $radius-xl; border-top-right-radius: $radius-xl; min-height: 800rpx; }
+	.tabs { padding: 0 30rpx; border-bottom: 1rpx solid $color-bg-block; }
+</style>

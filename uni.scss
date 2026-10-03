@@ -100,3 +100,28 @@ $color-ribbon-start: #FFFFFF;     // 「本期限量」箭头条渐变起
 $color-ribbon-end: #EDEDED;       // 「本期限量」箭头条渐变止
 $color-countdown-bg: rgba(255, 255, 255, 0.35); // 封面倒计时胶囊底
 $color-timeline-line: #E5E5E5;    // 时间轴竖线
+
+// ===== 个人主页（design/我的个人主页.png）=====
+$color-profile-mask: rgba(0, 0, 0, 0.25);  // 头图上的暗色遮罩，保证白字可读
+$color-white-80: rgba(255, 255, 255, 0.8);
+
+// ===== 钱包（design/我的钱包.png）=====
+$color-wallet-zhifu-start: #4A1A1C;   // 智付钱包卡片渐变
+$color-wallet-zhifu-end: #2A0B0D;
+$color-wallet-huifu-start: #1E3540;   // 汇付钱包卡片渐变
+$color-wallet-huifu-end: #0D2A24;
+$color-wallet-other-start: #3A3A3A;   // 其他钱包
+$color-wallet-other-end: #1F1F1F;
+
+// ===== 藏品图鉴（design/藏品图鉴.png）=====
+$color-handbook-bg: #F7F3EB;          // 页面米色底
+$color-handbook-card: #FBF8F2;        // 图鉴卡片底
+$color-handbook-gold: #C9A86A;        // 金色描边
+$color-handbook-gold-light: #F3E7CF;  // 系列标签底
+$color-handbook-text: #4A3520;        // 深棕文字
+$color-handbook-btn: #6B4A2E;         // 「进入」按钮
+$color-handbook-unlit: rgba(247, 243, 235, 0.7); // 未点亮遮罩
+
+// ===== 订单（design/我的订单.png、订单详情*.png）=====
+$color-order-bg: #F5F5F7;             // 订单页灰底
+$color-order-status: #B22222;         // 订单状态文字

@@ -1,0 +1,99 @@
+/**
+ * 藏品订单接口（design/我的订单.png、订单详情*.png）
+ *  - 订单列表  GET  /api/controller/getCollectionOrderPage?current=&size=&status=&orderNo=
+ *              status 查询值：0 待支付 1 已完成 4 已取消（不传为全部）；orderNo 按订单号搜索
+ *  - 订单详情  GET  /api/controller/getCollectionOrderInfo?orderId=
+ *  - 继续操作  POST /api/controller/keepCollectionOrder { id, type }（继续支付 / 取消，type 取值待后端确认）
+ * 注意：后端只有藏品订单（待支付 / 已完成 / 已取消），设计稿里的待发货、待收货、退款售后、转赠暂无接口
+ */
+import { CollectionOrder, PageResult } from '@/types/index.uts'
+import { MOCK_MINE } from '@/config/env.uts'
+import { get, post } from '@/utils/request.uts'
+import { asObj, jStr, jNum, rawPage } from '@/utils/json.uts'
+import { delay } from '@/mock/common.uts'
+
+// 订单状态（返回字段 status）
+export const ORDER_UNPAID = 0
+export const ORDER_DONE = 1
+export const ORDER_CANCELLED = 2
+
+/**
+ * 「继续操作订单」的 type 取值（文档未写，待后端确认后把 ORDER_ACTION_CONFIRMED 改为 true）
+ * 未确认前订单页的「去支付 / 取消订单」只提示，不调接口，避免取值猜错造成误操作
+ */
+export const ORDER_ACTION_CONFIRMED: boolean = false
+export const ORDER_ACTION_PAY = 1
+export const ORDER_ACTION_CANCEL = 2
+
+// 订单状态文字（已取消兼容 2 和 4）
+export function orderStatusText(status: number): string {
+	if (status == ORDER_UNPAID) return '待付款'
+	if (status == ORDER_DONE) return '已完成'
+	if (status == ORDER_CANCELLED || status == 4) return '已取消'
+	return ''
+}
+
+// 后端订单 → CollectionOrder（字段见接口说明）
+function toOrder(item: any): CollectionOrder {
+	const o = asObj(item)
+	return {
+		id: jStr(o, 'id'),
+		orderNo: jStr(o, 'orderNo'),
+		orderType: jNum(o, 'orderType', 1),
+		collectionId: jStr(o, 'collectionId'),
+		collectionName: jStr(o, 'collectionName'),
+		collectionImage: jStr(o, 'collectionImage'),
+		quantity: jNum(o, 'quantity', 1),
+		unitPrice: jStr(o, 'unitPrice'),
+		totalAmount: jStr(o, 'totalAmount'),
+		platformFee: jStr(o, 'platformFee'),
+		status: jNum(o, 'status'),
+		payTime: jStr(o, 'payTime'),
+		cancelTime: jStr(o, 'cancelTime'),
+		cancelReason: jStr(o, 'cancelReason'),
+		expireTime: jStr(o, 'expireTime'),
+		createTime: jStr(o, 'createTime')
+	} as CollectionOrder
+}
+
+// mock 订单（MOCK_MINE 时使用）
+function mockOrders(): CollectionOrder[] {
+	const list: CollectionOrder[] = []
+	for (let i = 0; i < 6; i++) {
+		list.push({
+			id: `${i + 1}`, orderNo: `CO20261003000${i}`, orderType: 1, collectionId: '1', collectionName: '西汉青铜器',
+			collectionImage: '/static/images/mine/collection-zun.png', quantity: 1, unitPrice: '199.00', totalAmount: '199.00', platformFee: '0',
+			status: i % 3, payTime: '', cancelTime: '', cancelReason: '', expireTime: '', createTime: '2026-10-03 08:20:00'
+		} as CollectionOrder)
+	}
+	return list
+}
+
+/**
+ * 订单列表（分页）
+ * statusTab：'' 全部 | '0' 待付款 | '1' 已完成 | '4' 已取消；keyword：订单号搜索
+ */
+export async function getOrders(statusTab: string, keyword: string, page: number, pageSize: number): Promise<PageResult<CollectionOrder>> {
+	if (MOCK_MINE) {
+		const all = mockOrders().filter((o: CollectionOrder): boolean => statusTab == '' || `${o.status == 2 ? 4 : o.status}` == statusTab)
+		return await delay<PageResult<CollectionOrder>>({ list: all, total: all.length, page: page, pageSize: pageSize } as PageResult<CollectionOrder>)
+	}
+	const url = `/api/controller/getCollectionOrderPage?current=${page}&size=${pageSize}&status=${statusTab}&orderNo=${encodeURIComponent(keyword)}`
+	const raw = rawPage(await get(url, null))
+	return { list: raw.items.map((x: any): CollectionOrder => toOrder(x)), total: raw.total, page: page, pageSize: pageSize } as PageResult<CollectionOrder>
+}
+
+// 订单详情
+export async function getOrderDetail(orderId: string): Promise<CollectionOrder> {
+	if (MOCK_MINE) return await delay<CollectionOrder>(mockOrders()[0])
+	return toOrder(await get(`/api/controller/getCollectionOrderInfo?orderId=${orderId}`, null))
+}
+
+/**
+ * 继续操作订单（支付 / 取消），返回后端 data（支付时可能是支付参数或收银台链接）
+ * 仅在 ORDER_ACTION_CONFIRMED 为 true 时调用
+ */
+export async function keepOrder(orderId: string, action: number): Promise<any | null> {
+	if (MOCK_MINE) return await delay<any | null>(null)
+	return await post('/api/controller/keepCollectionOrder', { id: orderId, type: action } as UTSJSONObject)
+}

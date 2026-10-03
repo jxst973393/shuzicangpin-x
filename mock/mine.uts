@@ -13,6 +13,10 @@ export function mockUserInfo(): UserInfo {
 		id: '1',
 		phone: '13800000000',
 		hasPassword: true,
+		followCount: 12000,
+		followerCount: 12000,
+		inviteQrCode: '',
+		invitePoster: '',
 		nickname: '小红设计师',
 		level: 5,
 		verified: true,
@@ -29,7 +33,11 @@ function buildMoments(): Moment[] {
 	const list: Moment[] = []
 	for (let i = 0; i < 12; i++) {
 		list.push({
-		id: 800 + i,
+		id: `${800 + i}`,
+		timeText: '3分钟前',
+		title: '',
+		likeCount: 213,
+		commentCount: 213,
 		createTime: `2026-${i < 6 ? '09-10' : '10-10'} 12:${i % 2 == 1 ? '30' : '00'}:00`,
 		content: CONTENT,
 		images: [post('post-bronze.png'), post('post-vase.png')]
@@ -44,7 +52,7 @@ export const allMoments: Moment[] = buildMoments()
 export function mockAllCollections(): CollectionItem[] {
 	const list: CollectionItem[] = []
 	for (let i = 0; i < 30; i++) {
-		list.push({ id: 900 + i, name: i % 3 == 0 ? '东汉青铜鼎' : '西周青铜尊', cover: img('collection-zun.png'), serialNo: `#${i + 1}` } as CollectionItem)
+		list.push({ id: `${900 + i}`, name: i % 3 == 0 ? '东汉青铜鼎' : '西周青铜尊', cover: img('collection-zun.png'), count: 1, serialNo: `#${i + 1}` } as CollectionItem)
 	}
 	return list
 }

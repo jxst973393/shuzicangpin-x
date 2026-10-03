@@ -41,3 +41,69 @@ export function asObj(data: any | null): UTSJSONObject | null {
 	if (data != null && data instanceof UTSJSONObject) return data as UTSJSONObject
 	return null
 }
+
+// 读取数组字段，不是数组返回空数组
+export function jArr(obj: UTSJSONObject | null, key: string): any[] {
+	if (obj == null) return []
+	const v = obj.get(key)
+	if (v != null && Array.isArray(v)) return v as any[]
+	return []
+}
+
+/**
+ * 把接口返回的分页 / 列表 data 统一取出「列表 + 总数」
+ * 兼容：data 直接是数组；data.records（MyBatis-Plus 分页）；data.list；data.rows
+ * 总数取 data.total，取不到时用列表长度
+ */
+export type RawPage = { items: any[], total: number }
+// 解析分页 / 列表数据（说明见上方注释）
+export function rawPage(data: any | null): RawPage {
+	if (data != null && Array.isArray(data)) {
+		const arr = data as any[]
+		return { items: arr, total: arr.length } as RawPage
+	}
+	const o = asObj(data)
+	let items = jArr(o, 'records')
+	if (items.length == 0) items = jArr(o, 'list')
+	if (items.length == 0) items = jArr(o, 'rows')
+	return { items: items, total: jNum(o, 'total', items.length) } as RawPage
+}
+
+// 依次尝试多个字段名，返回第一个非空字符串（后端字段名未确认时使用）
+export function jStrAny(obj: UTSJSONObject | null, keys: string[], def: string = ''): string {
+	for (let i = 0; i < keys.length; i++) {
+		const v = jStr(obj, keys[i])
+		if (v != '') return v
+	}
+	return def
+}
+
+/**
+ * 解析图片列表字段：兼容 JSON 字符串（'["url1","url2"]' 或 '[{"url":"..."}]'）、数组、逗号分隔字符串
+ * 用于帖子 mediaList 等
+ */
+export function parseImages(v: any | null): string[] {
+	const result: string[] = []
+	if (v == null) return result
+	let arr: any[] = []
+	if (Array.isArray(v)) {
+		arr = v as any[]
+	} else if (typeof v == 'string') {
+		const s = (v as string).trim()
+		if (s == '') return result
+		if (s.startsWith('[')) {
+			try { arr = JSON.parse<any[]>(s) ?? [] } catch (e) { arr = [] }
+		} else {
+			arr = s.split(',')
+		}
+	}
+	arr.forEach((item: any) => {
+		if (typeof item == 'string') {
+			if ((item as string) != '') result.push(item as string)
+		} else if (item instanceof UTSJSONObject) {
+			const url = jStrAny(item as UTSJSONObject, ['url', 'src', 'path'])
+			if (url != '') result.push(url)
+		}
+	})
+	return result
+}

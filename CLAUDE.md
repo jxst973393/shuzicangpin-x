@@ -108,5 +108,11 @@
 - [x] 侧边栏（「我的」左上角打开，design/侧边栏.png；含「退出账号」，其余菜单页面待开发）
 - [x] 发售日历（时间轴分组、倒计时、开售提醒/立即购买/售罄状态）、公告列表 + 公告/文章正文
 - [x] 通用二级页导航 `components/page-nav`（返回 + 左对齐标题），后续二级页统一使用
-- [ ] 设置页及侧边栏各菜单页面
+- [x] 「我的」第一批（接真实接口，字段按文档 / 兼容多种命名，**待真机核对**，开关 `MOCK_MINE`）：
+  - 动态 Tab（`/api/post/my-posts`，删除走 `DELETE /api/post/delete/{id}`）、藏品展示 Tab（`getCollectionByGroup`）
+  - 个人主页 `pages/user/home`、钱包 `pages/wallet/index`（开通返回 URL 时用 `pages/common/webview` 打开）
+  - 藏品图鉴 `pages/handbook/index`、订单列表 / 详情 `pages/order/list`、`pages/order/detail`（组件 `order-card`，操作在 `utils/order-actions.uts`）
+  - 订单「取消 / 支付」接口 `keepCollectionOrder` 的 type 取值未确认：`api/order.uts` 的 `ORDER_ACTION_CONFIRMED = false`，确认后改 true
+- [ ] 「我的」第二批：设置（账号安全、修改密码 / 支付密码、实名认证、编辑资料）、邀请好友、每日任务（签到）、客服、榜单
+- [ ] 设置页及侧边栏其余菜单页面
 - 鸿蒙：`manifest.json` 的 `app-harmony.distribute.bundleName` 待填；`.hbuilderx/launch.json` 鸿蒙输出目录已设为工程内 `unpackage/dist/*/app-harmony`

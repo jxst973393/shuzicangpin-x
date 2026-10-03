@@ -1,0 +1,76 @@
+/**
+ * 钱包接口（design/我的钱包.png：智付钱包、汇付钱包）
+ *  - 钱包列表  GET /api/user/getUserWalletList
+ *  - 开通钱包  GET /api/user/openWallet?provider=（1 快钱 2 汇付 3 易宝 4 智付）
+ */
+import { Wallet } from '@/types/index.uts'
+import { MOCK_MINE } from '@/config/env.uts'
+import { get } from '@/utils/request.uts'
+import { asObj, jStr, jNum, rawPage } from '@/utils/json.uts'
+import { delay } from '@/mock/common.uts'
+
+// 设计稿展示的两个钱包（智付、汇付）；后端未返回某个钱包时按「未开通」补齐展示
+export const DISPLAY_PROVIDERS: number[] = [4, 2]
+
+// 钱包提供方默认名称
+export function providerName(provider: number): string {
+	if (provider == 1) return '快钱钱包'
+	if (provider == 2) return '汇付钱包'
+	if (provider == 3) return '易宝钱包'
+	if (provider == 4) return '智付钱包'
+	return '钱包'
+}
+
+// 后端钱包 → Wallet（字段见接口说明：provider、name、logo、accountStatus）
+function toWallet(item: any): Wallet {
+	const o = asObj(item)
+	const provider = jNum(o, 'provider')
+	const name = jStr(o, 'name')
+	return {
+		id: jStr(o, 'id'),
+		provider: provider,
+		name: name != '' ? name : providerName(provider),
+		logo: jStr(o, 'logo'),
+		accountStatus: jNum(o, 'accountStatus')
+	} as Wallet
+}
+
+// 生成一个未开通的钱包占位（后端列表里没有该 provider 时用）
+function emptyWallet(provider: number): Wallet {
+	return { id: '', provider: provider, name: providerName(provider), logo: '', accountStatus: 0 } as Wallet
+}
+
+/**
+ * 钱包列表：按设计稿顺序返回智付、汇付两个钱包，后端没有的补「未开通」
+ * 后端返回的其他钱包（快钱、易宝）如已开通也一并展示
+ */
+export async function getWallets(): Promise<Wallet[]> {
+	let list: Wallet[] = []
+	if (MOCK_MINE) {
+		list = await delay<Wallet[]>([{ id: '1', provider: 4, name: '智付钱包', logo: '', accountStatus: 1 } as Wallet])
+	} else {
+		list = rawPage(await get('/api/user/getUserWalletList', null)).items.map((x: any): Wallet => toWallet(x))
+	}
+	const result: Wallet[] = []
+	DISPLAY_PROVIDERS.forEach((p: number) => {
+		const found = list.find((w: Wallet): boolean => w.provider == p)
+		result.push(found ?? emptyWallet(p))
+	})
+	list.forEach((w: Wallet) => {
+		if (!DISPLAY_PROVIDERS.includes(w.provider) && w.accountStatus == 1) result.push(w)
+	})
+	return result
+}
+
+/**
+ * 开通 / 打开钱包
+ * 返回值文档未写：如果是 URL（第三方开户 H5 页面），页面用 web-view 打开；否则视为开通成功，刷新列表
+ */
+export async function openWallet(provider: number): Promise<string> {
+	if (MOCK_MINE) return await delay<string>('')
+	const data = await get(`/api/user/openWallet?provider=${provider}`, null)
+	if (data != null && typeof data == 'string') return data as string
+	const o = asObj(data)
+	const url = jStr(o, 'url')
+	return url != '' ? url : jStr(o, 'redirectUrl')
+}

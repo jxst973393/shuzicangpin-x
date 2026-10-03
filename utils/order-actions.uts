@@ -1,0 +1,49 @@
+/**
+ * 订单操作（订单列表、订单详情共用）：取消订单、去支付、再买一单
+ * 「继续操作订单」接口的 type 取值未确认前（api/order.uts 的 ORDER_ACTION_CONFIRMED 为 false），只提示不调接口
+ */
+import { CollectionOrder } from '@/types/index.uts'
+import { keepOrder, ORDER_ACTION_CONFIRMED, ORDER_ACTION_PAY, ORDER_ACTION_CANCEL } from '@/api/order.uts'
+import { toast, errorMessage } from '@/utils/validate.uts'
+
+// 取消订单：二次确认 → 调接口 → 成功回调（页面刷新列表 / 详情）
+export function cancelOrder(order: CollectionOrder, onDone: () => void) {
+	if (!ORDER_ACTION_CONFIRMED) { toast('取消订单功能待后端确认参数后开放'); return }
+	uni.showModal({
+		title: '取消订单',
+		content: '确定取消该订单吗？',
+		success: (res) => {
+			if (!res.confirm) return
+			keepOrder(order.id, ORDER_ACTION_CANCEL).then((_) => {
+				toast('订单已取消')
+				onDone()
+			}).catch((e) => {
+				const msg = errorMessage(e)
+				toast(msg != '' ? msg : '取消失败，请稍后重试')
+			})
+		}
+	})
+}
+
+/**
+ * 去支付：调「继续操作订单」获取支付信息
+ * 返回 URL（收银台页面）→ web-view 打开；其他返回（SDK 支付参数）待支付方式确认后接入
+ */
+export function payOrder(order: CollectionOrder) {
+	if (!ORDER_ACTION_CONFIRMED) { toast('支付功能待后端确认参数后开放'); return }
+	keepOrder(order.id, ORDER_ACTION_PAY).then((data) => {
+		if (data != null && typeof data == 'string' && (data as string).startsWith('http')) {
+			uni.navigateTo({ url: `/pages/common/webview?title=${encodeURIComponent('支付')}&url=${encodeURIComponent(data as string)}` })
+		} else {
+			toast('支付方式待接入')
+		}
+	}).catch((e) => {
+		const msg = errorMessage(e)
+		toast(msg != '' ? msg : '支付失败，请稍后重试')
+	})
+}
+
+// 再买一单：进入藏品详情（数字藏品详情页待开发）
+export function rebuyOrder(order: CollectionOrder) {
+	toast(`${order.collectionName}详情（待开发）`)
+}

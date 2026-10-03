@@ -1,8 +1,8 @@
 // 用户 / 我的 接口
 import { UserInfo, UserAssets, OrderCounts, Moment, CollectionItem, PageResult } from '@/types/index.uts'
-import { MOCK_AUTH, API_LOG } from '@/config/env.uts'
-import { get } from '@/utils/request.uts'
-import { jStr, jNum, asObj } from '@/utils/json.uts'
+import { MOCK_AUTH, MOCK_MINE, API_LOG } from '@/config/env.uts'
+import { get, del } from '@/utils/request.uts'
+import { jStr, jNum, asObj, jStrAny, rawPage, parseImages } from '@/utils/json.uts'
 import { delay, paginate, AVATAR } from '@/mock/common.uts'
 import { mockUserInfo, allMoments, mockAllCollections } from '@/mock/mine.uts'
 
@@ -51,6 +51,10 @@ export function toUserInfo(data: any | null): UserInfo {
 		id: jStr(o, 'id'),
 		phone: phone,
 		hasPassword: passwordFlagOf(o),
+		followCount: jNum(o, 'followCount'),
+		followerCount: jNum(o, 'followerCount'),
+		inviteQrCode: jStr(o, 'qrCode'),
+		invitePoster: jStr(o, 'invitePoster'),
 		nickname: nickName != '' ? nickName : (maskedPhone != '' ? maskedPhone : '花藏用户'),
 		level: jNum(o, 'userLevel', 1),
 		verified: jNum(o, 'authState') == 1,
@@ -74,20 +78,80 @@ export async function getUserInfo(): Promise<UserInfo> {
 	return toUserInfo(await get('/api/user/getUserInfo', null))
 }
 
-// 「我的-动态」列表（分页，按时间倒序）—— 暂为 mock，对应接口 GET /api/post/my-posts 待联调
-export function getMyMoments(page: number, pageSize: number): Promise<PageResult<Moment>> {
-	return delay<PageResult<Moment>>(paginate<Moment>(allMoments, page, pageSize))
+/* ---------- 我的动态（社区帖子） ---------- */
+
+/**
+ * 后端帖子 → Moment
+ * 字段对照（GET /api/post/my-posts，文档字段）：id、title、content、mediaList（图片 JSON）、timeDisplay（相对时间）、
+ * likeCount、commentCount；createTime 文档未列出，取到就用于时间轴分组
+ */
+function toMoment(item: any): Moment {
+	const o = asObj(item)
+	return {
+		id: jStr(o, 'id'),
+		createTime: jStrAny(o, ['createTime', 'publishTime']),
+		timeText: jStr(o, 'timeDisplay'),
+		title: jStr(o, 'title'),
+		content: jStr(o, 'content'),
+		images: parseImages(o?.get('mediaList')),
+		likeCount: jNum(o, 'likeCount'),
+		commentCount: jNum(o, 'commentCount')
+	} as Moment
 }
 
-// 删除自己的一条动态 —— 暂为 mock，对应接口 DELETE /api/post/delete/{postId} 待联调
-export function deleteMoment(id: number): Promise<boolean> {
-	const i = allMoments.findIndex((m: Moment): boolean => m.id == id)
-	if (i >= 0) allMoments.splice(i, 1)
-	return delay<boolean>(true, 150)
+/**
+ * 「我的-动态」列表（分页，按时间倒序）
+ * 接口：GET /api/post/my-posts?keyword=&sortBy=1&pageNum=&pageSize=（sortBy：1 时间 2 热度；keyword 必传，传空）
+ */
+export async function getMyMoments(page: number, pageSize: number): Promise<PageResult<Moment>> {
+	if (MOCK_MINE) return await delay<PageResult<Moment>>(paginate<Moment>(allMoments, page, pageSize))
+	const data = await get(`/api/post/my-posts?keyword=&sortBy=1&pageNum=${page}&pageSize=${pageSize}`, null)
+	const raw = rawPage(data)
+	return { list: raw.items.map((x: any): Moment => toMoment(x)), total: raw.total, page: page, pageSize: pageSize } as PageResult<Moment>
 }
 
-// 「我的-藏品展示」列表（分页，keyword 按藏品名称搜索）—— 暂为 mock，对应接口 GET /api/controller/getCollectionByGroup 待联调
-export function getMyCollections(keyword: string, page: number, pageSize: number): Promise<PageResult<CollectionItem>> {
-	const list = mockAllCollections().filter((c: CollectionItem): boolean => keyword == '' || c.name.includes(keyword))
-	return delay<PageResult<CollectionItem>>(paginate<CollectionItem>(list, page, pageSize))
+/**
+ * 删除自己的一条动态
+ * 接口：DELETE /api/post/delete/{postId}
+ */
+export async function deleteMoment(id: string): Promise<boolean> {
+	if (MOCK_MINE) {
+		const i = allMoments.findIndex((m: Moment): boolean => m.id == id)
+		if (i >= 0) allMoments.splice(i, 1)
+		return await delay<boolean>(true, 150)
+	}
+	await del(`/api/post/delete/${id}`, null)
+	return true
+}
+
+/* ---------- 我的藏品 ---------- */
+
+/**
+ * 后端藏品分组 → CollectionItem
+ * 接口文档未写返回字段，按常见命名兼容：collectionId/id、collectionName/name、collectionImage/coverUrl/image、count/num
+ * TODO 用 scripts/api_probe.py 拿到真实返回后核对
+ */
+function toCollection(item: any): CollectionItem {
+	const o = asObj(item)
+	return {
+		id: jStrAny(o, ['collectionId', 'id']),
+		name: jStrAny(o, ['collectionName', 'name', 'itemName']),
+		cover: jStrAny(o, ['collectionImage', 'coverUrl', 'image', 'cover']),
+		count: jNum(o, 'count', jNum(o, 'num', 1)),
+		serialNo: jStr(o, 'displaySerial')
+	} as CollectionItem
+}
+
+/**
+ * 「我的-藏品展示」列表（keyword 按藏品名称搜索）
+ * 接口：GET /api/controller/getCollectionByGroup?collectionName=（返回全部分组，前端分页展示）
+ */
+export async function getMyCollections(keyword: string, page: number, pageSize: number): Promise<PageResult<CollectionItem>> {
+	if (MOCK_MINE) {
+		const list = mockAllCollections().filter((c: CollectionItem): boolean => keyword == '' || c.name.includes(keyword))
+		return await delay<PageResult<CollectionItem>>(paginate<CollectionItem>(list, page, pageSize))
+	}
+	const data = await get(`/api/controller/getCollectionByGroup?collectionName=${encodeURIComponent(keyword)}`, null)
+	const all = rawPage(data).items.map((x: any): CollectionItem => toCollection(x))
+	return paginate<CollectionItem>(all, page, pageSize)
 }

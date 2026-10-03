@@ -159,6 +159,10 @@ export type OrderCounts = {
 export type UserInfo = {
 	id: string // 后端 Long，用字符串避免精度丢失
 	phone: string
+	followCount: number // 关注数
+	followerCount: number // 粉丝数
+	inviteQrCode: string // 邀请二维码 URL（qrCode）
+	invitePoster: string // 邀请海报 URL
 	// 是否已设置登录密码：true 已设置 | false 未设置（登录后提示设置）| null 后端未返回该字段（不提示）
 	hasPassword: boolean | null
 	nickname: string
@@ -171,18 +175,72 @@ export type UserInfo = {
 	orderCounts: OrderCounts
 }
 
+// 我的动态（来自 GET /api/post/my-posts，后端帖子字段见 api/user.uts 的 toMoment）
 export type Moment = {
-	id: number
-	createTime: string // yyyy-MM-dd HH:mm:ss
+	id: string // 后端 Long，用字符串避免精度丢失
+	createTime: string // yyyy-MM-dd HH:mm:ss，后端未返回时为空（时间轴不显示日期气泡）
+	timeText: string // 相对时间（后端 timeDisplay，如「1小时前」）
+	title: string
 	content: string
 	images: string[]
+	likeCount: number
+	commentCount: number
 }
 
+// 我的藏品（按藏品分组，来自 GET /api/controller/getCollectionByGroup）
 export type CollectionItem = {
-	id: number
+	id: string // 藏品 ID（collectionId）
 	name: string
 	cover: string
-	serialNo: string
+	count: number // 持有份数
+	serialNo: string // 单份时的展示编号，多份时为空
+}
+
+/* ---------- 钱包 ---------- */
+// 支付钱包（GET /api/user/getUserWalletList）；provider：1 快钱 2 汇付天下 3 易宝 4 智付
+export type Wallet = {
+	id: string
+	provider: number
+	name: string
+	logo: string
+	accountStatus: number // 0 未开通 1 已开通 2 已冻结 3 暂未开放
+}
+
+/* ---------- 藏品图鉴 ---------- */
+// 图鉴分类（系列），GET /api/controller/handbook/categories
+export type HandbookCategory = {
+	id: string
+	name: string
+}
+
+// 图鉴藏品，GET /api/controller/handbook/collections?categoryId=
+export type HandbookItem = {
+	id: string
+	name: string
+	image: string
+	owned: boolean // 当前用户是否拥有（点亮）
+	ownCount: number // 拥有份数
+}
+
+/* ---------- 藏品订单 ---------- */
+// 订单状态：0 待支付 1 已完成 2 已取消（查询参数里已取消传 4，见 api/order.uts）
+export type CollectionOrder = {
+	id: string
+	orderNo: string
+	orderType: number // 1 一级购买（首发）2 二级购买（市场）
+	collectionId: string
+	collectionName: string
+	collectionImage: string
+	quantity: number
+	unitPrice: string
+	totalAmount: string
+	platformFee: string
+	status: number
+	payTime: string
+	cancelTime: string
+	cancelReason: string
+	expireTime: string // 待支付订单的过期时间，用于倒计时
+	createTime: string
 }
 
 /* ---------- 组件 ---------- */

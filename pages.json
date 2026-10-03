@@ -10,7 +10,13 @@
 		{ "path": "pages/common/agreement", "style": { "navigationStyle": "custom" } },
 		{ "path": "pages/calendar/index", "style": { "navigationStyle": "custom", "enablePullDownRefresh": true, "onReachBottomDistance": 100 } },
 		{ "path": "pages/notice/list", "style": { "navigationStyle": "custom", "enablePullDownRefresh": true, "onReachBottomDistance": 100 } },
-		{ "path": "pages/notice/detail", "style": { "navigationStyle": "custom" } }
+		{ "path": "pages/notice/detail", "style": { "navigationStyle": "custom" } },
+		{ "path": "pages/user/home", "style": { "navigationStyle": "custom", "enablePullDownRefresh": true, "onReachBottomDistance": 100 } },
+		{ "path": "pages/wallet/index", "style": { "navigationStyle": "custom", "enablePullDownRefresh": true } },
+		{ "path": "pages/handbook/index", "style": { "navigationStyle": "custom" } },
+		{ "path": "pages/order/list", "style": { "navigationStyle": "custom", "enablePullDownRefresh": true, "onReachBottomDistance": 100 } },
+		{ "path": "pages/order/detail", "style": { "navigationStyle": "custom" } },
+		{ "path": "pages/common/webview", "style": { "navigationStyle": "custom" } }
 	],
 	"tabBar": {
 		"color": "#808080",

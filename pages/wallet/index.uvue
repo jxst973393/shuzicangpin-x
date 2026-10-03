@@ -1,0 +1,123 @@
+<template>
+	<!-- 钱包（design/我的钱包.png）：智付钱包、汇付钱包卡片，显示开通状态，未开通可点击开通；「我的」页「进入钱包」进入 -->
+	<view class="page">
+		<page-nav title="钱包" />
+
+		<view v-if="status == 'error'" class="state">
+			<list-status status="error" @retry="load" />
+		</view>
+
+		<view class="list">
+			<view v-for="w in wallets" :key="w.provider" :class="cardClass(w)" @click="onTap(w)">
+				<view class="card-head">
+					<text class="card-name">{{ w.name }}</text>
+					<view class="card-status">
+						<text class="card-status-text">{{ statusText(w) }}</text>
+					</view>
+				</view>
+				<text class="card-desc">自动提现，预计T+1到账</text>
+			</view>
+		</view>
+
+		<text v-if="wallets.length > 0" class="tip">钱包由第三方支付机构提供，开通后可用于购买藏品与收取寄售款项</text>
+	</view>
+</template>
+
+<script setup lang="uts">
+	import { Wallet } from '@/types/index.uts'
+	import { getWallets, openWallet } from '@/api/wallet.uts'
+	import { toast, errorMessage } from '@/utils/validate.uts'
+
+	const wallets = ref<Wallet[]>([])
+	// 加载状态：loading | done | error
+	const status = ref('loading')
+	// 正在开通的钱包，防止重复点击
+	let opening = false
+
+	// 卡片样式：按钱包提供方区分背景渐变（4 智付 / 2 汇付 / 其他）
+	const cardClass = (w: Wallet): string => {
+		if (w.provider == 4) return 'card card-zhifu'
+		if (w.provider == 2) return 'card card-huifu'
+		return 'card card-other'
+	}
+
+	// 开通状态文字：0 未开通 1 已开通 2 已冻结 3 暂未开放
+	const statusText = (w: Wallet): string => {
+		if (w.accountStatus == 1) return '已开通'
+		if (w.accountStatus == 2) return '已冻结'
+		if (w.accountStatus == 3) return '暂未开放'
+		return '去开通 ›'
+	}
+
+	// 加载钱包列表
+	async function load(): Promise<void> {
+		status.value = 'loading'
+		try {
+			wallets.value = await getWallets()
+			status.value = 'done'
+		} catch (e) {
+			status.value = 'error'
+		}
+		uni.stopPullDownRefresh()
+	}
+
+	/**
+	 * 开通钱包：调用 openWallet
+	 *  - 返回 URL（第三方开户页面）→ 用 web-view 打开，返回本页后刷新状态
+	 *  - 没有 URL → 视为开通成功，直接刷新
+	 */
+	async function doOpen(w: Wallet): Promise<void> {
+		opening = true
+		uni.showLoading({ title: '正在开通' })
+		try {
+			const url = await openWallet(w.provider)
+			uni.hideLoading()
+			if (url != '') {
+				uni.navigateTo({ url: `/pages/common/webview?title=${encodeURIComponent(w.name)}&url=${encodeURIComponent(url)}` })
+			} else {
+				toast('开通成功')
+				load()
+			}
+		} catch (e) {
+			uni.hideLoading()
+			const msg = errorMessage(e)
+			toast(msg != '' ? msg : '开通失败，请稍后重试')
+		}
+		opening = false
+	}
+
+	// 点击卡片：已开通（钱包详情待开发）/ 冻结、暂未开放给提示 / 未开通确认后开通
+	const onTap = (w: Wallet) => {
+		if (opening) return
+		if (w.accountStatus == 1) { toast(`${w.name}详情（待开发）`); return }
+		if (w.accountStatus == 2) { toast('钱包已冻结，请联系客服'); return }
+		if (w.accountStatus == 3) { toast('该钱包暂未开放'); return }
+		uni.showModal({
+			title: `开通${w.name}`,
+			content: '开通需要完成实名认证，将跳转到支付机构页面完成开户',
+			confirmText: '去开通',
+			success: (res) => { if (res.confirm) doOpen(w) }
+		})
+	}
+
+	onLoad((_) => { load() })
+	// 从开户页面返回时刷新状态
+	onShow(() => { if (status.value == 'done') load() })
+	onPullDownRefresh(() => { load() })
+</script>
+
+<style lang="scss">
+	.page { background-color: $color-bg; padding-bottom: 60rpx; }
+	.state { padding-top: 100rpx; }
+	.list { padding: 10rpx 18rpx 0; }
+	.card { height: 196rpx; border-radius: $radius-lg; padding: 0 48rpx; justify-content: center; margin-bottom: 22rpx; }
+	.card-zhifu { background-image: linear-gradient(to right, $color-wallet-zhifu-start, $color-wallet-zhifu-end); }
+	.card-huifu { background-image: linear-gradient(to right, $color-wallet-huifu-start, $color-wallet-huifu-end); }
+	.card-other { background-image: linear-gradient(to right, $color-wallet-other-start, $color-wallet-other-end); }
+	.card-head { flex-direction: row; align-items: center; justify-content: space-between; }
+	.card-name { font-size: $font-md; color: $color-white; font-weight: 500; }
+	.card-status { padding: 6rpx 18rpx; border-radius: $radius-pill; border: 1rpx solid $color-white-60; }
+	.card-status-text { font-size: $font-sm; color: $color-white; white-space: nowrap; }
+	.card-desc { margin-top: 20rpx; font-size: $font-sm; color: $color-white-60; }
+	.tip { padding: 20rpx 40rpx; text-align: center; font-size: $font-sm; line-height: 36rpx; color: $color-text-4; }
+</style>

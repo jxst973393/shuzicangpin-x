@@ -1,0 +1,23 @@
+<template>
+	<!-- 通用网页页：打开第三方页面（如钱包开户、支付收银台）。参数：url 网页地址，title 标题 -->
+	<view class="page">
+		<page-nav :title="title" />
+		<web-view v-if="url != ''" class="web" :src="url"></web-view>
+	</view>
+</template>
+
+<script setup lang="uts">
+	// 页面标题与网页地址（均由跳转参数传入，已 encodeURIComponent）
+	const title = ref('')
+	const url = ref('')
+
+	onLoad((options: OnLoadOptions) => {
+		title.value = decodeURIComponent(options['title'] ?? '')
+		url.value = decodeURIComponent(options['url'] ?? '')
+	})
+</script>
+
+<style lang="scss">
+	.page { flex: 1; background-color: $color-bg; }
+	.web { flex: 1; }
+</style>

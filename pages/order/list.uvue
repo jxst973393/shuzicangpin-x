@@ -1,0 +1,132 @@
+<template>
+	<!-- 订单列表（design/我的订单.png）：订单号搜索 + 全部 / 待付款 / 已完成 / 已取消；「我的」页「我的订单 · 全部 / 待付款」进入
+	     设计稿还有 待发货 / 待收货 / 退款售后 / 转赠，后端只有藏品订单三种状态，暂不显示 -->
+	<view class="page">
+		<!-- 顶部：返回 + 标题 + 搜索框（固定） -->
+		<view class="nav" :style="{ paddingTop: statusBarHeight + 'px' }">
+			<view class="nav-bar">
+				<view class="back" @click="back"><image class="back-icon" src="/static/images/common/icon-back.png" mode="aspectFit" /></view>
+				<text class="nav-title">订单</text>
+				<view class="search">
+					<image class="search-icon" src="/static/images/home/icon-search.png" mode="aspectFit" />
+					<input v-model="keyword" class="search-input" placeholder="订单号" confirm-type="search" @confirm="onSearch" />
+					<text v-if="keyword != ''" class="search-clear" @click="clearKeyword">×</text>
+				</view>
+			</view>
+			<view class="tabs">
+				<tab-switch v-model="status" :tabs="tabs" @change="onTabChange" />
+			</view>
+		</view>
+		<view :style="{ height: navHeight + 'px' }" />
+
+		<view class="list">
+			<order-card v-for="o in orders" :key="o.id" :order="o" @open="openDetail" @cancel="onCancel" @pay="onPay" @rebuy="onRebuy" />
+		</view>
+		<list-status :status="listStatus" :empty-text="keyword != '' ? '没有找到相关订单' : '暂无订单'" @retry="loadOrders(false)" />
+	</view>
+</template>
+
+<script setup lang="uts">
+	import { CollectionOrder, PageResult, TabOption } from '@/types/index.uts'
+	import { getOrders } from '@/api/order.uts'
+	import { cancelOrder, payOrder, rebuyOrder } from '@/utils/order-actions.uts'
+	import { STATUS_BAR_HEIGHT, rpx } from '@/utils/device.uts'
+
+	const PAGE_SIZE = 10
+	const statusBarHeight = STATUS_BAR_HEIGHT
+	// 导航高度：状态栏 + 标题栏 100rpx + Tab 88rpx
+	const navHeight = STATUS_BAR_HEIGHT + rpx(188)
+
+	// Tab 的 value 即接口 status 查询值：'' 全部 | '0' 待付款 | '1' 已完成 | '4' 已取消
+	const tabs: TabOption[] = [
+		{ label: '全部', value: '' },
+		{ label: '待付款', value: '0' },
+		{ label: '已完成', value: '1' },
+		{ label: '已取消', value: '4' }
+	]
+	const status = ref('')
+	const keyword = ref('')
+
+	// 订单分页
+	const orders = ref<CollectionOrder[]>([])
+	const listStatus = ref('more')
+	let page = 1
+	let reqId = 0
+
+	// 返回上一页
+	const back = () => { uni.navigateBack({}) }
+
+	// 加载订单：reset=true 重新加载第一页（切换 Tab、搜索、下拉刷新），false 加载下一页；reqId 丢弃过期请求结果
+	async function loadOrders(reset: boolean): Promise<void> {
+		const s = listStatus.value
+		if (!reset && (s == 'loading' || s == 'noMore' || s == 'empty')) return
+		if (reset) page = 1
+		const id = ++reqId
+		listStatus.value = 'loading'
+		try {
+			const res: PageResult<CollectionOrder> = await getOrders(status.value, keyword.value.trim(), page, PAGE_SIZE)
+			if (id != reqId) return
+			orders.value = reset ? res.list : orders.value.concat(res.list)
+			page++
+			if (orders.value.length == 0) listStatus.value = 'empty'
+			else listStatus.value = (orders.value.length >= res.total || res.list.length == 0) ? 'noMore' : 'more'
+		} catch (e) {
+			if (id == reqId) listStatus.value = 'error'
+		}
+	}
+
+	// 切换 Tab：回到顶部并重新加载
+	const onTabChange = (_: string) => {
+		uni.pageScrollTo({ scrollTop: 0, duration: 0 })
+		loadOrders(true)
+	}
+
+	// 搜索：按订单号重新加载
+	const onSearch = (_: UniInputConfirmEvent) => { loadOrders(true) }
+	// 清空搜索词并重新加载
+	const clearKeyword = () => {
+		keyword.value = ''
+		loadOrders(true)
+	}
+
+	// 进入订单详情
+	const openDetail = (o: CollectionOrder) => {
+		uni.navigateTo({ url: `/pages/order/detail?id=${o.id}` })
+	}
+
+	// 取消订单，成功后刷新列表
+	const onCancel = (o: CollectionOrder) => { cancelOrder(o, () => { loadOrders(true) }) }
+	// 去支付
+	const onPay = (o: CollectionOrder) => { payOrder(o) }
+	// 再买一单
+	const onRebuy = (o: CollectionOrder) => { rebuyOrder(o) }
+
+	// 下拉刷新
+	async function refresh(): Promise<void> {
+		await loadOrders(true)
+		uni.stopPullDownRefresh()
+	}
+
+	// 参数 status：默认选中的 Tab（如「我的」页待付款入口传 0）
+	onLoad((options: OnLoadOptions) => {
+		status.value = options['status'] ?? ''
+		loadOrders(true)
+	})
+	onPullDownRefresh(() => { refresh() })
+	onReachBottom(() => { loadOrders(false) })
+</script>
+
+<style lang="scss">
+	.page { background-color: $color-order-bg; padding-bottom: 60rpx; }
+	.nav { position: fixed; top: 0; left: 0; right: 0; z-index: 90; background-color: $color-bg; }
+	.nav-bar { height: 100rpx; flex-direction: row; align-items: center; padding-right: 24rpx; }
+	.back { width: 78rpx; height: 100rpx; padding-left: 16rpx; justify-content: center; }
+	.back-icon { width: 30rpx; height: 42rpx; }
+	.nav-title { font-size: $font-lg; font-weight: 700; color: $color-text; white-space: nowrap; }
+	.search { flex: 1; margin-left: 40rpx; height: 60rpx; border: 2rpx solid $color-text; border-radius: $radius-md; flex-direction: row; align-items: center; padding: 0 20rpx; }
+	.search-icon { width: 30rpx; height: 30rpx; }
+	.search-input { flex: 1; margin-left: 14rpx; font-size: $font-sm; color: $color-text; }
+	.search-clear { font-size: $font-lg; color: $color-text-4; padding-left: 12rpx; }
+	.tabs { padding: 0 20rpx; }
+	.list { padding: 20rpx 18rpx 0; }
+</style>

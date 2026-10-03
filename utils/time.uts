@@ -38,3 +38,18 @@ export function formatCountdown(ms: number): string {
 	if (hours > 0) return `${pad2(hours)}:${pad2(minutes)}:${pad2(seconds)}`
 	return `${pad2(minutes)}:${pad2(seconds)}`
 }
+
+/**
+ * 解析后端时间字符串「yyyy-MM-dd HH:mm:ss」为时间戳（毫秒），格式不对返回 0
+ * 手动拆分构造本地时间，避免不同平台 Date 解析字符串的差异
+ */
+export function parseTime(s: string): number {
+	const m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})(?:[ T](\d{1,2}):(\d{1,2})(?::(\d{1,2}))?)?/)
+	if (m == null) return 0
+	// 取第 i 个匹配分组转成数字，缺失为 0
+	const n = (i: number): number => {
+		const v = m![i]
+		return v == null || v == '' ? 0 : parseInt(v!)
+	}
+	return new Date(n(1), n(2) - 1, n(3), n(4), n(5), n(6)).getTime()
+}

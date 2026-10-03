@@ -1,0 +1,67 @@
+<template>
+	<!-- 订单卡片（design/我的订单.png）：状态、藏品图 / 名称 / 订单号 / 单价 / 数量、按状态显示操作按钮 -->
+	<view class="card" @click="emit('open', order)">
+		<view class="head">
+			<text class="type">{{ order.orderType == 2 ? '市场购买' : '首发购买' }}</text>
+			<text class="status">{{ statusText }}</text>
+		</view>
+		<view class="body">
+			<image class="img" :src="order.collectionImage" mode="aspectFill" />
+			<view class="info">
+				<view class="row">
+					<text class="name">{{ order.collectionName }}</text>
+					<text class="price">¥{{ order.unitPrice != '' ? order.unitPrice : order.totalAmount }}</text>
+				</view>
+				<text class="sub">订单号：{{ order.orderNo }}</text>
+				<text class="sub">共{{ order.quantity }}件</text>
+			</view>
+		</view>
+		<!-- 待付款：取消订单 / 去支付；已完成、已取消：再买一单 -->
+		<view class="actions">
+			<view v-if="order.status == 0" class="btn btn-gray" @click.stop="emit('cancel', order)">
+				<text class="btn-text btn-text-gray">取消订单</text>
+			</view>
+			<view v-if="order.status == 0" class="btn" @click.stop="emit('pay', order)">
+				<text class="btn-text">去支付</text>
+			</view>
+			<view v-if="order.status != 0" class="btn" @click.stop="emit('rebuy', order)">
+				<text class="btn-text">再买一单</text>
+			</view>
+		</view>
+	</view>
+</template>
+
+<script setup lang="uts">
+	import { CollectionOrder } from '@/types/index.uts'
+	import { orderStatusText } from '@/api/order.uts'
+
+	const props = defineProps<{ order: CollectionOrder }>()
+	const emit = defineEmits<{
+		(e: 'open', order: CollectionOrder): void
+		(e: 'cancel', order: CollectionOrder): void
+		(e: 'pay', order: CollectionOrder): void
+		(e: 'rebuy', order: CollectionOrder): void
+	}>()
+
+	// 状态文字（待付款 / 已完成 / 已取消）
+	const statusText = computed((): string => orderStatusText(props.order.status))
+</script>
+
+<style lang="scss">
+	.card { background-color: $color-bg; border-radius: $radius-lg; padding: 22rpx 20rpx 24rpx; margin-bottom: 20rpx; }
+	.head { flex-direction: row; justify-content: space-between; align-items: center; }
+	.type { font-size: $font-sm; color: $color-text-2; }
+	.status { font-size: $font-sm; color: $color-order-status; }
+	.body { margin-top: 18rpx; flex-direction: row; }
+	.img { width: 160rpx; height: 160rpx; border-radius: $radius-md; }
+	.info { flex: 1; margin-left: 12rpx; }
+	.row { flex-direction: row; justify-content: space-between; align-items: center; }
+	.name { flex: 1; font-size: $font-md; color: $color-text; font-weight: 500; lines: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.price { margin-left: 12rpx; font-size: $font-md; color: $color-text; white-space: nowrap; }
+	.sub { margin-top: 10rpx; font-size: $font-sm; color: $color-text-4; lines: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.actions { margin-top: 10rpx; flex-direction: row; justify-content: flex-end; }
+	.btn { margin-left: 16rpx; height: 46rpx; padding: 0 18rpx; border-radius: 8rpx; background-color: $color-verified-bg; justify-content: center; }
+	.btn-gray { background-color: $color-bg-block; }
+	.btn-text { font-size: $font-sm; color: $color-order-status; white-space: nowrap; }
+	.btn-text-gray { color: $color-text-3; }
+</style>

@@ -1,0 +1,45 @@
+/**
+ * 藏品图鉴接口（design/藏品图鉴.png）
+ *  - 图鉴分类（系列）  GET /api/controller/handbook/categories
+ *  - 分类下的藏品      GET /api/controller/handbook/collections?categoryId=
+ * 文档未写返回字段，按常见命名兼容；TODO 用 scripts/api_probe.py 拿到真实返回后核对
+ */
+import { HandbookCategory, HandbookItem } from '@/types/index.uts'
+import { MOCK_MINE } from '@/config/env.uts'
+import { get } from '@/utils/request.uts'
+import { asObj, jNum, jStrAny, rawPage } from '@/utils/json.uts'
+import { delay } from '@/mock/common.uts'
+
+// 后端分类 → HandbookCategory（id / categoryId，name / categoryName）
+function toCategory(item: any): HandbookCategory {
+	const o = asObj(item)
+	return { id: jStrAny(o, ['id', 'categoryId']), name: jStrAny(o, ['name', 'categoryName', 'title']) } as HandbookCategory
+}
+
+// 后端图鉴藏品 → HandbookItem；拥有数量取 ownCount / count / holdCount，大于 0 视为已点亮
+function toItem(item: any): HandbookItem {
+	const o = asObj(item)
+	let own = jNum(o, 'ownCount', -1)
+	if (own < 0) own = jNum(o, 'holdCount', -1)
+	if (own < 0) own = jNum(o, 'count', 0)
+	const ownedFlag = jStrAny(o, ['isOwn', 'owned', 'isLight', 'light'])
+	return {
+		id: jStrAny(o, ['id', 'collectionId']),
+		name: jStrAny(o, ['name', 'collectionName']),
+		image: jStrAny(o, ['image', 'coverUrl', 'collectionImage', 'cover']),
+		owned: own > 0 || ownedFlag == '1' || ownedFlag == 'true',
+		ownCount: own
+	} as HandbookItem
+}
+
+// 图鉴分类列表（系列）
+export async function getHandbookCategories(): Promise<HandbookCategory[]> {
+	if (MOCK_MINE) return await delay<HandbookCategory[]>([{ id: '1', name: '青铜器系列' }, { id: '2', name: '青花瓷系列' }] as HandbookCategory[])
+	return rawPage(await get('/api/controller/handbook/categories', null)).items.map((x: any): HandbookCategory => toCategory(x))
+}
+
+// 某个系列下的图鉴藏品
+export async function getHandbookItems(categoryId: string): Promise<HandbookItem[]> {
+	if (MOCK_MINE) return await delay<HandbookItem[]>([{ id: '1', name: '九鼎', image: '/static/images/handbook/item-ding.png', owned: true, ownCount: 1 }] as HandbookItem[])
+	return rawPage(await get(`/api/controller/handbook/collections?categoryId=${categoryId}`, null)).items.map((x: any): HandbookItem => toItem(x))
+}

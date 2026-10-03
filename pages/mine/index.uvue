@@ -31,21 +31,21 @@
 						<text class="meta" @click="copy(user!.uid, '花藏号')">花藏号：{{ user!.uid }}</text>
 						<text class="meta" @click="copy(user!.walletAddress, '钱包地址')">钱包地址：{{ shortAddress }}</text>
 					</view>
-					<view class="home-link" @click="toast('我的个人主页')">
+					<view class="home-link" @click="go('/pages/user/home')">
 						<text class="home-link-text">进入主页</text>
 						<text class="home-link-arrow">›</text>
 					</view>
 				</view>
 
 				<!-- 藏品图鉴 + 总资产 -->
-				<image class="tujian" src="/static/images/mine/banner-tujian.png" mode="aspectFill" @click="toast('藏品图鉴')" />
+				<image class="tujian" src="/static/images/mine/banner-tujian.png" mode="aspectFill" @click="go('/pages/handbook/index')" />
 				<view class="card card-assets">
 					<view class="card-head">
 						<view class="card-title-wrap">
 							<text class="card-title">总资产</text>
 							<image :class="showAssets ? 'eye' : 'eye eye-closed'" src="/static/images/mine/icon-eye.png" mode="aspectFit" @click="toggleAssets" />
 						</view>
-						<view class="card-more" @click="toast('我的钱包')">
+						<view class="card-more" @click="go('/pages/wallet/index')">
 							<text class="card-more-text">进入钱包</text>
 							<view class="dot-arrow"><text class="dot-arrow-text">›</text></view>
 						</view>
@@ -62,13 +62,13 @@
 				<view class="card card-orders">
 					<view class="card-head card-head-orders">
 						<text class="card-title">我的订单</text>
-						<view class="card-more" @click="toast('全部订单')">
+						<view class="card-more" @click="go('/pages/order/list')">
 							<text class="card-more-text">全部</text>
 							<view class="dot-arrow"><text class="dot-arrow-text">›</text></view>
 						</view>
 					</view>
 					<view class="order-list">
-						<view v-for="(o, i) in orderEntries" :key="o.key" class="order" @click="toast(o.label)">
+						<view v-for="(o, i) in orderEntries" :key="o.key" class="order" @click="onOrderEntry(o)">
 							<view class="order-icon-wrap">
 								<image class="order-icon" :src="`/static/images/mine/icon-order-${i}.png`" mode="aspectFit" />
 								<view v-if="orderCount(o.key) > 0" class="badge"><text class="badge-text">{{ orderCount(o.key) > 99 ? '99+' : `${orderCount(o.key)}` }}</text></view>
@@ -102,7 +102,7 @@
 							<text class="date-day">{{ dayOf(m) }}</text>
 						</view>
 						<view class="moment-head">
-							<text class="moment-time">{{ m.createTime.substring(11, 16) }}</text>
+							<text class="moment-time">{{ timeOf(m) }}</text>
 							<text class="moment-delete" @click="onDelete(m)">删除</text>
 						</view>
 						<text class="moment-content">{{ briefOf(m) }}</text>
@@ -212,7 +212,7 @@
 			{ label: '藏品数量', value: `${a.collectionCount}`, action: '' },
 			{ label: '资产预估', value: a.estimate, action: '' },
 			{ label: '文脉积分', value: `${a.points}`, action: '文脉积分' },
-			{ label: '钱包余额', value: a.balance, action: '' }
+			{ label: '钱包余额', value: a.balance, action: 'wallet' }
 		]
 	})
 
@@ -235,6 +235,18 @@
 	}
 
 	// 未开发功能的统一提示
+	// 进入二级页面
+	const go = (url: string) => { uni.navigateTo({ url: url }) }
+
+	/**
+	 * 订单入口：待付款 → 订单列表「待付款」；待发货 / 待收货 / 退款售后 / 挂售后端暂无对应接口，提示待开发
+	 */
+	const onOrderEntry = (o: OrderEntry) => {
+		if (o.key == 'unpaid') { go('/pages/order/list?status=0'); return }
+		toast(o.label)
+	}
+
+	// 未开发功能的统一提示
 	const toast = (title: string) => {
 		uni.showToast({ title: `${title}（待开发）`, icon: 'none' })
 	}
@@ -254,6 +266,7 @@
 
 	// 点击资产格子：只有带 action 的才响应
 	const onStat = (s: Stat) => {
+		if (s.action == 'wallet') { go('/pages/wallet/index'); return }
 		if (s.action != '') toast(s.action)
 	}
 
@@ -293,14 +306,18 @@
 	// 动态正文摘要（超过 BRIEF_MAX 字截断并加省略号）
 	const briefOf = (m: Moment): string => m.content.length > BRIEF_MAX ? `${m.content.substring(0, BRIEF_MAX)}……` : m.content
 
-	// 时间轴：同一天只在第一条显示日期
+	// 动态时间：有具体时间显示「12:00」，否则显示后端的相对时间（如「1小时前」）
+	const timeOf = (m: Moment): string => m.createTime.length >= 16 ? m.createTime.substring(11, 16) : m.timeText
+
+	// 动态日期的「月」，用于时间轴日期气泡
 	const monthOf = (m: Moment): string => `${parseInt(m.createTime.substring(5, 7))}`
 	// 动态日期的「日」，用于时间轴日期气泡
 	const dayOf = (m: Moment): string => `${parseInt(m.createTime.substring(8, 10))}`
 	// 是否为当天第一条动态（同一天只在第一条显示日期气泡）
 	function isFirstOfDay(i: number): boolean {
-		if (i == 0) return true
 		const list = moments.value
+		if (list[i].createTime == '') return false
+		if (i == 0) return true
 		return list[i].createTime.substring(0, 10) != list[i - 1].createTime.substring(0, 10)
 	}
 
