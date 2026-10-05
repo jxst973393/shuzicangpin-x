@@ -1,0 +1,17 @@
+/**
+ * 本地偏好设置（隐私开关、视频自动上传等）
+ * 后端暂无对应接口，先保存在本机；接口提供后改为调用接口并以服务端为准
+ */
+const PREFIX = 'pref_'
+
+// 读取开关，未设置过返回默认值
+export function getPref(key: string, def: boolean): boolean {
+	const v = uni.getStorageSync(PREFIX + key)
+	if (typeof v == 'string' && (v as string) != '') return (v as string) == '1'
+	return def
+}
+
+// 保存开关
+export function setPref(key: string, value: boolean) {
+	uni.setStorageSync(PREFIX + key, value ? '1' : '0')
+}

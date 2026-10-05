@@ -1,0 +1,69 @@
+<template>
+	<!-- 关于花藏（无设计稿）：Logo、版本号、检查更新、用户协议、隐私政策 -->
+	<view class="page">
+		<page-nav title="关于花藏" />
+		<view class="brand">
+			<view class="logo"><text class="logo-text">花藏</text></view>
+			<text class="version">版本 {{ versionName }}</text>
+		</view>
+		<view class="group">
+			<setting-cell title="检查更新" :value="checking ? '检查中…' : ''" @select="onCheck" />
+			<setting-cell title="服务条款" @select="go('/pages/common/agreement?type=terms')" />
+			<setting-cell title="隐私政策" :last="true" @select="go('/pages/common/agreement?type=privacy')" />
+		</view>
+	</view>
+</template>
+
+<script setup lang="uts">
+	import { checkUpdate } from '@/api/app.uts'
+	import { errorMessage } from '@/utils/validate.uts'
+
+	// 当前版本号（manifest.json 的 versionName）
+	const versionName = uni.getAppBaseInfo().appVersion ?? ''
+	const checking = ref(false)
+
+	// 进入子页面
+	const go = (url: string) => { uni.navigateTo({ url: url }) }
+
+	/**
+	 * 检查更新：有新版本时弹窗（强制更新不能取消），点击更新用系统浏览器 / 应用市场打开下载地址
+	 * 安装包 / 热更新的具体下载安装方式待与后端确认
+	 */
+	async function doCheck(): Promise<void> {
+		checking.value = true
+		try {
+			const info = await checkUpdate()
+			if (!info.hasUpdate) {
+				uni.showToast({ title: '已是最新版本', icon: 'none' })
+			} else {
+				uni.showModal({
+					title: `发现新版本 ${info.versionName}`,
+					content: info.description != '' ? info.description : '建议立即更新',
+					showCancel: !info.force,
+					confirmText: '立即更新',
+					success: (res) => {
+						if (res.confirm && info.downloadUrl != '') {
+							uni.navigateTo({ url: `/pages/common/webview?title=${encodeURIComponent('下载更新')}&url=${encodeURIComponent(info.downloadUrl)}` })
+						}
+					}
+				})
+			}
+		} catch (e) {
+			const msg = errorMessage(e)
+			uni.showToast({ title: msg != '' ? msg : '检查失败，请稍后重试', icon: 'none' })
+		}
+		checking.value = false
+	}
+
+	// 点击检查更新（检查中不重复请求）
+	const onCheck = () => { if (!checking.value) doCheck() }
+</script>
+
+<style lang="scss">
+	.page { background-color: $color-settings-bg; }
+	.brand { align-items: center; padding: 80rpx 0 60rpx; }
+	.logo { width: 140rpx; height: 140rpx; border-radius: 36rpx; background-color: $color-primary; align-items: center; justify-content: center; }
+	.logo-text { font-size: 44rpx; color: $color-white; font-weight: 700; } /* 占位：拿到 App 图标后换成 image */
+	.version { margin-top: 24rpx; font-size: $font-base; color: $color-text-3; }
+	.group { margin: 0 18rpx; background-color: $color-bg; border-radius: $radius-lg; }
+</style>

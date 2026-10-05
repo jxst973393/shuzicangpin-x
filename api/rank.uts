@@ -1,0 +1,43 @@
+/**
+ * 榜单接口（design/榜单.png）
+ *  - GET /api/user/getBang（文档无参数、无返回说明；设计稿有 藏品榜 / 邀请榜 / 日消费榜 / 藏品热度榜 / 作者榜，
+ *    后端是否区分榜单类型待确认，目前统一展示该接口返回的列表）
+ * 字段按常见命名兼容（见 toRankItem）；TODO 真机拿到返回后核对
+ */
+import { RankItem } from '@/types/index.uts'
+import { MOCK_MINE } from '@/config/env.uts'
+import { get } from '@/utils/request.uts'
+import { asObj, jStrAny, jArrAny, rawPage } from '@/utils/json.uts'
+import { delay } from '@/mock/common.uts'
+
+// 大数字格式化：1 万以上显示「23.9W」（字符串原样返回）
+function formatBig(v: string): string {
+	const n = parseFloat(v)
+	if (isNaN(n)) return v
+	return n >= 10000 ? `${(n / 10000).toFixed(1)}W` : `${n}`
+}
+
+// 后端榜单条目 → RankItem
+function toRankItem(item: any): RankItem {
+	const o = asObj(item)
+	return {
+		id: jStrAny(o, ['id', 'collectionId', 'userId']),
+		name: jStrAny(o, ['name', 'collectionName', 'nickName', 'title'], '—'),
+		image: jStrAny(o, ['image', 'coverUrl', 'collectionImage', 'avatar']),
+		heat: formatBig(jStrAny(o, ['heat', 'hot', 'hotValue', 'score'])),
+		volume: formatBig(jStrAny(o, ['volume', 'tradeCount', 'dealCount', 'count', 'amount', 'num']))
+	} as RankItem
+}
+
+// 获取榜单列表（data 为数组，或对象里的 list / records / rows）
+export async function getRankList(): Promise<RankItem[]> {
+	if (MOCK_MINE) {
+		const list: RankItem[] = []
+		for (let i = 0; i < 8; i++) list.push({ id: `${i}`, name: '青铜器', image: '/static/images/mine/collection-zun.png', heat: '23.9W', volume: '24万' } as RankItem)
+		return await delay<RankItem[]>(list)
+	}
+	const data = await get('/api/user/getBang', null)
+	let items = rawPage(data).items
+	if (items.length == 0) items = jArrAny(asObj(data), ['bang', 'rankList', 'data'])
+	return items.map((x: any): RankItem => toRankItem(x))
+}

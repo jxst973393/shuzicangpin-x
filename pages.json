@@ -18,7 +18,16 @@
 		{ "path": "pages/order/detail", "style": { "navigationStyle": "custom" } },
 		{ "path": "pages/common/webview", "style": { "navigationStyle": "custom" } },
 		{ "path": "pages/user/realname", "style": { "navigationStyle": "custom" } },
-		{ "path": "pages/user/edit", "style": { "navigationStyle": "custom" } }
+		{ "path": "pages/user/edit", "style": { "navigationStyle": "custom" } },
+		{ "path": "pages/settings/index", "style": { "navigationStyle": "custom" } },
+		{ "path": "pages/settings/account", "style": { "navigationStyle": "custom" } },
+		{ "path": "pages/settings/pay-password", "style": { "navigationStyle": "custom" } },
+		{ "path": "pages/settings/privacy", "style": { "navigationStyle": "custom" } },
+		{ "path": "pages/settings/general", "style": { "navigationStyle": "custom" } },
+		{ "path": "pages/settings/about", "style": { "navigationStyle": "custom" } },
+		{ "path": "pages/invite/index", "style": { "navigationStyle": "custom" } },
+		{ "path": "pages/task/index", "style": { "navigationStyle": "custom" } },
+		{ "path": "pages/rank/index", "style": { "navigationStyle": "custom" } }
 	],
 	"tabBar": {
 		"color": "#808080",

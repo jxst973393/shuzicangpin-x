@@ -1,0 +1,43 @@
+/**
+ * 邀请好友接口（design/邀请好友.png）
+ *  - 我的一级邀请列表  GET  /api/user/getUserOneInvitePage?current=&size=
+ *  - 绑定上级          POST /api/user/bindInvite { inviteCode }（填写他人邀请码，页面暂未使用）
+ * 我的邀请码 / 二维码 / 海报来自用户信息（userCode、qrCode、invitePoster）
+ */
+import { Invitee, PageResult } from '@/types/index.uts'
+import { MOCK_MINE } from '@/config/env.uts'
+import { get, post } from '@/utils/request.uts'
+import { asObj, jStr, jNum, jStrAny, rawPage } from '@/utils/json.uts'
+import { delay, AVATAR } from '@/mock/common.uts'
+
+// 后端邀请记录 → Invitee（字段见接口说明）
+function toInvitee(item: any): Invitee {
+	const o = asObj(item)
+	return {
+		id: jStrAny(o, ['userId', 'id']),
+		nickname: jStr(o, 'nickName', '花藏用户'),
+		avatar: jStr(o, 'avatar', AVATAR),
+		userCode: jStr(o, 'userCode'),
+		verified: jNum(o, 'authState') == 1,
+		walletOpened: jNum(o, 'walletStatus') == 1,
+		reward: jStr(o, 'assistReward'),
+		createTime: jStr(o, 'createTime')
+	} as Invitee
+}
+
+// 我的邀请列表（分页）
+export async function getInvitees(page: number, pageSize: number): Promise<PageResult<Invitee>> {
+	if (MOCK_MINE) {
+		const list: Invitee[] = [{ id: '1', nickname: '小红设计师', avatar: AVATAR, userCode: '159***812', verified: true, walletOpened: true, reward: '10', createTime: '2026-10-12 12:20:00' } as Invitee]
+		return await delay<PageResult<Invitee>>({ list: list, total: 1, page: page, pageSize: pageSize } as PageResult<Invitee>)
+	}
+	const raw = rawPage(await get(`/api/user/getUserOneInvitePage?current=${page}&size=${pageSize}`, null))
+	return { list: raw.items.map((x: any): Invitee => toInvitee(x)), total: raw.total, page: page, pageSize: pageSize } as PageResult<Invitee>
+}
+
+// 绑定上级（填写邀请人的邀请码）
+export async function bindInviter(inviteCode: string): Promise<boolean> {
+	if (MOCK_MINE) return await delay<boolean>(true)
+	await post('/api/user/bindInvite', { inviteCode: inviteCode } as UTSJSONObject)
+	return true
+}

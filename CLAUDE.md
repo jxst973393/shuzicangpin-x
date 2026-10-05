@@ -121,6 +121,11 @@
   - 藏品图鉴 `pages/handbook/index`、订单列表 / 详情 `pages/order/list`、`pages/order/detail`（组件 `order-card`，操作在 `utils/order-actions.uts`）
   - 订单「取消 / 支付」接口 `keepCollectionOrder` 的 type 取值未确认：`api/order.uts` 的 `ORDER_ACTION_CONFIRMED = false`，确认后改 true
 - [x] 按产品逻辑修正：登录后实名认证（KYC）；个人主页 Tab 改为 商城 / 动态 / 藏品，本人【编辑资料】（`pages/user/edit`）、他人【关注】（`?userId=`）；社区点作者进主页；四个一级页面加侧边栏 + 消息入口，侧边栏补藏品图鉴 / 藏品帮 DNA / NFC 验真 / 寄回托管；「我的」加会员中心入口、实名状态、功能区（图鉴 / 邀请 / NFC / 寄回托管 / 卡券）
-- [ ] 「我的」第二批：设置（账号安全、修改密码 / 支付密码、实名认证、编辑资料）、邀请好友、每日任务（签到）、客服、榜单
+- [x] 「我的」第二批（字段多为兼容写法，**待真机核对**）：
+  - 设置 `pages/settings/*`：设置首页、账号与安全、支付密码（`reset_pay_password` 验证码 + 6 位数字）、隐私设置、通用设置、关于花藏（检查更新）；设置行组件 `setting-cell`
+  - 隐私开关、视频自动上传暂存本机（`utils/local-settings.uts`），后端无接口
+  - 邀请好友 `pages/invite/index`（邀请码 = 花藏号，二维码 = 用户信息 qrCode，邀请链接按登录返回格式拼接待确认；「立即邀请」暂为复制文案）
+  - 任务中心 `pages/task/index`（签到；其他任务无接口）、榜单 `pages/rank/index`（仅藏品榜接 getBang，其余榜待后端）
+  - 客服中心（`utils/drawer.uts` 的 openService：链接用 web-view，文本弹窗可复制）
 - [ ] 设置页及侧边栏其余菜单页面
 - 鸿蒙：`manifest.json` 的 `app-harmony.distribute.bundleName` 待填；`.hbuilderx/launch.json` 鸿蒙输出目录已设为工程内 `unpackage/dist/*/app-harmony`

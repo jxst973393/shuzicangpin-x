@@ -4,6 +4,7 @@
  */
 import { requireLogin } from '@/utils/auth.uts'
 import { logout } from '@/api/auth.uts'
+import { getContact } from '@/api/app.uts'
 
 // 菜单 key 对应的名称（用于「待开发」提示）
 function drawerName(key: string): string {
@@ -20,7 +21,17 @@ function drawerName(key: string): string {
 }
 
 // 需要登录才能进入的菜单
-const NEED_LOGIN_KEYS = ['task', 'handbook', 'ship', 'invite', 'address', 'coupon']
+const NEED_LOGIN_KEYS = ['task', 'handbook', 'ship', 'invite', 'address', 'coupon', 'settings', 'service']
+
+// 已有页面的菜单 → 页面路径
+function pageOf(key: string): string {
+	if (key == 'handbook') return '/pages/handbook/index'
+	if (key == 'rank') return '/pages/rank/index'
+	if (key == 'task') return '/pages/task/index'
+	if (key == 'invite') return '/pages/invite/index'
+	if (key == 'settings') return '/pages/settings/index'
+	return ''
+}
 
 /**
  * 处理侧边栏菜单选择
@@ -42,8 +53,10 @@ export function handleDrawerSelect(key: string, onLogout: () => void) {
 		return
 	}
 	if (NEED_LOGIN_KEYS.includes(key) && !requireLogin()) return
-	if (key == 'handbook') {
-		uni.navigateTo({ url: '/pages/handbook/index' })
+	if (key == 'service') { openService(); return }
+	const url = pageOf(key)
+	if (url != '') {
+		uni.navigateTo({ url: url })
 		return
 	}
 	uni.showToast({ title: `${drawerName(key)}（待开发）`, icon: 'none' })
@@ -53,4 +66,32 @@ export function handleDrawerSelect(key: string, onLogout: () => void) {
 export function openMessages() {
 	if (!requireLogin()) return
 	uni.showToast({ title: '消息中心（待开发）', icon: 'none' })
+}
+
+/**
+ * 客服中心：调用联系客服接口
+ *  - 返回网页地址 → web-view 打开在线客服
+ *  - 返回文本（微信号 / 电话等）→ 弹窗展示，点「复制」复制到剪贴板
+ */
+export function openService() {
+	uni.showLoading({ title: '' })
+	getContact().then((c) => {
+		uni.hideLoading()
+		if (c.value == '') { uni.showToast({ title: '暂无客服信息', icon: 'none' }); return }
+		if (c.type == 'url') {
+			uni.navigateTo({ url: `/pages/common/webview?title=${encodeURIComponent('在线客服')}&url=${encodeURIComponent(c.value)}` })
+			return
+		}
+		uni.showModal({
+			title: '联系客服',
+			content: c.value,
+			confirmText: '复制',
+			success: (res) => {
+				if (res.confirm) uni.setClipboardData({ data: c.value, success: (_) => { uni.showToast({ title: '已复制', icon: 'none' }) } })
+			}
+		})
+	}).catch((_) => {
+		uni.hideLoading()
+		uni.showToast({ title: '获取客服信息失败，请稍后重试', icon: 'none' })
+	})
 }

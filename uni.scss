@@ -125,3 +125,22 @@ $color-handbook-unlit: rgba(247, 243, 235, 0.7); // 未点亮遮罩
 // ===== 订单（design/我的订单.png、订单详情*.png）=====
 $color-order-bg: #F5F5F7;             // 订单页灰底
 $color-order-status: #B22222;         // 订单状态文字
+$color-settings-bg: #F5F5F5;        // 设置类页面灰底（design/设置.png）
+
+// ===== 邀请好友（design/邀请好友.png）=====
+$color-invite-bg: #F5E9DE;            // 页面暖色底
+$color-invite-card: #FCF4EB;          // 我的邀请卡片
+$color-invite-item: #F3E4D6;          // 邀请记录行
+$color-invite-text: #4A2E1A;          // 深棕文字
+$color-invite-accent: #C9772E;        // 橙色强调（钱包、积分）
+$color-invite-btn-start: #1A1A1A;     // 立即邀请按钮渐变
+$color-invite-btn-end: #4A2E1A;
+
+// ===== 每日任务（design/每日任务.png）=====
+$color-task-top: #E85858;             // 顶部红色渐变起
+$color-task-top-end: #F7F7F9;         // 渐变止（页面底色）
+$color-task-day-done: #EFEFEF;        // 已签格子底
+$color-task-day-todo: #FBECEC;        // 待签格子底
+$color-task-day-big-start: #A61E22;   // 第 7 天大奖格子渐变
+$color-task-day-big-end: #F3D2D2;
+$color-task-btn-bg: #F6DADA;          // 去完成按钮底

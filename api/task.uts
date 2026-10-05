@@ -1,0 +1,60 @@
+/**
+ * 每日任务 / 签到接口（design/每日任务.png「任务中心」）
+ *  - 签到信息  GET  /api/sign/info
+ *  - 签到      POST /api/sign/doSign
+ * 文档未写返回字段，按常见命名兼容（见 toSignInfo）；TODO 真机拿到返回后核对字段名
+ * 任务列表（除签到外的任务）后端暂无接口
+ */
+import { SignInfo, SignDay } from '@/types/index.uts'
+import { MOCK_MINE } from '@/config/env.uts'
+import { get, post } from '@/utils/request.uts'
+import { asObj, jNum, jNumAny, jBoolAny, jArrAny } from '@/utils/json.uts'
+import { delay } from '@/mock/common.uts'
+
+// 后端没返回签到格时的默认奖励（与设计稿一致：+1 +1 +3 +3 +3 +3 +9）
+const DEFAULT_REWARDS: number[] = [1, 1, 3, 3, 3, 3, 9]
+
+// 后端签到信息 → SignInfo
+function toSignInfo(data: any | null): SignInfo {
+	const o = asObj(data)
+	const continuous = jNumAny(o, ['continuousDays', 'continueDays', 'signDays', 'continuous', 'days'])
+	const todaySigned = jBoolAny(o, ['todaySign', 'todaySigned', 'isSign', 'isSignToday', 'signed'])
+	const raw = jArrAny(o, ['list', 'signList', 'rewards', 'dayList', 'records'])
+	const days: SignDay[] = []
+	if (raw.length > 0) {
+		raw.forEach((item: any, i: number) => {
+			const d = asObj(item)
+			days.push({
+				reward: jNumAny(d, ['reward', 'points', 'integral', 'score'], DEFAULT_REWARDS[i % 7]),
+				signed: jBoolAny(d, ['signed', 'isSign', 'status']),
+				isToday: jBoolAny(d, ['isToday', 'today'])
+			} as SignDay)
+		})
+	} else {
+		// 按连续天数推算：本周期已签 n 天，第 n+1 天（未签时）为今天
+		const n = continuous % 7
+		for (let i = 0; i < 7; i++) {
+			days.push({ reward: DEFAULT_REWARDS[i], signed: i < n, isToday: todaySigned ? i == n - 1 : i == n } as SignDay)
+		}
+	}
+	return {
+		points: jNumAny(o, ['points', 'integral', 'score', 'totalPoints', 'userPoints']),
+		continuousDays: continuous,
+		todaySigned: todaySigned,
+		days: days
+	} as SignInfo
+}
+
+// 获取签到信息
+export async function getSignInfo(): Promise<SignInfo> {
+	if (MOCK_MINE) return await delay<SignInfo>(toSignInfo({ points: 3400, continuousDays: 2, todaySign: false } as UTSJSONObject))
+	return toSignInfo(await get('/api/sign/info', null))
+}
+
+// 签到，返回本次获得的积分（取不到返回 0，页面以刷新后的积分为准）
+export async function doSign(): Promise<number> {
+	if (MOCK_MINE) return await delay<number>(3)
+	const data = await post('/api/sign/doSign', null)
+	if (data != null && typeof data == 'number') return data as number
+	return jNumAny(asObj(data), ['reward', 'points', 'integral', 'score'], jNum(asObj(data), 'count'))
+}

@@ -1,0 +1,51 @@
+<template>
+	<!-- 隐私设置（design/隐私信息.png）：系统权限管理；对我展示拥有的藏品数、区块链浏览器可被他人搜索（开关）；账号注销；隐私政策；更新公告 -->
+	<view class="page">
+		<page-nav title="隐私设置" />
+		<view class="group">
+			<setting-cell title="系统权限管理" @select="openSystemSettings" />
+			<setting-cell title="对他人展示拥有的藏品数" :is-switch="true" :checked="showCount" @change="onShowCount" />
+			<setting-cell title="区块链浏览器可被他人搜索" :is-switch="true" :checked="searchable" @change="onSearchable" />
+			<setting-cell title="账号注销" :last="true" @select="go('/pages/settings/account')" />
+		</view>
+		<view class="group">
+			<setting-cell title="隐私政策" @select="go('/pages/common/agreement?type=privacy')" />
+			<setting-cell title="更新公告" :last="true" @select="go('/pages/notice/list')" />
+		</view>
+	</view>
+</template>
+
+<script setup lang="uts">
+	import { getPref, setPref } from '@/utils/local-settings.uts'
+
+	// 两个隐私开关：后端暂无接口，先保存在本机（utils/local-settings.uts）
+	const showCount = ref(getPref('show_collection_count', true))
+	const searchable = ref(getPref('chain_searchable', false))
+
+	// 进入子页面
+	const go = (url: string) => { uni.navigateTo({ url: url }) }
+
+	// 系统权限管理：打开系统里本 App 的权限设置页
+	const openSystemSettings = () => {
+		uni.openAppAuthorizeSetting({
+			fail: (_) => { uni.showToast({ title: '请在系统设置中管理权限', icon: 'none' }) }
+		})
+	}
+
+	// 切换「对他人展示拥有的藏品数」
+	const onShowCount = (v: boolean) => {
+		showCount.value = v
+		setPref('show_collection_count', v)
+	}
+
+	// 切换「区块链浏览器可被他人搜索」
+	const onSearchable = (v: boolean) => {
+		searchable.value = v
+		setPref('chain_searchable', v)
+	}
+</script>
+
+<style lang="scss">
+	.page { background-color: $color-settings-bg; }
+	.group { margin: 20rpx 18rpx 0; background-color: $color-bg; border-radius: $radius-lg; }
+</style>

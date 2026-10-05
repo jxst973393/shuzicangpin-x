@@ -1,0 +1,145 @@
+<template>
+	<!-- 邀请好友（design/邀请好友.png）：头图卷轴（邀请码、邀请链接、二维码）+ 我的邀请列表 + 立即邀请；侧边栏 / 功能区「邀请好友」进入 -->
+	<view class="page">
+		<!-- 头图：背景为设计稿裁剪（已抹掉示例二维码 / 邀请码），真实信息叠加在卷轴上 -->
+		<view class="header">
+			<image class="header-bg" src="/static/images/invite/header-bg.png" mode="aspectFill" />
+			<view class="back" :style="{ top: statusBarHeight + 'px' }" @click="back">
+				<text class="back-icon">‹</text>
+			</view>
+			<image v-if="qrCode != ''" class="qr" :src="qrCode" mode="aspectFit" @click="previewQr" />
+			<view class="codes">
+				<view class="code-row">
+					<text class="code-label">我的邀请码</text>
+					<text class="code-value">{{ inviteCode }}</text>
+					<text class="code-copy" @click="copy(inviteCode, '邀请码')">复制</text>
+				</view>
+				<view class="code-row">
+					<text class="code-label">邀请链接</text>
+					<text class="code-value">{{ inviteLink }}</text>
+					<text class="code-copy" @click="copy(inviteLink, '邀请链接')">复制</text>
+				</view>
+			</view>
+		</view>
+
+		<!-- 我的邀请 -->
+		<view class="card">
+			<text class="card-title">我的邀请</text>
+			<view v-for="u in invitees" :key="u.id" class="item">
+				<image class="item-avatar" :src="u.avatar" mode="aspectFill" />
+				<text class="item-name">{{ u.nickname }}</text>
+				<text class="item-mid">{{ u.createTime != '' ? u.createTime.substring(0, 16) : u.userCode }}</text>
+				<text v-if="u.verified" class="item-tag">已实名</text>
+				<text class="item-right">{{ rightText(u) }}</text>
+			</view>
+			<list-status :status="listStatus" empty-text="还没有邀请好友，快去邀请吧" @retry="loadInvitees(false)" />
+		</view>
+
+		<view class="bottom" :style="{ paddingBottom: bottomPad + 'px' }">
+			<view class="btn" @click="share">
+				<text class="btn-text">立即邀请</text>
+			</view>
+		</view>
+	</view>
+</template>
+
+<script setup lang="uts">
+	import { Invitee, PageResult } from '@/types/index.uts'
+	import { getInvitees } from '@/api/invite.uts'
+	import { authState } from '@/utils/auth.uts'
+	import { STATUS_BAR_HEIGHT, SAFE_BOTTOM, rpx } from '@/utils/device.uts'
+
+	const PAGE_SIZE = 20
+	const statusBarHeight = STATUS_BAR_HEIGHT
+	const bottomPad = SAFE_BOTTOM + rpx(20)
+
+	// 邀请码取用户编号（userCode），二维码取用户信息的 qrCode
+	const inviteCode = authState.user?.uid ?? ''
+	const qrCode = authState.user?.inviteQrCode ?? ''
+	// 邀请链接：后端暂无单独字段，按登录接口返回的邀请链接格式拼接（h5 邀请页 + inviteCode），待后端确认
+	const inviteLink = inviteCode != '' ? `https://h5.xingjitu.cc/#/pages/index/index?inviteCode=${inviteCode}` : ''
+
+	// 邀请列表分页
+	const invitees = ref<Invitee[]>([])
+	const listStatus = ref('more')
+	let page = 1
+	let reqId = 0
+
+	// 返回上一页
+	const back = () => { uni.navigateBack({}) }
+
+	// 记录右侧文字：已开通钱包显示「汇付钱包」，否则显示助力奖励「+10积分」
+	const rightText = (u: Invitee): string => {
+		if (u.reward != '' && u.reward != '0') return `+${u.reward}积分`
+		return u.walletOpened ? '已开钱包' : ''
+	}
+
+	// 复制邀请码 / 链接
+	const copy = (data: string, name: string) => {
+		if (data == '') return
+		uni.setClipboardData({ data: data, success: (_) => { uni.showToast({ title: `${name}已复制`, icon: 'none' }) } })
+	}
+
+	// 预览二维码大图（可长按保存）
+	const previewQr = () => { uni.previewImage({ urls: [qrCode], current: 0 }) }
+
+	/**
+	 * 立即邀请：复制邀请文案 + 链接到剪贴板，提示去微信等粘贴发送
+	 * TODO 确认 uni-app x 支持系统分享（或接入微信分享 SDK）后改为直接拉起分享
+	 */
+	const share = () => {
+		if (inviteLink == '') { uni.showToast({ title: '邀请码获取失败，请稍后重试', icon: 'none' }); return }
+		const text = `我在花藏收藏数字文博藏品，邀请你一起加入！邀请码：${inviteCode} ${inviteLink}`
+		uni.setClipboardData({
+			data: text,
+			success: (_) => { uni.showModal({ title: '邀请信息已复制', content: '快去微信、QQ 粘贴发送给好友吧', showCancel: false }) }
+		})
+	}
+
+	// 加载邀请列表：reset=true 重新加载第一页，false 加载下一页；reqId 丢弃过期请求结果
+	async function loadInvitees(reset: boolean): Promise<void> {
+		const s = listStatus.value
+		if (!reset && (s == 'loading' || s == 'noMore' || s == 'empty')) return
+		if (reset) page = 1
+		const id = ++reqId
+		listStatus.value = 'loading'
+		try {
+			const res: PageResult<Invitee> = await getInvitees(page, PAGE_SIZE)
+			if (id != reqId) return
+			invitees.value = reset ? res.list : invitees.value.concat(res.list)
+			page++
+			if (invitees.value.length == 0) listStatus.value = 'empty'
+			else listStatus.value = (invitees.value.length >= res.total || res.list.length == 0) ? 'noMore' : 'more'
+		} catch (e) {
+			if (id == reqId) listStatus.value = 'error'
+		}
+	}
+
+	onLoad((_) => { loadInvitees(true) })
+	onReachBottom(() => { loadInvitees(false) })
+</script>
+
+<style lang="scss">
+	.page { background-color: $color-invite-bg; padding-bottom: 200rpx; }
+	.header { height: 540rpx; }
+	.header-bg { position: absolute; left: 0; top: 0; width: 750rpx; height: 540rpx; }
+	.back { position: absolute; left: 0; width: 96rpx; height: 88rpx; align-items: center; justify-content: center; }
+	.back-icon { font-size: 56rpx; color: $color-invite-text; }
+	.qr { position: absolute; left: 534rpx; top: 276rpx; width: 120rpx; height: 120rpx; background-color: $color-white; border-radius: $radius-sm; }
+	.codes { position: absolute; left: 160rpx; top: 420rpx; width: 470rpx; }
+	.code-row { flex-direction: row; align-items: center; height: 56rpx; }
+	.code-label { width: 160rpx; font-size: $font-base; color: $color-invite-text; white-space: nowrap; }
+	.code-value { flex: 1; font-size: $font-sm; color: $color-text-3; lines: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.code-copy { margin-left: 12rpx; padding-left: 12rpx; border-left: 1rpx solid $color-text-4; font-size: $font-sm; color: $color-text-3; }
+	.card { margin: 10rpx 18rpx 0; padding: 30rpx 34rpx 10rpx; background-color: $color-invite-card; border-radius: $radius-lg; border: 1rpx solid $color-invite-accent; }
+	.card-title { font-size: $font-md; color: $color-text; font-weight: 500; margin-bottom: 20rpx; }
+	.item { flex-direction: row; align-items: center; height: 80rpx; padding: 0 20rpx; margin-bottom: 12rpx; background-color: $color-invite-item; border-radius: $radius-md; }
+	.item-avatar { width: 44rpx; height: 44rpx; border-radius: 22rpx; }
+	.item-name { margin-left: 10rpx; font-size: $font-sm; color: $color-text; max-width: 180rpx; lines: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.item-mid { flex: 1; margin-left: 16rpx; font-size: 22rpx; color: $color-text-4; white-space: nowrap; }
+	.item-tag { margin-right: 12rpx; font-size: 22rpx; color: $color-text-3; white-space: nowrap; }
+	.item-right { font-size: $font-sm; color: $color-invite-accent; white-space: nowrap; }
+	.bottom { position: fixed; left: 0; right: 0; bottom: 0; padding: 20rpx 28rpx 0; background-color: $color-invite-bg; }
+	.btn { height: 88rpx; border-radius: $radius-pill; background-image: linear-gradient(to right, $color-invite-btn-start, $color-invite-btn-end); align-items: center; justify-content: center; }
+	.btn-text { font-size: $font-md; color: $color-white; }
+</style>

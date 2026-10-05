@@ -1,0 +1,45 @@
+<template>
+	<!-- 设置行（design/设置.png、账号安全.png、隐私信息.png、通用设置.png 共用）：
+	     左侧图标（可选）+ 标题；右侧 说明文字 + 箭头，或开关（isSwitch）；last 为分组最后一行时不画分割线 -->
+	<view :class="last ? 'cell' : 'cell cell-line'" @click="onTap">
+		<image v-if="icon != ''" class="icon" :src="icon" mode="aspectFit" />
+		<text :class="danger ? 'title title-danger' : 'title'">{{ title }}</text>
+		<text v-if="!isSwitch && value != ''" class="value">{{ value }}</text>
+		<text v-if="!isSwitch" class="arrow">›</text>
+		<!-- 开关颜色只能写在属性里（无法用 scss 变量），与 $color-primary 保持一致 -->
+		<switch v-if="isSwitch" class="switch" :checked="checked" color="#B22222" @change="onSwitch" />
+	</view>
+</template>
+
+<script setup lang="uts">
+	const props = withDefaults(defineProps<{
+		title: string
+		value?: string // 右侧说明，如「已认证」「123M」
+		icon?: string // 左侧图标路径
+		isSwitch?: boolean // 是否为开关行
+		checked?: boolean // 开关状态
+		danger?: boolean // 危险操作（如账号注销）标题标红
+		last?: boolean
+	}>(), { value: '', icon: '', isSwitch: false, checked: false, danger: false, last: false })
+	const emit = defineEmits<{
+		(e: 'select'): void
+		(e: 'change', v: boolean): void
+	}>()
+
+	// 点击整行：开关行不触发（由开关自己处理）
+	const onTap = () => { if (!props.isSwitch) emit('select') }
+
+	// 开关切换
+	const onSwitch = (e: UniSwitchChangeEvent) => { emit('change', e.detail.value) }
+</script>
+
+<style lang="scss">
+	.cell { flex-direction: row; align-items: center; height: 90rpx; padding: 0 22rpx 0 24rpx; }
+	.cell-line { border-bottom: 1rpx solid $color-bg-block; }
+	.icon { width: 40rpx; height: 40rpx; margin-right: 26rpx; }
+	.title { flex: 1; font-size: $font-base; color: $color-text; white-space: nowrap; }
+	.title-danger { color: $color-primary; }
+	.value { margin-right: 12rpx; font-size: $font-sm; color: $color-text-4; white-space: nowrap; }
+	.arrow { font-size: $font-lg; color: $color-text-2; }
+	.switch { transform: scale(0.8); }
+</style>

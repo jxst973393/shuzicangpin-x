@@ -30,9 +30,11 @@ const LOGIN_TYPE_SMS = 2
  * 页面的验证码场景 → 后端 captchaType
  *  login → 'login'（验证码登录 / 密码登录，免注册：新手机号验证后自动注册）
  *  reset → 'reset_login_password'（找回密码、首次设置密码）
+ *  pay → 'reset_pay_password'（设置 / 重置支付密码）
  */
 function captchaTypeOf(scene: string): string {
 	if (scene == 'reset') return 'reset_login_password'
+	if (scene == 'pay') return 'reset_pay_password'
 	return 'login'
 }
 
@@ -84,7 +86,7 @@ function basicUser(loginData: any | null, phone: string): UserInfo {
 	return toUserInfo(o)
 }
 
-// 发送短信验证码，scene：login 登录 | reset 找回 / 设置密码
+// 发送短信验证码，scene：login 登录 | reset 找回 / 设置登录密码 | pay 设置支付密码
 export async function sendSmsCode(phone: string, scene: string): Promise<boolean> {
 	if (MOCK_AUTH) return await mockSendSms(phone, scene)
 	await post('/api/user/sendMsg', { phone: phone, captchaType: captchaTypeOf(scene) } as UTSJSONObject)

@@ -1,0 +1,65 @@
+<template>
+	<!-- 账号与安全（design/账号安全.png）：头像、昵称 → 编辑资料；手机号；实名认证；登录密码；支付密码；账号注销 -->
+	<view class="page">
+		<page-nav title="账号与安全" />
+		<view v-if="user != null">
+			<view class="group">
+				<setting-cell title="头像" value="修改" @select="go('/pages/user/edit')" />
+				<setting-cell title="昵称" :value="user!.nickname" :last="true" @select="go('/pages/user/edit')" />
+			</view>
+			<view class="group">
+				<setting-cell title="手机号" :value="maskedPhone" @select="onPhone" />
+				<setting-cell title="实名认证" :value="user!.verified ? '已认证' : '未认证'" @select="go('/pages/user/realname')" />
+				<setting-cell title="登录密码" :value="loginPwdText" @select="go(`/pages/login/reset?phone=${user!.phone}`)" />
+				<setting-cell title="支付密码" value="设置 / 重置" @select="go('/pages/settings/pay-password')" />
+				<setting-cell title="账号注销" :danger="true" :last="true" @select="onDeleteAccount" />
+			</view>
+		</view>
+	</view>
+</template>
+
+<script setup lang="uts">
+	import { UserInfo } from '@/types/index.uts'
+	import { authState } from '@/utils/auth.uts'
+	import { isPasswordMarked } from '@/utils/password-flag.uts'
+
+	// 当前用户（每次显示时重新读取，从编辑 / 认证页返回后能看到最新状态）
+	const user = ref<UserInfo | null>(authState.user)
+
+	// 脱敏手机号：159******25
+	const maskedPhone = computed((): string => {
+		const p = user.value?.phone ?? ''
+		return p.length == 11 ? `${p.substring(0, 3)}******${p.substring(9)}` : p
+	})
+
+	// 登录密码状态：后端字段优先，否则看本机记录
+	const loginPwdText = computed((): string => {
+		const u = user.value
+		if (u == null) return ''
+		const set = u.hasPassword != null ? u.hasPassword == true : isPasswordMarked(u.phone)
+		return set ? '修改' : '未设置'
+	})
+
+	// 进入子页面
+	const go = (url: string) => { uni.navigateTo({ url: url }) }
+
+	// 手机号：换绑手机（验证码类型 bind_phone）后端暂无换绑接口
+	const onPhone = () => { uni.showToast({ title: '更换手机号（待开发）', icon: 'none' }) }
+
+	// 账号注销：后端暂无注销接口，先说明联系客服
+	const onDeleteAccount = () => {
+		uni.showModal({
+			title: '账号注销',
+			content: '注销后账号内的藏品、资产将无法找回。如需注销，请联系客服处理。',
+			showCancel: false,
+			confirmText: '我知道了'
+		})
+	}
+
+	onShow(() => { user.value = authState.user })
+</script>
+
+<style lang="scss">
+	.page { background-color: $color-settings-bg; }
+	.group { margin: 20rpx 18rpx 0; background-color: $color-bg; border-radius: $radius-lg; }
+</style>

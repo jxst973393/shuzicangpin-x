@@ -1,0 +1,56 @@
+<template>
+	<!-- 通用设置（design/通用设置.png）：清理缓存；发布时自动上传视频（开关，本机保存） -->
+	<view class="page">
+		<page-nav title="通用设置" />
+		<view class="group">
+			<setting-cell title="清理缓存" :value="cacheText" @select="onClearCache" />
+			<setting-cell title="非 Wi-Fi 下发布时自动上传视频" :is-switch="true" :checked="autoUpload" :last="true" @change="onAutoUpload" />
+		</view>
+	</view>
+</template>
+
+<script setup lang="uts">
+	import { getPref, setPref } from '@/utils/local-settings.uts'
+
+	// 缓存大小文字（如 123M）
+	const cacheText = ref('')
+	// 发布时自动上传视频（本机保存）
+	const autoUpload = ref(getPref('auto_upload_video', false))
+
+	// 计算缓存大小：本地存储占用（KB），清理时保留登录信息与偏好设置
+	function refreshCacheSize() {
+		const info = uni.getStorageInfoSync()
+		const kb = info.currentSize
+		cacheText.value = kb >= 1024 ? `${(kb / 1024).toFixed(1)}M` : `${kb}K`
+	}
+
+	// 清理缓存：清除除登录信息、偏好设置、密码记录以外的本地缓存
+	const onClearCache = () => {
+		uni.showModal({
+			title: '清理缓存',
+			content: '清理后不会影响登录状态和设置',
+			success: (res) => {
+				if (!res.confirm) return
+				const keep = ['token', 'auth_user', 'password_set_phones']
+				uni.getStorageInfoSync().keys.forEach((k: string) => {
+					if (!keep.includes(k) && !k.startsWith('pref_')) uni.removeStorageSync(k)
+				})
+				refreshCacheSize()
+				uni.showToast({ title: '清理完成', icon: 'none' })
+			}
+		})
+	}
+
+	// 切换自动上传视频
+	const onAutoUpload = (v: boolean) => {
+		autoUpload.value = v
+		setPref('auto_upload_video', v)
+	}
+
+	onLoad((_) => { refreshCacheSize() })
+</script>
+
+<style lang="scss">
+	.page { background-color: $color-settings-bg; }
+	.group { margin: 20rpx 18rpx 0; background-color: $color-bg; border-radius: $radius-lg; }
+</style>

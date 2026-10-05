@@ -238,3 +238,13 @@ export function uploadAvatar(filePath: string): Promise<string> {
 		})
 	})
 }
+
+/**
+ * 设置 / 重置支付密码：6 位数字 + 短信验证码（captchaType reset_pay_password）
+ * 接口：POST /api/user/updatePayPassWord { payPassWord, code }
+ */
+export async function updatePayPassword(payPassword: string, code: string): Promise<boolean> {
+	if (MOCK_MINE) return await delay<boolean>(true)
+	await post('/api/user/updatePayPassWord', { payPassWord: payPassword, code: code } as UTSJSONObject)
+	return true
+}

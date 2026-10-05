@@ -23,7 +23,7 @@
 						<view class="user-row">
 							<text class="nickname">{{ user!.nickname }}</text>
 							<!-- 等级：点击进入会员中心（等级 / 签到 / 任务，docs/产品逻辑.md 第 6 节） -->
-							<text class="level" @click="toast('会员中心')">LV{{ user!.level }}</text>
+							<text class="level" @click="go('/pages/task/index')">LV{{ user!.level }}</text>
 							<!-- 实名状态：已实名显示标识，未实名点击去认证（官方认证 / 荣誉徽章后端暂无字段） -->
 							<view v-if="user!.verified" class="verified">
 								<image class="verified-icon" src="/static/images/common/icon-verified.png" mode="aspectFit" />
