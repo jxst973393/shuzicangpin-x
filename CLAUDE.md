@@ -124,7 +124,7 @@
 - [x] 「我的」第二批（字段多为兼容写法，**待真机核对**）：
   - 设置 `pages/settings/*`：设置首页、账号与安全、支付密码（`reset_pay_password` 验证码 + 6 位数字）、隐私设置、通用设置、关于花藏（检查更新）；设置行组件 `setting-cell`
   - 隐私开关、视频自动上传暂存本机（`utils/local-settings.uts`），后端无接口
-  - 邀请好友 `pages/invite/index`（邀请码 = 花藏号，二维码 = 用户信息 qrCode，邀请链接按登录返回格式拼接待确认；「立即邀请」暂为复制文案）
+  - 邀请好友 `pages/invite/index`（邀请码 = 花藏号，二维码 = 用户信息 qrCode，邀请链接按登录返回格式拼接待确认；「立即邀请」用 uni.shareWithSystem 系统分享，失败时复制文案）
   - 任务中心 `pages/task/index`（签到；其他任务无接口）、榜单 `pages/rank/index`（仅藏品榜接 getBang，其余榜待后端）
   - 客服中心（`utils/drawer.uts` 的 openService：链接用 web-view，文本弹窗可复制）
 - [ ] 设置页及侧边栏其余菜单页面

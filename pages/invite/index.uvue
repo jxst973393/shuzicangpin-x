@@ -84,12 +84,22 @@
 	const previewQr = () => { uni.previewImage({ urls: [qrCode], current: 0 }) }
 
 	/**
-	 * 立即邀请：复制邀请文案 + 链接到剪贴板，提示去微信等粘贴发送
-	 * TODO 确认 uni-app x 支持系统分享（或接入微信分享 SDK）后改为直接拉起分享
+	 * 立即邀请：拉起系统分享面板（微信、QQ、短信等），分享邀请文案 + 链接
+	 * uni.shareWithSystem 支持 Android / iOS（HBuilderX 4.33+）、鸿蒙（4.61+）；分享失败时退回复制邀请信息
 	 */
 	const share = () => {
 		if (inviteLink == '') { uni.showToast({ title: '邀请码获取失败，请稍后重试', icon: 'none' }); return }
-		const text = `我在花藏收藏数字文博藏品，邀请你一起加入！邀请码：${inviteCode} ${inviteLink}`
+		const summary = `我在花藏收藏数字文博藏品，邀请你一起加入！邀请码：${inviteCode}`
+		uni.shareWithSystem({
+			type: 'text',
+			summary: summary,
+			href: inviteLink,
+			fail: (_) => { copyInvite(`${summary} ${inviteLink}`) }
+		})
+	}
+
+	// 分享失败时的兜底：复制邀请信息，提示去微信等粘贴发送
+	function copyInvite(text: string) {
 		uni.setClipboardData({
 			data: text,
 			success: (_) => { uni.showModal({ title: '邀请信息已复制', content: '快去微信、QQ 粘贴发送给好友吧', showCancel: false }) }
