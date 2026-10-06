@@ -1,33 +1,214 @@
-// 社区接口。接口文档到位前返回 mock
-import { Post, Activity, PageResult } from '@/types/index.uts'
-import { delay, paginate } from '@/mock/common.uts'
+/**
+ * 社区接口（docs/api/openapi.json「dream/用户端/社区」）
+ *  - 帖子列表    GET    /api/post/list?keyword=&sortBy=&pageNum=&pageSize=（sortBy：1 时间 2 热度）
+ *  - 帖子详情    GET    /api/post/detail/{postId}
+ *  - 点赞 / 收藏 POST   /api/post/like、/api/post/favorite { postId } → { isLiked, isFavorited, likeCount, favoriteCount }（切换式）
+ *  - 发布        POST   /api/post/push { title, content, mediaList: string[] }
+ *  - 删除帖子    DELETE /api/post/delete/{postId}
+ *  - 评论        GET    /api/comment/list?postId=&page=&size=；POST /api/comment/add { postId, content, rootId?, parentId? }；
+ *               DELETE /api/comment/delete/{commentId}；POST /api/comment/like/{commentId}
+ *  - 关注        POST   /api/user/follow/toggle（api/user.uts 的 toggleFollow）
+ * 后端暂无：「关注」Tab（关注的人的帖子）、热门活动、话题
+ * MOCK_COMMUNITY 为 true 时全部使用 mock/community.uts
+ */
+import { Post, Author, Activity, PostComment, PageResult } from '@/types/index.uts'
+import { MOCK_COMMUNITY } from '@/config/env.uts'
+import { get, post, del } from '@/utils/request.uts'
+import { asObj, jStr, jNum, jStrAny, jNumAny, jBoolAny, rawPage, parseImages } from '@/utils/json.uts'
+import { toggleFollow } from '@/api/user.uts'
+import { authState } from '@/utils/auth.uts'
+import { delay, paginate, AVATAR } from '@/mock/common.uts'
 import { allPosts, followedAuthors, mockActivities } from '@/mock/community.uts'
 
-// tab: all 全部 | follow 关注 | hot 热门
-export function getPostList(tab: string, page: number, pageSize: number): Promise<PageResult<Post>> {
-	allPosts.forEach((p: Post) => { p.author.followed = followedAuthors.includes(p.author.id) })
-	const list = allPosts.filter((p: Post): boolean => {
-		if (tab == 'follow') return p.author.followed
-		if (tab == 'hot') return p.hot
-		return true
+// 后端帖子 → Post（字段见 /api/post/list 说明：userId、userNickname、userAvatar、userAuthState、title、content、mediaList…）
+export function toPost(item: any): Post {
+	const o = asObj(item)
+	const userId = jStr(o, 'userId')
+	const me = authState.user
+	return {
+		id: jStr(o, 'id'),
+		author: {
+			id: userId,
+			name: jStr(o, 'userNickname', '花藏用户'),
+			avatar: jStr(o, 'userAvatar', AVATAR),
+			verified: jNum(o, 'userAuthState') == 1,
+			followed: jBoolAny(o, ['isFollowed', 'followed'])
+		} as Author,
+		title: jStr(o, 'title'),
+		content: jStr(o, 'content'),
+		images: parseImages(o?.get('mediaList')),
+		topic: null,
+		timeText: jStrAny(o, ['timeDisplay', 'createTime']),
+		commentCount: jNum(o, 'commentCount'),
+		likeCount: jNum(o, 'likeCount'),
+		liked: jBoolAny(o, ['isLiked']),
+		favoriteCount: jNum(o, 'favoriteCount'),
+		favorited: jBoolAny(o, ['isFavorited']),
+		hot: false,
+		isSelf: me != null && me.id != '' && me.id == userId
+	} as Post
+}
+
+/**
+ * 帖子列表（分页）。tab：all 全部（按时间）| hot 热门（按热度）| follow 关注（后端暂无接口，返回空）
+ */
+export async function getPostList(tab: string, page: number, pageSize: number): Promise<PageResult<Post>> {
+	if (MOCK_COMMUNITY) {
+		allPosts.forEach((p: Post) => { p.author.followed = followedAuthors.includes(p.author.id) })
+		const list = allPosts.filter((p: Post): boolean => {
+			if (tab == 'follow') return p.author.followed
+			if (tab == 'hot') return p.hot
+			return true
+		})
+		return await delay<PageResult<Post>>(paginate<Post>(list, page, pageSize))
+	}
+	if (tab == 'follow') return paginate<Post>([] as Post[], page, pageSize)
+	const sortBy = tab == 'hot' ? 2 : 1
+	const raw = rawPage(await get(`/api/post/list?keyword=&sortBy=${sortBy}&pageNum=${page}&pageSize=${pageSize}`, null))
+	return { list: raw.items.map((x: any): Post => toPost(x)), total: raw.total, page: page, pageSize: pageSize } as PageResult<Post>
+}
+
+// 帖子详情
+export async function getPostDetail(postId: string): Promise<Post> {
+	if (MOCK_COMMUNITY) {
+		const p = allPosts.find((x: Post): boolean => x.id == postId)
+		return await delay<Post>(p ?? allPosts[0])
+	}
+	return toPost(await get(`/api/post/detail/${postId}`, null))
+}
+
+// 热门活动：后端暂无接口，真实模式返回空（页面不显示该模块）
+export async function getActivities(): Promise<Activity[]> {
+	if (MOCK_COMMUNITY) return await delay<Activity[]>(mockActivities())
+	return [] as Activity[]
+}
+
+// 关注 / 取消关注作者（后端为切换式接口；follow 参数仅 mock 使用）
+export async function followUser(userId: string, follow: boolean): Promise<boolean> {
+	if (MOCK_COMMUNITY) {
+		const i = followedAuthors.indexOf(userId)
+		if (follow && i < 0) followedAuthors.push(userId)
+		if (!follow && i >= 0) followedAuthors.splice(i, 1)
+		return await delay<boolean>(true, 150)
+	}
+	return await toggleFollow(userId)
+}
+
+// 点赞 / 收藏接口的返回：最新的点赞、收藏状态和数量
+export type PostToggleResult = { liked: boolean, favorited: boolean, likeCount: number, favoriteCount: number }
+
+// 解析点赞 / 收藏返回；取不到字段时用 fallback（前端已预先更新的值）
+function toToggleResult(data: any | null, fallback: PostToggleResult): PostToggleResult {
+	const o = asObj(data)
+	if (o == null) return fallback
+	return {
+		liked: jBoolAny(o, ['isLiked'], fallback.liked),
+		favorited: jBoolAny(o, ['isFavorited'], fallback.favorited),
+		likeCount: jNumAny(o, ['likeCount'], fallback.likeCount),
+		favoriteCount: jNumAny(o, ['favoriteCount'], fallback.favoriteCount)
+	} as PostToggleResult
+}
+
+// 点赞 / 取消点赞帖子（切换式），返回最新状态；expected 为前端预期的结果（mock 直接返回）
+export async function likePost(postId: string, expected: PostToggleResult): Promise<PostToggleResult> {
+	if (MOCK_COMMUNITY) return await delay<PostToggleResult>(expected, 150)
+	return toToggleResult(await post('/api/post/like', { postId: postId } as UTSJSONObject), expected)
+}
+
+// 收藏 / 取消收藏帖子（切换式），返回最新状态
+export async function favoritePost(postId: string, expected: PostToggleResult): Promise<PostToggleResult> {
+	if (MOCK_COMMUNITY) return await delay<PostToggleResult>(expected, 150)
+	return toToggleResult(await post('/api/post/favorite', { postId: postId } as UTSJSONObject), expected)
+}
+
+// 删除自己的帖子
+export async function deletePost(postId: string): Promise<boolean> {
+	if (MOCK_COMMUNITY) return await delay<boolean>(true, 150)
+	await del(`/api/post/delete/${postId}`, null)
+	return true
+}
+
+// 发布帖子：mediaList 为已上传的图片 URL
+export async function publishPost(title: string, content: string, mediaList: string[]): Promise<boolean> {
+	if (MOCK_COMMUNITY) return await delay<boolean>(true)
+	await post('/api/post/push', { title: title, content: content, mediaList: mediaList } as UTSJSONObject)
+	return true
+}
+
+/* ---------- 评论 ---------- */
+
+/**
+ * 后端评论 → PostComment（字段文档未写，按常见命名兼容）
+ * TODO 真机拿到 /api/comment/list 返回后核对字段名
+ */
+function toComment(item: any): PostComment {
+	const o = asObj(item)
+	const id = jStr(o, 'id')
+	const rootId = jStr(o, 'rootId')
+	return {
+		id: id,
+		userId: jStrAny(o, ['userId', 'uid']),
+		nickname: jStrAny(o, ['userNickname', 'nickName', 'nickname'], '花藏用户'),
+		avatar: jStrAny(o, ['userAvatar', 'avatar'], AVATAR),
+		content: jStr(o, 'content'),
+		timeText: jStrAny(o, ['timeDisplay', 'createTime']),
+		likeCount: jNum(o, 'likeCount'),
+		liked: jBoolAny(o, ['isLiked', 'liked']),
+		replyTo: jStrAny(o, ['replyToNickname', 'parentNickname', 'replyNickname']),
+		rootId: rootId != '' && rootId != '0' ? rootId : id
+	} as PostComment
+}
+
+// mock 评论（MOCK_COMMUNITY 时使用）
+function mockComments(): PostComment[] {
+	const list: PostComment[] = []
+	for (let i = 0; i < 6; i++) {
+		list.push({ id: `${i + 1}`, userId: '20', nickname: '小将', avatar: AVATAR, content: '小说很好看', timeText: '2025-09-21', likeCount: 213, liked: i == 1, replyTo: '', rootId: `${i + 1}` } as PostComment)
+	}
+	return list
+}
+
+/**
+ * 评论列表（分页）；返回中的子评论（如 children / replies 数组）会展开到列表里，显示为「回复 xxx」
+ */
+export async function getComments(postId: string, page: number, pageSize: number): Promise<PageResult<PostComment>> {
+	if (MOCK_COMMUNITY) return await delay<PageResult<PostComment>>(paginate<PostComment>(mockComments(), page, pageSize))
+	const raw = rawPage(await get(`/api/comment/list?postId=${postId}&page=${page}&size=${pageSize}`, null))
+	const list: PostComment[] = []
+	raw.items.forEach((x: any) => {
+		list.push(toComment(x))
+		const o = asObj(x)
+		let children = o?.get('children')
+		if (children == null) children = o?.get('replies')
+		if (children != null && Array.isArray(children)) {
+			(children as any[]).forEach((c: any) => { list.push(toComment(c)) })
+		}
 	})
-	return delay<PageResult<Post>>(paginate<Post>(list, page, pageSize))
+	return { list: list, total: raw.total, page: page, pageSize: pageSize } as PageResult<PostComment>
 }
 
-// 获取社区「热门活动」横滑卡片列表
-export function getActivities(): Promise<Activity[]> {
-	return delay<Activity[]>(mockActivities())
+/**
+ * 发表评论：回复评论时传 rootId（所属顶级评论）和 parentId（被回复的评论）；顶级评论都不传
+ */
+export async function addComment(postId: string, content: string, rootId: string, parentId: string): Promise<boolean> {
+	if (MOCK_COMMUNITY) return await delay<boolean>(true, 200)
+	const body = { postId: postId, content: content } as UTSJSONObject
+	if (rootId != '') body['rootId'] = rootId
+	if (parentId != '') body['parentId'] = parentId
+	await post('/api/comment/add', body)
+	return true
 }
 
-// 写操作：真实接口需返回最新状态，mock 直接成功
-export function followUser(userId: number, follow: boolean): Promise<boolean> {
-	const i = followedAuthors.indexOf(userId)
-	if (follow && i < 0) followedAuthors.push(userId)
-	if (!follow && i >= 0) followedAuthors.splice(i, 1)
-	return delay<boolean>(true, 150)
+// 删除自己的评论
+export async function deleteComment(commentId: string): Promise<boolean> {
+	if (MOCK_COMMUNITY) return await delay<boolean>(true, 150)
+	await del(`/api/comment/delete/${commentId}`, null)
+	return true
 }
 
-// 点赞 / 取消点赞帖子（like=true 点赞）
-export function likePost(postId: number, like: boolean): Promise<boolean> {
-	return delay<boolean>(true, 150)
+// 点赞 / 取消点赞评论（切换式）
+export async function likeComment(commentId: string): Promise<boolean> {
+	if (MOCK_COMMUNITY) return await delay<boolean>(true, 150)
+	await post(`/api/comment/like/${commentId}`, null)
+	return true
 }

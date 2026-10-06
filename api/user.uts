@@ -178,7 +178,7 @@ export async function getOtherUserInfo(userId: string): Promise<UserInfo> {
  */
 export async function toggleFollow(userId: string): Promise<boolean> {
 	if (MOCK_MINE) return await delay<boolean>(true, 150)
-	await post('/api/user/follow/toggle', { followeeUserId: parseInt(userId) } as UTSJSONObject)
+	await post('/api/user/follow/toggle', { followeeUserId: userId } as UTSJSONObject)
 	return true
 }
 
@@ -247,4 +247,12 @@ export async function updatePayPassword(payPassword: string, code: string): Prom
 	if (MOCK_MINE) return await delay<boolean>(true)
 	await post('/api/user/updatePayPassWord', { payPassWord: payPassword, code: code } as UTSJSONObject)
 	return true
+}
+
+/**
+ * 上传普通图片（如发帖配图），返回图片 URL
+ * TODO 后端暂无通用图片上传接口，先复用「上传头像」接口 /api/user/upload，需确认是否可用于帖子图片
+ */
+export function uploadImage(filePath: string): Promise<string> {
+	return uploadAvatar(filePath)
 }

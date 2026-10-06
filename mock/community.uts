@@ -14,7 +14,7 @@ export function mockActivities(): Activity[] {
 }
 
 // 模拟服务端数据：关注状态按作者 id 保存，模拟接口的关注/点赞会修改这里
-export const followedAuthors: number[] = [11]
+export const followedAuthors: string[] = ['11']
 
 // 生成 18 条模拟帖子（作者 id 10~12 轮换，偶数条为热门）
 function buildPosts(): Post[] {
@@ -22,7 +22,10 @@ function buildPosts(): Post[] {
 	for (let i = 0; i < 18; i++) {
 	const authorId = 10 + (i % 3)
 		list.push({
-		id: 500 + i,
+		id: `${500 + i}`,
+		title: '',
+		favoriteCount: 0,
+		favorited: false,
 		author: makeAuthor(authorId, false),
 		content: CONTENT,
 		images: [img('post-bronze.png'), img('post-vase.png')],

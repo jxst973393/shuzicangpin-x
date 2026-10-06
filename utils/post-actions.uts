@@ -1,0 +1,56 @@
+/**
+ * 帖子互动操作（社区列表、帖子详情、个人主页共用）：点赞、收藏
+ * 做法：先更新界面（乐观更新）→ 调接口 → 用接口返回的最新状态校正；失败回滚
+ * 变化通过 uni.$emit('post:changed', post) 通知其他页面（如从详情返回列表时同步点赞数）
+ */
+import { Post } from '@/types/index.uts'
+import { likePost, favoritePost, PostToggleResult } from '@/api/community.uts'
+import { requireLogin } from '@/utils/auth.uts'
+
+// 当前帖子状态快照
+function snapshot(p: Post): PostToggleResult {
+	return { liked: p.liked, favorited: p.favorited, likeCount: p.likeCount, favoriteCount: p.favoriteCount } as PostToggleResult
+}
+
+// 把状态写回帖子
+function apply(p: Post, r: PostToggleResult) {
+	p.liked = r.liked
+	p.favorited = r.favorited
+	p.likeCount = r.likeCount
+	p.favoriteCount = r.favoriteCount
+}
+
+// 点赞 / 取消点赞（需要登录）
+export function togglePostLike(p: Post) {
+	if (!requireLogin()) return
+	const before = snapshot(p)
+	const expected = snapshot(p)
+	expected.liked = !before.liked
+	expected.likeCount = Math.max(0, before.likeCount + (expected.liked ? 1 : -1))
+	apply(p, expected)
+	likePost(p.id, expected).then((r) => {
+		apply(p, r)
+		uni.$emit('post:changed', p)
+	}).catch((_) => {
+		apply(p, before)
+		uni.showToast({ title: '操作失败，请重试', icon: 'none' })
+	})
+}
+
+// 收藏 / 取消收藏（需要登录）
+export function togglePostFavorite(p: Post) {
+	if (!requireLogin()) return
+	const before = snapshot(p)
+	const expected = snapshot(p)
+	expected.favorited = !before.favorited
+	expected.favoriteCount = Math.max(0, before.favoriteCount + (expected.favorited ? 1 : -1))
+	apply(p, expected)
+	favoritePost(p.id, expected).then((r) => {
+		apply(p, r)
+		uni.showToast({ title: r.favorited ? '已收藏' : '已取消收藏', icon: 'none' })
+		uni.$emit('post:changed', p)
+	}).catch((_) => {
+		apply(p, before)
+		uni.showToast({ title: '操作失败，请重试', icon: 'none' })
+	})
+}

@@ -12,7 +12,7 @@ export type PageResult<T> = {
 export type ListStatus = 'more' | 'loading' | 'noMore' | 'empty' | 'error'
 
 export type Author = {
-	id: number
+	id: string // 用户 ID（后端 Long，用字符串）
 	name: string
 	avatar: string
 	verified: boolean
@@ -119,9 +119,11 @@ export type Topic = {
 	name: string
 }
 
+// 社区帖子（GET /api/post/list 等，字段见 api/community.uts 的 toPost）
 export type Post = {
-	id: number
+	id: string // 帖子 ID（后端 Long，用字符串）
 	author: Author
+	title: string
 	content: string
 	images: string[]
 	topic: Topic | null
@@ -129,8 +131,24 @@ export type Post = {
 	commentCount: number
 	likeCount: number
 	liked: boolean
+	favoriteCount: number
+	favorited: boolean
 	hot: boolean
-	isSelf: boolean
+	isSelf: boolean // 是否本人的帖子（不显示关注按钮，可删除）
+}
+
+// 帖子评论（GET /api/comment/list，字段文档未写，见 api/community.uts 的 toComment）
+export type PostComment = {
+	id: string
+	userId: string
+	nickname: string
+	avatar: string
+	content: string
+	timeText: string
+	likeCount: number
+	liked: boolean
+	replyTo: string // 回复对象昵称（回复评论时有值）
+	rootId: string // 所属顶级评论 ID（顶级评论为自身 ID）
 }
 
 export type Activity = {

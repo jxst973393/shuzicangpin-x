@@ -1,0 +1,128 @@
+<template>
+	<!-- 发布帖子（design/发布.png）：标题、正文、图片（最多 9 张，可删除）、话题（无接口）、确认
+	     入口：社区右下角发布按钮；发布成功后通知社区列表刷新 -->
+	<view class="page" :style="{ paddingBottom: (bottomPad + 120) + 'px' }">
+		<page-nav title="发表" />
+		<view class="body">
+			<input v-model="title" class="title-input" placeholder="标题（选填）" maxlength="30" />
+			<textarea v-model="content" class="content-input" placeholder="说出你想说的话" maxlength="2000" :auto-height="true" />
+
+			<view class="images">
+				<view v-for="(img, i) in images" :key="img" :class="(i % 3) == 2 ? 'img-wrap img-wrap-last' : 'img-wrap'">
+					<image class="img" :src="img" mode="aspectFill" @click="preview(i)" />
+					<view class="img-del" @click="removeImage(i)"><text class="img-del-text">×</text></view>
+				</view>
+				<view v-if="images.length < MAX_IMAGES" class="img-add" @click="chooseImages">
+					<text class="img-add-text">+</text>
+				</view>
+			</view>
+
+			<!-- 话题：后端暂无话题接口 -->
+			<view class="topic" @click="onTopic">
+				<text class="topic-icon">#</text>
+				<text class="topic-text">话题</text>
+				<text class="topic-arrow">›</text>
+			</view>
+		</view>
+
+		<view class="bottom" :style="{ paddingBottom: bottomPad + 'px' }">
+			<view :class="canSubmit && !submitting ? 'btn' : 'btn btn-disabled'" @click="submit">
+				<text :class="canSubmit && !submitting ? 'btn-text' : 'btn-text btn-text-disabled'">{{ submitting ? progressText : '发布' }}</text>
+			</view>
+		</view>
+	</view>
+</template>
+
+<script setup lang="uts">
+	import { publishPost } from '@/api/community.uts'
+	import { uploadImage } from '@/api/user.uts'
+	import { errorMessage } from '@/utils/validate.uts'
+	import { SAFE_BOTTOM, rpx } from '@/utils/device.uts'
+
+	const MAX_IMAGES = 9
+	const bottomPad = SAFE_BOTTOM + rpx(20)
+
+	const title = ref('')
+	const content = ref('')
+	// 已选的本地图片路径（发布时再上传）
+	const images = ref<string[]>([])
+	const submitting = ref(false)
+	// 上传进度文字（如「上传图片 2/5」）
+	const progressText = ref('发布中…')
+
+	// 可发布：正文或图片至少有一样
+	const canSubmit = computed((): boolean => content.value.trim() != '' || images.value.length > 0)
+
+	// 选择图片（相册 / 拍照），最多 9 张
+	const chooseImages = () => {
+		uni.chooseImage({
+			count: MAX_IMAGES - images.value.length,
+			sizeType: ['compressed'],
+			success: (res) => { images.value = images.value.concat(res.tempFilePaths).slice(0, MAX_IMAGES) }
+		})
+	}
+
+	// 删除某张图片
+	const removeImage = (i: number) => {
+		const list = images.value.slice()
+		list.splice(i, 1)
+		images.value = list
+	}
+
+	// 预览图片
+	const preview = (i: number) => { uni.previewImage({ urls: images.value, current: i }) }
+
+	// 话题：后端暂无话题接口
+	const onTopic = () => { uni.showToast({ title: '话题（待开发）', icon: 'none' }) }
+
+	// 发布：逐张上传图片拿到 URL → 提交帖子 → 通知社区列表刷新并返回
+	async function doSubmit(): Promise<void> {
+		submitting.value = true
+		try {
+			const urls: string[] = []
+			for (let i = 0; i < images.value.length; i++) {
+				progressText.value = `上传图片 ${i + 1}/${images.value.length}`
+				urls.push(await uploadImage(images.value[i]))
+			}
+			progressText.value = '发布中…'
+			await publishPost(title.value.trim(), content.value.trim(), urls)
+			uni.$emit('post:published', null)
+			uni.showToast({ title: '发布成功', icon: 'none' })
+			setTimeout(() => { uni.navigateBack({}) }, 600)
+		} catch (e) {
+			const msg = errorMessage(e)
+			uni.showToast({ title: msg != '' ? msg : '发布失败，请稍后重试', icon: 'none' })
+		}
+		submitting.value = false
+	}
+
+	// 点击发布（内容为空或正在发布时不响应）
+	const submit = () => {
+		if (!canSubmit.value || submitting.value) return
+		doSubmit()
+	}
+</script>
+
+<style lang="scss">
+	.page { background-color: $color-bg; }
+	.body { padding: 10rpx 30rpx 0; }
+	.title-input { height: 96rpx; font-size: $font-md; font-weight: 700; color: $color-text; border-bottom: 1rpx solid $color-bg-block; }
+	.content-input { width: 100%; min-height: 240rpx; margin-top: 20rpx; font-size: $font-base; line-height: 44rpx; color: $color-text; }
+	.images { margin-top: 20rpx; flex-direction: row; flex-wrap: wrap; }
+	.img-wrap { width: 210rpx; height: 210rpx; margin: 0 15rpx 15rpx 0; }
+	.img-wrap-last { margin-right: 0; }
+	.img { width: 210rpx; height: 210rpx; border-radius: $radius-md; }
+	.img-del { position: absolute; top: 8rpx; right: 8rpx; width: 40rpx; height: 40rpx; border-radius: 20rpx; background-color: $color-mask; align-items: center; justify-content: center; }
+	.img-del-text { font-size: $font-md; color: $color-white; }
+	.img-add { width: 210rpx; height: 210rpx; border-radius: $radius-md; border: 2rpx solid $color-border; align-items: center; justify-content: center; }
+	.img-add-text { font-size: 72rpx; color: $color-text-3; }
+	.topic { margin-top: 30rpx; height: 90rpx; flex-direction: row; align-items: center; border-bottom: 1rpx solid $color-bg-block; }
+	.topic-icon { width: 40rpx; height: 40rpx; line-height: 36rpx; text-align: center; border: 2rpx solid $color-text-2; border-radius: 20rpx; font-size: $font-sm; color: $color-text-2; }
+	.topic-text { flex: 1; margin-left: 20rpx; font-size: $font-base; color: $color-text; }
+	.topic-arrow { font-size: $font-lg; color: $color-text-3; }
+	.bottom { position: fixed; left: 0; right: 0; bottom: 0; padding: 20rpx 30rpx 0; background-color: $color-bg; }
+	.btn { height: 92rpx; border-radius: $radius-pill; background-color: $color-text; align-items: center; justify-content: center; }
+	.btn-disabled { background-color: $color-bg-block; }
+	.btn-text { font-size: $font-md; color: $color-white; }
+	.btn-text-disabled { color: $color-text-4; }
+</style>

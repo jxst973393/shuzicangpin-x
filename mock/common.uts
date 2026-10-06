@@ -19,5 +19,5 @@ export function paginate<T>(all: T[], page: number, pageSize: number): PageResul
 
 // 生成模拟作者信息（商城、社区共用）
 export function makeAuthor(id: number, followed: boolean): Author {
-	return { id: id, name: '小红设计师', avatar: AVATAR, verified: true, followed: followed } as Author
+	return { id: `${id}`, name: '小红设计师', avatar: AVATAR, verified: true, followed: followed } as Author
 }

@@ -6,6 +6,8 @@
  *  - 未登录 / token 失效：HTTP 仍是 200，body 里 code 为 "401"
  *  - 鉴权：Header `Authorization: <token>`（前缀见 config/env.uts 的 TOKEN_PREFIX）
  *
+ * ID 约定：后端 Long 类型的 ID 一律以字符串传参（如 { postId: '123' }），Jackson 会自动转 Long，避免 JS 数字精度丢失
+ *
  * 失败时 reject 一个 Error，message 为后端 msg（或网络错误提示），由页面决定弹提示还是显示重试
  */
 import { BASE_URL, TOKEN_PREFIX, API_LOG } from '@/config/env.uts'

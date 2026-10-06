@@ -109,7 +109,7 @@ export async function getLaunchDetail(collectionId: string): Promise<LaunchDetai
  */
 export async function purchaseLaunch(phaseId: string, num: number, provider: number): Promise<any | null> {
 	if (MOCK_MALL) return await delay<any | null>(null)
-	return await post('/api/controller/firstLevelInitialPurchase', { phaseId: parseInt(phaseId), num: num, provider: provider } as UTSJSONObject)
+	return await post('/api/controller/firstLevelInitialPurchase', { phaseId: phaseId, num: num, provider: provider } as UTSJSONObject)
 }
 
 // 后端轮播 → CarouselItem（字段文档未写，按常见命名兼容）

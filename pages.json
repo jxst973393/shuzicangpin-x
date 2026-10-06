@@ -28,7 +28,9 @@
 		{ "path": "pages/invite/index", "style": { "navigationStyle": "custom" } },
 		{ "path": "pages/task/index", "style": { "navigationStyle": "custom" } },
 		{ "path": "pages/rank/index", "style": { "navigationStyle": "custom" } },
-		{ "path": "pages/collection/detail", "style": { "navigationStyle": "custom" } }
+		{ "path": "pages/collection/detail", "style": { "navigationStyle": "custom" } },
+		{ "path": "pages/community/detail", "style": { "navigationStyle": "custom", "enablePullDownRefresh": true, "onReachBottomDistance": 100 } },
+		{ "path": "pages/community/publish", "style": { "navigationStyle": "custom" } }
 	],
 	"tabBar": {
 		"color": "#808080",

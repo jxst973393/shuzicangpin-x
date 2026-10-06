@@ -1,5 +1,5 @@
 <template>
-	<!-- 二级页面通用顶部导航（design/发售日历.png 等）：状态栏占位 + 返回箭头 + 左对齐大标题；固定在顶部并自带等高占位 -->
+	<!-- 二级页面通用顶部导航（design/发售日历.png 等）：状态栏占位 + 返回箭头 + 左对齐大标题 + 右侧插槽（right）；固定在顶部并自带等高占位 -->
 	<view>
 		<view class="nav" :style="{ paddingTop: statusBarHeight + 'px' }">
 			<view class="bar">
@@ -7,6 +7,8 @@
 					<image class="back-icon" src="/static/images/common/icon-back.png" mode="aspectFit" />
 				</view>
 				<text class="title">{{ title }}</text>
+				<!-- 右侧操作区（可选，如收藏、分享） -->
+				<view class="right"><slot name="right"></slot></view>
 			</view>
 		</view>
 		<!-- 占位：导航为 fixed，内容从导航下方开始 -->
@@ -35,5 +37,6 @@
 	.bar { height: 100rpx; flex-direction: row; align-items: center; }
 	.back { width: 78rpx; height: 100rpx; padding-left: 16rpx; justify-content: center; }
 	.back-icon { width: 30rpx; height: 42rpx; }
-	.title { font-size: $font-xl - 4rpx; font-weight: 700; color: $color-text; white-space: nowrap; }
+	.title { flex: 1; font-size: $font-xl - 4rpx; font-weight: 700; color: $color-text; white-space: nowrap; }
+	.right { flex-direction: row; align-items: center; padding-right: 16rpx; }
 </style>

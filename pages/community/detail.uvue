@@ -1,0 +1,317 @@
+<template>
+	<!-- 帖子详情（design/帖子详情.png、帖子详情分享.png）：帖子（复用 post-item）+ 全部回复 + 底部评论输入
+	     参数 id：帖子 ID；入口：社区列表点帖子 / 评论按钮 -->
+	<view class="page" :style="{ paddingBottom: (inputBarHeight + bottomPad) + 'px' }">
+		<page-nav title="详情">
+			<template v-slot:right>
+				<text v-if="post != null" :class="post!.favorited ? 'nav-icon nav-icon-on' : 'nav-icon'" @click="onFavorite">{{ post!.favorited ? '★' : '☆' }}</text>
+				<text v-if="post != null" class="nav-icon" @click="onMore">···</text>
+			</template>
+		</page-nav>
+
+		<view v-if="post == null" class="state">
+			<list-status :status="loadStatus" @retry="loadPost" />
+		</view>
+
+		<view v-else>
+			<post-item :item="post!" :show-time-in-head="true" @user="openProfile" @follow="onFollow" @like="onLike" @comment="focusComment" />
+
+			<!-- 全部回复 -->
+			<view class="comments-head">
+				<text class="comments-title">全部回复</text>
+				<text class="comments-count">{{ post!.commentCount }}</text>
+			</view>
+			<view v-for="c in comments" :key="c.id" :class="c.rootId != c.id ? 'comment comment-reply' : 'comment'">
+				<image class="c-avatar" :src="c.avatar" mode="aspectFill" @click="openUser(c.userId)" />
+				<view class="c-body">
+					<text class="c-name">{{ c.nickname }}</text>
+					<text class="c-content">{{ c.replyTo != '' ? `回复 ${c.replyTo}：${c.content}` : c.content }}</text>
+					<view class="c-meta">
+						<text class="c-time">{{ c.timeText }}</text>
+						<text class="c-action" @click="startReply(c)">回复Ta</text>
+						<text v-if="isMine(c)" class="c-action" @click="onDeleteComment(c)">删除</text>
+					</view>
+				</view>
+				<view class="c-like" @click="onLikeComment(c)">
+					<image class="c-like-icon" :src="c.liked ? '/static/images/community/icon-like-active.png' : '/static/images/community/icon-like.png'" mode="aspectFit" />
+					<text :class="c.liked ? 'c-like-num c-like-num-on' : 'c-like-num'">{{ c.likeCount }}</text>
+				</view>
+			</view>
+			<list-status :status="commentStatus" empty-text="还没有评论，快来抢沙发" @retry="loadComments(false)" />
+		</view>
+
+		<!-- 底部评论输入 -->
+		<view v-if="post != null" class="input-bar" :style="{ paddingBottom: bottomPad + 'px' }">
+			<input
+				v-model="draft"
+				class="input"
+				:focus="inputFocus"
+				:placeholder="replyTarget != null ? `回复 ${replyTarget!.nickname}` : '说点什么…'"
+				confirm-type="send"
+				maxlength="500"
+				@confirm="onSend"
+				@blur="inputFocus = false"
+			/>
+			<text v-if="replyTarget != null" class="cancel-reply" @click="cancelReply">取消</text>
+			<view :class="draft.trim() == '' || sending ? 'send send-disabled' : 'send'" @click="send">
+				<text class="send-text">发送</text>
+			</view>
+		</view>
+	</view>
+</template>
+
+<script setup lang="uts">
+	import { Post, PostComment, Author, PageResult } from '@/types/index.uts'
+	import { getPostDetail, getComments, addComment, deleteComment, likeComment, deletePost, followUser } from '@/api/community.uts'
+	import { togglePostLike, togglePostFavorite } from '@/utils/post-actions.uts'
+	import { authState, requireLogin } from '@/utils/auth.uts'
+	import { errorMessage } from '@/utils/validate.uts'
+	import { SAFE_BOTTOM, rpx } from '@/utils/device.uts'
+
+	const PAGE_SIZE = 20
+	const bottomPad = SAFE_BOTTOM + rpx(12)
+	const inputBarHeight = rpx(104)
+
+	let postId = ''
+	const post = ref<Post | null>(null)
+	// 帖子加载状态（list-status 用）：loading | error
+	const loadStatus = ref('loading')
+
+	// 评论分页
+	const comments = ref<PostComment[]>([])
+	const commentStatus = ref('more')
+	let commentPage = 1
+	let commentReqId = 0
+
+	// 评论输入
+	const draft = ref('')
+	const inputFocus = ref(false)
+	const sending = ref(false)
+	// 正在回复的评论（null 表示直接评论帖子）
+	const replyTarget = ref<PostComment | null>(null)
+
+	// 是否自己的评论（可删除）
+	const isMine = (c: PostComment): boolean => authState.user != null && c.userId != '' && c.userId == authState.user!.id
+
+	// 加载帖子详情
+	async function loadPost(): Promise<void> {
+		loadStatus.value = 'loading'
+		try {
+			post.value = await getPostDetail(postId)
+		} catch (e) {
+			loadStatus.value = 'error'
+		}
+	}
+
+	// 加载评论：reset=true 重新加载第一页，false 加载下一页；reqId 丢弃过期结果
+	async function loadComments(reset: boolean): Promise<void> {
+		const s = commentStatus.value
+		if (!reset && (s == 'loading' || s == 'noMore' || s == 'empty')) return
+		if (reset) commentPage = 1
+		const id = ++commentReqId
+		commentStatus.value = 'loading'
+		try {
+			const res: PageResult<PostComment> = await getComments(postId, commentPage, PAGE_SIZE)
+			if (id != commentReqId) return
+			comments.value = reset ? res.list : comments.value.concat(res.list)
+			commentPage++
+			if (comments.value.length == 0) commentStatus.value = 'empty'
+			else commentStatus.value = (res.list.length < PAGE_SIZE || comments.value.length >= res.total) ? 'noMore' : 'more'
+		} catch (e) {
+			if (id == commentReqId) commentStatus.value = 'error'
+		}
+	}
+
+	// 进入作者主页
+	const openProfile = (author: Author) => { uni.navigateTo({ url: `/pages/user/home?userId=${author.id}` }) }
+	// 进入评论者主页
+	const openUser = (userId: string) => { if (userId != '') uni.navigateTo({ url: `/pages/user/home?userId=${userId}` }) }
+
+	// 关注 / 取消关注作者（需要登录；取消前确认）
+	async function doFollow(author: Author): Promise<void> {
+		const next = !author.followed
+		author.followed = next
+		try {
+			await followUser(author.id, next)
+			uni.showToast({ title: next ? '已关注' : '已取消关注', icon: 'none' })
+		} catch (e) {
+			author.followed = !next
+		}
+	}
+	// 点击关注按钮
+	const onFollow = (author: Author) => {
+		if (!requireLogin()) return
+		if (!author.followed) { doFollow(author); return }
+		uni.showModal({ title: '提示', content: `确定不再关注「${author.name}」吗？`, success: (res) => { if (res.confirm) doFollow(author) } })
+	}
+
+	// 点赞 / 取消点赞帖子
+	const onLike = (p: Post) => { togglePostLike(p) }
+	// 收藏 / 取消收藏帖子（右上角星标）
+	const onFavorite = () => { if (post.value != null) togglePostFavorite(post.value!) }
+
+	// 更多操作：分享；本人帖子可删除
+	const onMore = () => {
+		const p = post.value
+		if (p == null) return
+		const items = p.isSelf ? ['分享', '删除帖子'] : ['分享']
+		uni.showActionSheet({
+			itemList: items,
+			success: (res) => {
+				if (items[res.tapIndex] == '分享') sharePost()
+				else confirmDeletePost()
+			}
+		})
+	}
+
+	// 分享帖子：系统分享（设计稿的分享海报待开发）
+	function sharePost() {
+		const p = post.value
+		if (p == null) return
+		const text = p.title != '' ? p.title : p.content.substring(0, 40)
+		uni.shareWithSystem({ type: 'text', summary: `${p.author.name} 在花藏发布：${text}` })
+	}
+
+	// 删除自己的帖子：确认 → 删除 → 通知列表移除并返回
+	function confirmDeletePost() {
+		uni.showModal({
+			title: '删除帖子',
+			content: '删除后不可恢复，确定删除吗？',
+			success: (res) => {
+				if (!res.confirm) return
+				deletePost(postId).then((_) => {
+					uni.$emit('post:deleted', postId)
+					uni.showToast({ title: '已删除', icon: 'none' })
+					setTimeout(() => { uni.navigateBack({}) }, 600)
+				}).catch((e) => {
+					const msg = errorMessage(e)
+					uni.showToast({ title: msg != '' ? msg : '删除失败', icon: 'none' })
+				})
+			}
+		})
+	}
+
+	// 点帖子的评论按钮：评论帖子（取消回复对象）并弹出键盘
+	const focusComment = (_: Post) => {
+		replyTarget.value = null
+		inputFocus.value = true
+	}
+
+	// 回复某条评论
+	const startReply = (c: PostComment) => {
+		if (!requireLogin()) return
+		replyTarget.value = c
+		inputFocus.value = true
+	}
+	// 取消回复，改回评论帖子
+	const cancelReply = () => { replyTarget.value = null }
+
+	// 发送评论：回复时 rootId 为所属顶级评论、parentId 为被回复的评论；成功后刷新评论并同步评论数到列表
+	async function doSend(): Promise<void> {
+		const content = draft.value.trim()
+		const target = replyTarget.value
+		sending.value = true
+		try {
+			await addComment(postId, content, target?.rootId ?? '', target?.id ?? '')
+			draft.value = ''
+			replyTarget.value = null
+			inputFocus.value = false
+			uni.showToast({ title: '评论成功', icon: 'none' })
+			const p = post.value
+			if (p != null) {
+				p.commentCount += 1
+				uni.$emit('post:changed', p)
+			}
+			loadComments(true)
+		} catch (e) {
+			const msg = errorMessage(e)
+			uni.showToast({ title: msg != '' ? msg : '评论失败，请稍后重试', icon: 'none' })
+		}
+		sending.value = false
+	}
+	// 点「发送」（需要登录，内容不能为空）
+	const send = () => {
+		if (sending.value || draft.value.trim() == '') return
+		if (!requireLogin()) return
+		doSend()
+	}
+	// 键盘上的「发送」
+	const onSend = (_: UniInputConfirmEvent) => { send() }
+
+	// 点赞评论：先更新界面，失败回滚
+	const onLikeComment = (c: PostComment) => {
+		if (!requireLogin()) return
+		const next = !c.liked
+		c.liked = next
+		c.likeCount = Math.max(0, c.likeCount + (next ? 1 : -1))
+		likeComment(c.id).catch((_) => {
+			c.liked = !next
+			c.likeCount = Math.max(0, c.likeCount + (next ? -1 : 1))
+		})
+	}
+
+	// 删除自己的评论：确认后删除并更新评论数
+	const onDeleteComment = (c: PostComment) => {
+		uni.showModal({
+			title: '删除评论',
+			content: '确定删除这条评论吗？',
+			success: (res) => {
+				if (!res.confirm) return
+				deleteComment(c.id).then((_) => {
+					comments.value = comments.value.filter((x: PostComment): boolean => x.id != c.id)
+					const p = post.value
+					if (p != null && p.commentCount > 0) {
+						p.commentCount -= 1
+						uni.$emit('post:changed', p)
+					}
+					if (comments.value.length == 0) commentStatus.value = 'empty'
+				}).catch((_) => { uni.showToast({ title: '删除失败', icon: 'none' }) })
+			}
+		})
+	}
+
+	// 下拉刷新：帖子 + 评论第一页
+	async function refreshAll(): Promise<void> {
+		await loadPost()
+		await loadComments(true)
+		uni.stopPullDownRefresh()
+	}
+
+	// 参数 id：帖子 ID
+	onLoad((options: OnLoadOptions) => {
+		postId = options['id'] ?? ''
+		loadPost()
+		loadComments(true)
+	})
+	onPullDownRefresh(() => { refreshAll() })
+	onReachBottom(() => { loadComments(false) })
+</script>
+
+<style lang="scss">
+	.page { background-color: $color-bg; }
+	.state { padding-top: 120rpx; }
+	.nav-icon { font-size: $font-xl; color: $color-text; padding: 0 14rpx; }
+	.nav-icon-on { color: $color-primary; }
+	.comments-head { flex-direction: row; align-items: flex-start; padding: 30rpx 20rpx 10rpx; }
+	.comments-title { font-size: $font-md; font-weight: 700; color: $color-text; }
+	.comments-count { margin-left: 6rpx; font-size: $font-sm; color: $color-text-3; }
+	.comment { flex-direction: row; padding: 20rpx 20rpx 20rpx 20rpx; }
+	.comment-reply { padding-left: 96rpx; }
+	.c-avatar { width: 60rpx; height: 60rpx; border-radius: 30rpx; }
+	.c-body { flex: 1; margin-left: 16rpx; }
+	.c-name { font-size: $font-base; font-weight: 700; color: $color-text; }
+	.c-content { margin-top: 8rpx; font-size: $font-base; line-height: 40rpx; color: $color-text-2; }
+	.c-meta { margin-top: 8rpx; flex-direction: row; align-items: center; }
+	.c-time { font-size: 22rpx; color: $color-text-4; }
+	.c-action { margin-left: 20rpx; font-size: 22rpx; color: $color-text-3; }
+	.c-like { flex-direction: row; align-items: center; padding-left: 16rpx; align-self: center; }
+	.c-like-icon { width: 34rpx; height: 34rpx; }
+	.c-like-num { margin-left: 6rpx; font-size: $font-sm; color: $color-text-4; }
+	.c-like-num-on { color: $color-primary; }
+	.input-bar { position: fixed; left: 0; right: 0; bottom: 0; flex-direction: row; align-items: center; padding: 14rpx 20rpx 0; background-color: $color-bg; border-top: 1rpx solid $color-bg-block; }
+	.input { flex: 1; height: 76rpx; padding: 0 26rpx; border-radius: $radius-pill; background-color: $color-bg-block; font-size: $font-base; }
+	.cancel-reply { margin-left: 14rpx; font-size: $font-sm; color: $color-text-3; }
+	.send { margin-left: 14rpx; height: 64rpx; padding: 0 26rpx; border-radius: $radius-pill; background-color: $color-primary; justify-content: center; }
+	.send-disabled { background-color: $color-disabled; }
+	.send-text { font-size: $font-base; color: $color-white; }
+</style>

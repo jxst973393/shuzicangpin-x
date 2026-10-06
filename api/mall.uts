@@ -25,7 +25,7 @@ function launchToGoods(it: LaunchItem): Goods {
 		price: it.price,
 		priceType: 'cash',
 		isNew: it.buyTime > now,
-		author: { id: 0, name: '', avatar: '', verified: false, followed: false } as Author
+		author: { id: '', name: '', avatar: '', verified: false, followed: false } as Author
 	} as Goods
 }
 

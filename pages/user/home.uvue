@@ -49,7 +49,7 @@
 			<!-- 动态：本人走「我的帖子」接口；他人后端暂无按用户查询帖子的接口 -->
 			<view v-if="tab == 'posts'">
 				<view v-if="isSelf">
-					<post-item v-for="(p, i) in posts" :key="p.id" :item="p" :show-time-in-head="true" @open="toast('帖子详情')" @like="toast('点赞')" @comment="toast('评论')" />
+					<post-item v-for="(p, i) in posts" :key="p.id" :item="p" :show-time-in-head="true" @open="openPost" @like="onLike" @comment="openPost" />
 					<list-status :status="listStatus" empty-text="还没有发布过动态" @retry="loadPosts(false)" />
 				</view>
 				<list-status v-else status="empty" empty-text="暂无动态" />
@@ -66,6 +66,7 @@
 	import { UserInfo, Moment, Post, Author, PageResult, TabOption } from '@/types/index.uts'
 	import { getUserInfo, getMyMoments, getOtherUserInfo, toggleFollow } from '@/api/user.uts'
 	import { authState, requireLogin } from '@/utils/auth.uts'
+	import { togglePostLike } from '@/utils/post-actions.uts'
 	import { STATUS_BAR_HEIGHT } from '@/utils/device.uts'
 
 	const PAGE_SIZE = 10
@@ -100,6 +101,11 @@
 		uni.showToast({ title: `${title}（待开发）`, icon: 'none' })
 	}
 
+	// 进入帖子详情
+	const openPost = (p: Post) => { uni.navigateTo({ url: `/pages/community/detail?id=${p.id}` }) }
+	// 点赞 / 取消点赞
+	const onLike = (p: Post) => { togglePostLike(p) }
+
 	// 数量格式化：1 万以上显示「1.2万」
 	const formatCount = (n: number): string => n >= 10000 ? `${(n / 10000).toFixed(1)}万` : `${n}`
 
@@ -107,9 +113,12 @@
 	function toPost(m: Moment): Post {
 		const u = user.value
 		return {
-			id: parseInt(m.id),
-			author: { id: 0, name: u?.nickname ?? '', avatar: u?.avatar ?? '', verified: u?.verified ?? false, followed: false } as Author,
-			content: m.title != '' ? `${m.title}\n${m.content}` : m.content,
+			id: m.id,
+			title: m.title,
+			favoriteCount: 0,
+			favorited: false,
+			author: { id: u?.id ?? '', name: u?.nickname ?? '', avatar: u?.avatar ?? '', verified: u?.verified ?? false, followed: false } as Author,
+			content: m.content,
 			images: m.images,
 			topic: null,
 			timeText: m.timeText != '' ? m.timeText : m.createTime,

@@ -1,5 +1,5 @@
 <template>
-	<!-- 社区帖子：作者/认证/时间/关注 + 正文 + 图片 + 话题 + 评论/点赞 -->
+	<!-- 社区帖子：作者/认证/时间/关注 + 标题 + 正文 + 图片 + 话题 + 评论/点赞 -->
 	<view class="post" @click="emit('open', item)">
 		<view class="head">
 			<image class="avatar" :src="item.author.avatar" mode="aspectFill" @click.stop="emit('user', item.author)" />
@@ -16,7 +16,8 @@
 			</view>
 		</view>
 
-		<text class="content">{{ item.content }}</text>
+		<text v-if="item.title != ''" class="post-title">{{ item.title }}</text>
+		<text v-if="item.content != ''" class="content">{{ item.content }}</text>
 
 		<view v-if="item.images.length > 0" class="images">
 			<image v-for="(img, i) in item.images" :key="i" class="img" :src="img" mode="aspectFill" @click.stop="preview(i)" />
@@ -76,6 +77,7 @@
 	.follow-done { background-color: $color-bg-block; }
 	.follow-text { white-space: nowrap; font-size: $font-base; color: $color-white; }
 	.follow-text-done { color: $color-text-3; }
+	.post-title { margin-top: 24rpx; font-size: $font-md; font-weight: 700; color: $color-text; line-height: 44rpx; }
 	.content { margin-top: 24rpx; font-size: $font-base; line-height: 40rpx; color: $color-text; }
 	.images { margin-top: 20rpx; flex-direction: row; }
 	.img { width: 308rpx; height: 294rpx; border-radius: $radius-md; margin-right: 14rpx; }

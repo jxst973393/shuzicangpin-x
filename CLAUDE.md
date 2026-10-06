@@ -138,5 +138,6 @@
   - 购买弹窗 `purchase-sheet`：数量（按阶段限购）、支付钱包（已开通的）、购买须知（BUY_POLICY）；下单需登录 + 实名；结果有链接则 web-view 支付，有订单 id 进订单详情，否则进待付款列表
   - 发售日历改用首发列表（今天起，按开售时间分组）；开售提醒暂存本机（无接口，不推送）
   - 首页发售日历模块取最近 2 个首发；公告列表 / 详情接真实接口（正文 HTML）
+- [x] 社区接真实接口（`MOCK_COMMUNITY`，待真机核对）：列表（全部 / 热门）、帖子详情 `pages/community/detail`（评论 / 回复 / 删除、收藏、分享、删除自己的帖子）、发布 `pages/community/publish`（多图上传）；点赞 / 收藏统一在 `utils/post-actions.uts`，详情改动通过 `post:changed / post:deleted / post:published` 事件同步列表。后端 Long ID 一律以字符串传参
 - [ ] 设置页及侧边栏其余菜单页面
 - 鸿蒙：`manifest.json` 的 `app-harmony.distribute.bundleName` 待填；`.hbuilderx/launch.json` 鸿蒙输出目录已设为工程内 `unpackage/dist/*/app-harmony`

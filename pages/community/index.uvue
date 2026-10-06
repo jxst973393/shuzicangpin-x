@@ -5,11 +5,11 @@
 			<post-item
 				:item="p"
 				:show-time-in-head="i > 0"
-				@open="toast('帖子详情')"
+				@open="openDetail"
 				@user="openProfile"
 				@follow="onFollow"
 				@like="onLike"
-				@comment="toast('评论')"
+				@comment="openDetail"
 				@topic="toast('话题')"
 			/>
 			<!-- 热门活动：插在「全部」第 ACTIVITY_AFTER 条之后 -->
@@ -27,7 +27,7 @@
 			</view>
 		</view>
 
-		<list-status :status="listStatus" :empty-text="tab == 'follow' ? '还没有关注的人发布动态' : '暂无动态'" @retry="loadPosts(false)" />
+		<list-status :status="listStatus" :empty-text="tab == 'follow' ? '关注的人还没有发布动态' : '暂无动态'" @retry="loadPosts(false)" />
 
 		<!-- 顶部 Tab（固定） -->
 		<view class="nav" :style="{ paddingTop: statusBarHeight + 'px' }">
@@ -52,7 +52,8 @@
 <script setup lang="uts">
 	import { handleDrawerSelect, openMessages } from '@/utils/drawer.uts'
 	import { Post, Activity, Author, PageResult, TabOption } from '@/types/index.uts'
-	import { getPostList, getActivities, followUser, likePost } from '@/api/community.uts'
+	import { getPostList, getActivities, followUser } from '@/api/community.uts'
+	import { togglePostLike } from '@/utils/post-actions.uts'
 	import { STATUS_BAR_HEIGHT, TABBAR_SPACE, rpx } from '@/utils/device.uts'
 	import { authState, requireLogin } from '@/utils/auth.uts'
 
@@ -123,7 +124,7 @@
 	}
 
 	// 同一作者的所有帖子同步关注状态
-	function syncFollow(authorId: number, followed: boolean) {
+	function syncFollow(authorId: string, followed: boolean) {
 		posts.value.forEach((p: Post) => {
 			if (p.author.id == authorId) p.author.followed = followed
 		})
@@ -162,28 +163,44 @@
 		})
 	}
 
-	// 执行点赞/取消点赞：先更新界面和数量，接口失败再回滚
-	async function doLike(post: Post): Promise<void> {
-		const next = !post.liked
-		post.liked = next
-		post.likeCount += next ? 1 : -1
-		try {
-			await likePost(post.id, next)
-		} catch (e) {
-			post.liked = !next
-			post.likeCount += next ? -1 : 1
-		}
-	}
-	// 点击点赞（需要登录）
-	const onLike = (post: Post) => {
-		if (!requireLogin()) return
-		doLike(post)
+	// 点击点赞：统一由 utils/post-actions.uts 处理（需要登录）
+	const onLike = (post: Post) => { togglePostLike(post) }
+
+	// 进入帖子详情（点帖子或评论按钮）
+	const openDetail = (post: Post) => {
+		uni.navigateTo({ url: `/pages/community/detail?id=${post.id}` })
 	}
 
-	// 发布动态需要登录
+	// 发布动态（需要登录）
 	const onPublish = () => {
 		if (!requireLogin()) return
-		toast('发布')
+		uni.navigateTo({ url: '/pages/community/publish' })
+	}
+
+	// 详情页里点赞 / 收藏 / 评论后同步到列表中的同一条帖子
+	const onPostChanged = (res: any | null) => {
+		if (res == null) return
+		const changed = res as Post
+		const p = posts.value.find((x: Post): boolean => x.id == changed.id)
+		if (p == null) return
+		p.liked = changed.liked
+		p.likeCount = changed.likeCount
+		p.favorited = changed.favorited
+		p.favoriteCount = changed.favoriteCount
+		p.commentCount = changed.commentCount
+	}
+
+	// 帖子被删除（详情页删除自己的帖子）：从列表移除
+	const onPostDeleted = (res: any | null) => {
+		if (res == null) return
+		const id = res as string
+		posts.value = posts.value.filter((x: Post): boolean => x.id != id)
+	}
+
+	// 发布成功：回到「全部」并刷新
+	const onPostPublished = (_: any | null) => {
+		tab.value = 'all'
+		loadPosts(true)
 	}
 
 	// 下拉刷新：重新加载热门活动和帖子第一页
@@ -196,6 +213,15 @@
 	onLoad((_) => {
 		loadActivities()
 		loadPosts(true)
+		uni.$on('post:changed', onPostChanged)
+		uni.$on('post:deleted', onPostDeleted)
+		uni.$on('post:published', onPostPublished)
+	})
+
+	onUnload(() => {
+		uni.$off('post:changed', onPostChanged)
+		uni.$off('post:deleted', onPostDeleted)
+		uni.$off('post:published', onPostPublished)
 	})
 
 	onPullDownRefresh(() => { refreshAll() })
