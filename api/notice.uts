@@ -1,30 +1,50 @@
 /**
- * 公告 / 文章接口
- * USE_MOCK 为 true 时走 mock；联调时核对下面 TODO 标注的路径和字段
+ * 公告接口（文档有返回字段）
+ *  - 公告列表  GET /api/announcement/page?current=&size=&type=（type：1 系统公告 2 活动公告，不传为全部）
+ *              记录字段：id、title、content（HTML）、coverUrl、type、isTop、publishTime、viewCount 等
+ *  - 公告详情  GET /api/announcement/detail/{id}
+ * 列表项结构与首页文章相同（复用 article-item），作者显示为「花藏官方」
+ * 首页文章（id >= 1000，mock）仍走 mock 详情
  */
 import { Article, NoticeDetail, PageResult } from '@/types/index.uts'
-import { USE_MOCK } from '@/config/env.uts'
+import { USE_MOCK, MOCK_MALL } from '@/config/env.uts'
 import { get } from '@/utils/request.uts'
+import { asObj, jStr, rawPage } from '@/utils/json.uts'
 import { delay, paginate } from '@/mock/common.uts'
 import { mockAllNotices, mockNoticeDetail } from '@/mock/notice.uts'
 
-/**
- * 公告列表（分页），列表项结构与首页文章相同，复用 article-item 组件
- * TODO 接口：GET /notice/list?page=&pageSize= → { list, total }
- */
-export async function getNoticeList(page: number, pageSize: number): Promise<PageResult<Article>> {
-	if (USE_MOCK) return await delay<PageResult<Article>>(paginate<Article>(mockAllNotices(), page, pageSize))
-	const data = await get(`/notice/list?page=${page}&pageSize=${pageSize}`, null)
-	return JSON.parse<PageResult<Article>>(JSON.stringify(data))!
+// 公告是否走 mock：跟随商城模块开关（首页内容）
+const MOCK_NOTICE = MOCK_MALL
+
+// 后端公告 → 列表项
+function toArticle(item: any): Article {
+	const o = asObj(item)
+	return {
+		id: parseInt(jStr(o, 'id', '0')),
+		title: jStr(o, 'title'),
+		author: '花藏官方',
+		cover: jStr(o, 'coverUrl'),
+		publishTime: jStr(o, 'publishTime')
+	} as Article
 }
 
-/**
- * 公告 / 文章正文
- * TODO 接口：GET /notice/detail?id= → { id, title, author, cover, publishTime, content }
- * content 目前按纯文本处理；如后端返回富文本 HTML，详情页改用 rich-text 组件
- */
+// 公告列表（分页）
+export async function getNoticeList(page: number, pageSize: number): Promise<PageResult<Article>> {
+	if (MOCK_NOTICE) return await delay<PageResult<Article>>(paginate<Article>(mockAllNotices(), page, pageSize))
+	const raw = rawPage(await get(`/api/announcement/page?current=${page}&size=${pageSize}`, null))
+	return { list: raw.items.map((x: any): Article => toArticle(x)), total: raw.total, page: page, pageSize: pageSize } as PageResult<Article>
+}
+
+// 公告 / 文章正文：首页 mock 文章（id >= 1000）或 mock 模式走 mock，其余走公告详情接口
 export async function getNoticeDetail(id: number): Promise<NoticeDetail> {
-	if (USE_MOCK) return await delay<NoticeDetail>(mockNoticeDetail(id))
-	const data = await get(`/notice/detail?id=${id}`, null)
-	return JSON.parse<NoticeDetail>(JSON.stringify(data))!
+	if (MOCK_NOTICE || (USE_MOCK && id >= 1000)) return await delay<NoticeDetail>(mockNoticeDetail(id))
+	const o = asObj(await get(`/api/announcement/detail/${id}`, null))
+	return {
+		id: id,
+		title: jStr(o, 'title'),
+		author: '花藏官方',
+		cover: jStr(o, 'coverUrl'),
+		publishTime: jStr(o, 'publishTime'),
+		content: jStr(o, 'content')
+	} as NoticeDetail
 }

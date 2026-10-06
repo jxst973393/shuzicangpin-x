@@ -27,7 +27,8 @@
 		{ "path": "pages/settings/about", "style": { "navigationStyle": "custom" } },
 		{ "path": "pages/invite/index", "style": { "navigationStyle": "custom" } },
 		{ "path": "pages/task/index", "style": { "navigationStyle": "custom" } },
-		{ "path": "pages/rank/index", "style": { "navigationStyle": "custom" } }
+		{ "path": "pages/rank/index", "style": { "navigationStyle": "custom" } },
+		{ "path": "pages/collection/detail", "style": { "navigationStyle": "custom" } }
 	],
 	"tabBar": {
 		"color": "#808080",

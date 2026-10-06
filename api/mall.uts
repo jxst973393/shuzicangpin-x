@@ -1,19 +1,74 @@
-// 商城接口。接口文档到位前返回 mock
-import { MallHome, Goods, PageResult } from '@/types/index.uts'
+/**
+ * 商城接口
+ *  - 轮播：GET /api/carousel/list?position=mall（api/collection.uts）
+ *  - 商品流 / 花藏精选：藏品首发列表 GET /api/controller/getFirstLaunchList（商城卖的就是藏品）
+ *  - 文脉专区、原创艺术、购物车数量：后端暂无接口，仍为 mock
+ * MOCK_MALL 为 true 时整页使用 mock
+ */
+import { MallHome, Goods, Banner, Author, LaunchItem, CarouselItem, PageResult } from '@/types/index.uts'
+import { MOCK_MALL } from '@/config/env.uts'
 import { delay, paginate } from '@/mock/common.uts'
 import { mockMallHome, mockAllGoods } from '@/mock/mall.uts'
+import { getLaunchList, getCarousels } from '@/api/collection.uts'
+import { formatMonthDayTime } from '@/utils/time.uts'
 
-// 获取商城首页聚合数据：购物车数量、轮播、文脉专区、原创艺术、花藏精选
-export function getMallHome(): Promise<MallHome> {
-	return delay<MallHome>(mockMallHome())
+// 首发藏品 → 商城商品卡（首发列表没有作者字段，作者留空，卡片不显示作者行）
+function launchToGoods(it: LaunchItem): Goods {
+	const now = Date.now()
+	return {
+		id: it.id,
+		statusText: it.buyTime > now ? `${formatMonthDayTime(it.buyTime)} 开售` : '',
+		name: it.name,
+		cover: it.cover,
+		type: it.tag,
+		limitTotal: it.totalSupply,
+		price: it.price,
+		priceType: 'cash',
+		isNew: it.buyTime > now,
+		author: { id: 0, name: '', avatar: '', verified: false, followed: false } as Author
+	} as Goods
 }
 
-// category: recommend 推荐 | all 全部 | new 新品 | follow 关注
-export function getGoodsList(category: string, page: number, pageSize: number): Promise<PageResult<Goods>> {
-	const all = mockAllGoods().filter((g: Goods): boolean => {
-		if (category == 'new') return g.isNew
-		if (category == 'follow') return g.author.followed
-		return true
-	})
-	return delay<PageResult<Goods>>(paginate<Goods>(all, page, pageSize))
+// 轮播 → 商城 Banner
+function carouselToBanner(c: CarouselItem): Banner {
+	return { id: parseInt(c.id), image: c.image, title: c.title, subtitle: '', link: c.link } as Banner
+}
+
+/**
+ * 商城首页聚合数据：轮播（真实）、花藏精选（首发列表前 3 个）；文脉专区、原创艺术、购物车数量仍为 mock
+ * 轮播为空时返回空数组，页面不显示轮播区
+ */
+export async function getMallHome(): Promise<MallHome> {
+	const home = mockMallHome()
+	if (MOCK_MALL) return await delay<MallHome>(home)
+	const banners = (await getCarousels('mall')).map((c: CarouselItem): Banner => carouselToBanner(c))
+	const launches = await getLaunchList()
+	home.banners = banners
+	home.featured = launches.slice(0, 3).map((it: LaunchItem): Goods => launchToGoods(it))
+	home.cartCount = 0 // 购物车后端暂无接口
+	return home
+}
+
+// 首发列表缓存：第 1 页时请求接口，后续页从缓存切片（接口一次返回全部）
+let launchCache: Goods[] = []
+
+/**
+ * 商品流（分页）。category：recommend 推荐 | all 全部 | new 新品（按开售时间倒序）| follow 关注（暂无接口，返回空）
+ */
+export async function getGoodsList(category: string, page: number, pageSize: number): Promise<PageResult<Goods>> {
+	if (MOCK_MALL) {
+		const all = mockAllGoods().filter((g: Goods): boolean => {
+			if (category == 'new') return g.isNew
+			if (category == 'follow') return g.author.followed
+			return true
+		})
+		return await delay<PageResult<Goods>>(paginate<Goods>(all, page, pageSize))
+	}
+	if (category == 'follow') return paginate<Goods>([] as Goods[], page, pageSize)
+	if (page == 1) {
+		const launches = await getLaunchList()
+		if (category == 'new') launches.sort((a: LaunchItem, b: LaunchItem): number => b.buyTime - a.buyTime)
+		launchCache = launches.map((it: LaunchItem): Goods => launchToGoods(it))
+	}
+	return paginate<Goods>(launchCache, page, pageSize)
 }

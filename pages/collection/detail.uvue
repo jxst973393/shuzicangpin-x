@@ -1,0 +1,402 @@
+<template>
+	<!-- 数字藏品详情（首发，design/数字藏品详情-(1).png；逻辑见 docs/产品逻辑.md 第 3 节）：
+	     封面、价格 / 名称 / 限量、特色条、发行信息、去集市、作者、藏品详情、购买须知；
+	     底部固定：发售阶段条（倒计时）+ 价格 + 寄售 + 主按钮（文案与可用状态由后端 buttonStatusCode 决定）
+	     入口：商城商品、花藏精选、发售日历；参数 id = 藏品 ID -->
+	<view class="page">
+		<!-- 顶部操作（悬浮在封面上） -->
+		<view class="nav" :style="{ paddingTop: statusBarHeight + 'px' }">
+			<view class="nav-btn" @click="back"><image class="nav-back" src="/static/images/common/icon-back.png" mode="aspectFit" /></view>
+			<view class="nav-space" />
+			<view class="nav-btn" @click="toast('收藏')"><text class="nav-icon">☆</text></view>
+			<view class="nav-btn" @click="share"><text class="nav-icon">⇪</text></view>
+		</view>
+
+		<view v-if="detail == null" class="state" :style="{ paddingTop: (statusBarHeight + 200) + 'px' }">
+			<list-status :status="loadStatus" @retry="load" />
+		</view>
+
+		<view v-else>
+			<view class="cover-wrap" :style="{ paddingTop: statusBarHeight + 'px' }">
+				<image class="cover" :src="detail!.cover" mode="aspectFit" @click="previewCover" />
+			</view>
+
+			<!-- 价格、名称、简介 -->
+			<view class="base">
+				<view class="price-row">
+					<text class="price-unit">¥</text>
+					<text class="price">{{ currentPrice }}</text>
+				</view>
+				<view class="name-row">
+					<text class="name">{{ detail!.name }}</text>
+					<limit-tag :count="detail!.totalSupply" />
+				</view>
+				<text v-if="briefDesc != ''" class="brief">{{ briefDesc }}</text>
+			</view>
+
+			<!-- 特色条：3D 体验 / 兑换实物 / 藏品图鉴 / 七天无理由（暂为固定展示） -->
+			<view class="features">
+				<text class="feature">3D体验</text>
+				<text class="feature">兑换实物</text>
+				<text class="feature">藏品图鉴</text>
+				<text class="feature">七天无理由</text>
+			</view>
+
+			<!-- 发行信息 -->
+			<view class="block">
+				<view class="stats">
+					<view class="stat">
+						<text class="stat-value">{{ detail!.totalSupply }}份</text>
+						<text class="stat-label">发行量</text>
+					</view>
+					<view class="stat">
+						<text class="stat-value">{{ currentPrice }}</text>
+						<text class="stat-label">发行单价</text>
+					</view>
+					<view class="stat">
+						<text class="stat-value">数字凭证</text>
+						<text class="stat-label">发行类型</text>
+					</view>
+					<view class="stat">
+						<text class="stat-value">{{ currentLimit > 0 ? `${currentLimit}份` : '不限' }}</text>
+						<text class="stat-label">每人限购</text>
+					</view>
+				</view>
+				<view class="deposit">
+					<text class="deposit-title">寄存</text>
+					<text class="deposit-desc">当前商品默认为寄存，需手动提货</text>
+				</view>
+			</view>
+
+			<!-- 去集市（二级市场暂未开发） -->
+			<view class="block block-row" @click="toast('藏品集市')">
+				<text class="row-title">藏品没货？去集市看看</text>
+				<text class="row-arrow">›</text>
+			</view>
+
+			<!-- 作者 / 发行方 -->
+			<view v-if="detail!.creatorName != ''" class="block block-row" @click="toast('作者主页')">
+				<image class="author-avatar" :src="detail!.creatorAvatar" mode="aspectFill" />
+				<view class="author-info">
+					<text class="author-name">{{ detail!.creatorName }}</text>
+					<text v-if="detail!.publisherName != ''" class="author-sub">发行方：{{ detail!.publisherName }}</text>
+				</view>
+				<text class="row-link">进入主页 ›</text>
+			</view>
+
+			<!-- 藏品详情：description 为 HTML 时用 rich-text，否则按纯文本 -->
+			<view class="block">
+				<text class="section-title">藏品详情</text>
+				<rich-text v-if="isHtml" class="desc-html" :nodes="detail!.description"></rich-text>
+				<text v-else-if="detail!.description != ''" class="desc">{{ detail!.description }}</text>
+				<image class="desc-img" :src="detail!.cover" mode="widthFix" />
+			</view>
+
+			<view class="block block-row" @click="openBuyPolicy">
+				<text class="row-title">购买须知</text>
+				<text class="row-arrow">›</text>
+			</view>
+		</view>
+
+		<!-- 底部：发售阶段 + 价格 + 寄售 + 主按钮 -->
+		<view v-if="detail != null" class="bottom" :style="{ paddingBottom: bottomPad + 'px' }">
+			<view v-if="detail!.salePhases.length > 0" class="phases">
+				<view v-for="(p, i) in detail!.salePhases" :key="p.id" :class="i == currentPhaseIndex ? 'phase phase-active' : 'phase'">
+					<text :class="i == currentPhaseIndex ? 'phase-name phase-name-active' : 'phase-name'">{{ p.phaseName != '' ? p.phaseName : (p.phaseType == 2 ? '优先购' : '公售') }}</text>
+					<text :class="i == currentPhaseIndex ? 'phase-time phase-time-active' : 'phase-time'">{{ phaseText(p) }}</text>
+				</view>
+			</view>
+			<view class="bar">
+				<view class="bar-price">
+					<text class="bar-unit">¥</text>
+					<text class="bar-value">{{ currentPrice }}</text>
+				</view>
+				<view class="bar-btn bar-btn-gray" @click="toast('寄售')">
+					<text class="bar-btn-text bar-btn-text-gray">寄售</text>
+				</view>
+				<view :class="canBuy ? 'bar-btn bar-btn-main' : 'bar-btn bar-btn-disabled'" @click="onBuy">
+					<text class="bar-btn-text">{{ buttonText }}</text>
+				</view>
+			</view>
+		</view>
+
+		<purchase-sheet
+			:show="showSheet"
+			:name="detail?.name ?? ''"
+			:cover="detail?.cover ?? ''"
+			:price="currentPrice"
+			:limit="currentLimit"
+			:submitting="submitting"
+			@close="showSheet = false"
+			@confirm="onConfirm"
+		/>
+	</view>
+</template>
+
+<script setup lang="uts">
+	import { LaunchDetail, SalePhase } from '@/types/index.uts'
+	import { getLaunchDetail, purchaseLaunch, BTN_BUY } from '@/api/collection.uts'
+	import { requireLogin, requireRealName } from '@/utils/auth.uts'
+	import { formatCountdown } from '@/utils/time.uts'
+	import { errorMessage } from '@/utils/validate.uts'
+	import { asObj, jStrAny } from '@/utils/json.uts'
+	import { STATUS_BAR_HEIGHT, SAFE_BOTTOM, rpx } from '@/utils/device.uts'
+
+	const statusBarHeight = STATUS_BAR_HEIGHT
+	const bottomPad = SAFE_BOTTOM + rpx(16)
+
+	let collectionId = ''
+	const detail = ref<LaunchDetail | null>(null)
+	// 加载状态（list-status 用）：loading | error
+	const loadStatus = ref('loading')
+	// 当前时间，每秒更新驱动阶段倒计时
+	const now = ref(Date.now())
+	let timer = 0
+	// 下一次需要自动刷新详情的时间点（某阶段开始 / 结束），0 表示没有
+	let refreshAt = 0
+	const showSheet = ref(false)
+	const submitting = ref(false)
+
+	/**
+	 * 当前阶段：正在进行的阶段；没有则取下一个即将开始的；都结束了取最后一个
+	 * 价格、限购取当前阶段（阶段没有价格时用详情 price）
+	 */
+	const currentPhaseIndex = computed((): number => {
+		const d = detail.value
+		if (d == null || d.salePhases.length == 0) return -1
+		const phases = d.salePhases
+		const t = now.value
+		let idx = phases.findIndex((p: SalePhase): boolean => p.startTime <= t && (p.endTime == 0 || t < p.endTime))
+		if (idx < 0) idx = phases.findIndex((p: SalePhase): boolean => p.startTime > t)
+		if (idx < 0) idx = phases.length - 1
+		return idx
+	})
+	// 当前阶段对象（没有阶段时为 null）
+	const currentPhase = computed((): SalePhase | null => {
+		const i = currentPhaseIndex.value
+		return i < 0 ? null : detail.value!.salePhases[i]
+	})
+	// 当前价格：阶段价格优先，否则用详情 price
+	const currentPrice = computed((): string => {
+		const p = currentPhase.value
+		if (p != null && p.price != '') return p.price
+		return detail.value?.price ?? ''
+	})
+	// 当前阶段每人限购（0 不限）
+	const currentLimit = computed((): number => currentPhase.value?.perUserLimit ?? 0)
+
+	// 简介：取描述纯文本前 60 字（HTML 去掉标签）
+	const briefDesc = computed((): string => {
+		const d = detail.value?.description ?? ''
+		const text = d.replace(/<[^>]+>/g, '').trim()
+		return text.length > 60 ? `${text.substring(0, 60)}…` : text
+	})
+	// 描述是否为 HTML
+	const isHtml = computed((): boolean => (detail.value?.description ?? '').includes('<'))
+
+	// 主按钮是否可点：后端状态码 4（立即购买）
+	const canBuy = computed((): boolean => detail.value?.buttonStatusCode == BTN_BUY)
+	// 主按钮文案：后端 buttonStatus 优先，否则按状态码兜底
+	const buttonText = computed((): string => {
+		const d = detail.value
+		if (d == null) return ''
+		if (d.buttonStatus != '') return d.buttonStatus
+		if (d.buttonStatusCode == 1) return '已售罄'
+		if (d.buttonStatusCode == 2) return '已结束'
+		if (d.buttonStatusCode == 5) return '暂无优先购资格'
+		return '立即购买'
+	})
+
+	// 阶段条文字：未开始显示倒计时；进行中显示「进行中」；已结束显示「已结束」
+	const phaseText = (p: SalePhase): string => {
+		const t = now.value
+		if (p.startTime > t) return formatCountdown(p.startTime - t)
+		if (p.endTime > 0 && t >= p.endTime) return '已结束'
+		return '进行中'
+	}
+
+	// 返回上一页
+	const back = () => { uni.navigateBack({}) }
+
+	// 未开发功能的统一提示
+	const toast = (title: string) => { uni.showToast({ title: `${title}（待开发）`, icon: 'none' }) }
+
+	// 封面大图预览
+	const previewCover = () => {
+		const d = detail.value
+		if (d != null && d.cover != '') uni.previewImage({ urls: [d.cover], current: 0 })
+	}
+
+	// 分享：系统分享藏品名称（藏品 H5 详情链接待后端提供）
+	const share = () => {
+		const d = detail.value
+		if (d == null) return
+		uni.shareWithSystem({ type: 'text', summary: `我在花藏发现了数字藏品「${d.name}」，限量 ${d.totalSupply} 份，快来看看！` })
+	}
+
+	// 购买须知（后端政策 BUY_POLICY）
+	const openBuyPolicy = () => { uni.navigateTo({ url: '/pages/common/agreement?type=buy' }) }
+
+	// 计算下一次自动刷新的时间点：最近的一个未来阶段开始 / 结束时间
+	function computeRefreshAt() {
+		refreshAt = 0
+		const d = detail.value
+		if (d == null) return
+		const t = Date.now()
+		d.salePhases.forEach((p: SalePhase) => {
+			[p.startTime, p.endTime].forEach((x: number) => {
+				if (x > t && (refreshAt == 0 || x < refreshAt)) refreshAt = x
+			})
+		})
+	}
+
+	// 加载详情（需要登录：未登录时接口返回 401 会跳登录页）
+	async function load(): Promise<void> {
+		loadStatus.value = 'loading'
+		try {
+			detail.value = await getLaunchDetail(collectionId)
+			computeRefreshAt()
+		} catch (e) {
+			loadStatus.value = 'error'
+		}
+	}
+
+	// 每秒更新时间；到达阶段切换时间点后重新拉详情，让按钮状态切换（如「10-06 20:00 开启公售」→「立即购买」）
+	function startTimer() {
+		clearInterval(timer)
+		timer = setInterval(() => {
+			now.value = Date.now()
+			if (refreshAt > 0 && now.value >= refreshAt + 1000) {
+				refreshAt = 0
+				load()
+			}
+		}, 1000)
+	}
+
+	// 点击主按钮：需要登录 + 实名，按钮可用时打开购买弹窗
+	const onBuy = () => {
+		if (!canBuy.value) return
+		if (!requireLogin() || !requireRealName()) return
+		if (currentPhase.value == null) { uni.showToast({ title: '暂无可购买的发售阶段', icon: 'none' }); return }
+		showSheet.value = true
+	}
+
+	/**
+	 * 下单结果处理（返回结构文档未写）：
+	 *  - 字符串 http 链接 / 对象里有 payUrl、url → web-view 打开支付页
+	 *  - 对象里有订单 id → 订单详情
+	 *  - 其他 → 订单列表「待付款」
+	 */
+	function handleOrderResult(data: any | null) {
+		let url = ''
+		let orderId = ''
+		if (data != null && typeof data == 'string') {
+			const s = data as string
+			if (s.startsWith('http')) url = s
+			else orderId = s
+		} else {
+			const o = asObj(data)
+			url = jStrAny(o, ['payUrl', 'url', 'cashierUrl'])
+			orderId = jStrAny(o, ['orderId', 'id'])
+		}
+		if (url != '') {
+			uni.navigateTo({ url: `/pages/common/webview?title=${encodeURIComponent('支付')}&url=${encodeURIComponent(url)}` })
+		} else if (orderId != '') {
+			uni.navigateTo({ url: `/pages/order/detail?id=${orderId}` })
+		} else {
+			uni.showToast({ title: '下单成功，请在订单中完成支付', icon: 'none' })
+			setTimeout(() => { uni.navigateTo({ url: '/pages/order/list?status=0' }) }, 800)
+		}
+	}
+
+	// 确认购买：调用一级购买接口
+	async function doPurchase(num: number, provider: number): Promise<void> {
+		const p = currentPhase.value
+		if (p == null) return
+		submitting.value = true
+		try {
+			const data = await purchaseLaunch(p.id, num, provider)
+			showSheet.value = false
+			handleOrderResult(data)
+		} catch (e) {
+			const msg = errorMessage(e)
+			uni.showToast({ title: msg != '' ? msg : '下单失败，请稍后重试', icon: 'none' })
+		}
+		submitting.value = false
+	}
+	// 购买弹窗点「立即支付」：数量 + 支付钱包
+	const onConfirm = (num: number, provider: number) => { doPurchase(num, provider) }
+
+	// 参数 id：藏品 ID
+	onLoad((options: OnLoadOptions) => {
+		collectionId = options['id'] ?? ''
+		load()
+	})
+	onShow(() => { startTimer() })
+	onHide(() => { clearInterval(timer) })
+	onUnload(() => { clearInterval(timer) })
+</script>
+
+<style lang="scss">
+	.page { background-color: $color-settings-bg; padding-bottom: 300rpx; }
+	.nav { position: fixed; top: 0; left: 0; right: 0; z-index: 90; flex-direction: row; align-items: center; height: 88rpx; padding: 0 12rpx; }
+	.nav-btn { width: 72rpx; height: 88rpx; align-items: center; justify-content: center; }
+	.nav-back { width: 30rpx; height: 42rpx; }
+	.nav-space { flex: 1; }
+	.nav-icon { font-size: $font-xl; color: $color-text; }
+	.state { align-items: center; }
+	.cover-wrap { background-color: $color-detail-cover-bg; align-items: center; }
+	.cover { width: 750rpx; height: 520rpx; margin-top: 60rpx; }
+
+	.base { background-color: $color-bg; padding: 24rpx 22rpx 26rpx; }
+	.price-row { flex-direction: row; align-items: flex-end; }
+	.price-unit { font-size: $font-md; color: $color-text; margin-bottom: 8rpx; }
+	.price { font-size: 64rpx; font-weight: 500; color: $color-text; }
+	.name-row { margin-top: 10rpx; flex-direction: row; align-items: center; }
+	.name { font-size: $font-lg; color: $color-text; margin-right: 16rpx; lines: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 480rpx; }
+	.brief { margin-top: 12rpx; font-size: $font-sm; color: $color-text-3; lines: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+	.features { flex-direction: row; justify-content: space-around; align-items: center; height: 72rpx; margin-top: 16rpx; background-color: $color-detail-feature; }
+	.feature { font-size: $font-sm; color: $color-text; }
+
+	.block { margin-top: 16rpx; background-color: $color-bg; padding: 24rpx 22rpx; }
+	.block-row { flex-direction: row; align-items: center; }
+	.stats { flex-direction: row; }
+	.stat { flex: 1; align-items: center; }
+	.stat-value { font-size: $font-md; color: $color-text; font-weight: 500; white-space: nowrap; }
+	.stat-label { margin-top: 8rpx; font-size: $font-sm; color: $color-text-3; }
+	.deposit { margin-top: 24rpx; padding-top: 20rpx; border-top: 1rpx solid $color-bg-block; flex-direction: row; align-items: center; }
+	.deposit-title { font-size: $font-sm; color: $color-text; font-weight: 500; }
+	.deposit-desc { margin-left: 16rpx; font-size: $font-sm; color: $color-text-3; }
+	.row-title { flex: 1; font-size: $font-base; color: $color-text; }
+	.row-arrow { font-size: $font-lg; color: $color-text-3; }
+	.row-link { font-size: $font-sm; color: $color-text-3; }
+	.author-avatar { width: 64rpx; height: 64rpx; border-radius: 32rpx; background-color: $color-bg-block; }
+	.author-info { flex: 1; margin-left: 16rpx; }
+	.author-name { font-size: $font-base; color: $color-text; }
+	.author-sub { margin-top: 6rpx; font-size: 22rpx; color: $color-text-4; }
+	.section-title { font-size: $font-md; font-weight: 700; color: $color-text; margin-bottom: 16rpx; }
+	.desc { font-size: $font-base; line-height: 44rpx; color: $color-text-2; }
+	.desc-html { width: 100%; }
+	.desc-img { margin-top: 20rpx; width: 706rpx; }
+
+	/* 底部 */
+	.bottom { position: fixed; left: 0; right: 0; bottom: 0; z-index: 80; background-color: $color-bg; }
+	.phases { flex-direction: row; height: 84rpx; background-color: $color-detail-phase; }
+	.phase { flex: 1; align-items: center; justify-content: center; }
+	.phase-active { background-color: $color-detail-phase-active; }
+	.phase-name { font-size: 22rpx; color: $color-text-3; white-space: nowrap; }
+	.phase-name-active { color: $color-detail-phase-text; font-weight: 700; }
+	.phase-time { font-size: $font-sm; color: $color-text-2; white-space: nowrap; }
+	.phase-time-active { color: $color-detail-phase-text; }
+	.bar { flex-direction: row; align-items: center; padding: 18rpx 20rpx 0; }
+	.bar-price { flex: 1; flex-direction: row; align-items: flex-end; }
+	.bar-unit { font-size: $font-sm; color: $color-text; margin-bottom: 6rpx; }
+	.bar-value { font-size: 52rpx; color: $color-text; font-weight: 500; }
+	.bar-btn { height: 76rpx; border-radius: $radius-pill; padding: 0 38rpx; justify-content: center; margin-left: 16rpx; }
+	.bar-btn-gray { background-color: $color-bg-block; }
+	.bar-btn-main { background-color: $color-text; min-width: 230rpx; align-items: center; }
+	.bar-btn-disabled { background-color: $color-text-4; min-width: 230rpx; align-items: center; }
+	.bar-btn-text { font-size: $font-base; color: $color-white; white-space: nowrap; }
+	.bar-btn-text-gray { color: $color-text; }
+</style>

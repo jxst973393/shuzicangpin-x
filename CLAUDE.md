@@ -127,5 +127,11 @@
   - 邀请好友 `pages/invite/index`（邀请码 = 花藏号，二维码 = 用户信息 qrCode，邀请链接按登录返回格式拼接待确认；「立即邀请」用 uni.shareWithSystem 系统分享，失败时复制文案）
   - 任务中心 `pages/task/index`（签到；其他任务无接口）、榜单 `pages/rank/index`（仅藏品榜接 getBang，其余榜待后端）
   - 客服中心（`utils/drawer.uts` 的 openService：链接用 web-view，文本弹窗可复制）
+- [x] 商城与藏品详情（接真实接口，`MOCK_MALL`，**待真机核对**；测试环境目前无首发数据）：
+  - 商城商品流 / 花藏精选 = 首发列表（`api/collection.uts`、`api/mall.uts`）；轮播接 carousel（position=mall，无数据时不显示）；文脉专区、原创艺术、购物车仍为 mock
+  - 藏品详情 `pages/collection/detail`：阶段条倒计时、按后端 buttonStatusCode 控制购买按钮、阶段切换时自动刷新
+  - 购买弹窗 `purchase-sheet`：数量（按阶段限购）、支付钱包（已开通的）、购买须知（BUY_POLICY）；下单需登录 + 实名；结果有链接则 web-view 支付，有订单 id 进订单详情，否则进待付款列表
+  - 发售日历改用首发列表（今天起，按开售时间分组）；开售提醒暂存本机（无接口，不推送）
+  - 首页发售日历模块取最近 2 个首发；公告列表 / 详情接真实接口（正文 HTML）
 - [ ] 设置页及侧边栏其余菜单页面
 - 鸿蒙：`manifest.json` 的 `app-harmony.distribute.bundleName` 待填；`.hbuilderx/launch.json` 鸿蒙输出目录已设为工程内 `unpackage/dist/*/app-harmony`

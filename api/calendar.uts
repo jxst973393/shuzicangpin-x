@@ -1,12 +1,47 @@
 /**
  * 发售日历接口
- * USE_MOCK 为 true 时走 mock；联调时核对下面 TODO 标注的路径和字段
+ *  - 日历数据：藏品首发列表 GET /api/controller/getFirstLaunchList，按开售时间（buyTime）升序，只取今天 0 点以后的
+ *  - 开售提醒：后端暂无接口，先记录在本机（utils/local-settings.uts 同前缀存储），不会真正推送；接口提供后改为调用接口
+ * MOCK_MALL 为 true 时使用 mock/calendar.uts
  */
-import { SaleItem, PageResult } from '@/types/index.uts'
-import { USE_MOCK } from '@/config/env.uts'
-import { get, post } from '@/utils/request.uts'
+import { SaleItem, LaunchItem, PageResult } from '@/types/index.uts'
+import { MOCK_MALL } from '@/config/env.uts'
 import { delay, paginate } from '@/mock/common.uts'
 import { mockAllSales } from '@/mock/calendar.uts'
+import { getLaunchList } from '@/api/collection.uts'
+
+// 本机开售提醒记录（存藏品 ID 列表）
+const REMIND_KEY = 'sale_reminders'
+
+// 读取已设置提醒的藏品 ID
+function readReminders(): string[] {
+	const raw = uni.getStorageSync(REMIND_KEY)
+	if (typeof raw != 'string' || (raw as string) == '') return []
+	try { return JSON.parse<string[]>(raw as string) ?? [] } catch (e) { return [] }
+}
+
+// 今天 0 点的时间戳
+function todayStart(): number {
+	const d = new Date()
+	return d.getTime() - (((d.getHours() * 60 + d.getMinutes()) * 60 + d.getSeconds()) * 1000 + d.getMilliseconds())
+}
+
+// 首发藏品 → 日历条目（本期限量 / 流通量后端暂无字段：本期限量取总量，流通取 0）
+function launchToSale(it: LaunchItem, reminders: string[]): SaleItem {
+	return {
+		id: it.id,
+		name: it.name,
+		cover: it.cover,
+		saleTime: it.buyTime,
+		limitTotal: it.totalSupply,
+		circulation: 0,
+		periodLimit: it.totalSupply,
+		price: it.price,
+		priceType: 'cash',
+		status: it.buyTime > Date.now() ? 'upcoming' : 'onsale',
+		reminded: reminders.includes(it.id)
+	} as SaleItem
+}
 
 // mock 数据只生成一次，保证分页、设置提醒前后数据一致
 let mockSales: SaleItem[] | null = null
@@ -16,26 +51,31 @@ function getMockSales(): SaleItem[] {
 	return mockSales!
 }
 
-/**
- * 发售日历列表（按开售时间升序，分页）
- * TODO 接口：GET /sale/calendar?page=&pageSize= → { list: SaleItem[], total }
- */
+// 日历数据缓存：第 1 页时请求接口，后续页从缓存切片（接口一次返回全部）
+let calendarCache: SaleItem[] = []
+
+// 发售日历列表（按开售时间升序，分页）
 export async function getSaleCalendar(page: number, pageSize: number): Promise<PageResult<SaleItem>> {
-	if (USE_MOCK) return await delay<PageResult<SaleItem>>(paginate<SaleItem>(getMockSales(), page, pageSize))
-	const data = await get(`/sale/calendar?page=${page}&pageSize=${pageSize}`, null)
-	return JSON.parse<PageResult<SaleItem>>(JSON.stringify(data))!
+	if (MOCK_MALL) return await delay<PageResult<SaleItem>>(paginate<SaleItem>(getMockSales(), page, pageSize))
+	if (page == 1) {
+		const reminders = readReminders()
+		const start = todayStart()
+		const list = (await getLaunchList()).filter((it: LaunchItem): boolean => it.buyTime >= start)
+		list.sort((a: LaunchItem, b: LaunchItem): number => a.buyTime - b.buyTime)
+		calendarCache = list.map((it: LaunchItem): SaleItem => launchToSale(it, reminders))
+	}
+	return paginate<SaleItem>(calendarCache, page, pageSize)
 }
 
-/**
- * 设置 / 取消开售提醒（需要登录）
- * TODO 接口：POST /sale/reminder  { id, remind: boolean }
- */
-export async function setSaleReminder(id: number, remind: boolean): Promise<boolean> {
-	if (USE_MOCK) {
+// 设置 / 取消开售提醒（本机记录）
+export async function setSaleReminder(id: string, remind: boolean): Promise<boolean> {
+	if (MOCK_MALL) {
 		const item = getMockSales().find((s: SaleItem): boolean => s.id == id)
 		if (item != null) item.reminded = remind
 		return await delay<boolean>(true, 150)
 	}
-	await post('/sale/reminder', { id: id, remind: remind } as UTSJSONObject)
+	const list = readReminders().filter((x: string): boolean => x != id)
+	if (remind) list.push(id)
+	uni.setStorageSync(REMIND_KEY, JSON.stringify(list))
 	return true
 }

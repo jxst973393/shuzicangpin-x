@@ -23,9 +23,9 @@ export function mockMallHome(): MallHome {
 			{ id: 22, name: '青花瓷', cover: img('zone-art-vase-2.png') }
 		],
 		featured: [
-			{ id: 31, name: '东汉青铜器', type: 'digital', cover: img('featured-bronze.png'), limitTotal: 20034, price: '188', priceType: 'points', isNew: false, author: author },
-			{ id: 32, name: '东汉青铜器', type: 'digital', cover: img('featured-bronze.png'), limitTotal: 20034, price: '188.00', priceType: 'cash', isNew: false, author: author },
-			{ id: 33, name: '东汉青铜器', type: 'digital', cover: img('featured-bronze.png'), limitTotal: 20034, price: '188.00', priceType: 'cash', isNew: false, author: author }
+			{ id: '31', statusText: '', name: '东汉青铜器', type: 'digital', cover: img('featured-bronze.png'), limitTotal: 20034, price: '188', priceType: 'points', isNew: false, author: author },
+			{ id: '32', statusText: '', name: '东汉青铜器', type: 'digital', cover: img('featured-bronze.png'), limitTotal: 20034, price: '188.00', priceType: 'cash', isNew: false, author: author },
+			{ id: '33', statusText: '', name: '东汉青铜器', type: 'digital', cover: img('featured-bronze.png'), limitTotal: 20034, price: '188.00', priceType: 'cash', isNew: false, author: author }
 		]
 	} as MallHome
 }
@@ -38,7 +38,8 @@ export function mockAllGoods(): Goods[] {
 	for (let i = 0; i < 26; i++) {
 		const isPoints = i % 4 == 0
 		list.push({
-			id: 100 + i,
+			id: `${100 + i}`,
+			statusText: '',
 			name: '西汉青铜器',
 			cover: img(i % 2 == 1 ? 'goods-niuzun.png' : 'goods-bronze-cup.png'),
 			type: TYPES[i % TYPES.length],

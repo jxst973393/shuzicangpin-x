@@ -1,14 +1,47 @@
-// 首页接口。接口文档到位前返回 mock，之后改为 get('/xxx') 并把结果转换成对应类型
-import { HomeData, Article, PageResult } from '@/types/index.uts'
+/**
+ * 首页接口
+ *  - 发售日历模块：藏品首发列表（api/collection.uts），取最近要开售 / 正在售的 2 个
+ *  - 头图轮播、专区入口、藏品集市、博物馆卡片、文章流：后端暂无对应接口（轮播接口 position=home 目前无数据，头图卡片为图文样式），仍为 mock
+ * MOCK_MALL 为 true 时发售日历也用 mock
+ */
+import { HomeData, Article, CalendarItem, LaunchItem, PageResult } from '@/types/index.uts'
+import { MOCK_MALL } from '@/config/env.uts'
 import { delay, paginate } from '@/mock/common.uts'
 import { mockHome, mockAllArticles } from '@/mock/home.uts'
+import { getLaunchList } from '@/api/collection.uts'
 
-// 获取首页聚合数据：头图轮播、发售日历、专区入口、藏品集市、博物馆卡片
-export function getHomeData(): Promise<HomeData> {
-	return delay<HomeData>(mockHome())
+// 首发藏品 → 首页发售日历条目（第一个标为当前）
+function launchToCalendar(it: LaunchItem, index: number): CalendarItem {
+	return {
+		id: parseInt(it.id),
+		name: it.name,
+		cover: it.cover,
+		limitTotal: it.totalSupply,
+		price: it.price,
+		saleTime: `${it.buyTime}`,
+		isCurrent: index == 0
+	} as CalendarItem
 }
 
-// 首页文章列表（分页）
+// 获取首页聚合数据：发售日历用真实首发数据（取不到时保留 mock），其余模块为 mock
+export async function getHomeData(): Promise<HomeData> {
+	const home = mockHome()
+	if (MOCK_MALL) return await delay<HomeData>(home)
+	try {
+		const now = Date.now()
+		const list = await getLaunchList()
+		// 优先取未来开售的（按时间升序），不足 2 个时用最近开售的补齐
+		const upcoming = list.filter((it: LaunchItem): boolean => it.buyTime > now).sort((a: LaunchItem, b: LaunchItem): number => a.buyTime - b.buyTime)
+		const recent = list.filter((it: LaunchItem): boolean => it.buyTime <= now).sort((a: LaunchItem, b: LaunchItem): number => b.buyTime - a.buyTime)
+		const picked = upcoming.concat(recent).slice(0, 2)
+		home.calendar = picked.map((it: LaunchItem, i: number): CalendarItem => launchToCalendar(it, i))
+	} catch (e) {
+		home.calendar = []
+	}
+	return home
+}
+
+// 首页文章列表（分页）——后端暂无科普文章接口，仍为 mock
 export function getArticleList(page: number, pageSize: number): Promise<PageResult<Article>> {
 	return delay<PageResult<Article>>(paginate<Article>(mockAllArticles(), page, pageSize))
 }

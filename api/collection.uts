@@ -1,0 +1,130 @@
+/**
+ * 藏品首发接口（商城 / 发售日历 / 藏品详情 / 购买），docs/api/openapi.json「dream/用户端/首页」「轮播图」
+ *  - 首发列表  GET  /api/controller/getFirstLaunchList（无参数；字段 id、name、coverUrl、totalSupply、price、type 角标、buyTime）
+ *  - 首发详情  GET  /api/controller/getFirstLaunchInfo?collectionId=（需登录，字段见 toDetail）
+ *  - 一级购买  POST /api/controller/firstLevelInitialPurchase { phaseId, num, provider }（provider 为支付钱包：1 快钱 2 汇付 3 易宝 4 智付）
+ *  - 轮播图    GET  /api/carousel/list?position=（home 首页 / mall 商城，返回字段文档未写）
+ */
+import { LaunchItem, LaunchDetail, SalePhase, CarouselItem } from '@/types/index.uts'
+import { MOCK_MALL } from '@/config/env.uts'
+import { get, post } from '@/utils/request.uts'
+import { asObj, jStr, jNum, jStrAny, jArr, rawPage } from '@/utils/json.uts'
+import { parseTime } from '@/utils/time.uts'
+import { delay } from '@/mock/common.uts'
+
+// 详情按钮状态码
+export const BTN_SOLD_OUT = 1
+export const BTN_ENDED = 2
+export const BTN_COMING = 3
+export const BTN_BUY = 4
+export const BTN_NO_PRIORITY = 5
+
+// 后端首发列表项 → LaunchItem
+function toItem(item: any): LaunchItem {
+	const o = asObj(item)
+	return {
+		id: jStr(o, 'id'),
+		name: jStr(o, 'name'),
+		cover: jStr(o, 'coverUrl'),
+		totalSupply: jNum(o, 'totalSupply'),
+		price: jStr(o, 'price'),
+		tag: jStr(o, 'type'),
+		buyTime: parseTime(jStr(o, 'buyTime'))
+	} as LaunchItem
+}
+
+// 后端发售阶段 → SalePhase
+function toPhase(item: any): SalePhase {
+	const o = asObj(item)
+	return {
+		id: jStr(o, 'id'),
+		phaseType: jNum(o, 'phaseType', 1),
+		phaseName: jStr(o, 'phaseName'),
+		startTime: parseTime(jStr(o, 'startTime')),
+		endTime: parseTime(jStr(o, 'endTime')),
+		price: jStr(o, 'price'),
+		perUserLimit: jNum(o, 'perUserLimit'),
+		priorityNum: jNum(o, 'priorityNum')
+	} as SalePhase
+}
+
+// 后端首发详情 → LaunchDetail（阶段按开始时间排序）
+function toDetail(data: any | null): LaunchDetail {
+	const o = asObj(data)
+	const phases = jArr(o, 'salePhases').map((x: any): SalePhase => toPhase(x))
+	phases.sort((a: SalePhase, b: SalePhase): number => a.startTime - b.startTime)
+	return {
+		id: jStr(o, 'id'),
+		name: jStr(o, 'name'),
+		description: jStr(o, 'description'),
+		cover: jStr(o, 'coverUrl'),
+		totalSupply: jNum(o, 'totalSupply'),
+		creatorName: jStr(o, 'creatorName'),
+		creatorAvatar: jStr(o, 'creatorAvatar'),
+		publisherName: jStr(o, 'publisherName'),
+		publisherAvatar: jStr(o, 'publisherAvatar'),
+		buttonStatusCode: jNum(o, 'buttonStatusCode'),
+		buttonStatus: jStr(o, 'buttonStatus'),
+		price: jStr(o, 'price'),
+		salePhases: phases
+	} as LaunchDetail
+}
+
+// mock 首发列表（MOCK_MALL 时使用，开售时间相对当前时间生成）
+function mockList(): LaunchItem[] {
+	const now = Date.now()
+	const list: LaunchItem[] = []
+	for (let i = 0; i < 8; i++) {
+		list.push({ id: `${i + 1}`, name: '西汉九鼎-青铜器', cover: i % 2 == 0 ? '/static/images/mall/goods-bronze-cup.png' : '/static/images/mall/goods-niuzun.png', totalSupply: 20034, price: '188.00', tag: i % 3 == 0 ? '优先购' : '', buyTime: now + (i - 2) * 3600 * 1000 } as LaunchItem)
+	}
+	return list
+}
+
+// 首发藏品列表（全部，前端按需筛选 / 排序 / 分页）
+export async function getLaunchList(): Promise<LaunchItem[]> {
+	if (MOCK_MALL) return await delay<LaunchItem[]>(mockList())
+	return rawPage(await get('/api/controller/getFirstLaunchList', null)).items.map((x: any): LaunchItem => toItem(x))
+}
+
+// 首发藏品详情
+export async function getLaunchDetail(collectionId: string): Promise<LaunchDetail> {
+	if (MOCK_MALL) {
+		const now = Date.now()
+		return await delay<LaunchDetail>({
+			id: collectionId, name: '西汉九鼎-青铜器', description: '中国最有名的青花瓷包括元代「鬼谷子下山」罐、明永乐「海水龙」纹扁壶等。',
+			cover: '/static/images/mall/goods-niuzun.png', totalSupply: 20034, creatorName: '小红设计师', creatorAvatar: '/static/images/common/avatar-xiaohong.png',
+			publisherName: '花藏', publisherAvatar: '', buttonStatusCode: 4, buttonStatus: '立即购买', price: '199.00',
+			salePhases: [
+				{ id: '1', phaseType: 2, phaseName: '优先购', startTime: now - 3600 * 1000, endTime: now + 3600 * 1000, price: '199.00', perUserLimit: 5, priorityNum: 1 } as SalePhase,
+				{ id: '2', phaseType: 1, phaseName: '公开售卖', startTime: now + 3600 * 1000, endTime: now + 48 * 3600 * 1000, price: '199.00', perUserLimit: 0, priorityNum: 0 } as SalePhase
+			]
+		} as LaunchDetail)
+	}
+	return toDetail(await get(`/api/controller/getFirstLaunchInfo?collectionId=${collectionId}`, null))
+}
+
+/**
+ * 一级购买（下单）：返回后端 data（可能是订单信息、支付链接或支付参数，文档未写）
+ * 页面按返回内容决定：有 http 链接 → web-view 支付；有订单 id → 订单详情；否则进订单列表待付款
+ */
+export async function purchaseLaunch(phaseId: string, num: number, provider: number): Promise<any | null> {
+	if (MOCK_MALL) return await delay<any | null>(null)
+	return await post('/api/controller/firstLevelInitialPurchase', { phaseId: parseInt(phaseId), num: num, provider: provider } as UTSJSONObject)
+}
+
+// 后端轮播 → CarouselItem（字段文档未写，按常见命名兼容）
+function toCarousel(item: any): CarouselItem {
+	const o = asObj(item)
+	return {
+		id: jStr(o, 'id'),
+		image: jStrAny(o, ['imageUrl', 'image', 'imgUrl', 'url', 'coverUrl']),
+		title: jStrAny(o, ['title', 'name']),
+		link: jStrAny(o, ['linkUrl', 'link', 'jumpUrl', 'targetUrl'])
+	} as CarouselItem
+}
+
+// 轮播图列表：position home 首页 / mall 商城
+export async function getCarousels(position: string): Promise<CarouselItem[]> {
+	if (MOCK_MALL) return await delay<CarouselItem[]>([])
+	return rawPage(await get(`/api/carousel/list?position=${position}`, null)).items.map((x: any): CarouselItem => toCarousel(x))
+}

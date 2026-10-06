@@ -1,5 +1,5 @@
 <template>
-	<!-- 商品卡（商城瀑布流）：封面 + 名称/类型标签 + 限量 + 作者 + 价格 -->
+	<!-- 商品卡（商城瀑布流）：封面 + 名称/类型标签 + 限量 + 销售状态 + 作者 + 价格（作者为空时不显示） -->
 	<view class="card" @click="emit('select', item)">
 		<image class="cover" :src="item.cover" mode="aspectFill" />
 		<view class="body">
@@ -10,11 +10,13 @@
 			<view v-if="item.limitTotal > 0" class="limit">
 				<limit-tag :count="item.limitTotal" />
 			</view>
+			<text v-if="item.statusText != ''" class="status">{{ item.statusText }}</text>
 			<view class="bottom">
-				<view class="author">
+				<view v-if="item.author.name != ''" class="author">
 					<image class="avatar" :src="item.author.avatar" mode="aspectFill" />
 					<text class="author-name">{{ item.author.name }}</text>
 				</view>
+				<view v-else class="author" />
 				<price-text :price="item.price" :price-type="item.priceType" />
 			</view>
 		</view>
@@ -27,13 +29,13 @@
 	const props = defineProps<{ item: Goods }>()
 	const emit = defineEmits<{ (e: 'select', item: Goods): void }>()
 
-	// 商品类型标签文字：physical 实物产品 | digital 数字凭证 | heirloom 传家宝
+	// 商品类型标签文字：physical 实物产品 | digital 数字凭证 | heirloom 传家宝；其他值原样显示（如首发角标「优先购」）
 	const typeText = computed((): string => {
 		const t = props.item.type
 		if (t == 'physical') return '实物产品'
 		if (t == 'digital') return '数字凭证'
 		if (t == 'heirloom') return '传家宝'
-		return ''
+		return t
 	})
 </script>
 
@@ -45,6 +47,7 @@
 	.name { font-size: $font-md; font-weight: 700; color: $color-text; max-width: 200rpx; lines: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 	.type { white-space: nowrap; margin-left: 14rpx; padding: 0 12rpx; height: 40rpx; line-height: 40rpx; font-size: 22rpx; color: $color-tag-green; background-color: $color-tag-green-bg; border-radius: 6rpx; }
 	.limit { margin-top: 10rpx; }
+	.status { margin-top: 10rpx; font-size: 22rpx; color: $color-primary; }
 	.bottom { margin-top: 14rpx; flex-direction: row; align-items: center; justify-content: space-between; }
 	.author { flex-direction: row; align-items: center; flex: 1; }
 	.avatar { width: 30rpx; height: 30rpx; border-radius: 15rpx; }

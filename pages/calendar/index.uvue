@@ -94,9 +94,9 @@
 		}
 	}
 
-	// 点击卡片：进入藏品详情（数字藏品详情页待开发）
+	// 点击卡片：进入藏品详情
 	const onOpen = (item: SaleItem) => {
-		toast(`${item.name}（详情页待开发）`)
+		uni.navigateTo({ url: `/pages/collection/detail?id=${item.id}` })
 	}
 
 	// 设置/取消开售提醒：需要登录；先更新界面，接口失败回滚
@@ -104,7 +104,7 @@
 		item.reminded = next
 		try {
 			await setSaleReminder(item.id, next)
-			toast(next ? '已设置提醒，开售前 5 分钟通知你' : '已取消提醒')
+			toast(next ? '已设置开售提醒' : '已取消提醒')
 		} catch (e) {
 			item.reminded = !next
 			toast('操作失败，请重试')
@@ -116,10 +116,10 @@
 		doRemind(item, !item.reminded)
 	}
 
-	// 立即购买：需要登录，之后进入下单流程（立即支付页待开发）
+	// 立即购买：需要登录，进入藏品详情下单（购买弹窗在详情页）
 	const onBuy = (item: SaleItem) => {
 		if (!requireLogin('/pages/calendar/index')) return
-		toast('下单流程待开发')
+		uni.navigateTo({ url: `/pages/collection/detail?id=${item.id}` })
 	}
 
 	// 启动倒计时定时器（页面显示时）

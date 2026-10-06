@@ -7,7 +7,8 @@
 
 		<view v-if="mall != null">
 			<!-- 轮播 -->
-			<view class="banner">
+			<!-- 轮播：后端无数据时不显示 -->
+			<view v-if="mall!.banners.length > 0" class="banner">
 				<swiper class="banner-swiper" :circular="true" :autoplay="true" :interval="4000" @change="onBannerChange">
 					<swiper-item v-for="b in mall!.banners" :key="b.id">
 						<image class="banner-img" :src="b.image" mode="aspectFill" />
@@ -56,7 +57,7 @@
 			<text class="section-title">花藏精选</text>
 			<swiper class="featured" :circular="true" previous-margin="204rpx" next-margin="204rpx" :current="featuredIndex" @change="onFeaturedChange">
 				<swiper-item v-for="(f, i) in mall!.featured" :key="f.id">
-					<view :class="i == featuredIndex ? 'featured-card featured-card-current' : 'featured-card'" @click="toast(f.name)">
+					<view :class="i == featuredIndex ? 'featured-card featured-card-current' : 'featured-card'" @click="openDetail(f)">
 						<image class="featured-img" :src="f.cover" mode="aspectFill" />
 						<view class="featured-mask" />
 						<view v-if="f.limitTotal > 0 && i == featuredIndex" class="featured-limit">
@@ -87,10 +88,10 @@
 			<!-- 瀑布流 -->
 			<view class="waterfall">
 				<view class="column">
-					<goods-card v-for="g in leftColumn" :key="g.id" :item="g" @select="toast(g.name)" />
+					<goods-card v-for="g in leftColumn" :key="g.id" :item="g" @select="openDetail(g)" />
 				</view>
 				<view class="column">
-					<goods-card v-for="g in rightColumn" :key="g.id" :item="g" @select="toast(g.name)" />
+					<goods-card v-for="g in rightColumn" :key="g.id" :item="g" @select="openDetail(g)" />
 				</view>
 			</view>
 			<list-status :status="listStatus" empty-text="暂无商品" @retry="loadGoods(false)" />
@@ -197,6 +198,11 @@
 	// 未开发功能的统一提示
 	const toast = (title: string) => {
 		uni.showToast({ title: `${title}（待开发）`, icon: 'none' })
+	}
+
+	// 进入藏品详情（商城商品即首发藏品）
+	const openDetail = (g: Goods) => {
+		uni.navigateTo({ url: `/pages/collection/detail?id=${g.id}` })
 	}
 
 	// 购物车需要登录

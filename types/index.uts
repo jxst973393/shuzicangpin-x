@@ -93,10 +93,11 @@ export type ArtZoneItem = {
 // type: physical 实物产品 | digital 数字凭证 | heirloom 传家宝
 // priceType: cash 现金（¥）| points 文脉积分
 export type Goods = {
-	id: number
+	id: string // 后端 Long，用字符串避免精度丢失
+	statusText: string // 销售状态（如「10-06 20:00 开售」），在售时为空
 	name: string
 	cover: string
-	type: string
+	type: string // physical / digital / heirloom 显示对应标签；其他值（如后端角标「优先购」）原样显示
 	limitTotal: number
 	price: string
 	priceType: string
@@ -275,7 +276,7 @@ export type Agreement = {
 /* ---------- 发售日历 ---------- */
 // status：upcoming 未开售 | onsale 已开售 | soldout 已售罄
 export type SaleItem = {
-	id: number
+	id: string // 藏品 ID（后端 Long，用字符串）
 	name: string
 	cover: string
 	saleTime: number // 开售时间戳（毫秒）
@@ -351,4 +352,53 @@ export type UpdateInfo = {
 	description: string
 	downloadUrl: string
 	force: boolean // 是否强制更新
+}
+
+/* ---------- 藏品首发（商城 / 发售日历 / 藏品详情）---------- */
+// 发售阶段（getFirstLaunchInfo 的 salePhases）；phaseType：1 公开售卖 2 优先购
+export type SalePhase = {
+	id: string
+	phaseType: number
+	phaseName: string
+	startTime: number // 时间戳（毫秒），0 表示未知
+	endTime: number
+	price: string
+	perUserLimit: number // 单用户限购，0 不限
+	priorityNum: number // 自己拥有的优先购次数
+}
+
+// 首发藏品列表项（GET /api/controller/getFirstLaunchList）
+export type LaunchItem = {
+	id: string
+	name: string
+	cover: string
+	totalSupply: number // 限量份数
+	price: string
+	tag: string // 角标：优先购 / 组合购
+	buyTime: number // 开售时间戳（毫秒）
+}
+
+// 首发藏品详情（GET /api/controller/getFirstLaunchInfo?collectionId=）
+export type LaunchDetail = {
+	id: string
+	name: string
+	description: string // 详情描述（可能为 HTML）
+	cover: string
+	totalSupply: number
+	creatorName: string
+	creatorAvatar: string
+	publisherName: string
+	publisherAvatar: string
+	buttonStatusCode: number // 1 已售罄 2 已结束 3 开售提示时间 4 立即购买 5 无优先购资格
+	buttonStatus: string // 按钮文案（后端给）
+	price: string
+	salePhases: SalePhase[]
+}
+
+// 轮播图（GET /api/carousel/list?position=）
+export type CarouselItem = {
+	id: string
+	image: string
+	title: string
+	link: string // 跳转地址：http 开头为网页，/pages 开头为 App 内页面
 }

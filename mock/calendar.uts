@@ -16,7 +16,7 @@ function todayStart(): number {
 // 生成一条发售数据
 function makeItem(id: number, saleTime: number, status: string): SaleItem {
 	return {
-		id: id,
+		id: `${id}`,
 		name: '蓬莱仙境 人参果园',
 		cover: COVER,
 		saleTime: saleTime,

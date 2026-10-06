@@ -10,8 +10,9 @@
 				<text class="time">发布时间 {{ detail!.publishTime }}</text>
 			</view>
 			<image v-if="detail!.cover != ''" class="cover" :src="detail!.cover" mode="aspectFill" @click="previewCover" />
-			<!-- 正文按纯文本展示（\n 换行）；后端如返回 HTML，改用 rich-text 组件 -->
-			<text class="content">{{ detail!.content }}</text>
+			<!-- 正文：公告接口返回 HTML 用 rich-text 渲染；纯文本（mock 文章）按 \n 换行显示 -->
+			<rich-text v-if="detail!.content.includes('<')" class="content-html" :nodes="detail!.content"></rich-text>
+			<text v-else class="content">{{ detail!.content }}</text>
 		</view>
 		<list-status v-else :status="status" @retry="load" />
 	</view>
@@ -57,5 +58,6 @@
 	.author { font-size: $font-base; color: $color-text-3; }
 	.time { margin-left: 24rpx; font-size: $font-sm; color: $color-text-4; white-space: nowrap; }
 	.cover { margin-top: 32rpx; width: 682rpx; height: 400rpx; border-radius: $radius-md; }
+	.content-html { margin-top: 32rpx; width: 100%; }
 	.content { margin-top: 32rpx; font-size: $font-md - 2rpx; line-height: 52rpx; color: $color-text-2; }
 </style>
