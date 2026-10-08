@@ -797,6 +797,9 @@ export type ShopOrder = {
 	receiver: string // 收件人 + 电话
 	createTime: string
 	payTime: string
+	shipTime: string // 发货时间
+	doneTime: string // 成交时间
+	payWay: string // 支付方式（钱包名）
 	expireTime: number // 待付款截止时间戳（毫秒），0 表示无
 }
 

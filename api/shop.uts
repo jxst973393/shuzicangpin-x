@@ -330,7 +330,7 @@ function copyOrder(o: ShopOrder): ShopOrder {
 	return {
 		id: o.id, orderNo: o.orderNo, kind: o.kind, status: o.status, statusText: o.statusText, name: o.name, image: o.image, spec: o.spec,
 		price: o.price, quantity: o.quantity, freight: o.freight, total: o.total, address: o.address, receiver: o.receiver,
-		createTime: o.createTime, payTime: o.payTime, expireTime: o.expireTime
+		createTime: o.createTime, payTime: o.payTime, shipTime: o.shipTime, doneTime: o.doneTime, payWay: o.payWay, expireTime: o.expireTime
 	} as ShopOrder
 }
 
@@ -349,7 +349,7 @@ export function mockAddOrder(kind: string, name: string, image: string, spec: st
 		total: kind == 'wenmai' ? `${Math.round(total)}` : total.toFixed(2),
 		address: address != null ? `${address.region}${address.detail}` : '',
 		receiver: address != null ? `${address.name} ${address.phone}` : '',
-		createTime: nowText(), payTime: '', expireTime: now + PAY_TIMEOUT
+		createTime: nowText(), payTime: '', shipTime: '', doneTime: '', payWay: '', expireTime: now + PAY_TIMEOUT
 	} as ShopOrder
 	orders.unshift(o)
 	return o
@@ -372,6 +372,7 @@ function toShopOrder(x: any): ShopOrder {
 		name: jStrAny(o, ['goodsName', 'name']), image: jStrAny(o, ['image', 'cover']), spec: jStr(o, 'spec'),
 		price: jStr(o, 'price'), quantity: jNumAny(o, ['quantity', 'num'], 1), freight: jStr(o, 'freight', '0.00'), total: jStrAny(o, ['totalAmount', 'total']),
 		address: jStr(o, 'address'), receiver: jStr(o, 'receiver'), createTime: jStr(o, 'createTime'), payTime: jStr(o, 'payTime'),
+		shipTime: jStr(o, 'shipTime'), doneTime: jStr(o, 'doneTime'), payWay: jStr(o, 'payWay'),
 		expireTime: jNumAny(o, ['expireTimestamp'], 0)
 	} as ShopOrder
 }
@@ -405,7 +406,9 @@ function mockSetStatus(id: string, status: string) {
 	if (o == null) return
 	o.status = status
 	o.statusText = shopStatusText(status)
-	if (status == 'unshipped') o.payTime = nowText()
+	if (status == 'unshipped') { o.payTime = nowText(); o.payWay = '平台钱包' }
+	if (status == 'unreceived') o.shipTime = nowText()
+	if (status == 'done') o.doneTime = nowText()
 }
 
 /**
@@ -427,6 +430,40 @@ export async function cancelShopOrder(id: string): Promise<void> {
 export async function confirmReceive(id: string): Promise<void> {
 	if (MOCK_SHOP) { mockSetStatus(id, 'done'); await delay<boolean>(true, 300); return }
 	await post('/api/shop/order/confirm', { id: id } as UTSJSONObject)
+}
+
+// 删除订单（已完成 / 已取消）：POST /api/shop/order/delete { id }
+export async function deleteShopOrder(id: string): Promise<void> {
+	if (MOCK_SHOP) { orders = orders.filter((x: ShopOrder): boolean => x.id != id); await delay<boolean>(true, 200); return }
+	await post('/api/shop/order/delete', { id: id } as UTSJSONObject)
+}
+
+// 催发货：POST /api/shop/order/remind { id }
+export async function remindShip(id: string): Promise<void> {
+	if (MOCK_SHOP) { await delay<boolean>(true, 200); return }
+	await post('/api/shop/order/remind', { id: id } as UTSJSONObject)
+}
+
+// 修改收货地址（待付款 / 待发货）：POST /api/shop/order/address { id, addressId }
+export async function updateOrderAddress(id: string, address: Address): Promise<void> {
+	if (MOCK_SHOP) {
+		const o = orders.find((x: ShopOrder): boolean => x.id == id)
+		if (o != null) { o.address = `${address.region}${address.detail}`; o.receiver = `${address.name} ${address.phone}` }
+		await delay<boolean>(true, 200)
+		return
+	}
+	await post('/api/shop/order/address', { id: id, addressId: address.id } as UTSJSONObject)
+}
+
+// 寄存提货（文脉兑换的寄存商品申请发货）：POST /api/shop/order/pickup { id, addressId }
+export async function pickupOrder(id: string, address: Address): Promise<void> {
+	if (MOCK_SHOP) {
+		const o = orders.find((x: ShopOrder): boolean => x.id == id)
+		if (o != null) { o.kind = 'shop'; o.address = `${address.region}${address.detail}`; o.receiver = `${address.name} ${address.phone}` }
+		await delay<boolean>(true, 300)
+		return
+	}
+	await post('/api/shop/order/pickup', { id: id, addressId: address.id } as UTSJSONObject)
 }
 
 // 假数据模式：模拟商家发货（订单详情页「模拟发货」按钮，仅 MOCK_SHOP 时显示）

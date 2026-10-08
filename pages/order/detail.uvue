@@ -10,11 +10,13 @@
 
 		<view v-else class="content">
 			<!-- 状态说明 -->
-			<view class="status-card">
-				<text class="status-title">{{ statusText }}</text>
+			<!-- 数字藏品默认寄存（design/订单详情02.png）；取消原因、超时提示放在说明里 -->
+			<view class="card deposit">
+				<view class="deposit-line"><view class="deposit-dot" /><text class="deposit-title">寄存</text></view>
 				<text v-if="order!.status == 0 && remainMs > 0" class="status-desc">请在 {{ remainText }} 内完成支付，超时订单将自动取消</text>
 				<text v-else-if="order!.status == 0" class="status-desc">订单已超时，将自动取消</text>
 				<text v-else-if="isCancelled && order!.cancelReason != ''" class="status-desc">取消原因：{{ order!.cancelReason }}</text>
+				<text v-else class="status-desc">数字藏品支付成功后放入藏品库，可在「我的 - 藏品」查看</text>
 			</view>
 
 			<!-- 藏品 -->
@@ -170,9 +172,10 @@
 	.page { background-color: $color-order-bg; padding-bottom: 180rpx; }
 	.state { padding-top: 100rpx; }
 	.content { padding: 10rpx 18rpx 0; }
-	.status-card { padding: 20rpx 12rpx 30rpx; }
-	.status-title { font-size: $font-lg; font-weight: 700; color: $color-text; }
-	.status-desc { margin-top: 12rpx; font-size: $font-sm; color: $color-order-status; }
+	.deposit-line { flex-direction: row; align-items: center; }
+	.deposit-dot { width: 16rpx; height: 16rpx; border-radius: 8rpx; margin-right: 18rpx; background-color: $color-primary; }
+	.deposit-title { font-size: $font-md; color: $color-text; font-weight: 500; }
+	.status-desc { margin-top: 10rpx; margin-left: 34rpx; font-size: $font-sm; color: $color-order-status; }
 	.card { background-color: $color-bg; border-radius: $radius-lg; padding: 24rpx 20rpx 10rpx; margin-bottom: 20rpx; }
 	.goods { flex-direction: row; margin-bottom: 20rpx; }
 	.goods-img { width: 160rpx; height: 160rpx; border-radius: $radius-md; }
