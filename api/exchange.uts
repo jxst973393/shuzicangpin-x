@@ -1,0 +1,81 @@
+/**
+ * 兑换实物 + 物流（design/转增支付.png、转赠-(1).png）
+ * 后端暂无接口：MOCK_EXCHANGE = true 用假数据；后端出接口后改为 false（约定见 docs/缺失接口清单.md）
+ *  - 兑换信息  GET  /api/exchange/info?collectionItemId=
+ *  - 提交兑换  POST /api/exchange/create { collectionItemId, spec, addressId } → 运费支付链接 payUrl 或 orderId
+ *  - 物流详情  GET  /api/exchange/logistics?orderId=
+ *  - 取消兑换  POST /api/exchange/cancel { orderId }
+ */
+import { ExchangeInfo, LogisticsInfo, LogisticsTrace } from '@/types/index.uts'
+import { MOCK_EXCHANGE } from '@/config/env.uts'
+import { get, post } from '@/utils/request.uts'
+import { asObj, jStr, jStrAny, jBoolAny, jArrAny, parseImages } from '@/utils/json.uts'
+import { delay } from '@/mock/common.uts'
+
+const VASE = '/static/images/goods/temp-vase.png'
+
+// 兑换信息
+export async function getExchangeInfo(itemId: string): Promise<ExchangeInfo> {
+	if (MOCK_EXCHANGE) {
+		return await delay<ExchangeInfo>({ itemId: itemId, name: '西汉青铜器', images: [VASE], specs: ['实体物品', '实体物品（礼盒装）'], freight: '90.00', tip: '兑换后数字藏品将被销毁，实物发货后不支持退换' } as ExchangeInfo)
+	}
+	const o = asObj(await get(`/api/exchange/info?collectionItemId=${itemId}`, null))
+	return {
+		itemId: itemId,
+		name: jStrAny(o, ['name', 'goodsName']),
+		images: parseImages(o?.get('images') ?? null),
+		specs: jArrAny(o, ['specs', 'specList']).map((x: any): string => `${x}`),
+		freight: jStrAny(o, ['freight', 'expressFee']),
+		tip: jStr(o, 'tip')
+	} as ExchangeInfo
+}
+
+// 提交兑换，返回下单结果（交给 handleOrderResult）
+export async function createExchange(itemId: string, spec: string, addressId: string): Promise<any | null> {
+	if (MOCK_EXCHANGE) return await delay<any | null>({ orderId: 'EX0001' } as UTSJSONObject, 400)
+	return await post('/api/exchange/create', { collectionItemId: itemId, spec: spec, addressId: addressId } as UTSJSONObject)
+}
+
+// 后端轨迹 → LogisticsTrace
+function toTrace(item: any): LogisticsTrace {
+	const o = asObj(item)
+	return { status: jStrAny(o, ['status', 'title']), desc: jStrAny(o, ['desc', 'context', 'content']), time: jStrAny(o, ['time', 'ftime']) } as LogisticsTrace
+}
+
+// 物流详情
+export async function getLogistics(orderId: string): Promise<LogisticsInfo> {
+	if (MOCK_EXCHANGE) {
+		const traces: LogisticsTrace[] = [{ status: '', desc: '快件在武汉市洪山区一部完成分连', time: '2026-02-12 08:09' } as LogisticsTrace]
+		for (let i = 0; i < 3; i++) traces.push({ status: '运输中', desc: '快件已发车', time: '2026-02-12 08:09' } as LogisticsTrace)
+		return await delay<LogisticsInfo>({
+			orderId: orderId, statusText: '待发货', estimate: '预计今天下午发货，后天送达', receiverName: '小蒋', receiverPhone: '123*****2314', address: '光谷洪山区7栋',
+			creatorName: '小蒋设计师', name: '西汉青铜器', image: '/static/images/calendar/sale-bronze.png', displaySerial: 'AC#28/2340', price: '199',
+			company: '顺丰快递', trackingNo: '9023874092705982000', companyPhone: '95338', traces: traces, canCancel: true
+		} as LogisticsInfo)
+	}
+	const o = asObj(await get(`/api/exchange/logistics?orderId=${orderId}`, null))
+	return {
+		orderId: orderId,
+		statusText: jStr(o, 'statusText'),
+		estimate: jStr(o, 'estimate'),
+		receiverName: jStr(o, 'receiverName'),
+		receiverPhone: jStr(o, 'receiverPhone'),
+		address: jStr(o, 'address'),
+		creatorName: jStr(o, 'creatorName'),
+		name: jStrAny(o, ['name', 'collectionName']),
+		image: jStrAny(o, ['image', 'collectionImage']),
+		displaySerial: jStr(o, 'displaySerial'),
+		price: jStr(o, 'price'),
+		company: jStrAny(o, ['company', 'expressCompany']),
+		trackingNo: jStrAny(o, ['trackingNo', 'expressNo']),
+		companyPhone: jStr(o, 'companyPhone'),
+		traces: jArrAny(o, ['traces']).map((x: any): LogisticsTrace => toTrace(x)),
+		canCancel: jBoolAny(o, ['canCancel'], false)
+	} as LogisticsInfo
+}
+
+// 取消兑换
+export async function cancelExchange(orderId: string): Promise<void> {
+	if (MOCK_EXCHANGE) { await delay<boolean>(true, 300); return }
+	await post('/api/exchange/cancel', { orderId: orderId } as UTSJSONObject)
+}

@@ -55,7 +55,9 @@
 		{ "path": "pages/museum/index", "style": { "navigationStyle": "custom" } },
 		{ "path": "pages/topic/index", "style": { "navigationStyle": "custom", "enablePullDownRefresh": true } },
 		{ "path": "pages/transfer/records", "style": { "navigationStyle": "custom", "enablePullDownRefresh": true } },
-		{ "path": "pages/transfer/detail", "style": { "navigationStyle": "custom" } }
+		{ "path": "pages/transfer/detail", "style": { "navigationStyle": "custom" } },
+		{ "path": "pages/exchange/index", "style": { "navigationStyle": "custom" } },
+		{ "path": "pages/exchange/logistics", "style": { "navigationStyle": "custom" } }
 	],
 	"tabBar": {
 		"color": "#808080",

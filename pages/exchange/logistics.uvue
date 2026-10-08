@@ -1,0 +1,169 @@
+<template>
+	<!-- 物流详情 / 代发货（design/转赠-(1).png）：发货预计 + 收货地址、藏品卡（状态、取消订单 / 联系商家）、
+	     快递公司 + 单号（复制、拨打）、途径点时间线。数据见 api/exchange.uts（MOCK_EXCHANGE 切换）
+	     参数 orderId；入口：兑换实物提交成功 -->
+	<view class="page">
+		<page-nav :title="info?.statusText == '待发货' ? '代发货' : '物流详情'" />
+		<view v-if="info == null" class="state" @click="load"><text class="state-text">{{ loadError ? '加载失败，点击重试' : '加载中…' }}</text></view>
+		<view v-else>
+			<view class="card">
+				<view class="line">
+					<view class="dot" />
+					<text class="line-title">{{ info!.estimate }}</text>
+				</view>
+				<text class="line-sub">快递预计从仓库发出，由{{ info!.company }}配送</text>
+				<view class="line line-gap">
+					<view class="dot" />
+					<text class="line-title">{{ info!.address }}</text>
+				</view>
+				<text class="line-sub">{{ info!.receiverName }} {{ info!.receiverPhone }}</text>
+			</view>
+
+			<view class="card">
+				<view class="head">
+					<text class="creator">{{ info!.creatorName }}</text>
+					<text class="status">{{ info!.statusText }}</text>
+				</view>
+				<view class="goods">
+					<image class="img" :src="info!.image" mode="aspectFill" />
+					<view class="goods-info">
+						<view class="name-line">
+							<text class="name">{{ info!.name }}</text>
+							<text class="price">¥{{ info!.price }}</text>
+						</view>
+						<text class="sub">编号：{{ info!.displaySerial }}</text>
+						<text class="sub">共1件</text>
+					</view>
+				</view>
+				<view class="actions">
+					<text v-if="info!.canCancel" class="action" @click="onCancel">取消订单</text>
+					<text class="action action-red" @click="contact">联系商家</text>
+				</view>
+			</view>
+
+			<view v-if="info!.trackingNo != ''" class="card express">
+				<view class="express-info">
+					<text class="express-company">{{ info!.company }}</text>
+					<text class="express-no">#{{ info!.trackingNo }}</text>
+				</view>
+				<view class="express-ops">
+					<text class="phone" @click="call">☎</text>
+					<text class="copy" @click="copyNo">复制</text>
+				</view>
+			</view>
+
+			<view class="card">
+				<text class="trace-title">途径点</text>
+				<view v-for="(t, i) in info!.traces" :key="i" class="trace">
+					<view :class="i == 0 ? 'trace-dot trace-dot-on' : 'trace-dot'" />
+					<view class="trace-body">
+						<text :class="i == 0 ? 'trace-desc trace-on' : 'trace-desc'">{{ t.status != '' ? `${t.status}  ` : '' }}{{ t.desc }}</text>
+						<text :class="i == 0 ? 'trace-time trace-on' : 'trace-time'">{{ t.time }}</text>
+					</view>
+				</view>
+				<text v-if="info!.traces.length == 0" class="state-text">暂无物流信息</text>
+			</view>
+		</view>
+	</view>
+</template>
+
+<script setup lang="uts">
+	import { LogisticsInfo } from '@/types/index.uts'
+	import { getLogistics, cancelExchange } from '@/api/exchange.uts'
+	import { openService } from '@/utils/drawer.uts'
+	import { errorMessage } from '@/utils/validate.uts'
+
+	let orderId = ''
+	const info = ref<LogisticsInfo | null>(null)
+	const loadError = ref(false)
+
+	// 加载物流
+	async function load(): Promise<void> {
+		loadError.value = false
+		try {
+			info.value = await getLogistics(orderId)
+		} catch (e) {
+			loadError.value = true
+		}
+	}
+
+	// 复制单号
+	const copyNo = () => {
+		const i = info.value
+		if (i != null) uni.setClipboardData({ data: i.trackingNo, success: (_) => { uni.showToast({ title: '单号已复制', icon: 'none' }) } })
+	}
+
+	// 拨打快递电话
+	const call = () => {
+		const i = info.value
+		if (i != null && i.companyPhone != '') uni.makePhoneCall({ phoneNumber: i.companyPhone })
+	}
+
+	// 联系商家：客服中心
+	const contact = () => { openService() }
+
+	// 取消兑换（未发货时）
+	const onCancel = () => {
+		uni.showModal({
+			title: '取消订单',
+			content: '取消后藏品将退回你的藏品库，运费原路退回，确定取消吗？',
+			success: (res) => {
+				if (!res.confirm) return
+				cancelExchange(orderId).then(() => {
+					uni.showToast({ title: '已取消', icon: 'none' })
+					uni.$emit('collection:changed', null)
+					load()
+				}).catch((e) => {
+					const msg = errorMessage(e)
+					uni.showToast({ title: msg != '' ? msg : '取消失败', icon: 'none' })
+				})
+			}
+		})
+	}
+
+	// 参数 orderId
+	onLoad((options: OnLoadOptions) => {
+		orderId = options['orderId'] ?? ''
+		load()
+	})
+</script>
+
+<style lang="scss">
+	.page { flex: 1; background-color: $color-bg-page; padding-bottom: 60rpx; }
+	.state { padding: 160rpx 0; align-items: center; }
+	.state-text { font-size: $font-sm; color: $color-text-4; }
+	.card { margin: 20rpx 18rpx 0; padding: 24rpx; background-color: $color-bg; border-radius: $radius-lg; }
+	.line { flex-direction: row; align-items: center; }
+	.line-gap { margin-top: 24rpx; }
+	.dot { width: 16rpx; height: 16rpx; border-radius: 8rpx; background-color: $color-primary; }
+	.line-title { margin-left: 16rpx; font-size: $font-md; color: $color-text; }
+	.line-sub { margin-top: 6rpx; margin-left: 32rpx; font-size: $font-sm; color: $color-text-4; }
+	.head { flex-direction: row; justify-content: space-between; }
+	.creator { font-size: $font-sm; color: $color-text; }
+	.status { font-size: $font-sm; color: $color-primary; }
+	.goods { flex-direction: row; margin-top: 16rpx; }
+	.img { width: 200rpx; height: 200rpx; border-radius: $radius-md; }
+	.goods-info { flex: 1; margin-left: 16rpx; }
+	.name-line { flex-direction: row; justify-content: space-between; }
+	.name { font-size: $font-md; color: $color-text; font-weight: 500; }
+	.price { font-size: $font-md; color: $color-text; }
+	.sub { margin-top: 8rpx; font-size: $font-sm; color: $color-text-4; }
+	.actions { flex-direction: row; justify-content: flex-end; margin-top: 10rpx; }
+	.action { margin-left: 16rpx; padding: 6rpx 20rpx; border-radius: $radius-sm; background-color: $color-bg-block; font-size: $font-sm; color: $color-text-2; }
+	.action-red { background-color: $color-primary-light; color: $color-primary; }
+	.express { flex-direction: row; align-items: center; }
+	.express-info { flex: 1; }
+	.express-company { font-size: $font-sm; color: $color-text-3; }
+	.express-no { margin-top: 8rpx; font-size: $font-lg; color: $color-text; }
+	.express-ops { align-items: center; }
+	.phone { width: 48rpx; height: 48rpx; line-height: 48rpx; text-align: center; border-radius: 24rpx; background-color: $color-primary; font-size: $font-sm; color: $color-white; }
+	.copy { margin-top: 10rpx; font-size: $font-sm; color: $color-text-3; }
+	.trace-title { font-size: $font-md; color: $color-text; margin-bottom: 20rpx; }
+	.trace { flex-direction: row; padding-bottom: 30rpx; }
+	.trace-dot { width: 20rpx; height: 20rpx; margin-top: 8rpx; border-radius: 10rpx; background-color: $color-border; }
+	.trace-dot-on { background-color: $color-primary; }
+	.trace-body { flex: 1; margin-left: 20rpx; }
+	.trace-desc { font-size: $font-base; color: $color-text-4; }
+	.trace-time { margin-top: 6rpx; font-size: $font-sm; color: $color-text-4; }
+	.trace-on { color: $color-primary; }
+</style>

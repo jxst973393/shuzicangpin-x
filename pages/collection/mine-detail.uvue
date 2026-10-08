@@ -86,6 +86,7 @@
 	import { getOwnedItemDetail, openOwnedCollection, itemStatusText, obtainTypeText } from '@/api/collection.uts'
 	import { requireRealName } from '@/utils/auth.uts'
 	import { consignItem } from '@/api/market.uts'
+	import { openShop } from '@/utils/shop.uts'
 	import { FEATURE_MARKET } from '@/config/env.uts'
 	import { errorMessage } from '@/utils/validate.uts'
 	import { STATUS_BAR_HEIGHT } from '@/utils/device.uts'
@@ -154,8 +155,13 @@
 		uni.navigateTo({ url: `/pages/collection/transfer?id=${d.id}` })
 	}
 
-	// 兑换实物：后端暂无兑换 / 物流接口
-	const onExchange = () => { uni.showToast({ title: '兑换实物（待开发）', icon: 'none' }) }
+	// 兑换实物：仅持有中的可兑换；受 FEATURE_SHOP 控制
+	const onExchange = () => {
+		const d = detail.value
+		if (d == null) return
+		if (d.status != 1) { uni.showToast({ title: `藏品${statusText.value}，暂不能兑换`, icon: 'none' }); return }
+		openShop(`/pages/exchange/index?id=${d.id}`)
+	}
 
 	// 寄售流程状态
 	const showSheet = ref(false)

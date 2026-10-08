@@ -25,7 +25,7 @@ function toGoodsDetail(data: any | null, id: string, kind: string): ShopGoodsDet
 		kind: kind,
 		name: jStrAny(o, ['name', 'goodsName']),
 		desc: jStrAny(o, ['desc', 'description', 'subTitle']),
-		images: parseImages(o?.['images'] ?? o?.['imageList'] ?? null),
+		images: parseImages(o?.get('images') ?? o?.get('imageList') ?? null),
 		price: jStrAny(o, ['price', 'points']),
 		stock: jNumAny(o, ['stock', 'inventory'], 0),
 		buyers: jStrAny(o, ['buyers', 'saleCount', 'soldNum']),
@@ -35,7 +35,7 @@ function toGoodsDetail(data: any | null, id: string, kind: string): ShopGoodsDet
 		creatorName: jStrAny(o, ['creatorName', 'authorName']),
 		creatorAvatar: jStrAny(o, ['creatorAvatar', 'authorAvatar']),
 		creatorOnSale: jNumAny(o, ['creatorOnSale', 'authorOnSaleNum'], 0),
-		detailImages: parseImages(o?.['detailImages'] ?? o?.['contentImages'] ?? null),
+		detailImages: parseImages(o?.get('detailImages') ?? o?.get('contentImages') ?? null),
 		chainAddress: jStrAny(o, ['chainAddress', 'contractAddress']),
 		hash: jStrAny(o, ['hash', 'txHash'])
 	} as ShopGoodsDetail

@@ -699,3 +699,36 @@ export type MuseumItem = {
 	status: number // 2 运行中 3 停机 4 到期
 	dailyOutput: string // 日收益（按速度倍数估算，接口无单件字段时为空）
 }
+
+// 兑换实物信息（GET /api/exchange/info?collectionItemId=，后端暂无）
+export type ExchangeInfo = {
+	itemId: string
+	name: string
+	images: string[]
+	specs: string[] // 可选规格
+	freight: string // 快递费
+	tip: string // 温馨提示
+}
+
+// 物流轨迹节点
+export type LogisticsTrace = { status: string, desc: string, time: string }
+
+// 兑换订单物流（GET /api/exchange/logistics?orderId=，后端暂无）
+export type LogisticsInfo = {
+	orderId: string
+	statusText: string // 待发货 / 已发货 / 已签收
+	estimate: string // 预计送达文字
+	receiverName: string
+	receiverPhone: string
+	address: string
+	creatorName: string
+	name: string
+	image: string
+	displaySerial: string
+	price: string
+	company: string // 快递公司
+	trackingNo: string
+	companyPhone: string
+	traces: LogisticsTrace[]
+	canCancel: boolean
+}
