@@ -1,0 +1,233 @@
+<template>
+	<!-- 全局搜索（无设计稿）：搜索框 + 搜索历史 + 热门（取首发藏品名），结果分 藏品 / 集市 / 帖子 三个 Tab
+	     数据全部走真实接口：藏品 = 首发列表按名称过滤；集市 = 集市分类下藏品按名称过滤；帖子 = /api/post/list?keyword=
+	     参数 tab = collection | market | post（默认 collection）；入口：首页、商城、集市右上角搜索 -->
+	<view class="page">
+		<view class="bar" :style="{ paddingTop: statusBarHeight + 'px' }">
+			<view class="bar-inner">
+				<text class="back" @click="back">‹</text>
+				<view class="input-wrap">
+					<text class="input-icon">⌕</text>
+					<input class="input" :value="input" placeholder="搜索藏品、帖子" placeholder-class="placeholder" confirm-type="search" :focus="true" @input="onInput" @confirm="onConfirm" />
+					<text v-if="input != ''" class="clear" @click="clearInput">×</text>
+				</view>
+				<text class="go" @click="onConfirm">搜索</text>
+			</view>
+		</view>
+
+		<!-- 未搜索：历史 + 热门 -->
+		<view v-if="keyword == ''" class="suggest">
+			<view v-if="history.length > 0" class="sec">
+				<view class="sec-head">
+					<text class="sec-title">搜索历史</text>
+					<text class="sec-op" @click="clearHistory">清空</text>
+				</view>
+				<view class="chips">
+					<text v-for="h in history" :key="h" class="chip" @click="search(h)">{{ h }}</text>
+				</view>
+			</view>
+			<view v-if="hot.length > 0" class="sec">
+				<text class="sec-title">热门藏品</text>
+				<view class="chips">
+					<text v-for="h in hot" :key="h" class="chip chip-hot" @click="search(h)">{{ h }}</text>
+				</view>
+			</view>
+		</view>
+
+		<!-- 搜索结果 -->
+		<view v-else>
+			<view class="tabs"><tab-switch :tabs="tabs" v-model="tab" @change="runSearch" /></view>
+			<template v-if="tab == 'collection'">
+				<view v-for="c in collections" :key="c.id" class="row" @click="toCollection(c)">
+					<image class="row-img" :src="c.cover" mode="aspectFill" />
+					<view class="row-info">
+						<text class="row-name">{{ c.name }}</text>
+						<text class="row-sub">限量 {{ c.totalSupply }} 份</text>
+					</view>
+					<text class="row-price">¥{{ c.price }}</text>
+				</view>
+			</template>
+			<template v-else-if="tab == 'market'">
+				<view v-for="g in goods" :key="g.id" class="row" @click="toMarket(g)">
+					<image class="row-img" :src="g.image" mode="aspectFill" />
+					<view class="row-info">
+						<text class="row-name">{{ g.name }}</text>
+						<text class="row-sub">{{ g.price != '' ? `地板价 ¥${g.price}` : '已退市' }}</text>
+					</view>
+				</view>
+			</template>
+			<template v-else>
+				<view v-for="p in posts" :key="p.id">
+					<post-item :item="p" :show-time-in-head="true" @open="toPost" @user="toUser" @like="onLike" @comment="toPost" />
+				</view>
+			</template>
+			<list-status :status="status" empty-text="没有找到相关内容" @retry="runSearch" />
+		</view>
+	</view>
+</template>
+
+<script setup lang="uts">
+	import { LaunchItem, MarketGoods, MarketCategory, Post, Author, TabOption, PageResult } from '@/types/index.uts'
+	import { getLaunchList } from '@/api/collection.uts'
+	import { getMarketCategories, getMarketGoods } from '@/api/market.uts'
+	import { searchPosts } from '@/api/community.uts'
+	import { togglePostLike } from '@/utils/post-actions.uts'
+	import { openMarketDetail } from '@/utils/market.uts'
+	import { FEATURE_MARKET } from '@/config/env.uts'
+	import { STATUS_BAR_HEIGHT } from '@/utils/device.uts'
+
+	const HISTORY_KEY = 'search_history'
+	const HISTORY_MAX = 10
+	const HOT_MAX = 8
+	const statusBarHeight = STATUS_BAR_HEIGHT
+
+	// 集市关闭时不显示集市 Tab
+	const tabs: TabOption[] = FEATURE_MARKET
+		? [{ label: '藏品', value: 'collection' }, { label: '集市', value: 'market' }, { label: '帖子', value: 'post' }]
+		: [{ label: '藏品', value: 'collection' }, { label: '帖子', value: 'post' }]
+	const tab = ref('collection')
+	const input = ref('')
+	const keyword = ref('')
+	const history = ref<string[]>([])
+	const hot = ref<string[]>([])
+	const status = ref('more')
+
+	const collections = ref<LaunchItem[]>([])
+	const goods = ref<MarketGoods[]>([])
+	const posts = ref<Post[]>([])
+	// 首发列表 / 集市藏品缓存（一次性拉全量，前端过滤）
+	let launchCache: LaunchItem[] = []
+	let marketCache: MarketGoods[] = []
+	let marketLoaded = false
+	let reqId = 0
+
+	// 返回
+	const back = () => { uni.navigateBack({}) }
+
+	// 读取 / 保存搜索历史
+	function loadHistory() {
+		const v = uni.getStorageSync(HISTORY_KEY)
+		history.value = typeof v == 'string' && (v as string) != '' ? (v as string).split('\n') : []
+	}
+	function saveHistory(k: string) {
+		const list = [k].concat(history.value.filter((x: string): boolean => x != k)).slice(0, HISTORY_MAX)
+		history.value = list
+		uni.setStorageSync(HISTORY_KEY, list.join('\n'))
+	}
+	const clearHistory = () => {
+		history.value = []
+		uni.removeStorageSync(HISTORY_KEY)
+	}
+
+	// 热门：首发藏品名（真实数据）
+	async function loadHot(): Promise<void> {
+		try {
+			launchCache = await getLaunchList()
+			hot.value = launchCache.slice(0, HOT_MAX).map((x: LaunchItem): string => x.name)
+		} catch (e) {}
+	}
+
+	// 输入
+	const onInput = (e: UniInputEvent) => {
+		input.value = e.detail.value
+		if (input.value.trim() == '') keyword.value = ''
+	}
+	const clearInput = () => { input.value = ''; keyword.value = '' }
+
+	// 搜索某个词
+	const search = (k: string) => {
+		input.value = k
+		keyword.value = k
+		saveHistory(k)
+		runSearch()
+	}
+	const onConfirm = () => {
+		const k = input.value.trim()
+		if (k != '') search(k)
+	}
+
+	// 集市全部藏品（逐个分类请求，只拉一次）
+	async function ensureMarket(): Promise<void> {
+		if (marketLoaded) return
+		const cats: MarketCategory[] = await getMarketCategories()
+		const all: MarketGoods[] = []
+		for (let i = 0; i < cats.length; i++) {
+			const list = await getMarketGoods(cats[i].id)
+			list.forEach((g: MarketGoods) => { if (all.find((x: MarketGoods): boolean => x.id == g.id) == null) all.push(g) })
+		}
+		marketCache = all
+		marketLoaded = true
+	}
+
+	// 按当前 Tab 搜索
+	async function doSearch(): Promise<void> {
+		const k = keyword.value
+		if (k == '') return
+		const id = ++reqId
+		status.value = 'loading'
+		try {
+			let count = 0
+			if (tab.value == 'collection') {
+				if (launchCache.length == 0) launchCache = await getLaunchList()
+				collections.value = launchCache.filter((x: LaunchItem): boolean => x.name.includes(k))
+				count = collections.value.length
+			} else if (tab.value == 'market') {
+				await ensureMarket()
+				goods.value = marketCache.filter((x: MarketGoods): boolean => x.name.includes(k))
+				count = goods.value.length
+			} else {
+				const res: PageResult<Post> = await searchPosts(k, 1, 30)
+				posts.value = res.list
+				count = res.list.length
+			}
+			if (id != reqId) return
+			status.value = count == 0 ? 'empty' : 'noMore'
+		} catch (e) {
+			if (id == reqId) status.value = 'error'
+		}
+	}
+	const runSearch = () => { doSearch() }
+
+	// 结果点击
+	const toCollection = (c: LaunchItem) => { uni.navigateTo({ url: `/pages/collection/detail?id=${c.id}` }) }
+	const toMarket = (g: MarketGoods) => { openMarketDetail(g.id) }
+	const toPost = (p: Post) => { uni.navigateTo({ url: `/pages/community/detail?id=${p.id}` }) }
+	const toUser = (a: Author) => { uni.navigateTo({ url: `/pages/user/home?userId=${a.id}` }) }
+	const onLike = (p: Post) => { togglePostLike(p) }
+
+	// 参数 tab：初始结果 Tab
+	onLoad((options: OnLoadOptions) => {
+		const t = options['tab'] ?? ''
+		if (t != '' && tabs.find((x: TabOption): boolean => x.value == t) != null) tab.value = t
+		loadHistory()
+		loadHot()
+	})
+</script>
+
+<style lang="scss">
+	.page { flex: 1; background-color: $color-bg; padding-bottom: 60rpx; }
+	.bar { background-color: $color-bg; }
+	.bar-inner { height: 100rpx; flex-direction: row; align-items: center; padding: 0 18rpx 0 10rpx; }
+	.back { width: 60rpx; font-size: 56rpx; color: $color-text; }
+	.input-wrap { flex: 1; height: 72rpx; flex-direction: row; align-items: center; padding: 0 20rpx; border-radius: $radius-pill; background-color: $color-bg-block; }
+	.input-icon { font-size: $font-md; color: $color-text-3; }
+	.input { flex: 1; height: 72rpx; margin-left: 10rpx; font-size: $font-sm; color: $color-text; }
+	.placeholder { color: $color-placeholder; }
+	.clear { font-size: $font-lg; color: $color-text-3; padding-left: 10rpx; }
+	.go { margin-left: 20rpx; font-size: $font-base; color: $color-text; }
+	.suggest { padding: 10rpx 18rpx; }
+	.sec { margin-top: 20rpx; }
+	.sec-head { flex-direction: row; justify-content: space-between; align-items: center; }
+	.sec-title { font-size: $font-md; font-weight: 700; color: $color-text; }
+	.sec-op { font-size: $font-sm; color: $color-text-3; }
+	.chips { flex-direction: row; flex-wrap: wrap; margin-top: 10rpx; }
+	.chip { margin: 12rpx 16rpx 0 0; padding: 10rpx 24rpx; border-radius: $radius-pill; background-color: $color-bg-block; font-size: $font-sm; color: $color-text-2; }
+	.chip-hot { background-color: $color-primary-light; color: $color-primary; }
+	.tabs { padding: 0 18rpx; }
+	.row { flex-direction: row; align-items: center; margin: 0 18rpx; padding: 20rpx 0; border-bottom: 1rpx solid $color-bg-block; }
+	.row-img { width: 110rpx; height: 110rpx; border-radius: $radius-sm; }
+	.row-info { flex: 1; margin-left: 18rpx; }
+	.row-name { font-size: $font-base; color: $color-text; font-weight: 500; lines: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.row-sub { margin-top: 6rpx; font-size: 22rpx; color: $color-text-3; }
+	.row-price { font-size: $font-md; color: $color-text; font-weight: 700; }
+</style>

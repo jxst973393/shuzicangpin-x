@@ -68,6 +68,13 @@ export async function getPostList(tab: string, page: number, pageSize: number): 
 	return { list: raw.items.map((x: any): Post => toPost(x)), total: raw.total, page: page, pageSize: pageSize } as PageResult<Post>
 }
 
+// 搜索帖子（标题关键词，按时间）：GET /api/post/list?keyword=
+export async function searchPosts(keyword: string, page: number, pageSize: number): Promise<PageResult<Post>> {
+	if (MOCK_COMMUNITY) return await delay<PageResult<Post>>(paginate<Post>(allPosts.filter((p: Post): boolean => p.title.includes(keyword) || p.content.includes(keyword)), page, pageSize))
+	const raw = rawPage(await get(`/api/post/list?keyword=${encodeURIComponent(keyword)}&sortBy=1&pageNum=${page}&pageSize=${pageSize}`, null))
+	return { list: raw.items.map((x: any): Post => toPost(x)), total: raw.total, page: page, pageSize: pageSize } as PageResult<Post>
+}
+
 // 帖子详情
 export async function getPostDetail(postId: string): Promise<Post> {
 	if (MOCK_COMMUNITY) {

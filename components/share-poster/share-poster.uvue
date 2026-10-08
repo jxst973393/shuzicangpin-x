@@ -1,0 +1,134 @@
+<template>
+	<!-- 分享海报弹窗（design/分享.png、帖子详情分享.png）：海报卡（大图 + 标题 + 描述 + 花藏品牌 + 二维码）、右上角保存、
+	     底部 分享至动态 / 微信好友 / QQ 好友 + 取消
+	     海报用 takeSnapshot 截成图片：保存到相册 / 系统分享。微信、QQ 未接 SDK，统一走系统分享面板
+	     二维码暂为设计稿裁的占位图（TODO 下载页链接确定后生成真实二维码）
+	     使用：<share-poster :show="x" :image="..." :title="..." desc="..." @close="x = false" /> -->
+	<view v-if="show" class="mask" @click="close">
+		<view class="poster-wrap" @click.stop="noop">
+			<view ref="posterRef" class="poster">
+				<image class="poster-img" :src="image" mode="aspectFill" />
+				<view class="poster-body">
+					<text class="poster-title">{{ title }}</text>
+					<text class="poster-desc">{{ desc }}</text>
+					<view class="brand">
+						<view class="brand-info">
+							<text class="brand-name">花藏</text>
+							<text class="brand-tip">扫码打开花藏APP，探索有趣数字藏品</text>
+						</view>
+						<image class="qrcode" src="/static/images/share/temp-qrcode.png" mode="aspectFit" />
+					</view>
+				</view>
+			</view>
+			<view class="save" @click="save"><text class="save-text">↓</text></view>
+		</view>
+
+		<view class="bottom" :style="{ paddingBottom: bottomPad + 'px' }" @click.stop="noop">
+			<view class="ops">
+				<view v-if="allowMoment" class="op" @click="toMoment">
+					<image class="op-icon" src="/static/images/share/icon-publish.png" mode="aspectFit" />
+					<text class="op-text">分享至动态</text>
+				</view>
+				<view class="op" @click="shareImage">
+					<image class="op-icon" src="/static/images/share/icon-wechat.png" mode="aspectFit" />
+					<text class="op-text">微信好友</text>
+				</view>
+				<view class="op" @click="shareImage">
+					<image class="op-icon" src="/static/images/share/icon-qq.png" mode="aspectFit" />
+					<text class="op-text">QQ好友</text>
+				</view>
+			</view>
+			<view class="cancel" @click="close"><text class="cancel-text">取消</text></view>
+		</view>
+	</view>
+</template>
+
+<script setup lang="uts">
+	import { requireLogin } from '@/utils/auth.uts'
+	import { SAFE_BOTTOM, rpx } from '@/utils/device.uts'
+
+	const props = withDefaults(defineProps<{
+		show: boolean
+		image: string
+		title: string
+		desc?: string
+		allowMoment?: boolean // 是否显示「分享至动态」
+	}>(), { desc: '发现一款超赞的数字藏品，快来看看', allowMoment: true })
+	const emit = defineEmits<{
+		(e: 'close'): void
+	}>()
+
+	const bottomPad = SAFE_BOTTOM + rpx(20)
+	const posterRef = ref<UniElement | null>(null)
+
+	// 阻止点击内容关闭
+	const noop = () => {}
+	// 关闭
+	const close = () => { emit('close') }
+
+	// 把海报截成临时图片
+	function snapshot(onDone: (path: string) => void) {
+		const el = posterRef.value
+		if (el == null) return
+		uni.showLoading({ title: '生成海报' })
+		el.takeSnapshot({
+			success: (res) => {
+				uni.hideLoading()
+				onDone(res.tempFilePath)
+			},
+			fail: (_) => {
+				uni.hideLoading()
+				uni.showToast({ title: '海报生成失败', icon: 'none' })
+			}
+		})
+	}
+
+	// 保存到相册
+	const save = () => {
+		snapshot((path: string) => {
+			uni.saveImageToPhotosAlbum({
+				filePath: path,
+				success: (_) => { uni.showToast({ title: '已保存到相册', icon: 'none' }) },
+				fail: (_) => { uni.showToast({ title: '保存失败，请检查相册权限', icon: 'none' }) }
+			})
+		})
+	}
+
+	// 微信 / QQ：未接 SDK，用系统分享面板发送海报图片
+	const shareImage = () => {
+		snapshot((path: string) => {
+			uni.shareWithSystem({ type: 'image', imageUrl: path, fail: (_) => { uni.showToast({ title: '分享失败', icon: 'none' }) } })
+		})
+	}
+
+	// 分享至动态：带标题和图片进入发布页
+	const toMoment = () => {
+		if (!requireLogin()) return
+		emit('close')
+		uni.navigateTo({ url: `/pages/community/publish?shareTitle=${encodeURIComponent(props.title)}&shareImage=${encodeURIComponent(props.image)}` })
+	}
+</script>
+
+<style lang="scss">
+	.mask { position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 400; background-color: $color-sheet-mask; align-items: center; justify-content: center; }
+	.poster-wrap { width: 600rpx; margin-top: -160rpx; }
+	.poster { width: 600rpx; border-radius: $radius-lg; overflow: hidden; background-color: $color-bg; }
+	.poster-img { width: 600rpx; height: 590rpx; }
+	.poster-body { padding: 20rpx 24rpx 20rpx; }
+	.poster-title { font-size: $font-md; color: $color-text; }
+	.poster-desc { margin-top: 6rpx; font-size: $font-sm; color: $color-text-3; }
+	.brand { margin-top: 16rpx; flex-direction: row; align-items: center; padding: 10rpx 10rpx 10rpx 20rpx; border-radius: $radius-md; background-color: $color-bg-block; }
+	.brand-info { flex: 1; }
+	.brand-name { font-size: 40rpx; font-weight: 700; color: $color-primary; }
+	.brand-tip { margin-top: 6rpx; font-size: 20rpx; color: $color-text-3; }
+	.qrcode { width: 120rpx; height: 120rpx; }
+	.save { position: absolute; right: 20rpx; top: 20rpx; width: 70rpx; height: 70rpx; border-radius: $radius-md; background-color: $color-mask; align-items: center; justify-content: center; }
+	.save-text { font-size: $font-xl; color: $color-white; }
+	.bottom { position: absolute; left: 0; right: 0; bottom: 0; padding: 0 30rpx; }
+	.ops { flex-direction: row; justify-content: center; margin-bottom: 30rpx; }
+	.op { width: 150rpx; align-items: center; }
+	.op-icon { width: 92rpx; height: 92rpx; border-radius: 46rpx; }
+	.op-text { margin-top: 8rpx; font-size: 22rpx; color: $color-white; }
+	.cancel { height: 96rpx; border-radius: $radius-pill; background-color: $color-mask; align-items: center; justify-content: center; }
+	.cancel-text { font-size: $font-md; color: $color-white; }
+</style>

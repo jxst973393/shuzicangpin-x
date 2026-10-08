@@ -78,6 +78,7 @@
 		<!-- 寄售：填价格 → 支付密码 -->
 		<consign-sheet :show="showSheet" :name="detail?.itemName ?? ''" :serial="detail?.displaySerial ?? ''" :image="detail?.cover ?? ''" @close="showSheet = false" @confirm="onConsignPrice" />
 		<pay-password :show="showPwd" title="确认寄售" :desc="`以 ¥${consignPrice} 寄售`" @close="showPwd = false" @confirm="onConsignPwd" />
+		<share-poster :show="showPoster" :image="detail?.cover ?? ''" :title="`${detail?.itemName ?? ''} ${detail?.displaySerial ?? ''}`" desc="我在花藏收藏了这件数字藏品，快来看看" @close="showPoster = false" />
 	</view>
 </template>
 
@@ -135,12 +136,9 @@
 		if (d != null && d.cover != '') uni.previewImage({ urls: [d.cover], current: 0 })
 	}
 
-	// 分享（炫耀）：系统分享（分享海报待开发）
-	const share = () => {
-		const d = detail.value
-		if (d == null) return
-		uni.shareWithSystem({ type: 'text', summary: `我在花藏收藏了「${d.itemName}」${d.displaySerial}，快来看看！` })
-	}
+	// 分享（炫耀）：打开分享海报
+	const showPoster = ref(false)
+	const share = () => { if (detail.value != null) showPoster.value = true }
 
 	/**
 	 * 转赠：仅「持有中」且开启转赠的藏品可转赠；需要实名

@@ -2,8 +2,10 @@
 <!--
 	Android 原生配置（uni-app x 编译时合并到 App 的 AndroidManifest）
 	usesCleartextTraffic：允许 HTTP 明文请求。测试环境 http://115.159.226.64 不是 HTTPS，Android 9+ 默认会拦截。
-	TODO 后端切换 HTTPS 后删除此配置（或删除本文件），正式上架不应允许明文请求。
+	TODO 后端切换 HTTPS 后删除 usesCleartextTraffic，正式上架不应允许明文请求。
+	REQUEST_INSTALL_PACKAGES：App 内下载 apk 后调起安装（utils/app-update.uts）；若只走应用市场更新可删除。
 -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+	<uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 	<application android:usesCleartextTraffic="true" />
 </manifest>

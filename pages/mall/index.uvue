@@ -111,7 +111,7 @@
 					<image class="icon-cart" src="/static/images/mall/icon-cart.png" mode="aspectFit" />
 					<view v-if="cartCount > 0" class="badge"><text class="badge-text">{{ cartCount > 99 ? '99+' : `${cartCount}` }}</text></view>
 				</view>
-				<image class="icon-search" src="/static/images/mall/icon-search.png" mode="aspectFit" @click="toast('搜索')" />
+				<image class="icon-search" src="/static/images/mall/icon-search.png" mode="aspectFit" @click="toSearch" />
 				<image class="icon-bell" src="/static/images/home/icon-bell.png" mode="aspectFit" @click="openMessages" />
 			</view>
 		</view>
@@ -205,6 +205,9 @@
 	const openDetail = (g: Goods) => {
 		uni.navigateTo({ url: `/pages/collection/detail?id=${g.id}` })
 	}
+
+	// 全局搜索（藏品 Tab）
+	const toSearch = () => { uni.navigateTo({ url: '/pages/search/index?tab=collection' }) }
 
 	// 文脉专区
 	const toWenmai = () => { openShop('/pages/wenmai/index') }

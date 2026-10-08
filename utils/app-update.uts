@@ -1,0 +1,78 @@
+/**
+ * App 更新（检查接口见 api/app.uts 的 checkUpdate）
+ *  - Android：下载地址是 .apk 时在 App 内下载（显示进度）并调起安装（uni.installApk）
+ *  - iOS / 鸿蒙 / 其他地址：用内置网页打开下载地址（App Store / 应用市场链接由后端配置）
+ *  - 启动时静默检查（每天最多一次），设置「关于花藏」里可手动检查
+ * 强制更新时弹窗不可取消
+ */
+import { UpdateInfo } from '@/types/index.uts'
+import { checkUpdate } from '@/api/app.uts'
+
+const LAST_CHECK_KEY = 'update_last_check'
+const ONE_DAY = 24 * 60 * 60 * 1000
+let downloading = false
+
+// 打开网页下载 / 应用市场
+function openDownloadPage(url: string) {
+	uni.navigateTo({ url: `/pages/common/webview?title=${encodeURIComponent('下载更新')}&url=${encodeURIComponent(url)}` })
+}
+
+// Android：App 内下载 apk 并安装
+function downloadAndInstall(info: UpdateInfo) {
+	if (downloading) return
+	downloading = true
+	uni.showLoading({ title: '下载中 0%' })
+	const task = uni.downloadFile({
+		url: info.downloadUrl,
+		success: (res) => {
+			uni.hideLoading()
+			downloading = false
+			if (res.statusCode != 200) { uni.showToast({ title: '下载失败', icon: 'none' }); return }
+			// #ifdef APP-ANDROID
+			uni.installApk({
+				filePath: res.tempFilePath,
+				fail: (_) => { uni.showToast({ title: '安装失败，请到浏览器下载', icon: 'none' }); openDownloadPage(info.downloadUrl) }
+			})
+			// #endif
+		},
+		fail: (_) => {
+			uni.hideLoading()
+			downloading = false
+			uni.showToast({ title: '下载失败，请检查网络', icon: 'none' })
+		}
+	})
+	task.onProgressUpdate((p) => { uni.showLoading({ title: `下载中 ${p.progress}%` }) })
+}
+
+// 执行更新：Android + apk 走 App 内安装，其余打开下载页
+export function applyUpdate(info: UpdateInfo) {
+	if (info.downloadUrl == '') { uni.showToast({ title: '下载地址未配置', icon: 'none' }); return }
+	const isAndroid = (uni.getDeviceInfo().platform ?? '') == 'android'
+	if (isAndroid && info.downloadUrl.toLowerCase().endsWith('.apk')) downloadAndInstall(info)
+	else openDownloadPage(info.downloadUrl)
+}
+
+// 弹出更新提示（强制更新不可取消，取消后下次启动再提示）
+export function promptUpdate(info: UpdateInfo) {
+	uni.showModal({
+		title: `发现新版本 ${info.versionName}`,
+		content: info.description != '' ? info.description : '建议立即更新',
+		showCancel: !info.force,
+		confirmText: '立即更新',
+		success: (res) => {
+			if (res.confirm) applyUpdate(info)
+			else if (info.force) promptUpdate(info)
+		}
+	})
+}
+
+// 启动时静默检查：每天最多一次，只有有更新才弹窗，失败不提示
+export function checkUpdateOnLaunch() {
+	const last = uni.getStorageSync(LAST_CHECK_KEY)
+	const now = Date.now()
+	if (typeof last == 'number' && now - (last as number) < ONE_DAY) return
+	checkUpdate().then((info: UpdateInfo) => {
+		uni.setStorageSync(LAST_CHECK_KEY, now)
+		if (info.hasUpdate) promptUpdate(info)
+	}).catch((_) => {})
+}

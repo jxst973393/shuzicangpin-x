@@ -103,6 +103,7 @@
 			<view v-if="!isWenmai" class="btn btn-light" @click="onAddCart"><text class="btn-text btn-text-dark">加入购物车</text></view>
 			<view class="btn" @click="onBuy"><text class="btn-text">{{ isWenmai ? '立即兑换' : '立即购买' }}</text></view>
 		</view>
+		<share-poster :show="showPoster" :image="posterImage" :title="detail?.name ?? ''" @close="showPoster = false" />
 	</view>
 </template>
 
@@ -156,11 +157,14 @@
 		uni.setClipboardData({ data: v, success: (_) => { uni.showToast({ title: '已复制', icon: 'none' }) } })
 	}
 
-	// 系统分享
-	const share = () => {
+	// 分享：打开分享海报
+	const showPoster = ref(false)
+	// 海报大图：第一张主图
+	const posterImage = computed((): string => {
 		const d = detail.value
-		if (d != null) uni.shareWithSystem({ type: 'text', summary: `我在花藏发现了「${d.name}」，快来看看！` })
-	}
+		return d != null && d.images.length > 0 ? d.images[0] : ''
+	})
+	const share = () => { if (detail.value != null) showPoster.value = true }
 
 	// 购物车
 	const toCart = () => { if (requireLogin()) uni.navigateTo({ url: '/pages/cart/index' }) }

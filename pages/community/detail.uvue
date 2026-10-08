@@ -57,6 +57,7 @@
 				<text class="send-text">发送</text>
 			</view>
 		</view>
+		<share-poster :show="showPoster" :image="posterImage" :title="posterTitle" :desc="`${post?.author.name ?? ''} 在花藏发布`" :allow-moment="false" @close="showPoster = false" />
 	</view>
 </template>
 
@@ -164,12 +165,21 @@
 		})
 	}
 
-	// 分享帖子：系统分享（设计稿的分享海报待开发）
-	function sharePost() {
+	// 分享帖子：打开分享海报（design/帖子详情分享.png）
+	const showPoster = ref(false)
+	// 海报大图：帖子第一张图，没有图用作者头像
+	const posterImage = computed((): string => {
 		const p = post.value
-		if (p == null) return
-		const text = p.title != '' ? p.title : p.content.substring(0, 40)
-		uni.shareWithSystem({ type: 'text', summary: `${p.author.name} 在花藏发布：${text}` })
+		if (p == null) return ''
+		return p.images.length > 0 ? p.images[0] : p.author.avatar
+	})
+	const posterTitle = computed((): string => {
+		const p = post.value
+		if (p == null) return ''
+		return p.title != '' ? p.title : p.content.substring(0, 20)
+	})
+	function sharePost() {
+		if (post.value != null) showPoster.value = true
 	}
 
 	// 删除自己的帖子：确认 → 删除 → 通知列表移除并返回

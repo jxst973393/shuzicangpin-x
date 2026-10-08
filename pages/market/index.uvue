@@ -5,7 +5,7 @@
 		<page-nav title="藏品集市">
 			<template v-slot:right>
 				<text class="nav-icon" @click="grid = !grid">{{ grid ? '☰' : '▦' }}</text>
-				<text class="nav-icon" @click="toast('搜索')">⌕</text>
+				<text class="nav-icon" @click="toSearch">⌕</text>
 				<text class="nav-mine" @click="toWiki">百科</text>
 				<text class="nav-mine" @click="toMine">我的</text>
 			</template>
@@ -111,13 +111,15 @@
 	}
 
 	// 未开发功能提示
+	// 全局搜索（集市 Tab）
+	const toSearch = () => { uni.navigateTo({ url: '/pages/search/index?tab=market' }) }
+
 	// 藏品百科
 	const toWiki = () => { uni.navigateTo({ url: '/pages/market/wiki' }) }
 
 	// 我的交易（寄售 / 求购记录），需要登录
 	const toMine = () => { if (requireLogin()) uni.navigateTo({ url: '/pages/market/mine' }) }
 
-	const toast = (title: string) => { uni.showToast({ title: `${title}（待开发）`, icon: 'none' }) }
 
 	// 进入市场详情
 	const openDetail = (g: MarketGoods) => { openMarketDetail(g.id) }

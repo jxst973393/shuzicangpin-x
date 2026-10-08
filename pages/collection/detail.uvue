@@ -152,6 +152,7 @@
 			@close="showSheet = false"
 			@confirm="onConfirm"
 		/>
+		<share-poster :show="showPoster" :image="detail?.cover ?? ''" :title="detail?.name ?? ''" @close="showPoster = false" />
 	</view>
 </template>
 
@@ -277,12 +278,9 @@
 		if (d != null && d.cover != '') uni.previewImage({ urls: [d.cover], current: 0 })
 	}
 
-	// 分享：系统分享藏品名称（藏品 H5 详情链接待后端提供）
-	const share = () => {
-		const d = detail.value
-		if (d == null) return
-		uni.shareWithSystem({ type: 'text', summary: `我在花藏发现了数字藏品「${d.name}」，限量 ${d.totalSupply} 份，快来看看！` })
-	}
+	// 分享：打开分享海报（design/分享.png）
+	const showPoster = ref(false)
+	const share = () => { if (detail.value != null) showPoster.value = true }
 
 	// 购买须知（后端政策 BUY_POLICY）
 	const openBuyPolicy = () => { uni.navigateTo({ url: '/pages/common/agreement?type=buy' }) }

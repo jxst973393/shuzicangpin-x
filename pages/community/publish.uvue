@@ -93,7 +93,9 @@
 			const urls: string[] = []
 			for (let i = 0; i < images.value.length; i++) {
 				progressText.value = `上传图片 ${i + 1}/${images.value.length}`
-				urls.push(await uploadImage(images.value[i]))
+				// 分享过来的网络图片无需上传，直接使用
+				const img = images.value[i]
+				urls.push(img.startsWith('http') ? img : await uploadImage(img))
 			}
 			progressText.value = '发布中…'
 			await publishPost(title.value.trim(), content.value.trim(), urls, topicId.value)
@@ -113,10 +115,14 @@
 		doSubmit()
 	}
 
-	// 参数 topicId / topicName：从话题页进入时预选话题
+	// 参数 topicId / topicName：从话题页进入时预选话题；shareTitle / shareImage：从分享海报「分享至动态」进入时预填
 	onLoad((options: OnLoadOptions) => {
 		topicId.value = options['topicId'] ?? ''
 		topicName.value = decodeURIComponent(options['topicName'] ?? '')
+		const shareTitle = decodeURIComponent(options['shareTitle'] ?? '')
+		const shareImage = decodeURIComponent(options['shareImage'] ?? '')
+		if (shareTitle != '') content.value = `分享藏品「${shareTitle}」`
+		if (shareImage.startsWith('http')) images.value = [shareImage]
 	})
 </script>
 
