@@ -1,0 +1,21 @@
+<template>
+	<!-- 等宽自适应高度图片（替代 mode="widthFix"：uvue 下 widthFix 没有固定高度时可能显示为 0 高）
+	     图片加载完成后按原图宽高比计算高度；加载前先用 width 的 60% 占位。使用：<fit-image :src="url" :width="714" /> -->
+	<image class="img" :src="src" mode="aspectFill" :style="{ width: width + 'rpx', height: height + 'rpx' }" @load="onLoad" />
+</template>
+
+<script setup lang="uts">
+	const props = withDefaults(defineProps<{ src: string, width?: number }>(), { width: 750 })
+	const height = ref(props.width * 0.6)
+
+	// 加载完成：按原图比例算高度
+	const onLoad = (e: UniImageLoadEvent) => {
+		const w = e.detail.width
+		const h = e.detail.height
+		if (w > 0 && h > 0) height.value = props.width * h / w
+	}
+</script>
+
+<style lang="scss">
+	.img { background-color: $color-bg-block; }
+</style>

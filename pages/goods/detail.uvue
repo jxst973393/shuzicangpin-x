@@ -73,7 +73,7 @@
 			<!-- 藏品详情长图 -->
 			<view class="section">
 				<text class="section-title">藏品详情</text>
-				<image v-for="(img, i) in detail!.detailImages" :key="i" class="detail-img" :src="img" mode="widthFix" />
+				<fit-image v-for="(img, i) in detail!.detailImages" :key="i" :src="img" :width="714" />
 			</view>
 
 			<!-- 链上信息（实物） -->
@@ -86,11 +86,13 @@
 
 		<!-- 顶部操作（浮在图上） -->
 		<view class="nav" :style="{ paddingTop: statusBarHeight + 'px' }">
-			<text class="nav-btn" @click="back">‹</text>
-			<view class="nav-space" />
-			<image class="nav-icon" src="/static/images/mall/icon-cart.png" mode="aspectFit" @click="toCart" />
-			<text class="nav-btn-sm" @click="favorite = !favorite">{{ favorite ? '★' : '☆' }}</text>
-			<text class="nav-btn-sm" @click="share">↗</text>
+			<view class="nav-bar">
+				<view class="nav-btn" @click="back"><image class="nav-back" src="/static/images/common/icon-back.png" mode="aspectFit" /></view>
+				<view class="nav-space" />
+				<view class="nav-btn" @click="toCart"><image class="nav-img" src="/static/images/mall/icon-cart.png" mode="aspectFit" /></view>
+				<view class="nav-btn" @click="favorite = !favorite"><image class="nav-img" :src="favorite ? '/static/images/common/icon-star-on.png' : '/static/images/common/icon-star.png'" mode="aspectFit" /></view>
+				<view class="nav-btn" @click="share"><image class="nav-img" src="/static/images/common/icon-share.png" mode="aspectFit" /></view>
+			</view>
 		</view>
 
 		<!-- 底部 -->
@@ -300,17 +302,17 @@
 
 	.section { padding: 26rpx 18rpx; border-bottom: 12rpx solid $color-bg-block; }
 	.section-title { font-size: $font-md; color: $color-text; margin-bottom: 20rpx; }
-	.detail-img { width: 714rpx; }
 	.chain { flex-direction: row; align-items: center; height: 80rpx; }
 	.chain-label { flex: 1; font-size: $font-base; color: $color-text; }
 	.chain-value { font-size: $font-sm; color: $color-text-3; }
 	.copy { margin-left: 16rpx; padding-left: 16rpx; border-left: 1rpx solid $color-border; font-size: $font-sm; color: $color-text-3; }
 
-	.nav { position: fixed; top: 0; left: 0; right: 0; z-index: 90; height: 88rpx; flex-direction: row; align-items: center; padding-left: 10rpx; padding-right: 20rpx; }
-	.nav-btn { width: 70rpx; font-size: 56rpx; color: $color-text; }
+	.nav { position: fixed; top: 0; left: 0; right: 0; z-index: 90; }
+	.nav-bar { height: 88rpx; flex-direction: row; align-items: center; padding: 0 12rpx; }
+	.nav-btn { width: 72rpx; height: 88rpx; align-items: center; justify-content: center; }
+	.nav-back { width: 30rpx; height: 42rpx; }
 	.nav-space { flex: 1; }
-	.nav-icon { width: 40rpx; height: 40rpx; margin-left: 30rpx; }
-	.nav-btn-sm { margin-left: 30rpx; font-size: $font-xl; color: $color-text; }
+	.nav-img { width: 40rpx; height: 40rpx; }
 
 	.bottom { position: fixed; left: 0; right: 0; bottom: 0; flex-direction: row; align-items: center; padding: 16rpx 18rpx 0; background-color: $color-bg; }
 	.bottom-price { flex: 1; flex-direction: row; align-items: flex-end; }

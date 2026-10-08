@@ -6,10 +6,12 @@
 	<view class="page">
 		<!-- 顶部操作（悬浮在封面上） -->
 		<view class="nav" :style="{ paddingTop: statusBarHeight + 'px' }">
-			<view class="nav-btn" @click="back"><image class="nav-back" src="/static/images/common/icon-back.png" mode="aspectFit" /></view>
-			<view class="nav-space" />
-			<view class="nav-btn" @click="onFavorite"><text class="nav-icon">{{ detail?.favorited == true ? '★' : '☆' }}</text></view>
-			<view class="nav-btn" @click="share"><text class="nav-icon">⇪</text></view>
+			<view class="nav-bar">
+				<view class="nav-btn" @click="back"><image class="nav-back" src="/static/images/common/icon-back.png" mode="aspectFit" /></view>
+				<view class="nav-space" />
+				<view class="nav-btn" @click="onFavorite"><image class="nav-img" :src="detail?.favorited == true ? '/static/images/common/icon-star-on.png' : '/static/images/common/icon-star.png'" mode="aspectFit" /></view>
+				<view class="nav-btn" @click="share"><image class="nav-img" src="/static/images/common/icon-share.png" mode="aspectFit" /></view>
+			</view>
 		</view>
 
 		<view v-if="detail == null" class="state" :style="{ paddingTop: (statusBarHeight + 200) + 'px' }">
@@ -91,7 +93,7 @@
 				<text class="section-title">藏品详情</text>
 				<rich-text v-if="isHtml" class="desc-html" :nodes="detail!.description"></rich-text>
 				<text v-else-if="detail!.description != ''" class="desc">{{ detail!.description }}</text>
-				<image class="desc-img" :src="detail!.cover" mode="widthFix" />
+				<view class="desc-img"><fit-image :src="detail!.cover" :width="706" /></view>
 			</view>
 
 			<view class="block block-row" @click="openBuyPolicy">
@@ -390,8 +392,10 @@
 
 <style lang="scss">
 	.page { background-color: $color-settings-bg; padding-bottom: 300rpx; }
-	.nav { position: fixed; top: 0; left: 0; right: 0; z-index: 90; flex-direction: row; align-items: center; height: 88rpx; padding: 0 12rpx; }
+	.nav { position: fixed; top: 0; left: 0; right: 0; z-index: 90; }
+	.nav-bar { height: 88rpx; flex-direction: row; align-items: center; padding: 0 12rpx; }
 	.nav-btn { width: 72rpx; height: 88rpx; align-items: center; justify-content: center; }
+	.nav-img { width: 40rpx; height: 40rpx; }
 	.nav-back { width: 30rpx; height: 42rpx; }
 	.nav-space { flex: 1; }
 	.nav-icon { font-size: $font-xl; color: $color-text; }
@@ -431,7 +435,7 @@
 	.section-title { font-size: $font-md; font-weight: 700; color: $color-text; margin-bottom: 16rpx; }
 	.desc { font-size: $font-base; line-height: 44rpx; color: $color-text-2; }
 	.desc-html { width: 100%; }
-	.desc-img { margin-top: 20rpx; width: 706rpx; }
+	.desc-img { margin-top: 20rpx; }
 
 	/* 底部 */
 	.bottom { position: fixed; left: 0; right: 0; bottom: 0; z-index: 80; background-color: $color-bg; }

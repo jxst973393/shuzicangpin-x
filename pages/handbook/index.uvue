@@ -5,7 +5,7 @@
 		<image class="cloud-bottom" src="/static/images/handbook/cloud-bottom.png" mode="aspectFill" />
 
 		<view class="back" :style="{ marginTop: statusBarHeight + 'px' }" @click="back">
-			<text class="back-icon">‹</text>
+			<image class="back-img" src="/static/images/common/icon-back.png" mode="aspectFit" />
 		</view>
 
 		<!-- 系列切换 -->
@@ -164,7 +164,7 @@
 	.cloud-top { position: absolute; left: 0; top: 0; width: 750rpx; height: 230rpx; }
 	.cloud-bottom { position: absolute; left: 0; bottom: 0; width: 750rpx; height: 244rpx; }
 	.back { width: 96rpx; height: 88rpx; align-items: center; justify-content: center; }
-	.back-icon { font-size: 56rpx; color: $color-handbook-text; }
+	.back-img { width: 30rpx; height: 42rpx; }
 
 	/* 系列 */
 	.series { margin-top: 20rpx; width: 100%; height: 100rpx; flex-direction: row; padding: 0 20rpx; }

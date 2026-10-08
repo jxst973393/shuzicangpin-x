@@ -3,7 +3,7 @@
 	<view class="page">
 		<view class="nav" :style="{ paddingTop: statusBarHeight + 'px' }">
 			<view class="nav-bar">
-				<view class="back" @click="back"><text class="back-icon">‹</text></view>
+				<view class="back" @click="back"><image class="back-img" src="/static/images/common/icon-back.png" mode="aspectFit" /></view>
 				<text class="nav-title">{{ data?.title ?? '' }}</text>
 				<view class="back" />
 			</view>
@@ -51,7 +51,7 @@
 	.page { background-color: $color-bg; }
 	.nav-bar { height: 88rpx; flex-direction: row; align-items: center; justify-content: space-between; }
 	.back { width: 96rpx; height: 88rpx; align-items: center; justify-content: center; }
-	.back-icon { font-size: 56rpx; color: $color-text; }
+	.back-img { width: 30rpx; height: 42rpx; }
 	.nav-title { font-size: $font-md; font-weight: 700; color: $color-text; white-space: nowrap; }
 	.body { padding: 30rpx 32rpx 80rpx; }
 	.update { font-size: $font-sm; color: $color-text-4; }

@@ -5,9 +5,9 @@
 	<view class="page">
 		<view class="bar" :style="{ paddingTop: statusBarHeight + 'px' }">
 			<view class="bar-inner">
-				<text class="back" @click="back">‹</text>
+				<view class="back" @click="back"><image class="back-img" src="/static/images/common/icon-back.png" mode="aspectFit" /></view>
 				<view class="input-wrap">
-					<text class="input-icon">⌕</text>
+					<image class="input-icon" src="/static/images/home/icon-search.png" mode="aspectFit" />
 					<input class="input" :value="input" placeholder="搜索藏品、帖子" placeholder-class="placeholder" confirm-type="search" :focus="true" @input="onInput" @confirm="onConfirm" />
 					<text v-if="input != ''" class="clear" @click="clearInput">×</text>
 				</view>
@@ -208,9 +208,10 @@
 	.page { flex: 1; background-color: $color-bg; padding-bottom: 60rpx; }
 	.bar { background-color: $color-bg; }
 	.bar-inner { height: 100rpx; flex-direction: row; align-items: center; padding: 0 18rpx 0 10rpx; }
-	.back { width: 60rpx; font-size: 56rpx; color: $color-text; }
+	.back { width: 72rpx; height: 88rpx; align-items: center; justify-content: center; }
+	.back-img { width: 30rpx; height: 42rpx; }
 	.input-wrap { flex: 1; height: 72rpx; flex-direction: row; align-items: center; padding: 0 20rpx; border-radius: $radius-pill; background-color: $color-bg-block; }
-	.input-icon { font-size: $font-md; color: $color-text-3; }
+	.input-icon { width: 30rpx; height: 30rpx; }
 	.input { flex: 1; height: 72rpx; margin-left: 10rpx; font-size: $font-sm; color: $color-text; }
 	.placeholder { color: $color-placeholder; }
 	.clear { font-size: $font-lg; color: $color-text-3; padding-left: 10rpx; }

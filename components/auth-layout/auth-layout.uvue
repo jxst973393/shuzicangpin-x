@@ -3,7 +3,7 @@
 	<view class="page" :style="{ minHeight: windowHeight + 'px' }">
 		<view class="bg" />
 		<view v-if="showBack" class="back" :style="{ top: statusBarHeight + 'px' }" @click="back">
-			<text class="back-icon">‹</text>
+			<image class="back-img" src="/static/images/common/icon-back.png" mode="aspectFit" />
 		</view>
 
 		<view class="content">
@@ -52,7 +52,7 @@
 	.page { background-color: $color-bg; }
 	.bg { position: absolute; left: 0; top: 0; right: 0; height: 600rpx; background-image: linear-gradient(to bottom left, $color-login-top, $color-bg); }
 	.back { position: absolute; left: 0; z-index: 10; width: 96rpx; height: 88rpx; align-items: center; justify-content: center; }
-	.back-icon { font-size: 56rpx; color: $color-text; }
+	.back-img { width: 30rpx; height: 42rpx; }
 	.content { flex: 1; }
 	.agreement { margin-top: 40rpx; flex-direction: row; align-items: center; justify-content: center; }
 	.check { width: 28rpx; height: 28rpx; border-radius: 14rpx; border: 1rpx solid $color-text-4; margin-right: 8rpx; align-items: center; justify-content: center; }

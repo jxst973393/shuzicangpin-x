@@ -37,7 +37,9 @@
 		</view>
 
 		<view class="nav" :style="{ paddingTop: statusBarHeight + 'px' }">
-			<text class="back" @click="back">‹</text>
+			<view class="nav-bar">
+				<view class="nav-btn" @click="back"><image class="nav-back" src="/static/images/common/icon-back.png" mode="aspectFit" /></view>
+			</view>
 		</view>
 
 		<view v-if="info != null" class="bottom" :style="{ paddingBottom: bottomPad + 'px' }">
@@ -146,8 +148,10 @@
 	.state { align-items: center; }
 	.state-text { font-size: $font-base; color: $color-text-4; }
 	.cover { width: 750rpx; height: 560rpx; }
-	.nav { position: fixed; top: 0; left: 0; right: 0; height: 88rpx; flex-direction: row; align-items: center; padding-left: 20rpx; }
-	.back { width: 60rpx; font-size: 56rpx; color: $color-text; }
+	.nav { position: fixed; top: 0; left: 0; right: 0; }
+	.nav-bar { flex-direction: row; align-items: center; padding-left: 20rpx; height: 88rpx; }
+	.nav-btn { width: 72rpx; height: 88rpx; align-items: center; justify-content: center; }
+	.nav-back { width: 30rpx; height: 42rpx; }
 	.services { flex-direction: row; align-items: center; height: 80rpx; padding: 0 18rpx; margin-top: -40rpx; border-top-left-radius: $radius-lg; border-top-right-radius: $radius-lg; background-color: $color-primary-light; }
 	.service-icon { font-size: $font-sm; color: $color-text-3; margin-right: 30rpx; }
 	.service { flex: 1; font-size: 22rpx; color: $color-text; }

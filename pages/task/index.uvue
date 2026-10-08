@@ -4,7 +4,7 @@
 	<view class="page">
 		<view class="top" :style="{ paddingTop: statusBarHeight + 'px' }">
 			<view class="nav">
-				<view class="back" @click="back"><text class="back-icon">‹</text></view>
+				<view class="back" @click="back"><image class="back-img" src="/static/images/common/icon-back-white.png" mode="aspectFit" /></view>
 				<text class="nav-title">任务中心</text>
 				<view class="back" />
 			</view>
@@ -181,7 +181,7 @@
 	.top { height: 640rpx; background-image: linear-gradient(to bottom, $color-task-top, $color-task-top-end); padding-left: 32rpx; }
 	.nav { height: 88rpx; flex-direction: row; align-items: center; justify-content: space-between; margin-left: -32rpx; }
 	.back { width: 96rpx; height: 88rpx; align-items: center; justify-content: center; }
-	.back-icon { font-size: 56rpx; color: $color-white; }
+	.back-img { width: 30rpx; height: 42rpx; }
 	.nav-title { font-size: $font-md; color: $color-white; }
 	.points-row { margin-top: 30rpx; flex-direction: row; align-items: center; }
 	.coin { width: 44rpx; height: 44rpx; }

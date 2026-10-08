@@ -4,7 +4,7 @@
 	     参数 id、name；入口：社区帖子上的话题、发布页 -->
 	<view class="page">
 		<view class="header" :style="{ paddingTop: statusBarHeight + 'px' }">
-			<text class="back" @click="back">‹</text>
+			<view class="back" @click="back"><image class="back-img" src="/static/images/common/icon-back-white.png" mode="aspectFit" /></view>
 			<view class="head">
 				<image class="head-img" :src="topic?.image ?? ''" mode="aspectFill" />
 				<view class="head-info">
@@ -120,7 +120,8 @@
 <style lang="scss">
 	.page { background-color: $color-topic-bg; }
 	.header { height: 420rpx; padding-left: 20rpx; background-image: linear-gradient(to bottom, $color-topic-bg, $color-topic-bg-2); }
-	.back { width: 60rpx; height: 88rpx; line-height: 88rpx; font-size: 56rpx; color: $color-white; }
+	.back { width: 72rpx; height: 88rpx; align-items: center; justify-content: center; }
+	.back-img { width: 30rpx; height: 42rpx; }
 	.head { flex-direction: row; align-items: center; margin-top: 10rpx; }
 	.head-img { width: 170rpx; height: 170rpx; border-radius: $radius-lg; }
 	.head-info { flex: 1; margin-left: 24rpx; }

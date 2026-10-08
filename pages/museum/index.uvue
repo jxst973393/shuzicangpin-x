@@ -7,7 +7,7 @@
 	<view class="page">
 		<view class="header" :style="{ paddingTop: statusBarHeight + 'px' }">
 			<view class="nav">
-				<text class="back" @click="back">‹</text>
+				<view class="back" @click="back"><image class="back-img" src="/static/images/common/icon-back.png" mode="aspectFit" /></view>
 				<text class="nav-title">藏馆</text>
 			</view>
 			<view class="top">
@@ -168,7 +168,8 @@
 	.page { flex: 1; background-image: linear-gradient(to bottom, $color-hall-top, $color-hall-bottom); padding-bottom: 60rpx; }
 	.header { height: 520rpx; }
 	.nav { height: 88rpx; flex-direction: row; align-items: center; padding-left: 20rpx; }
-	.back { width: 60rpx; font-size: 56rpx; color: $color-text; }
+	.back { width: 72rpx; height: 88rpx; align-items: center; justify-content: center; }
+	.back-img { width: 30rpx; height: 42rpx; }
 	.nav-title { font-size: $font-lg; color: $color-text; font-weight: 500; }
 	.top { flex-direction: row; align-items: center; padding: 30rpx 18rpx 0; }
 	.coin { flex-direction: row; align-items: center; height: 66rpx; padding: 0 28rpx 0 10rpx; border-radius: $radius-pill; background-color: $color-hall-gold; border: 3rpx solid $color-hall-gold-dark; }

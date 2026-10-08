@@ -4,8 +4,10 @@
 	     参数 id = 藏品编号 ID（collectionItemId）；入口：藏品编号列表、「我的」藏品展示 -->
 	<view class="page">
 		<view class="nav" :style="{ paddingTop: statusBarHeight + 'px' }">
-			<view class="back" @click="back"><text class="back-icon">‹</text></view>
-			<text class="nav-title">{{ detail?.itemName ?? '' }}</text>
+			<view class="nav-bar">
+				<view class="back" @click="back"><image class="back-img" src="/static/images/common/icon-back-white.png" mode="aspectFit" /></view>
+				<text class="nav-title">{{ detail?.itemName ?? '' }}</text>
+			</view>
 		</view>
 
 		<view v-if="detail == null" class="state" :style="{ paddingTop: (statusBarHeight + 160) + 'px' }">
@@ -246,9 +248,10 @@
 
 <style lang="scss">
 	.page { background-color: $color-stage-bottom; padding-bottom: 60rpx; }
-	.nav { position: fixed; top: 0; left: 0; right: 0; z-index: 90; height: 88rpx; flex-direction: row; align-items: center; }
+	.nav { position: fixed; top: 0; left: 0; right: 0; z-index: 90; }
+	.nav-bar { flex-direction: row; align-items: center; height: 88rpx; }
 	.back { width: 88rpx; height: 88rpx; align-items: center; justify-content: center; }
-	.back-icon { font-size: 56rpx; color: $color-white; }
+	.back-img { width: 30rpx; height: 42rpx; }
 	.nav-title { flex: 1; font-size: $font-lg; color: $color-white; font-weight: 500; lines: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-right: 30rpx; }
 	.state { align-items: center; }
 	.state-text { font-size: $font-base; color: $color-stage-text-sub; }
