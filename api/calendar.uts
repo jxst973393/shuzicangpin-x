@@ -82,3 +82,22 @@ export async function setSaleReminder(id: string, remind: boolean): Promise<bool
 	if (!MOCK_PENDING) await post('/api/calendar/remind', { collectionId: id, remind: remind } as UTSJSONObject)
 	return true
 }
+
+// 是否已设置开售提醒（本机记录）
+export function isSaleReminded(id: string): boolean {
+	return readReminders().includes(id)
+}
+
+// 到货提醒（已售罄藏品补货 / 有人寄售时通知）：POST /api/collection/arrivalRemind { collectionId, remind }（后端待补，MOCK_PENDING 时只存本机）
+const ARRIVAL_KEY = 'arrival_reminders'
+export function isArrivalReminded(id: string): boolean {
+	const raw = uni.getStorageSync(ARRIVAL_KEY)
+	return typeof raw == 'string' && (raw as string).split(',').includes(id)
+}
+export async function setArrivalReminder(id: string, remind: boolean): Promise<void> {
+	const raw = uni.getStorageSync(ARRIVAL_KEY)
+	const list = (typeof raw == 'string' && (raw as string) != '' ? (raw as string).split(',') : [] as string[]).filter((x: string): boolean => x != id)
+	if (remind) list.push(id)
+	uni.setStorageSync(ARRIVAL_KEY, list.join(','))
+	if (!MOCK_PENDING) await post('/api/collection/arrivalRemind', { collectionId: id, remind: remind } as UTSJSONObject)
+}

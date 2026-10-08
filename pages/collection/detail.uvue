@@ -139,6 +139,10 @@
 				<view class="bar-btn bar-btn-gray" @click="toSell">
 					<text class="bar-btn-text bar-btn-text-gray">寄售</text>
 				</view>
+				<!-- 即将发售：预约提醒；已售罄：到货提醒（docs/产品逻辑.md 第 3 节） -->
+				<view v-if="remindKind != ''" class="bar-btn bar-btn-gray" @click="onRemind">
+					<text class="bar-btn-text bar-btn-text-gray">{{ remindText }}</text>
+				</view>
 				<view :class="canBuy ? 'bar-btn bar-btn-main' : 'bar-btn bar-btn-disabled'" @click="onBuy">
 					<text class="bar-btn-text">{{ buttonText }}</text>
 				</view>
@@ -180,6 +184,7 @@
 	import { openMarket, openMarketDetail } from '@/utils/market.uts'
 	import { openShop } from '@/utils/shop.uts'
 	import { getMarketInfo } from '@/api/market.uts'
+	import { setSaleReminder, isSaleReminded, setArrivalReminder, isArrivalReminded } from '@/api/calendar.uts'
 	import { FEATURE_MARKET } from '@/config/env.uts'
 	import { LaunchDetail, SalePhase } from '@/types/index.uts'
 	import { getLaunchDetail, purchaseLaunch, toggleCollectionFavorite, BTN_BUY } from '@/api/collection.uts'
@@ -377,6 +382,7 @@
 		try {
 			detail.value = await getLaunchDetail(collectionId)
 			computeRefreshAt()
+			syncReminded()
 			loadMarketLine(collectionId)
 		} catch (e) {
 			loadStatus.value = 'error'
@@ -396,6 +402,36 @@
 	}
 
 	// 点击主按钮：需要登录 + 实名，按钮可用时打开购买弹窗
+	// 提醒类型：coming 即将发售（预约提醒）/ soldout 已售罄（到货提醒）/ 空 不显示
+	const reminded = ref(false)
+	const remindKind = computed((): string => {
+		const c = detail.value?.buttonStatusCode ?? 0
+		if (c == 3) return 'coming'
+		if (c == 1) return 'soldout'
+		return ''
+	})
+	const remindText = computed((): string => {
+		if (remindKind.value == 'coming') return reminded.value ? '已预约' : '预约提醒'
+		return reminded.value ? '已订阅' : '到货提醒'
+	})
+	// 读取当前提醒状态（本机记录）
+	function syncReminded() {
+		const d = detail.value
+		if (d == null) return
+		reminded.value = remindKind.value == 'coming' ? isSaleReminded(d.id) : isArrivalReminded(d.id)
+	}
+	// 切换提醒（需要登录）
+	const onRemind = () => {
+		const d = detail.value
+		if (d == null || !requireLogin()) return
+		const next = !reminded.value
+		const task = remindKind.value == 'coming' ? setSaleReminder(d.id, next).then((_) => {}) : setArrivalReminder(d.id, next)
+		task.then(() => {
+			reminded.value = next
+			uni.showToast({ title: next ? (remindKind.value == 'coming' ? '已预约，开售前提醒你' : '已订阅，到货后提醒你') : '已取消提醒', icon: 'none' })
+		}).catch((_) => { uni.showToast({ title: '操作失败', icon: 'none' }) })
+	}
+
 	const onBuy = () => {
 		if (!canBuy.value) return
 		if (!requireLogin() || !requireRealName()) return
