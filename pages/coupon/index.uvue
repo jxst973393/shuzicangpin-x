@@ -1,0 +1,76 @@
+<template>
+	<!-- 优惠券（design/优惠券.png）：未使用 / 已使用 / 已过期；券面 = 商品图 + 类型标签 + 名称 + 有效期，右侧黑色面额块「去使用」
+	     后端暂无接口，数据来自 api/shop.uts 假数据。入口：侧边栏 / 我的「卡券」 -->
+	<view class="page">
+		<page-nav title="优惠券" />
+		<view class="tabs"><tab-switch :tabs="tabs" v-model="tab" @change="load" /></view>
+		<view v-for="c in coupons" :key="c.id" :class="tab == 'unused' ? 'coupon' : 'coupon coupon-off'">
+			<view class="left">
+				<image class="img" :src="c.image" mode="aspectFit" />
+				<view class="info">
+					<view class="name-line">
+						<text class="tag">{{ c.kind == 'digital' ? '数字券' : '实体券' }}</text>
+						<text class="name">{{ c.name }}</text>
+					</view>
+					<text class="expire">有效期至{{ c.expireTime }}</text>
+				</view>
+			</view>
+			<view class="right" @click="use(c)">
+				<view class="amount-line"><text class="yen">¥</text><text class="amount">{{ c.amount }}</text></view>
+				<text class="threshold">满{{ c.threshold }}元使用</text>
+				<text class="use">{{ tab == 'unused' ? '去使用' : (tab == 'used' ? '已使用' : '已过期') }}</text>
+			</view>
+		</view>
+		<list-status v-if="status != 'done' || coupons.length == 0" :status="status == 'done' ? 'empty' : status" empty-text="暂无优惠券" @retry="load" />
+	</view>
+</template>
+
+<script setup lang="uts">
+	import { Coupon, TabOption } from '@/types/index.uts'
+	import { getCoupons } from '@/api/shop.uts'
+
+	const tabs: TabOption[] = [{ label: '未使用', value: 'unused' }, { label: '已使用', value: 'used' }, { label: '已过期', value: 'expired' }]
+	const tab = ref('unused')
+	const coupons = ref<Coupon[]>([])
+	const status = ref('loading')
+
+	// 加载当前 Tab 的优惠券
+	async function load(): Promise<void> {
+		status.value = 'loading'
+		coupons.value = []
+		try {
+			coupons.value = await getCoupons(tab.value)
+			status.value = 'done'
+		} catch (e) {
+			status.value = 'error'
+		}
+	}
+
+	// 去使用：数字券去商城，实体券去商城实体藏品（暂统一回商城）
+	const use = (c: Coupon) => {
+		if (tab.value != 'unused') return
+		uni.switchTab({ url: '/pages/mall/index' })
+	}
+
+	onLoad((_) => { load() })
+</script>
+
+<style lang="scss">
+	.page { flex: 1; background-color: $color-bg-page; padding-bottom: 40rpx; }
+	.tabs { padding: 0 18rpx; }
+	.coupon { flex-direction: row; height: 210rpx; margin: 20rpx 18rpx 0; }
+	.coupon-off { opacity: 0.5; }
+	.left { flex: 1; flex-direction: row; align-items: center; padding: 0 16rpx; background-color: $color-bg; border-top-left-radius: $radius-md; border-bottom-left-radius: $radius-md; }
+	.img { width: 170rpx; height: 170rpx; border-radius: $radius-sm; background-color: $color-bg-page; }
+	.info { flex: 1; margin-left: 16rpx; }
+	.name-line { flex-direction: row; align-items: center; }
+	.tag { padding: 2rpx 8rpx; border-radius: 4rpx; background-color: $color-tag-green-bg; font-size: 20rpx; color: $color-tag-green; }
+	.name { margin-left: 12rpx; font-size: $font-base; color: $color-text; }
+	.expire { margin-top: 14rpx; font-size: 20rpx; color: $color-text-4; }
+	.right { width: 210rpx; background-color: $color-text; border-radius: $radius-md; align-items: center; justify-content: center; }
+	.amount-line { flex-direction: row; align-items: flex-end; }
+	.yen { font-size: $font-sm; color: $color-white; margin-bottom: 8rpx; }
+	.amount { font-size: 48rpx; color: $color-white; font-weight: 500; }
+	.threshold { font-size: 22rpx; color: $color-white; }
+	.use { margin-top: 14rpx; font-size: 22rpx; color: $color-white-80; }
+</style>

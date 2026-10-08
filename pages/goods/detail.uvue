@@ -1,0 +1,282 @@
+<template>
+	<!-- 实物 / 文脉商品详情（design/实物藏品详情.png、文脉藏品详情.png）：同一页面按 kind 区分
+	     physical：人民币价格、配送地址、创作者、链上信息、「立即购买」；wenmai：文脉积分价格、寄存说明、「立即兑换」
+	     后端暂无接口，数据来自 api/shop.uts 假数据；下单 / 兑换接口未开放
+	     参数 id = 商品 ID，kind = physical | wenmai；入口：文脉专区、商城实体藏品 -->
+	<view class="page" :style="{ paddingBottom: (bottomPad + 110) + 'px' }">
+		<view v-if="detail == null" class="state" :style="{ paddingTop: (statusBarHeight + 200) + 'px' }">
+			<text class="state-text" @click="load">{{ loadError ? '加载失败，点击重试' : '加载中…' }}</text>
+		</view>
+
+		<view v-else>
+			<!-- 主图轮播 -->
+			<swiper class="swiper" :circular="true" @change="onSwiper">
+				<swiper-item v-for="(img, i) in detail!.images" :key="i">
+					<image class="swiper-img" :src="img" mode="aspectFill" @click="preview(i)" />
+				</swiper-item>
+			</swiper>
+			<view class="dots">
+				<view v-for="(img, i) in detail!.images" :key="i" :class="i == swiperIndex ? 'dot dot-active' : 'dot'" />
+			</view>
+
+			<!-- 价格 + 名称 -->
+			<view class="base">
+				<view class="price-line">
+					<text v-if="!isWenmai" class="yen">¥</text>
+					<text class="price">{{ detail!.price }}</text>
+					<text v-if="isWenmai" class="unit">文脉</text>
+					<text class="stock">库存{{ detail!.stock }}件</text>
+					<text class="buyers">已有{{ detail!.buyers }}购买</text>
+				</view>
+				<text class="name">{{ detail!.name }}</text>
+				<text class="desc">{{ detail!.desc }}</text>
+				<view v-if="!isWenmai" class="limit"><text class="limit-text">本期限量售卖 {{ detail!.totalSupply }}份</text></view>
+			</view>
+
+			<!-- 服务标签 -->
+			<view class="services">
+				<text class="service-icon">◎</text>
+				<text v-for="s in services" :key="s" class="service">{{ s }}</text>
+			</view>
+
+			<!-- 发行信息 -->
+			<view class="stats">
+				<text class="stats-icon">▤</text>
+				<view class="stat"><text class="stat-value">{{ detail!.totalSupply }}份</text><text class="stat-label">发行量</text></view>
+				<view class="stat"><text class="stat-value">{{ detail!.issuePrice }}</text><text class="stat-label">发行单价</text></view>
+				<view class="stat"><text class="stat-value">{{ detail!.issueType }}</text><text class="stat-label">发行类型</text></view>
+			</view>
+
+			<!-- 配送（实物）/ 寄存（文脉） -->
+			<view v-if="!isWenmai" class="ship" @click="toAddress">
+				<view class="ship-info">
+					<text class="ship-title">现在下单，预计 1-3 天内发货</text>
+					<text class="ship-addr">{{ addressText }}</text>
+				</view>
+				<text class="arrow">›</text>
+			</view>
+			<view v-else class="ship-line">
+				<text class="ship-strong">寄存</text>
+				<text class="ship-tip">当前商品默认为寄存，需手动提货</text>
+			</view>
+
+			<!-- 创作者（实物） -->
+			<view v-if="!isWenmai" class="creator">
+				<image class="avatar" :src="detail!.creatorAvatar" mode="aspectFill" />
+				<view class="creator-info">
+					<text class="creator-name">{{ detail!.creatorName }}</text>
+					<text class="creator-sub">共计{{ detail!.creatorOnSale }}件藏品在售</text>
+				</view>
+				<text class="creator-more" @click="todo('创作者主页')">进入主页 ›</text>
+			</view>
+
+			<!-- 藏品详情长图 -->
+			<view class="section">
+				<text class="section-title">藏品详情</text>
+				<image v-for="(img, i) in detail!.detailImages" :key="i" class="detail-img" :src="img" mode="widthFix" />
+			</view>
+
+			<!-- 链上信息（实物） -->
+			<view v-if="!isWenmai" class="section">
+				<text class="section-title">藏品信息</text>
+				<view class="chain"><text class="chain-label">区块链地址</text><text class="chain-value">{{ shorten(detail!.chainAddress) }}</text><text class="copy" @click="copy(detail!.chainAddress)">复制</text></view>
+				<view class="chain"><text class="chain-label">哈希值</text><text class="chain-value">{{ shorten(detail!.hash) }}</text><text class="copy" @click="copy(detail!.hash)">复制</text></view>
+			</view>
+		</view>
+
+		<!-- 顶部操作（浮在图上） -->
+		<view class="nav" :style="{ paddingTop: statusBarHeight + 'px' }">
+			<text class="nav-btn" @click="back">‹</text>
+			<view class="nav-space" />
+			<image class="nav-icon" src="/static/images/mall/icon-cart.png" mode="aspectFit" @click="toCart" />
+			<text class="nav-btn-sm" @click="favorite = !favorite">{{ favorite ? '★' : '☆' }}</text>
+			<text class="nav-btn-sm" @click="share">↗</text>
+		</view>
+
+		<!-- 底部 -->
+		<view v-if="detail != null" class="bottom" :style="{ paddingBottom: bottomPad + 'px' }">
+			<view class="bottom-price">
+				<text v-if="!isWenmai" class="yen">¥</text>
+				<text class="bottom-num">{{ detail!.price }}</text>
+				<text v-if="isWenmai" class="unit">文脉</text>
+			</view>
+			<view v-if="!isWenmai" class="btn btn-light" @click="onAddCart"><text class="btn-text btn-text-dark">加入购物车</text></view>
+			<view class="btn" @click="onBuy"><text class="btn-text">{{ isWenmai ? '立即兑换' : '立即购买' }}</text></view>
+		</view>
+	</view>
+</template>
+
+<script setup lang="uts">
+	import { ShopGoodsDetail, Address } from '@/types/index.uts'
+	import { getShopGoods, addToCart, getAddresses } from '@/api/shop.uts'
+	import { requireLogin } from '@/utils/auth.uts'
+	import { STATUS_BAR_HEIGHT, SAFE_BOTTOM, rpx } from '@/utils/device.uts'
+
+	const statusBarHeight = STATUS_BAR_HEIGHT
+	const bottomPad = SAFE_BOTTOM + rpx(16)
+	let goodsId = ''
+	const kind = ref('physical')
+	const detail = ref<ShopGoodsDetail | null>(null)
+	const loadError = ref(false)
+	const swiperIndex = ref(0)
+	const favorite = ref(false)
+	const addressText = ref('请选择收货地址')
+
+	// 是否文脉商品
+	const isWenmai = computed((): boolean => kind.value == 'wenmai')
+	// 服务标签
+	const services = ['3D体验', '兑换实物', '藏品图鉴', '七天无理由']
+
+	// 长字符串中间省略
+	const shorten = (v: string): string => v.length > 10 ? `${v.substring(0, 8)}...` : v
+
+	// 未开放功能提示
+	const todo = (name: string) => { uni.showToast({ title: `${name}（待开发）`, icon: 'none' }) }
+
+	// 返回
+	const back = () => { uni.navigateBack({}) }
+
+	// 轮播切换
+	const onSwiper = (e: UniSwiperChangeEvent) => { swiperIndex.value = e.detail.current }
+
+	// 大图预览
+	const preview = (i: number) => {
+		const d = detail.value
+		if (d != null) uni.previewImage({ urls: d.images, current: i })
+	}
+
+	// 复制
+	const copy = (v: string) => {
+		uni.setClipboardData({ data: v, success: (_) => { uni.showToast({ title: '已复制', icon: 'none' }) } })
+	}
+
+	// 系统分享
+	const share = () => {
+		const d = detail.value
+		if (d != null) uni.shareWithSystem({ type: 'text', summary: `我在花藏发现了「${d.name}」，快来看看！` })
+	}
+
+	// 购物车
+	const toCart = () => { if (requireLogin()) uni.navigateTo({ url: '/pages/cart/index' }) }
+
+	// 选择收货地址
+	const toAddress = () => { if (requireLogin()) uni.navigateTo({ url: '/pages/address/index?select=1' }) }
+
+	// 加入购物车（假数据，内存模拟）
+	const onAddCart = () => {
+		const d = detail.value
+		if (d == null || !requireLogin()) return
+		addToCart(d.id, d.name, d.images.length > 0 ? d.images[0] : '', '实体', `${d.price}.00`).then(() => {
+			uni.showToast({ title: '已加入购物车', icon: 'none' })
+		})
+	}
+
+	// 立即购买 / 兑换：下单接口未开放
+	const onBuy = () => {
+		if (!requireLogin()) return
+		uni.showToast({ title: isWenmai.value ? '兑换接口暂未开放' : '下单接口暂未开放', icon: 'none' })
+	}
+
+	// 默认地址文字
+	async function loadAddress(): Promise<void> {
+		try {
+			const list = await getAddresses()
+			const def = list.find((a: Address): boolean => a.isDefault)
+			if (def != null) addressText.value = `${def.region}${def.detail}`
+		} catch (e) {}
+	}
+
+	// 加载详情
+	async function load(): Promise<void> {
+		loadError.value = false
+		try {
+			detail.value = await getShopGoods(goodsId, kind.value)
+		} catch (e) {
+			loadError.value = true
+		}
+	}
+
+	// 参数：id 商品 ID，kind physical | wenmai
+	onLoad((options: OnLoadOptions) => {
+		goodsId = options['id'] ?? ''
+		kind.value = options['kind'] ?? 'physical'
+		load()
+		// 地址页选择后回传
+		uni.$on('address:selected', (a: any | null) => {
+			const o = a as Address
+			addressText.value = `${o.region}${o.detail}`
+		})
+	})
+	onShow(() => { if (!isWenmai.value) loadAddress() })
+	onUnload(() => { uni.$off('address:selected', null) })
+</script>
+
+<style lang="scss">
+	.page { background-color: $color-bg; }
+	.state { align-items: center; }
+	.state-text { font-size: $font-base; color: $color-text-4; }
+	.swiper { width: 750rpx; height: 700rpx; }
+	.swiper-img { width: 750rpx; height: 700rpx; }
+	.dots { flex-direction: row; justify-content: flex-end; padding-right: 60rpx; margin-top: -30rpx; }
+	.dot { width: 22rpx; height: 4rpx; margin-left: 8rpx; background-color: $color-border; }
+	.dot-active { width: 44rpx; background-color: $color-text; }
+
+	.base { padding: 30rpx 18rpx 20rpx; }
+	.price-line { flex-direction: row; align-items: flex-end; }
+	.yen { font-size: $font-sm; color: $color-text; margin-bottom: 6rpx; }
+	.price { font-size: 48rpx; color: $color-text; font-weight: 500; }
+	.unit { font-size: $font-base; color: $color-text; margin-bottom: 6rpx; }
+	.stock { margin-left: 12rpx; margin-bottom: 8rpx; font-size: 22rpx; color: $color-primary; }
+	.buyers { flex: 1; text-align: right; margin-bottom: 8rpx; font-size: 22rpx; color: $color-text-4; }
+	.name { margin-top: 10rpx; font-size: $font-lg; color: $color-text; }
+	.desc { margin-top: 10rpx; font-size: 22rpx; color: $color-text-3; lines: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.limit { margin-top: 20rpx; height: 80rpx; border-radius: $radius-sm; background-image: linear-gradient(to right, $color-bg-block, $color-limit-gold-bg); align-items: flex-end; justify-content: center; padding-right: 30rpx; }
+	.limit-text { font-size: $font-sm; color: $color-limit-gold; }
+
+	.services { flex-direction: row; align-items: center; height: 80rpx; padding: 0 18rpx; background-color: $color-primary-light; }
+	.service-icon { font-size: $font-sm; color: $color-text-3; margin-right: 30rpx; }
+	.service { flex: 1; font-size: 22rpx; color: $color-text; }
+	.stats { flex-direction: row; align-items: center; padding: 26rpx 18rpx; }
+	.stats-icon { font-size: $font-md; color: $color-text-3; margin-right: 20rpx; }
+	.stat { flex: 1; align-items: center; }
+	.stat-value { font-size: $font-base; color: $color-text; }
+	.stat-label { margin-top: 4rpx; font-size: 22rpx; color: $color-text-3; }
+
+	.ship { flex-direction: row; align-items: center; padding: 16rpx 18rpx 26rpx; border-bottom: 12rpx solid $color-bg-block; }
+	.ship-info { flex: 1; }
+	.ship-title { font-size: $font-sm; color: $color-primary; }
+	.ship-addr { margin-top: 8rpx; font-size: 22rpx; color: $color-text; }
+	.arrow { font-size: $font-lg; color: $color-text-3; }
+	.ship-line { flex-direction: row; align-items: center; padding: 10rpx 18rpx 26rpx; border-bottom: 12rpx solid $color-bg-block; }
+	.ship-strong { font-size: $font-sm; color: $color-text; font-weight: 500; }
+	.ship-tip { margin-left: 16rpx; font-size: 22rpx; color: $color-text-3; }
+
+	.creator { flex-direction: row; align-items: center; padding: 26rpx 18rpx; border-bottom: 12rpx solid $color-bg-block; }
+	.avatar { width: 72rpx; height: 72rpx; border-radius: 36rpx; }
+	.creator-info { flex: 1; margin-left: 16rpx; }
+	.creator-name { font-size: $font-base; color: $color-text; }
+	.creator-sub { margin-top: 4rpx; font-size: 22rpx; color: $color-text-3; }
+	.creator-more { font-size: 22rpx; color: $color-text-2; }
+
+	.section { padding: 26rpx 18rpx; border-bottom: 12rpx solid $color-bg-block; }
+	.section-title { font-size: $font-md; color: $color-text; margin-bottom: 20rpx; }
+	.detail-img { width: 714rpx; }
+	.chain { flex-direction: row; align-items: center; height: 80rpx; }
+	.chain-label { flex: 1; font-size: $font-base; color: $color-text; }
+	.chain-value { font-size: $font-sm; color: $color-text-3; }
+	.copy { margin-left: 16rpx; padding-left: 16rpx; border-left: 1rpx solid $color-border; font-size: $font-sm; color: $color-text-3; }
+
+	.nav { position: fixed; top: 0; left: 0; right: 0; z-index: 90; height: 88rpx; flex-direction: row; align-items: center; padding-left: 10rpx; padding-right: 20rpx; }
+	.nav-btn { width: 70rpx; font-size: 56rpx; color: $color-text; }
+	.nav-space { flex: 1; }
+	.nav-icon { width: 40rpx; height: 40rpx; margin-left: 30rpx; }
+	.nav-btn-sm { margin-left: 30rpx; font-size: $font-xl; color: $color-text; }
+
+	.bottom { position: fixed; left: 0; right: 0; bottom: 0; flex-direction: row; align-items: center; padding: 16rpx 18rpx 0; background-color: $color-bg; }
+	.bottom-price { flex: 1; flex-direction: row; align-items: flex-end; }
+	.bottom-num { font-size: 44rpx; color: $color-text; }
+	.btn { width: 280rpx; height: 80rpx; margin-left: 16rpx; border-radius: $radius-pill; background-color: $color-text; align-items: center; justify-content: center; }
+	.btn-light { width: 200rpx; background-color: $color-bg-block; }
+	.btn-text { font-size: $font-sm; color: $color-white; }
+	.btn-text-dark { color: $color-text; }
+</style>

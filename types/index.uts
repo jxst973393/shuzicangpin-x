@@ -560,3 +560,69 @@ export type DealRecord = {
 	price: string
 	time: string
 }
+
+// 实物 / 文脉商品详情（后端暂无接口，见 api/shop.uts）
+export type ShopGoodsDetail = {
+	id: string
+	kind: string // physical 实物（人民币）/ wenmai 文脉（文脉积分兑换）
+	name: string
+	desc: string
+	images: string[]
+	price: string
+	stock: number
+	buyers: string // 已有 99+ 购买
+	totalSupply: number
+	issuePrice: string
+	issueType: string
+	creatorName: string
+	creatorAvatar: string
+	creatorOnSale: number
+	detailImages: string[]
+	chainAddress: string
+	hash: string
+}
+
+// 购物车条目
+export type CartItem = {
+	id: string
+	goodsId: string
+	name: string
+	image: string
+	spec: string // 规格：3D / 实体
+	price: string
+	quantity: number
+	date: string // 加入日期 MM月dd日，用于分组
+	checked: boolean
+}
+
+// 优惠券
+export type Coupon = {
+	id: string
+	kind: string // digital 数字券 / physical 实体券
+	name: string
+	image: string
+	amount: string // 面额
+	threshold: string // 满多少可用
+	expireTime: string
+}
+
+// 收货地址
+export type Address = {
+	id: string
+	region: string // 省市区 + 小区
+	detail: string // 门牌号
+	name: string
+	phone: string
+	isDefault: boolean
+}
+
+// 文脉专区商品
+export type WenmaiGoods = {
+	id: string
+	name: string
+	image: string
+	tag: string // 数字凭证 / 实物产品 / 传家宝
+	limitTotal: number
+	price: string // 文脉积分
+	creatorName: string
+}

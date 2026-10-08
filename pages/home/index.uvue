@@ -33,7 +33,7 @@
 					</view>
 				</view>
 				<view class="zones">
-					<image v-for="z in home!.zones" :key="z.id" class="zone" :src="z.image" mode="aspectFill" @click="toast(z.name)" />
+					<image v-for="z in home!.zones" :key="z.id" class="zone" :src="z.image" mode="aspectFill" @click="onZone(z.name)" />
 				</view>
 			</view>
 
@@ -112,6 +112,12 @@
 	// 未开发功能的统一提示
 	const toast = (title: string) => {
 		uni.showToast({ title: `${title}（待开发）`, icon: 'none' })
+	}
+
+	// 专区：文脉专区进入专区页，其他待开发
+	const onZone = (name: string) => {
+		if (name.includes('文脉')) uni.navigateTo({ url: '/pages/wenmai/index' })
+		else toast(name)
 	}
 
 	// 藏品集市：「查看更多」和集市卡片都进入集市首页（受 FEATURE_MARKET 开关控制）

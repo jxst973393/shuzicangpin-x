@@ -30,6 +30,8 @@ function pageOf(key: string): string {
 	if (key == 'task') return '/pages/task/index'
 	if (key == 'invite') return '/pages/invite/index'
 	if (key == 'settings') return '/pages/settings/index'
+	if (key == 'address') return '/pages/address/index'
+	if (key == 'coupon') return '/pages/coupon/index'
 	return ''
 }
 

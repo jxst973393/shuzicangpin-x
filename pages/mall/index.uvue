@@ -21,7 +21,7 @@
 
 			<!-- 专区 -->
 			<view class="zones">
-				<view class="zone" @click="toast('文脉专区')">
+				<view class="zone" @click="toWenmai">
 					<view class="zone-head">
 						<text class="zone-title">文脉专区</text>
 						<text class="zone-arrow">›</text>
@@ -39,7 +39,7 @@
 				<view class="zone" @click="toast('原创艺术')">
 					<view class="zone-head">
 						<text class="zone-title">原创艺术</text>
-						<view class="chip" @click.stop="toast('实体藏品')">
+						<view class="chip" @click.stop="toPhysical">
 							<text class="chip-text">实体藏品</text>
 							<text class="chip-arrow">›</text>
 						</view>
@@ -205,10 +205,16 @@
 		uni.navigateTo({ url: `/pages/collection/detail?id=${g.id}` })
 	}
 
+	// 文脉专区
+	const toWenmai = () => { uni.navigateTo({ url: '/pages/wenmai/index' }) }
+
+	// 实体藏品：实物商品详情（实物商品列表无接口，暂进入示例商品）
+	const toPhysical = () => { uni.navigateTo({ url: '/pages/goods/detail?id=1&kind=physical' }) }
+
 	// 购物车需要登录
 	const onCart = () => {
 		if (!requireLogin()) return
-		toast('购物车')
+		uni.navigateTo({ url: '/pages/cart/index' })
 	}
 
 	// 轮播切换时同步自定义指示条

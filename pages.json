@@ -41,7 +41,12 @@
 		{ "path": "pages/market/listing", "style": { "navigationStyle": "custom" } },
 		{ "path": "pages/market/batch", "style": { "navigationStyle": "custom" } },
 		{ "path": "pages/market/deals", "style": { "navigationStyle": "custom" } },
-		{ "path": "pages/market/wiki", "style": { "navigationStyle": "custom", "enablePullDownRefresh": true } }
+		{ "path": "pages/market/wiki", "style": { "navigationStyle": "custom", "enablePullDownRefresh": true } },
+		{ "path": "pages/goods/detail", "style": { "navigationStyle": "custom" } },
+		{ "path": "pages/wenmai/index", "style": { "navigationStyle": "custom" } },
+		{ "path": "pages/cart/index", "style": { "navigationStyle": "custom" } },
+		{ "path": "pages/coupon/index", "style": { "navigationStyle": "custom" } },
+		{ "path": "pages/address/index", "style": { "navigationStyle": "custom" } }
 	],
 	"tabBar": {
 		"color": "#808080",
