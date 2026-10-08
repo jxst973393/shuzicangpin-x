@@ -6,10 +6,17 @@
  *  - 寄售列表    GET  /api/market/itemConsignmentList?id=&condition=（condition：1 价格低→高 2 价格高→低 3 编号低→高 4 编号高→低）
  *  - 求购列表    GET  /api/market/itemPurchaseList?id=&current=&size=
  *  - 购买寄售    POST /api/market/buySecondaryMarket { id }
+ *  - 寄售        POST /api/controller/consignmentCollection { collectionItemId, payPassword, unitPrice }
+ *  - 取消寄售    POST /api/controller/cancelConsignment { collectionItemId }
+ *  - 我的挂售    GET  /api/controller/getCollectionPage?current&size&type（1 寄售中 2 已出售）
+ *  - 发布求购    POST /api/controller/pushToBuy { collectionId, price, num }
+ *  - 出售给求购  POST /api/market/sellColl { id（求购单 ID）, payPassword }
+ *  - 我的求购    GET  /api/controller/getPurchasePage?current&size&markeStatus（2 求购中 3 已完成）
+ *  - 取消求购    POST /api/controller/cancelPurchase { id }
  * 除分类下藏品外，返回字段文档都未写，按常见命名兼容；TODO 真机拿到返回后核对
  * 入口受 FEATURE_MARKET 控制（合规未确认前可关闭）
  */
-import { MarketCategory, MarketGoods, MarketInfo, Consignment, WantOrder, PageResult } from '@/types/index.uts'
+import { MarketCategory, MarketGoods, MarketInfo, Consignment, WantOrder, MyListing, MyWant, PageResult } from '@/types/index.uts'
 import { MOCK_MARKET } from '@/config/env.uts'
 import { get, post } from '@/utils/request.uts'
 import { asObj, jStr, jNum, jStrAny, jNumAny, rawPage } from '@/utils/json.uts'
@@ -147,4 +154,89 @@ export async function getWantOrders(collectionId: string, page: number, pageSize
 export async function buyConsignment(consignmentId: string): Promise<any | null> {
 	if (MOCK_MARKET) return await delay<any | null>(null, 400)
 	return await post('/api/market/buySecondaryMarket', { id: consignmentId } as UTSJSONObject)
+}
+
+// 平台手续费率（design/寄售弹窗2.png「平台手续费5%」）；TODO 后端如有配置接口改为接口返回
+export const CONSIGN_FEE_RATE = 0.05
+
+// 寄售一份藏品：unitPrice 单价（元），需要支付密码
+export async function consignItem(itemId: string, price: string, payPassword: string): Promise<void> {
+	if (MOCK_MARKET) { await delay<boolean>(true, 400); return }
+	await post('/api/controller/consignmentCollection', { collectionItemId: itemId, unitPrice: price, payPassword: payPassword } as UTSJSONObject)
+}
+
+// 取消寄售
+export async function cancelConsign(itemId: string): Promise<void> {
+	if (MOCK_MARKET) { await delay<boolean>(true, 300); return }
+	await post('/api/controller/cancelConsignment', { collectionItemId: itemId } as UTSJSONObject)
+}
+
+// 后端挂售记录 → MyListing
+function toListing(item: any): MyListing {
+	const o = asObj(item)
+	return {
+		id: jStrAny(o, ['id', 'collectionItemId']),
+		collectionId: jStr(o, 'collectionId'),
+		collectionName: jStr(o, 'collectionName'),
+		itemName: jStr(o, 'itemName'),
+		displaySerial: jStr(o, 'displaySerial'),
+		image: jStrAny(o, ['image', 'coverUrl']),
+		price: jStrAny(o, ['mailingPrice', 'unitPrice', 'price']),
+		listTime: jStr(o, 'mailingTime'),
+		sellTime: jStr(o, 'sellTime')
+	} as MyListing
+}
+
+// 我的挂售：type 1 寄售中 2 已出售
+export async function getMyListings(type: number, page: number, pageSize: number): Promise<PageResult<MyListing>> {
+	if (MOCK_MARKET) {
+		const list: MyListing[] = []
+		for (let i = 0; i < 3; i++) list.push({ id: `${300 + i}`, collectionId: '1', collectionName: '西汉青铜器', itemName: '西汉青铜器', displaySerial: `#2${i}/2340`, image: MOCK_IMG, price: '199.00', listTime: '2026-09-12 09:12', sellTime: type == 2 ? '2026-09-13 10:00' : '' } as MyListing)
+		return await delay<PageResult<MyListing>>({ list: list, total: list.length, page: page, pageSize: pageSize } as PageResult<MyListing>)
+	}
+	const raw = rawPage(await get(`/api/controller/getCollectionPage?current=${page}&size=${pageSize}&type=${type}`, null))
+	return { list: raw.items.map((x: any): MyListing => toListing(x)), total: raw.total, page: page, pageSize: pageSize } as PageResult<MyListing>
+}
+
+// 发布求购：price 目标单价，num 数量（接口不要求支付密码）
+export async function pushWant(collectionId: string, price: string, num: number): Promise<any | null> {
+	if (MOCK_MARKET) return await delay<any | null>(null, 400)
+	return await post('/api/controller/pushToBuy', { collectionId: collectionId, price: price, num: num } as UTSJSONObject)
+}
+
+// 出售给求购单：wantId 求购单 ID，需要支付密码（后端自动选一份持有中的藏品，TODO 确认是否需要传藏品编号）
+export async function sellToWant(wantId: string, payPassword: string): Promise<void> {
+	if (MOCK_MARKET) { await delay<boolean>(true, 400); return }
+	await post('/api/market/sellColl', { id: wantId, payPassword: payPassword } as UTSJSONObject)
+}
+
+// 后端求购记录 → MyWant
+function toMyWant(item: any): MyWant {
+	const o = asObj(item)
+	return {
+		id: jStr(o, 'id'),
+		collectionId: jStr(o, 'collectionId'),
+		collectionName: jStrAny(o, ['collectionName', 'name']),
+		image: jStrAny(o, ['image', 'coverUrl']),
+		price: jStrAny(o, ['price', 'unitPrice']),
+		quantity: jNumAny(o, ['num', 'quantity'], 0),
+		dealQuantity: jNumAny(o, ['dealNum', 'finishNum', 'soldNum'], 0),
+		createTime: jStrAny(o, ['createTime', 'pushTime'])
+	} as MyWant
+}
+
+// 我的求购：status 2 求购中 3 已完成
+export async function getMyWants(status: number, page: number, pageSize: number): Promise<PageResult<MyWant>> {
+	if (MOCK_MARKET) {
+		const list: MyWant[] = [{ id: '400', collectionId: '1', collectionName: '西汉青铜器', image: MOCK_IMG, price: '150.00', quantity: 5, dealQuantity: status == 3 ? 5 : 1, createTime: '2026-09-12 09:12' } as MyWant]
+		return await delay<PageResult<MyWant>>({ list: list, total: 1, page: page, pageSize: pageSize } as PageResult<MyWant>)
+	}
+	const raw = rawPage(await get(`/api/controller/getPurchasePage?current=${page}&size=${pageSize}&markeStatus=${status}`, null))
+	return { list: raw.items.map((x: any): MyWant => toMyWant(x)), total: raw.total, page: page, pageSize: pageSize } as PageResult<MyWant>
+}
+
+// 取消求购
+export async function cancelWant(wantId: string): Promise<void> {
+	if (MOCK_MARKET) { await delay<boolean>(true, 300); return }
+	await post('/api/controller/cancelPurchase', { id: wantId } as UTSJSONObject)
 }

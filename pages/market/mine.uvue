@@ -1,0 +1,146 @@
+<template>
+	<!-- 我的交易：寄售中 / 已出售 / 求购中 / 已完成求购（无单独设计稿，行样式沿用 design/寄售弹窗1.png）
+	     寄售记录点进挂售详情（design/挂售详情.png）；求购中可取消。入口：集市首页右上角「我的」 -->
+	<view class="page">
+		<page-nav title="我的交易" />
+		<view class="tabs"><tab-switch :tabs="tabs" v-model="tab" @change="onTab" /></view>
+
+		<template v-if="isListing">
+			<view v-for="l in listings" :key="l.id" class="row" @click="toListing(l)">
+				<image class="img" :src="l.image" mode="aspectFill" />
+				<view class="info">
+					<text class="name">{{ l.itemName != '' ? l.itemName : l.collectionName }}</text>
+					<text class="serial">{{ l.displaySerial }}</text>
+					<text class="time">{{ tab == 'sold' ? `售出 ${l.sellTime}` : `挂售 ${l.listTime}` }}</text>
+				</view>
+				<text class="price">¥{{ l.price }}</text>
+			</view>
+		</template>
+		<template v-else>
+			<view v-for="w in wants" :key="w.id" class="row">
+				<image class="img" :src="w.image" mode="aspectFill" />
+				<view class="info">
+					<text class="name">{{ w.collectionName }}</text>
+					<text class="serial">目标价 ¥{{ w.price }} · 已成交 {{ w.dealQuantity }}/{{ w.quantity }}</text>
+					<text class="time">{{ w.createTime }}</text>
+				</view>
+				<view v-if="tab == 'wanting'" class="btn" @click="onCancelWant(w)"><text class="btn-text">取消求购</text></view>
+			</view>
+		</template>
+		<list-status :status="listStatus" :empty-text="emptyText" @retry="load(false)" />
+	</view>
+</template>
+
+<script setup lang="uts">
+	import { MyListing, MyWant, TabOption, PageResult } from '@/types/index.uts'
+	import { getMyListings, getMyWants, cancelWant } from '@/api/market.uts'
+	import { errorMessage } from '@/utils/validate.uts'
+
+	const PAGE_SIZE = 20
+	const tabs: TabOption[] = [
+		{ label: '寄售中', value: 'selling' },
+		{ label: '已出售', value: 'sold' },
+		{ label: '求购中', value: 'wanting' },
+		{ label: '已完成求购', value: 'wanted' }
+	]
+	const tab = ref('selling')
+	const listings = ref<MyListing[]>([])
+	const wants = ref<MyWant[]>([])
+	const listStatus = ref('more')
+	let page = 1
+	let reqId = 0
+
+	// 当前是否为寄售类 Tab
+	const isListing = computed((): boolean => tab.value == 'selling' || tab.value == 'sold')
+	// 空状态文字
+	const emptyText = computed((): string => isListing.value ? '暂无寄售记录' : '暂无求购记录')
+
+	// 加载当前 Tab：寄售类 type 1/2，求购类 markeStatus 2/3；reqId 丢弃切换 Tab 后的过期结果
+	async function load(reset: boolean): Promise<void> {
+		const s = listStatus.value
+		if (!reset && (s == 'loading' || s == 'noMore' || s == 'empty')) return
+		if (reset) page = 1
+		const id = ++reqId
+		listStatus.value = 'loading'
+		try {
+			let count = 0
+			let total = 0
+			let got = 0
+			if (isListing.value) {
+				const res: PageResult<MyListing> = await getMyListings(tab.value == 'selling' ? 1 : 2, page, PAGE_SIZE)
+				if (id != reqId) return
+				listings.value = reset ? res.list : listings.value.concat(res.list)
+				count = listings.value.length; total = res.total; got = res.list.length
+			} else {
+				const res: PageResult<MyWant> = await getMyWants(tab.value == 'wanting' ? 2 : 3, page, PAGE_SIZE)
+				if (id != reqId) return
+				wants.value = reset ? res.list : wants.value.concat(res.list)
+				count = wants.value.length; total = res.total; got = res.list.length
+			}
+			page++
+			if (count == 0) listStatus.value = 'empty'
+			else listStatus.value = (count >= total || got == 0) ? 'noMore' : 'more'
+		} catch (e) {
+			if (id == reqId) listStatus.value = 'error'
+		}
+	}
+
+	// 切换 Tab：清空后重新加载
+	const onTab = (_: string) => {
+		listings.value = []
+		wants.value = []
+		load(true)
+	}
+
+	// 寄售记录 → 挂售详情（无详情接口，字段通过参数传入）
+	const toListing = (l: MyListing) => {
+		const q = `id=${l.id}&name=${encodeURIComponent(l.itemName != '' ? l.itemName : l.collectionName)}&serial=${encodeURIComponent(l.displaySerial)}&image=${encodeURIComponent(l.image)}&price=${l.price}&listTime=${encodeURIComponent(l.listTime)}&sellTime=${encodeURIComponent(l.sellTime)}`
+		uni.navigateTo({ url: `/pages/market/listing?${q}` })
+	}
+
+	// 取消求购
+	const onCancelWant = (w: MyWant) => {
+		uni.showModal({
+			title: '取消求购',
+			content: `确定取消「${w.collectionName}」的求购吗？`,
+			success: (res) => {
+				if (!res.confirm) return
+				cancelWant(w.id).then(() => {
+					uni.showToast({ title: '已取消求购', icon: 'none' })
+					load(true)
+				}).catch((e) => {
+					const msg = errorMessage(e)
+					uni.showToast({ title: msg != '' ? msg : '取消失败', icon: 'none' })
+				})
+			}
+		})
+	}
+
+	// 参数 tab：初始 Tab（selling / sold / wanting / wanted）
+	onLoad((options: OnLoadOptions) => {
+		const t = options['tab'] ?? ''
+		if (t != '') tab.value = t
+		load(true)
+		// 挂售详情里取消挂售后，回到本页刷新
+		uni.$on('market:listingChanged', (_: any | null) => { load(true) })
+	})
+	onUnload(() => { uni.$off('market:listingChanged', null) })
+	onPullDownRefresh(() => {
+		load(true).then(() => { uni.stopPullDownRefresh() })
+	})
+	onReachBottom(() => { load(false) })
+</script>
+
+<style lang="scss">
+	.page { background-color: $color-bg; padding-bottom: 60rpx; }
+	.tabs { padding: 0 18rpx; }
+	.row { flex-direction: row; align-items: center; padding: 22rpx 0; margin: 0 18rpx; border-bottom: 1rpx solid $color-bg-block; }
+	.img { width: 110rpx; height: 110rpx; border-radius: $radius-sm; }
+	.info { flex: 1; margin-left: 18rpx; }
+	.name { font-size: $font-base; color: $color-text; font-weight: 500; lines: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.serial { margin-top: 6rpx; font-size: 22rpx; color: $color-text-2; }
+	.time { margin-top: 6rpx; font-size: 22rpx; color: $color-text-4; }
+	.price { font-size: $font-md; font-weight: 700; color: $color-text; }
+	.btn { height: 56rpx; padding: 0 22rpx; border-radius: $radius-pill; background-color: $color-bg-block; align-items: center; justify-content: center; }
+	.btn-text { font-size: $font-sm; color: $color-text; }
+</style>

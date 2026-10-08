@@ -518,3 +518,28 @@ export type WantOrder = {
 	quantity: number // 求购数量
 	walletName: string
 }
+
+// 我的挂售（GET /api/controller/getCollectionPage?type=1 寄售中 / 2 已出售）
+export type MyListing = {
+	id: string // 藏品编号 ID（取消寄售传它）
+	collectionId: string
+	collectionName: string
+	itemName: string
+	displaySerial: string
+	image: string
+	price: string // 挂售价 mailingPrice
+	listTime: string // 挂售时间 mailingTime
+	sellTime: string // 售出时间
+}
+
+// 我的求购（GET /api/controller/getPurchasePage?markeStatus=2 求购中 / 3 已完成）
+export type MyWant = {
+	id: string // 求购单 ID（取消求购传它）
+	collectionId: string
+	collectionName: string
+	image: string
+	price: string
+	quantity: number
+	dealQuantity: number // 已成交数量（字段未确认）
+	createTime: string
+}

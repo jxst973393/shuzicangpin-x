@@ -24,7 +24,7 @@
 						<view class="tag-gap" />
 						<limit-tag label="流通" :count="info!.circulation" :plain="true" />
 					</view>
-					<view class="sell-same" @click="toast('卖同款')"><text class="sell-same-text">卖同款</text></view>
+					<view class="sell-same" @click="toSellSame"><text class="sell-same-text">卖同款</text></view>
 				</view>
 			</view>
 
@@ -89,7 +89,7 @@
 						</view>
 					</view>
 					<text class="want-qty">求购数量：{{ w.quantity }}</text>
-					<view class="want-btn" @click="toast('出售给求购')"><text class="want-btn-text">出售</text></view>
+					<view class="want-btn" @click="onSellToWant(w)"><text class="want-btn-text">出售</text></view>
 				</view>
 				<list-status :status="wantStatus" empty-text="暂无求购" @retry="loadWants(false)" />
 			</view>
@@ -101,14 +101,19 @@
 				<view class="btn btn-dark" @click="toast('批量购买')"><text class="btn-text">批量购买</text></view>
 				<view :class="consignments.length > 0 ? 'btn btn-light' : 'btn btn-disabled'" @click="onBuyCheapest"><text class="btn-text btn-text-dark">立即购买</text></view>
 			</template>
-			<view v-else class="btn btn-dark btn-full" @click="toast('发布求购')"><text class="btn-text">发布求购</text></view>
+			<view v-else class="btn btn-dark btn-full" @click="openWant"><text class="btn-text">发布求购</text></view>
 		</view>
+
+		<!-- 发布求购弹窗 -->
+		<want-sheet :show="showWant" :name="info?.name ?? ''" :image="info?.image ?? ''" :floor-price="floorPrice" @close="showWant = false" @confirm="onWantConfirm" />
+		<!-- 出售给求购：支付密码 -->
+		<pay-password :show="showPwd" title="出售给求购" :desc="pwdDesc" @close="showPwd = false" @confirm="onSellPwd" />
 	</view>
 </template>
 
 <script setup lang="uts">
 	import { MarketInfo, Consignment, WantOrder, PageResult } from '@/types/index.uts'
-	import { getMarketInfo, getConsignments, getWantOrders, buyConsignment } from '@/api/market.uts'
+	import { getMarketInfo, getConsignments, getWantOrders, buyConsignment, pushWant, sellToWant } from '@/api/market.uts'
 	import { requireLogin, requireRealName } from '@/utils/auth.uts'
 	import { handleOrderResult } from '@/utils/order-actions.uts'
 	import { errorMessage } from '@/utils/validate.uts'
@@ -214,6 +219,83 @@
 					loadConsignments()
 				})
 			}
+		})
+	}
+
+	// 当前寄售地板价（列表里最低价），寄售 / 求购弹窗展示用
+	const floorPrice = computed((): string => {
+		let min = -1
+		consignments.value.forEach((c: Consignment) => {
+			const n = parseFloat(c.price)
+			if (!isNaN(n) && (min < 0 || n < min)) min = n
+		})
+		return min >= 0 ? min.toFixed(2) : ''
+	})
+
+	// 卖同款：进入「我持有的这款藏品」列表选择编号寄售
+	const toSellSame = () => {
+		const i = info.value
+		if (i == null || !requireLogin()) return
+		uni.navigateTo({ url: `/pages/market/sell?id=${collectionId}&name=${encodeURIComponent(i.name)}&image=${encodeURIComponent(i.image)}&floor=${floorPrice.value}` })
+	}
+
+	// 发布求购：需要登录 + 实名
+	const showWant = ref(false)
+	const openWant = () => {
+		if (!requireLogin() || !requireRealName()) return
+		showWant.value = true
+	}
+
+	// 求购弹窗确认：调用发布接口；返回支付信息时交给 handleOrderResult，否则提示成功并刷新求购列表
+	const onWantConfirm = (price: string, num: number) => {
+		showWant.value = false
+		uni.showLoading({ title: '提交中' })
+		pushWant(collectionId, price, num).then((data) => {
+			uni.hideLoading()
+			if (data != null) handleOrderResult(data)
+			else uni.showToast({ title: '求购已发布', icon: 'none' })
+			loadWants(true)
+		}).catch((e) => {
+			uni.hideLoading()
+			const msg = errorMessage(e)
+			uni.showToast({ title: msg != '' ? msg : '发布失败', icon: 'none' })
+		})
+	}
+
+	// 出售给求购：确认价格 → 支付密码 → sellToWant
+	const showPwd = ref(false)
+	const sellingWant = ref<WantOrder | null>(null)
+	const pwdDesc = computed((): string => `以 ¥${sellingWant.value?.price ?? ''} 出售 1 份「${info.value?.name ?? ''}」`)
+	const onSellToWant = (w: WantOrder) => {
+		if (!requireLogin() || !requireRealName()) return
+		uni.showModal({
+			title: '出售给求购',
+			content: `将以目标价 ¥${w.price} 出售你持有的 1 份该藏品，成交后不可撤销`,
+			confirmText: '继续',
+			success: (res) => {
+				if (!res.confirm) return
+				sellingWant.value = w
+				showPwd.value = true
+			}
+		})
+	}
+
+	// 支付密码输入完成：调用出售接口
+	const onSellPwd = (pwd: string) => {
+		const w = sellingWant.value
+		if (w == null) return
+		showPwd.value = false
+		uni.showLoading({ title: '提交中' })
+		sellToWant(w.id, pwd).then(() => {
+			uni.hideLoading()
+			uni.showToast({ title: '出售成功', icon: 'none' })
+			uni.$emit('collection:changed', null)
+			loadWants(true)
+			loadInfo()
+		}).catch((e) => {
+			uni.hideLoading()
+			const msg = errorMessage(e)
+			uni.showToast({ title: msg != '' ? msg : '出售失败，可能你没有可出售的该藏品', icon: 'none' })
 		})
 	}
 

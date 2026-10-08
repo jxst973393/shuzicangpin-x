@@ -1,0 +1,116 @@
+<template>
+	<!-- 发布求购弹窗（无单独设计稿，样式沿用 design/寄售弹窗2.png）：目标单价 + 求购数量 + 合计
+	     确认后 emit('confirm', 单价, 数量)，由父页面调用 pushWant -->
+	<view v-if="show" class="mask" @click="close">
+		<view class="sheet" :style="{ paddingBottom: bottomPad + 'px' }" @click.stop="noop">
+			<view class="card">
+				<view class="info">
+					<image class="img" :src="image" mode="aspectFill" />
+					<view class="info-right">
+						<text class="name">{{ name }}</text>
+						<text v-if="floorPrice != ''" class="sub">当前寄售地板价 ¥{{ floorPrice }}</text>
+					</view>
+				</view>
+				<text class="label">求购单价</text>
+				<view class="line">
+					<text class="yen">¥</text>
+					<input class="input" type="digit" :value="price" placeholder="0.00" placeholder-class="placeholder" @input="onPrice" />
+				</view>
+				<text class="label">求购数量</text>
+				<view class="line">
+					<view class="step" @click="changeNum(-1)"><text class="step-text">－</text></view>
+					<text class="num">{{ num }}</text>
+					<view class="step" @click="changeNum(1)"><text class="step-text">＋</text></view>
+				</view>
+				<view class="row"><text class="row-label">合计</text><text class="row-value">{{ totalText }}</text></view>
+			</view>
+			<text class="tip">求购发布后，有人出售时将自动按目标价成交</text>
+			<view :class="priceNum > 0 ? 'btn' : 'btn btn-disabled'" @click="submit"><text class="btn-text">发布求购</text></view>
+		</view>
+	</view>
+</template>
+
+<script setup lang="uts">
+	import { SAFE_BOTTOM, rpx } from '@/utils/device.uts'
+
+	const props = withDefaults(defineProps<{
+		show: boolean
+		name: string
+		image?: string
+		floorPrice?: string
+	}>(), { image: '', floorPrice: '' })
+	const emit = defineEmits<{
+		(e: 'close'): void
+		(e: 'confirm', price: string, num: number): void
+	}>()
+
+	// 单次最多求购数量（TODO 后端限制未知）
+	const MAX_NUM = 99
+	const bottomPad = SAFE_BOTTOM + rpx(20)
+	const price = ref('')
+	const num = ref(1)
+
+	// 单价数值（非法为 0）
+	const priceNum = computed((): number => {
+		const n = parseFloat(price.value)
+		return isNaN(n) ? 0 : n
+	})
+	// 合计金额
+	const totalText = computed((): string => priceNum.value > 0 ? `¥${(priceNum.value * num.value).toFixed(2)}` : '--')
+
+	// 单价输入：数字 + 最多两位小数
+	const onPrice = (e: UniInputEvent) => {
+		let v = e.detail.value.replace(/[^\d.]/g, '')
+		const dot = v.indexOf('.')
+		if (dot >= 0) v = v.substring(0, dot + 1) + v.substring(dot + 1).replace(/\./g, '').substring(0, 2)
+		price.value = v
+	}
+
+	// 数量加减，限制 1 ~ MAX_NUM
+	const changeNum = (d: number) => {
+		const n = num.value + d
+		if (n >= 1 && n <= MAX_NUM) num.value = n
+	}
+
+	// 阻止点击面板关闭
+	const noop = () => {}
+	// 关闭
+	const close = () => { emit('close') }
+
+	// 提交
+	const submit = () => {
+		if (priceNum.value <= 0) { uni.showToast({ title: '请输入求购单价', icon: 'none' }); return }
+		emit('confirm', priceNum.value.toFixed(2), num.value)
+	}
+
+	// 每次打开重置
+	watch((): boolean => props.show, (v: boolean) => {
+		if (v) { price.value = ''; num.value = 1 }
+	})
+</script>
+
+<style lang="scss">
+	.mask { position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 300; background-color: $color-sheet-mask; justify-content: flex-end; }
+	.sheet { background-color: $color-bg-page; border-top-left-radius: $radius-xl; border-top-right-radius: $radius-xl; padding: 30rpx 24rpx 0; }
+	.card { background-color: $color-bg; border-radius: $radius-lg; padding: 20rpx 22rpx 10rpx; }
+	.info { flex-direction: row; }
+	.img { width: 160rpx; height: 160rpx; border-radius: $radius-md; }
+	.info-right { flex: 1; margin-left: 22rpx; padding-top: 16rpx; }
+	.name { font-size: $font-lg; font-weight: 700; color: $color-text; lines: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.sub { margin-top: 16rpx; font-size: 22rpx; color: $color-text-3; }
+	.label { margin-top: 26rpx; font-size: $font-md; color: $color-text; }
+	.line { flex-direction: row; align-items: center; height: 90rpx; border-bottom: 1rpx solid $color-border; }
+	.yen { font-size: $font-sm; color: $color-text; margin-right: 12rpx; }
+	.input { flex: 1; height: 90rpx; font-size: $font-xl; color: $color-text; }
+	.placeholder { color: $color-placeholder; }
+	.step { width: 60rpx; height: 60rpx; border-radius: $radius-sm; background-color: $color-bg-block; align-items: center; justify-content: center; }
+	.step-text { font-size: $font-md; color: $color-text; }
+	.num { width: 120rpx; text-align: center; font-size: $font-lg; color: $color-text; }
+	.row { flex-direction: row; justify-content: space-between; height: 60rpx; align-items: center; }
+	.row-label { font-size: $font-sm; color: $color-text-3; }
+	.row-value { font-size: $font-md; color: $color-primary; font-weight: 700; }
+	.tip { margin-top: 24rpx; text-align: center; font-size: 22rpx; color: $color-text-3; }
+	.btn { margin-top: 20rpx; height: 90rpx; border-radius: $radius-pill; background-color: $color-text; align-items: center; justify-content: center; }
+	.btn-disabled { background-color: $color-disabled; }
+	.btn-text { font-size: $font-md; color: $color-white; font-weight: 500; }
+</style>

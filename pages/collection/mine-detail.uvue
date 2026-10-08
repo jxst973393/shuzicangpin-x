@@ -1,6 +1,6 @@
 <template>
 	<!-- 我的藏品详情（design/我的藏品详情.png；逻辑见 docs/产品逻辑.md 第 7 节）：
-	     深色展台 + 名称 / 编号 / 获得时间；右侧操作 转赠 / 分享 / 兑换 / 寄售（+ 开启）；下方藏品故事、链上信息、持有信息
+	     深色展台 + 名称 / 编号 / 获得时间；右侧操作 转赠 / 分享 / 兑换 / 寄售（寄售弹窗 + 支付密码）/ 开启；下方藏品故事、链上信息、持有信息
 	     参数 id = 藏品编号 ID（collectionItemId）；入口：藏品编号列表、「我的」藏品展示 -->
 	<view class="page">
 		<view class="nav" :style="{ paddingTop: statusBarHeight + 'px' }">
@@ -75,6 +75,9 @@
 			</view>
 		</view>
 
+		<!-- 寄售：填价格 → 支付密码 -->
+		<consign-sheet :show="showSheet" :name="detail?.itemName ?? ''" :serial="detail?.displaySerial ?? ''" :image="detail?.cover ?? ''" @close="showSheet = false" @confirm="onConsignPrice" />
+		<pay-password :show="showPwd" title="确认寄售" :desc="`以 ¥${consignPrice} 寄售`" @close="showPwd = false" @confirm="onConsignPwd" />
 	</view>
 </template>
 
@@ -82,6 +85,8 @@
 	import { OwnedItemDetail } from '@/types/index.uts'
 	import { getOwnedItemDetail, openOwnedCollection, itemStatusText, obtainTypeText } from '@/api/collection.uts'
 	import { requireRealName } from '@/utils/auth.uts'
+	import { consignItem } from '@/api/market.uts'
+	import { FEATURE_MARKET } from '@/config/env.uts'
 	import { errorMessage } from '@/utils/validate.uts'
 	import { STATUS_BAR_HEIGHT } from '@/utils/device.uts'
 
@@ -152,12 +157,47 @@
 	// 兑换实物：后端暂无兑换 / 物流接口
 	const onExchange = () => { uni.showToast({ title: '兑换实物（待开发）', icon: 'none' }) }
 
-	// 寄售：二级市场（藏品集市）开发中
+	// 寄售流程状态
+	const showSheet = ref(false)
+	const showPwd = ref(false)
+	const consignPrice = ref('')
+
+	/**
+	 * 寄售：受 FEATURE_MARKET 开关控制；仅持有中且开启转售的可寄售；需要实名
+	 * 寄售中的提示去「藏品集市 - 我的交易」取消
+	 */
 	const onConsign = () => {
 		const d = detail.value
 		if (d == null) return
+		if (!FEATURE_MARKET) { uni.showToast({ title: '寄售暂未开放', icon: 'none' }); return }
+		if (d.status == 7) { uni.showToast({ title: '已在寄售中，可在藏品集市「我的交易」取消', icon: 'none' }); return }
+		if (d.status != 1) { uni.showToast({ title: `藏品${statusText.value}，暂不能寄售`, icon: 'none' }); return }
 		if (!d.enableResell) { uni.showToast({ title: '该藏品暂不支持寄售', icon: 'none' }); return }
-		uni.showToast({ title: '寄售（藏品集市开发中）', icon: 'none' })
+		if (!requireRealName()) return
+		showSheet.value = true
+	}
+
+	// 寄售弹窗确认价格 → 输入支付密码
+	const onConsignPrice = (price: string) => {
+		consignPrice.value = price
+		showSheet.value = false
+		showPwd.value = true
+	}
+
+	// 支付密码完成 → 调用寄售接口，成功后刷新状态
+	const onConsignPwd = (pwd: string) => {
+		showPwd.value = false
+		uni.showLoading({ title: '提交中' })
+		consignItem(itemId, consignPrice.value, pwd).then(() => {
+			uni.hideLoading()
+			uni.showToast({ title: '寄售成功', icon: 'none' })
+			uni.$emit('collection:changed', null)
+			load()
+		}).catch((e) => {
+			uni.hideLoading()
+			const msg = errorMessage(e)
+			uni.showToast({ title: msg != '' ? msg : '寄售失败', icon: 'none' })
+		})
 	}
 
 	// 开启藏品（盲盒类）：确认后开启 1 份，完成后刷新

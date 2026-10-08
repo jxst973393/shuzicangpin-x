@@ -1,0 +1,121 @@
+<template>
+	<!-- 寄售弹窗（design/寄售弹窗2.png）：藏品信息 + 当前地板价、寄售价格输入、平台手续费 / 预计收益、协议勾选、确认寄售
+	     确认后 emit('confirm', 价格)，由父页面弹出支付密码并调用 consignItem
+	     收款账户：后端寄售接口没有钱包参数，暂不显示选择（TODO 确认收款方式） -->
+	<view v-if="show" class="mask" @click="close">
+		<view class="sheet" :style="{ paddingBottom: bottomPad + 'px' }" @click.stop="noop">
+			<view class="card">
+				<view class="info">
+					<image class="img" :src="image" mode="aspectFill" />
+					<view class="info-right">
+						<text class="name">{{ name }}</text>
+						<text class="serial">{{ serial }}</text>
+						<view v-if="floorPrice != ''" class="floor"><text class="floor-label">当前寄售地板价</text><text class="floor-value">¥{{ floorPrice }}</text></view>
+					</view>
+				</view>
+				<text class="label">寄售价格</text>
+				<view class="price-line">
+					<text class="yen">¥</text>
+					<input class="price-input" type="digit" :value="price" placeholder="0.00" placeholder-class="placeholder" @input="onInput" />
+				</view>
+				<view class="row"><text class="row-label">平台手续费{{ feePercent }}%</text><text class="row-value">{{ feeText }}</text></view>
+				<view class="row"><text class="row-label">预计收益</text><text class="row-value">{{ incomeText }}</text></view>
+			</view>
+			<view class="agree" @click="agreed = !agreed">
+				<view :class="agreed ? 'check check-on' : 'check'"><text v-if="agreed" class="check-mark">✓</text></view>
+				<text class="agree-text">点击继续，即表示你同意寄售规则，寄售期间藏品不可转赠</text>
+			</view>
+			<view :class="valid ? 'btn' : 'btn btn-disabled'" @click="submit"><text class="btn-text">确认寄售</text></view>
+		</view>
+	</view>
+</template>
+
+<script setup lang="uts">
+	import { CONSIGN_FEE_RATE } from '@/api/market.uts'
+	import { SAFE_BOTTOM, rpx } from '@/utils/device.uts'
+
+	const props = withDefaults(defineProps<{
+		show: boolean
+		name: string
+		serial?: string
+		image?: string
+		floorPrice?: string // 当前寄售最低价，空字符串不显示
+	}>(), { serial: '', image: '', floorPrice: '' })
+	const emit = defineEmits<{
+		(e: 'close'): void
+		(e: 'confirm', price: string): void
+	}>()
+
+	const bottomPad = SAFE_BOTTOM + rpx(20)
+	const price = ref('')
+	const agreed = ref(false)
+	const feePercent = Math.round(CONSIGN_FEE_RATE * 100)
+
+	// 输入的价格数值（非法时为 0）
+	const priceNum = computed((): number => {
+		const n = parseFloat(price.value)
+		return isNaN(n) ? 0 : n
+	})
+	// 价格合法且已勾选协议才能提交
+	const valid = computed((): boolean => priceNum.value > 0 && agreed.value)
+	// 手续费
+	const feeText = computed((): string => priceNum.value > 0 ? `¥${(priceNum.value * CONSIGN_FEE_RATE).toFixed(2)}` : '--')
+	// 预计收益 = 价格 - 手续费
+	const incomeText = computed((): string => priceNum.value > 0 ? `¥${(priceNum.value * (1 - CONSIGN_FEE_RATE)).toFixed(2)}` : '--')
+
+	// 输入：只保留数字和一个小数点，最多两位小数
+	const onInput = (e: UniInputEvent) => {
+		let v = e.detail.value.replace(/[^\d.]/g, '')
+		const dot = v.indexOf('.')
+		if (dot >= 0) v = v.substring(0, dot + 1) + v.substring(dot + 1).replace(/\./g, '').substring(0, 2)
+		price.value = v
+	}
+
+	// 阻止点击面板时关闭
+	const noop = () => {}
+
+	// 关闭
+	const close = () => { emit('close') }
+
+	// 提交：校验后把价格（两位小数）交给父页面
+	const submit = () => {
+		if (priceNum.value <= 0) { uni.showToast({ title: '请输入寄售价格', icon: 'none' }); return }
+		if (!agreed.value) { uni.showToast({ title: '请先勾选同意寄售规则', icon: 'none' }); return }
+		emit('confirm', priceNum.value.toFixed(2))
+	}
+
+	// 每次打开时清空
+	watch((): boolean => props.show, (v: boolean) => {
+		if (v) { price.value = ''; agreed.value = false }
+	})
+</script>
+
+<style lang="scss">
+	.mask { position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 300; background-color: $color-sheet-mask; justify-content: flex-end; }
+	.sheet { background-color: $color-bg-page; border-top-left-radius: $radius-xl; border-top-right-radius: $radius-xl; padding: 30rpx 24rpx 0; }
+	.card { background-color: $color-bg; border-radius: $radius-lg; padding: 20rpx 22rpx 10rpx; }
+	.info { flex-direction: row; }
+	.img { width: 220rpx; height: 220rpx; border-radius: $radius-md; }
+	.info-right { flex: 1; margin-left: 22rpx; padding-top: 16rpx; }
+	.name { font-size: $font-lg; font-weight: 700; color: $color-text; lines: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.serial { margin-top: 12rpx; font-size: $font-sm; color: $color-text-3; }
+	.floor { margin-top: 24rpx; height: 60rpx; padding: 0 20rpx; border-radius: $radius-sm; background-color: $color-primary-light; flex-direction: row; align-items: center; justify-content: space-between; }
+	.floor-label { font-size: 22rpx; color: $color-text-2; }
+	.floor-value { font-size: 22rpx; color: $color-text; }
+	.label { margin-top: 28rpx; font-size: $font-md; color: $color-text; }
+	.price-line { flex-direction: row; align-items: center; height: 90rpx; border-bottom: 1rpx solid $color-border; }
+	.yen { font-size: $font-sm; color: $color-text; margin-right: 12rpx; }
+	.price-input { flex: 1; height: 90rpx; font-size: $font-xl; color: $color-text; }
+	.placeholder { color: $color-placeholder; }
+	.row { flex-direction: row; justify-content: space-between; height: 52rpx; align-items: center; }
+	.row-label { font-size: 22rpx; color: $color-text-3; }
+	.row-value { font-size: 22rpx; color: $color-text-2; }
+	.agree { margin-top: 28rpx; flex-direction: row; align-items: center; justify-content: center; }
+	.check { width: 26rpx; height: 26rpx; border: 1rpx solid $color-primary; border-radius: 4rpx; align-items: center; justify-content: center; }
+	.check-on { background-color: $color-primary; }
+	.check-mark { font-size: 18rpx; color: $color-white; }
+	.agree-text { margin-left: 10rpx; font-size: 22rpx; color: $color-text-3; }
+	.btn { margin-top: 20rpx; height: 90rpx; border-radius: $radius-pill; background-color: $color-text; align-items: center; justify-content: center; }
+	.btn-disabled { background-color: $color-disabled; }
+	.btn-text { font-size: $font-md; color: $color-white; font-weight: 500; }
+</style>
