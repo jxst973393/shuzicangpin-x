@@ -2,7 +2,8 @@
  * 钱包接口（design/我的钱包.png；后端 2026-10-08 确认：展示「平台钱包」+「汇付钱包」，智付不再展示）
  *  - 钱包列表  GET /api/user/getUserWalletList
  *  - 开通钱包  GET /api/user/openWallet?provider=（1 快钱 2 汇付 3 易宝 4 智付；平台钱包编号待后端确认，暂用 PLATFORM_PROVIDER）
- * 平台钱包：平台内余额账户，默认已开通，余额取用户信息 balance；后端列表里有平台钱包时以后端为准
+ * 平台钱包：只用于积分（文脉）兑换，不能充值、不能付钱（后端 2026-10-08 确认）；人民币支付只走汇付，下单接口返回汇付支付链接
+ * 后端列表里有平台钱包时以后端为准
  */
 import { Wallet } from '@/types/index.uts'
 import { MOCK_MINE } from '@/config/env.uts'
@@ -80,4 +81,13 @@ export async function openWallet(provider: number): Promise<string> {
 	const o = asObj(data)
 	const url = jStr(o, 'url')
 	return url != '' ? url : jStr(o, 'redirectUrl')
+}
+
+/**
+ * 人民币支付可用的钱包（购买藏品、集市、实物订单）：排除平台钱包（平台钱包只用于积分兑换）
+ * 目前即汇付；未开通时页面引导去开通
+ */
+export async function getPayWallets(): Promise<Wallet[]> {
+	const all = await getWallets()
+	return all.filter((w: Wallet): boolean => w.provider != PLATFORM_PROVIDER)
 }

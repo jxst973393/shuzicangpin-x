@@ -1,6 +1,6 @@
 <template>
-	<!-- 钱包（design/我的钱包.png）：平台钱包（显示余额）、汇付钱包（显示开通状态，未开通可点击开通）；「我的」页「进入钱包」进入
-	     后端 2026-10-08 确认：原设计稿的「智付」换成「平台钱包」 -->
+	<!-- 钱包（design/我的钱包.png）：平台钱包（文脉积分，只能兑换，点击看积分明细）、汇付钱包（人民币支付 / 收款，未开通可点击开通）
+	     后端 2026-10-08 确认：原设计稿的「智付」换成「平台钱包」；平台钱包不能充值、不能付钱，付款只走汇付（下单返回支付链接） -->
 	<view class="page">
 		<page-nav title="钱包" />
 
@@ -16,23 +16,23 @@
 						<text class="card-status-text">{{ statusText(w) }}</text>
 					</view>
 				</view>
-				<text class="card-desc">{{ w.provider == PLATFORM ? `余额 ¥${balance}` : '自动提现，预计T+1到账' }}</text>
+				<text class="card-desc">{{ w.provider == PLATFORM ? `文脉积分 ${points}，用于兑换文脉专区商品` : '用于购买藏品、收取寄售款，自动提现 T+1 到账' }}</text>
 			</view>
 		</view>
 
-		<text v-if="wallets.length > 0" class="tip">平台钱包用于购买藏品与收取寄售款项；汇付钱包由第三方支付机构提供，开通后可用于支付与提现</text>
+		<text v-if="wallets.length > 0" class="tip">平台钱包存放文脉积分，只能用于积分兑换；购买藏品、收取寄售款请使用汇付钱包（第三方支付机构提供）</text>
 	</view>
 </template>
 
 <script setup lang="uts">
 	import { Wallet } from '@/types/index.uts'
 	import { getWallets, openWallet, PLATFORM_PROVIDER } from '@/api/wallet.uts'
-	import { authState } from '@/utils/auth.uts'
+	import { getWenmaiPoints } from '@/api/shop.uts'
 	import { toast, errorMessage } from '@/utils/validate.uts'
 
-	// 平台钱包编号、余额（用户信息 balance）
+	// 平台钱包编号、积分（平台钱包只用于积分兑换，不能充值和付款）
 	const PLATFORM = PLATFORM_PROVIDER
-	const balance = computed((): string => authState.user?.assets.balance ?? '0.00')
+	const points = ref(0)
 
 	const wallets = ref<Wallet[]>([])
 	// 加载状态：loading | done | error
@@ -64,6 +64,7 @@
 		} catch (e) {
 			status.value = 'error'
 		}
+		try { points.value = await getWenmaiPoints() } catch (e) {}
 		uni.stopPullDownRefresh()
 	}
 
@@ -94,8 +95,9 @@
 
 	// 点击卡片：已开通（显示钱包信息；钱包流水 / 充值提现由第三方钱包 H5 提供，地址待后端确认）/ 冻结、暂未开放给提示 / 未开通确认后开通
 	const onTap = (w: Wallet) => {
+		// 平台钱包：查看积分明细（积分只能兑换，不能充值）
 		if (w.provider == PLATFORM_PROVIDER) {
-			uni.showModal({ title: '平台钱包', content: `当前余额 ¥${balance.value}。充值、提现入口待后端提供接口后开放。`, showCancel: false })
+			uni.navigateTo({ url: '/pages/wenmai/points' })
 			return
 		}
 		if (opening) return

@@ -33,7 +33,7 @@
 				<text v-if="limit > 0" class="limit-tip">本阶段每人限购 {{ limit }} 份</text>
 			</view>
 
-			<!-- 支付钱包：列出全部钱包（平台钱包 / 汇付），已开通的点击切换选中；未开通的显示「去开通」 -->
+			<!-- 支付钱包：人民币支付只用汇付（平台钱包只用于积分兑换，不在此列出）；未开通显示「去开通」；下单后接口返回汇付支付链接 -->
 			<view class="pay">
 				<view class="pay-head">
 					<text class="pay-title">支付方式</text>
@@ -48,6 +48,7 @@
 					<text v-else class="pay-off">{{ w.accountStatus == 2 ? '已冻结' : '暂未开放' }}</text>
 				</view>
 				<text v-if="walletsLoading" class="pay-loading">正在获取支付方式…</text>
+				<text class="pay-tip">下单后跳转汇付页面完成付款；平台钱包仅用于积分兑换</text>
 			</view>
 
 			<view class="agree" @click="agreed = !agreed">
@@ -65,7 +66,7 @@
 
 <script setup lang="uts">
 	import { Wallet } from '@/types/index.uts'
-	import { getWallets } from '@/api/wallet.uts'
+	import { getPayWallets } from '@/api/wallet.uts'
 	import { SAFE_BOTTOM, rpx } from '@/utils/device.uts'
 
 	const props = withDefaults(defineProps<{
@@ -112,7 +113,7 @@
 	async function loadWallets(): Promise<void> {
 		walletsLoading.value = true
 		try {
-			wallets.value = await getWallets()
+			wallets.value = await getPayWallets()
 			if (openedWallets.value.length > 0 && provider.value == 0) provider.value = openedWallets.value[0].provider
 		} catch (e) {
 			wallets.value = []
@@ -139,7 +140,7 @@
 	// 立即支付：校验钱包、须知勾选后交给页面下单
 	const submit = () => {
 		if (props.submitting) return
-		if (provider.value == 0) { uni.showToast({ title: '请先开通并选择支付钱包', icon: 'none' }); return }
+		if (provider.value == 0) { uni.showModal({ title: '提示', content: '购买需要使用汇付钱包支付，请先开通', confirmText: '去开通', success: (res) => { if (res.confirm) toWallet() } }); return }
 		if (!agreed.value) { uni.showToast({ title: '请先阅读并同意《购买须知》', icon: 'none' }); return }
 		emit('confirm', num.value, provider.value)
 	}
@@ -179,6 +180,7 @@
 	.pay-manage { font-size: $font-sm; color: $color-text-3; }
 	.pay-item { flex-direction: row; align-items: center; justify-content: space-between; height: 88rpx; }
 	.pay-name-off { color: $color-text-4; }
+	.pay-tip { padding-bottom: 16rpx; font-size: 22rpx; color: $color-text-4; }
 	.pay-off { font-size: $font-sm; color: $color-text-4; }
 	.pay-name { font-size: $font-base; color: $color-text; }
 	.pay-link { font-size: $font-sm; color: $color-primary; }

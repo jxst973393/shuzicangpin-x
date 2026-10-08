@@ -28,6 +28,7 @@
 					<text v-else class="pay-link">{{ w.accountStatus == 0 ? '去开通 ›' : '暂不可用' }}</text>
 				</view>
 				<text v-if="loading" class="loading">正在获取支付方式…</text>
+				<text class="pay-tip">下单后跳转汇付页面完成付款；平台钱包仅用于积分兑换</text>
 			</view>
 
 			<view class="agree" @click="agreed = !agreed">
@@ -44,7 +45,7 @@
 
 <script setup lang="uts">
 	import { Wallet, Coupon } from '@/types/index.uts'
-	import { getWallets, PLATFORM_PROVIDER } from '@/api/wallet.uts'
+	import { getPayWallets, PLATFORM_PROVIDER } from '@/api/wallet.uts'
 	import { getCoupons } from '@/api/shop.uts'
 	import { SAFE_BOTTOM, rpx } from '@/utils/device.uts'
 
@@ -74,7 +75,7 @@
 	async function load(): Promise<void> {
 		loading.value = true
 		try {
-			wallets.value = await getWallets()
+			wallets.value = await getPayWallets()
 			const opened = wallets.value.find((w: Wallet): boolean => w.accountStatus == 1)
 			if (opened != null && provider.value == 0) provider.value = opened.provider
 		} catch (e) {}
@@ -111,7 +112,7 @@
 	// 提交
 	const submit = () => {
 		if (props.submitting) return
-		if (provider.value == 0) { uni.showToast({ title: '请先开通并选择支付钱包', icon: 'none' }); return }
+		if (provider.value == 0) { uni.showModal({ title: '提示', content: '购买需要使用汇付钱包支付，请先开通', confirmText: '去开通', success: (res) => { if (res.confirm) toWallet() } }); return }
 		if (!agreed.value) { uni.showToast({ title: '请先同意服务条款和隐私政策', icon: 'none' }); return }
 		emit('confirm', provider.value)
 	}
@@ -145,6 +146,7 @@
 	.radio { width: 36rpx; height: 36rpx; border-radius: 18rpx; border: 2rpx solid $color-border; align-items: center; justify-content: center; }
 	.radio-on { background-color: $color-text; border-color: $color-text; }
 	.radio-mark { font-size: 22rpx; color: $color-white; }
+	.pay-tip { padding-top: 6rpx; font-size: 22rpx; color: $color-text-4; }
 	.loading { height: 80rpx; line-height: 80rpx; font-size: $font-sm; color: $color-text-4; }
 	.agree { margin-top: 24rpx; flex-direction: row; align-items: center; justify-content: center; }
 	.check { width: 26rpx; height: 26rpx; border: 1rpx solid $color-primary; border-radius: 4rpx; align-items: center; justify-content: center; margin-right: 8rpx; }
