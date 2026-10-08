@@ -139,7 +139,7 @@
 					<image class="filter" src="/static/images/mine/icon-filter.png" mode="aspectFit" @click="toast('筛选')" />
 				</view>
 				<view class="grid">
-					<image v-for="(c, i) in collections" :key="c.id" :class="i % 4 == 3 ? 'grid-item grid-item-last' : 'grid-item'" :src="c.cover" mode="aspectFill" @click="toast(c.name)" />
+					<image v-for="(c, i) in collections" :key="c.id" :class="i % 4 == 3 ? 'grid-item grid-item-last' : 'grid-item'" :src="c.cover" mode="aspectFill" @click="openCollection(c)" />
 				</view>
 				<list-status :status="collectionStatus" :empty-text="keyword != '' ? '没有找到相关藏品' : '还没有藏品'" @retry="loadCollections(false)" />
 			</view>
@@ -262,6 +262,16 @@
 	// 未开发功能的统一提示
 	// 进入二级页面
 	const go = (url: string) => { uni.navigateTo({ url: url }) }
+
+	// 点藏品库里的藏品：进入编号列表（只有 1 份时自动进入详情）
+	const openCollection = (c: CollectionItem) => {
+		uni.navigateTo({ url: `/pages/collection/items?collectionId=${c.id}&name=${encodeURIComponent(c.name)}` })
+	}
+
+	// 转赠 / 开启后藏品变化：重新加载藏品库（已加载过才刷新）
+	const onCollectionChanged = (_: any | null) => {
+		if (collectionsLoaded) loadCollections(true)
+	}
 
 	/**
 	 * 订单入口：待付款 → 订单列表「待付款」；待发货 / 待收货 / 退款售后 / 挂售后端暂无对应接口，提示待开发
@@ -502,6 +512,9 @@
 		}
 	})
 
+	// 监听藏品变化（转赠 / 开启后刷新藏品库），页面卸载时移除
+	onLoad((_) => { uni.$on('collection:changed', onCollectionChanged) })
+	onUnload(() => { uni.$off('collection:changed', onCollectionChanged) })
 	onPullDownRefresh(() => { refreshAll() })
 
 	onReachBottom(() => {

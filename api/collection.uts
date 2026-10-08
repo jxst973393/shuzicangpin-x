@@ -4,8 +4,9 @@
  *  - 首发详情  GET  /api/controller/getFirstLaunchInfo?collectionId=（需登录，字段见 toDetail）
  *  - 一级购买  POST /api/controller/firstLevelInitialPurchase { phaseId, num, provider }（provider 为支付钱包：1 快钱 2 汇付 3 易宝 4 智付）
  *  - 轮播图    GET  /api/carousel/list?position=（home 首页 / mall 商城，返回字段文档未写）
+ *  - 我的藏品：编号列表 getCollectionByGroupPage、编号详情 getCollectionItemInfo、转赠 transferCollection、开启 openCollection（见文件后半部分）
  */
-import { LaunchItem, LaunchDetail, SalePhase, CarouselItem } from '@/types/index.uts'
+import { LaunchItem, LaunchDetail, SalePhase, CarouselItem, OwnedItem, OwnedItemDetail, PageResult } from '@/types/index.uts'
 import { MOCK_MALL } from '@/config/env.uts'
 import { get, post } from '@/utils/request.uts'
 import { asObj, jStr, jNum, jStrAny, jArr, rawPage } from '@/utils/json.uts'
@@ -127,4 +128,111 @@ function toCarousel(item: any): CarouselItem {
 export async function getCarousels(position: string): Promise<CarouselItem[]> {
 	if (MOCK_MALL) return await delay<CarouselItem[]>([])
 	return rawPage(await get(`/api/carousel/list?position=${position}`, null)).items.map((x: any): CarouselItem => toCarousel(x))
+}
+
+/* ---------- 我的藏品（持仓） ---------- */
+
+// 持仓状态文字
+export function itemStatusText(status: number): string {
+	if (status == 1) return '持有中'
+	if (status == 2) return '已锁定'
+	if (status == 5) return '已销毁'
+	if (status == 6) return '已冻结'
+	if (status == 7) return '寄售中'
+	return ''
+}
+
+// 获取方式文字
+export function obtainTypeText(t: number): string {
+	if (t == 1) return '首发购买'
+	if (t == 2) return '市场购买'
+	if (t == 3) return '转赠获得'
+	if (t == 4) return '空投获得'
+	if (t == 5) return '活动获得'
+	return ''
+}
+
+// 后端持仓编号 → OwnedItem
+function toOwnedItem(item: any): OwnedItem {
+	const o = asObj(item)
+	return {
+		id: jStr(o, 'id'),
+		collectionId: jStr(o, 'collectionId'),
+		itemName: jStr(o, 'itemName'),
+		displaySerial: jStr(o, 'displaySerial'),
+		status: jNum(o, 'status', 1),
+		obtainType: jNum(o, 'obtainType'),
+		holdTime: jStr(o, 'holdTime'),
+		costPrice: jStr(o, 'costPrice')
+	} as OwnedItem
+}
+
+// 我持有的某个藏品的编号列表（分页）
+export async function getOwnedItems(collectionId: string, page: number, pageSize: number): Promise<PageResult<OwnedItem>> {
+	if (MOCK_MALL) {
+		const list: OwnedItem[] = [{ id: '3251', collectionId: collectionId, itemName: '西汉九鼎青铜器#28', displaySerial: '#28/2340', status: 1, obtainType: 1, holdTime: '2026-01-01 12:00:00', costPrice: '199.00' } as OwnedItem]
+		return await delay<PageResult<OwnedItem>>({ list: list, total: 1, page: page, pageSize: pageSize } as PageResult<OwnedItem>)
+	}
+	const raw = rawPage(await get(`/api/controller/getCollectionByGroupPage?current=${page}&size=${pageSize}&collectionId=${collectionId}`, null))
+	return { list: raw.items.map((x: any): OwnedItem => toOwnedItem(x)), total: raw.total, page: page, pageSize: pageSize } as PageResult<OwnedItem>
+}
+
+// 我的藏品编号详情
+export async function getOwnedItemDetail(itemId: string): Promise<OwnedItemDetail> {
+	if (MOCK_MALL) {
+		return await delay<OwnedItemDetail>({
+			id: itemId, collectionId: '1', itemName: '西汉九鼎青铜器', displaySerial: '#28/2340', cover: '/static/images/handbook/item-ding.png',
+			description: '西汉青铜鼎，礼器之首。', totalSupply: 2340, status: 1, obtainType: 1, holdTime: '2026-01-01 12:00:00', costPrice: '199.00',
+			enableResell: true, enableGive: true, canOpen: false, creatorName: '小红设计师', creatorAvatar: '/static/images/common/avatar-xiaohong.png',
+			publisherName: '花藏', chainState: 2, chainSign: 'HC-2340-28', contractAddress: '0x1a2b3c4d5e6f', protocol: 'ERC-721', tokenId: '28',
+			txHash: '0xabcdef1234567890', ownerNickname: '我', ownerUserCode: '218123414'
+		} as OwnedItemDetail)
+	}
+	const o = asObj(await get(`/api/controller/getCollectionItemInfo?collectionItemId=${itemId}`, null))
+	return {
+		id: jStr(o, 'id', itemId),
+		collectionId: jStr(o, 'collectionId'),
+		itemName: jStr(o, 'itemName'),
+		displaySerial: jStr(o, 'displaySerial'),
+		cover: jStr(o, 'coverUrl'),
+		description: jStr(o, 'description'),
+		totalSupply: jNum(o, 'totalSupply'),
+		status: jNum(o, 'status', 1),
+		obtainType: jNum(o, 'obtainType'),
+		holdTime: jStr(o, 'holdTime'),
+		costPrice: jStr(o, 'costPrice'),
+		enableResell: jNum(o, 'enableResell') == 1,
+		enableGive: jNum(o, 'enableGive') == 1,
+		canOpen: jNum(o, 'canOpen') == 1,
+		creatorName: jStr(o, 'creatorName'),
+		creatorAvatar: jStr(o, 'creatorAvatar'),
+		publisherName: jStr(o, 'publisherName'),
+		chainState: jNum(o, 'chainState'),
+		chainSign: jStr(o, 'chainSign'),
+		contractAddress: jStr(o, 'contractAddress'),
+		protocol: jStr(o, 'protocol'),
+		tokenId: jStr(o, 'tokenId'),
+		txHash: jStr(o, 'txHash'),
+		ownerNickname: jStr(o, 'nickName'),
+		ownerUserCode: jStr(o, 'userCode')
+	} as OwnedItemDetail
+}
+
+/**
+ * 转赠藏品（不可撤销）
+ * 接口：POST /api/controller/transferCollection { collectionItemId, userCode（接收方花藏号）, payPassword }
+ */
+export async function transferItem(itemId: string, receiverCode: string, payPassword: string): Promise<boolean> {
+	if (MOCK_MALL) return await delay<boolean>(true, 400)
+	await post('/api/controller/transferCollection', { collectionItemId: itemId, userCode: receiverCode, payPassword: payPassword } as UTSJSONObject)
+	return true
+}
+
+/**
+ * 开启藏品（盲盒类，canOpen = 1 时可用）；num 开启数量 1 / 5 / 10
+ * 接口：POST /api/controller/openCollection { collectionId, num }；返回结构文档未写（开出的藏品），页面统一提示后刷新
+ */
+export async function openOwnedCollection(collectionId: string, num: number): Promise<any | null> {
+	if (MOCK_MALL) return await delay<any | null>(null, 400)
+	return await post('/api/controller/openCollection', { collectionId: collectionId, num: num } as UTSJSONObject)
 }

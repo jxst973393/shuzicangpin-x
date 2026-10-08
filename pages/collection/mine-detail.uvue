@@ -1,0 +1,237 @@
+<template>
+	<!-- 我的藏品详情（design/我的藏品详情.png；逻辑见 docs/产品逻辑.md 第 7 节）：
+	     深色展台 + 名称 / 编号 / 获得时间；右侧操作 转赠 / 分享 / 兑换 / 寄售（+ 开启）；下方藏品故事、链上信息、持有信息
+	     参数 id = 藏品编号 ID（collectionItemId）；入口：藏品编号列表、「我的」藏品展示 -->
+	<view class="page">
+		<view class="nav" :style="{ paddingTop: statusBarHeight + 'px' }">
+			<view class="back" @click="back"><text class="back-icon">‹</text></view>
+			<text class="nav-title">{{ detail?.itemName ?? '' }}</text>
+		</view>
+
+		<view v-if="detail == null" class="state" :style="{ paddingTop: (statusBarHeight + 160) + 'px' }">
+			<text class="state-text" @click="load">{{ loadError ? '加载失败，点击重试' : '加载中…' }}</text>
+		</view>
+
+		<view v-else>
+			<!-- 展台 -->
+			<view class="stage" :style="{ paddingTop: (statusBarHeight + 50) + 'px' }">
+				<view class="chips">
+					<text class="chip">{{ detail!.displaySerial }}</text>
+					<text :class="detail!.status == 1 ? 'state-tag' : 'state-tag state-tag-warn'">{{ statusText }}</text>
+				</view>
+				<text v-if="detail!.holdTime != ''" class="hold">获得时间 {{ detail!.holdTime.substring(0, 10) }}</text>
+				<image class="item-img" :src="detail!.cover" mode="aspectFit" @click="previewCover" />
+				<!-- 右侧操作 -->
+				<view class="actions">
+					<view class="action" @click="onTransfer">
+						<view class="action-circle"><image class="action-icon" src="/static/images/collection/icon-transfer.png" mode="aspectFit" /></view>
+						<text class="action-label">转赠</text>
+					</view>
+					<view class="action" @click="share">
+						<view class="action-circle"><image class="action-icon" src="/static/images/collection/icon-share.png" mode="aspectFit" /></view>
+						<text class="action-label">分享</text>
+					</view>
+					<view class="action" @click="onExchange">
+						<view class="action-circle"><image class="action-icon" src="/static/images/collection/icon-exchange.png" mode="aspectFit" /></view>
+						<text class="action-label">兑换</text>
+					</view>
+					<view class="action" @click="onConsign">
+						<view class="action-circle"><image class="action-icon" src="/static/images/collection/icon-consign.png" mode="aspectFit" /></view>
+						<text class="action-label">寄售</text>
+					</view>
+					<view v-if="detail!.canOpen" class="action" @click="onOpen">
+						<view class="action-circle"><text class="action-text-icon">开</text></view>
+						<text class="action-label">开启</text>
+					</view>
+				</view>
+			</view>
+
+			<!-- 藏品故事 -->
+			<view class="block">
+				<text class="block-title">藏品故事</text>
+				<rich-text v-if="detail!.description.includes('<')" class="story" :nodes="detail!.description"></rich-text>
+				<text v-else class="story-text">{{ detail!.description != '' ? detail!.description : '暂无藏品故事' }}</text>
+			</view>
+
+			<!-- 持有信息 -->
+			<view class="block">
+				<text class="block-title">持有信息</text>
+				<view class="row"><text class="row-label">获取方式</text><text class="row-value">{{ obtainText }}</text></view>
+				<view v-if="detail!.costPrice != ''" class="row"><text class="row-label">购入价格</text><text class="row-value">¥{{ detail!.costPrice }}</text></view>
+				<view class="row"><text class="row-label">发行量</text><text class="row-value">{{ detail!.totalSupply }} 份</text></view>
+				<view v-if="detail!.creatorName != ''" class="row"><text class="row-label">创作方</text><text class="row-value">{{ detail!.creatorName }}</text></view>
+				<view v-if="detail!.publisherName != ''" class="row"><text class="row-label">发行方</text><text class="row-value">{{ detail!.publisherName }}</text></view>
+			</view>
+
+			<!-- 链上信息：可复制 -->
+			<view class="block">
+				<text class="block-title">链上信息</text>
+				<view class="row"><text class="row-label">上链状态</text><text class="row-value">{{ detail!.chainState == 2 ? '已上链' : '上链中' }}</text></view>
+				<view v-for="r in chainRows" :key="r.label" class="row" @click="copy(r.value, r.label)">
+					<text class="row-label">{{ r.label }}</text>
+					<text class="row-value row-value-mono">{{ shorten(r.value) }}</text>
+					<text class="row-copy">复制</text>
+				</view>
+			</view>
+		</view>
+
+	</view>
+</template>
+
+<script setup lang="uts">
+	import { OwnedItemDetail } from '@/types/index.uts'
+	import { getOwnedItemDetail, openOwnedCollection, itemStatusText, obtainTypeText } from '@/api/collection.uts'
+	import { requireRealName } from '@/utils/auth.uts'
+	import { errorMessage } from '@/utils/validate.uts'
+	import { STATUS_BAR_HEIGHT } from '@/utils/device.uts'
+
+	// 链上信息行
+	type ChainRow = { label: string, value: string }
+
+	const statusBarHeight = STATUS_BAR_HEIGHT
+	let itemId = ''
+	const detail = ref<OwnedItemDetail | null>(null)
+	const loadError = ref(false)
+
+	// 持仓状态文字
+	const statusText = computed((): string => itemStatusText(detail.value?.status ?? 1))
+	// 获取方式文字
+	const obtainText = computed((): string => obtainTypeText(detail.value?.obtainType ?? 0))
+
+	// 链上信息（只显示有值的）
+	const chainRows = computed((): ChainRow[] => {
+		const d = detail.value
+		if (d == null) return []
+		const rows: ChainRow[] = [
+			{ label: '链上标识', value: d.chainSign },
+			{ label: '合约地址', value: d.contractAddress },
+			{ label: 'Token ID', value: d.tokenId },
+			{ label: '交易哈希', value: d.txHash },
+			{ label: '协议', value: d.protocol }
+		]
+		return rows.filter((r: ChainRow): boolean => r.value != '')
+	})
+
+	// 长字符串中间省略：0x1a2b…9f8e
+	const shorten = (v: string): string => v.length > 20 ? `${v.substring(0, 8)}…${v.substring(v.length - 6)}` : v
+
+	// 返回上一页
+	const back = () => { uni.navigateBack({}) }
+
+	// 复制链上信息
+	const copy = (v: string, label: string) => {
+		uni.setClipboardData({ data: v, success: (_) => { uni.showToast({ title: `${label}已复制`, icon: 'none' }) } })
+	}
+
+	// 大图预览
+	const previewCover = () => {
+		const d = detail.value
+		if (d != null && d.cover != '') uni.previewImage({ urls: [d.cover], current: 0 })
+	}
+
+	// 分享（炫耀）：系统分享（分享海报待开发）
+	const share = () => {
+		const d = detail.value
+		if (d == null) return
+		uni.shareWithSystem({ type: 'text', summary: `我在花藏收藏了「${d.itemName}」${d.displaySerial}，快来看看！` })
+	}
+
+	/**
+	 * 转赠：仅「持有中」且开启转赠的藏品可转赠；需要实名
+	 * 寄售中 / 锁定 / 冻结的给出原因提示
+	 */
+	const onTransfer = () => {
+		const d = detail.value
+		if (d == null) return
+		if (d.status != 1) { uni.showToast({ title: `藏品${statusText.value}，暂不能转赠`, icon: 'none' }); return }
+		if (!d.enableGive) { uni.showToast({ title: '该藏品暂不支持转赠', icon: 'none' }); return }
+		if (!requireRealName()) return
+		uni.navigateTo({ url: `/pages/collection/transfer?id=${d.id}` })
+	}
+
+	// 兑换实物：后端暂无兑换 / 物流接口
+	const onExchange = () => { uni.showToast({ title: '兑换实物（待开发）', icon: 'none' }) }
+
+	// 寄售：二级市场（藏品集市）开发中
+	const onConsign = () => {
+		const d = detail.value
+		if (d == null) return
+		if (!d.enableResell) { uni.showToast({ title: '该藏品暂不支持寄售', icon: 'none' }); return }
+		uni.showToast({ title: '寄售（藏品集市开发中）', icon: 'none' })
+	}
+
+	// 开启藏品（盲盒类）：确认后开启 1 份，完成后刷新
+	const onOpen = () => {
+		const d = detail.value
+		if (d == null) return
+		uni.showModal({
+			title: '开启藏品',
+			content: '开启后该藏品将被消耗，确定开启吗？',
+			success: (res) => {
+				if (!res.confirm) return
+				openOwnedCollection(d.collectionId, 1).then((_) => {
+					uni.showToast({ title: '开启成功，请到藏品库查看', icon: 'none' })
+					uni.$emit('collection:changed', null)
+					load()
+				}).catch((e) => {
+					const msg = errorMessage(e)
+					uni.showToast({ title: msg != '' ? msg : '开启失败', icon: 'none' })
+				})
+			}
+		})
+	}
+
+	// 加载详情
+	async function load(): Promise<void> {
+		loadError.value = false
+		try {
+			detail.value = await getOwnedItemDetail(itemId)
+		} catch (e) {
+			loadError.value = true
+		}
+	}
+
+	// 参数 id：藏品编号 ID
+	onLoad((options: OnLoadOptions) => {
+		itemId = options['id'] ?? ''
+		load()
+	})
+	// 从转赠页返回（转赠成功后藏品已不属于自己）时，刷新状态
+	onShow(() => { if (detail.value != null) load() })
+</script>
+
+<style lang="scss">
+	.page { background-color: $color-stage-bottom; padding-bottom: 60rpx; }
+	.nav { position: fixed; top: 0; left: 0; right: 0; z-index: 90; height: 88rpx; flex-direction: row; align-items: center; }
+	.back { width: 88rpx; height: 88rpx; align-items: center; justify-content: center; }
+	.back-icon { font-size: 56rpx; color: $color-white; }
+	.nav-title { flex: 1; font-size: $font-lg; color: $color-white; font-weight: 500; lines: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-right: 30rpx; }
+	.state { align-items: center; }
+	.state-text { font-size: $font-base; color: $color-stage-text-sub; }
+
+	/* 展台 */
+	.stage { height: 1100rpx; padding-left: 40rpx; background-image: linear-gradient(to bottom, $color-stage-top, $color-stage-bottom); }
+	.chips { margin-top: 40rpx; flex-direction: row; align-items: center; }
+	.chip { padding: 4rpx 14rpx; border-radius: 6rpx; background-color: $color-stage-chip; font-size: 22rpx; color: $color-text; }
+	.state-tag { margin-left: 16rpx; font-size: 22rpx; color: $color-series-tag; }
+	.state-tag-warn { color: $color-detail-phase-active; }
+	.hold { margin-top: 16rpx; font-size: 22rpx; color: $color-stage-text-sub; }
+	.item-img { position: absolute; left: 95rpx; top: 380rpx; width: 480rpx; height: 480rpx; }
+	.actions { position: absolute; right: 26rpx; top: 400rpx; }
+	.action { align-items: center; margin-bottom: 36rpx; }
+	.action-circle { width: 78rpx; height: 78rpx; border-radius: 39rpx; background-color: $color-stage-btn; align-items: center; justify-content: center; }
+	.action-icon { width: 46rpx; height: 46rpx; }
+	.action-text-icon { font-size: $font-md; color: $color-white; }
+	.action-label { margin-top: -10rpx; padding: 0 12rpx; border-radius: $radius-pill; background-color: $color-white; font-size: 22rpx; color: $color-text; }
+
+	/* 信息块 */
+	.block { margin: 20rpx 18rpx 0; padding: 26rpx 24rpx 10rpx; background-color: $color-bg; border-radius: $radius-lg; }
+	.block-title { font-size: $font-md; font-weight: 700; color: $color-text; margin-bottom: 12rpx; }
+	.story { width: 100%; padding-bottom: 16rpx; }
+	.story-text { font-size: $font-base; line-height: 44rpx; color: $color-text-2; padding-bottom: 16rpx; }
+	.row { flex-direction: row; align-items: center; height: 72rpx; border-top: 1rpx solid $color-bg-block; }
+	.row-label { width: 160rpx; font-size: $font-sm; color: $color-text-3; }
+	.row-value { flex: 1; font-size: $font-sm; color: $color-text; text-align: right; lines: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.row-value-mono { font-family: monospace; }
+	.row-copy { margin-left: 16rpx; font-size: 22rpx; color: $color-text-3; }
+</style>

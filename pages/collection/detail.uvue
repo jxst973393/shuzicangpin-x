@@ -100,6 +100,11 @@
 
 		<!-- 底部：发售阶段 + 价格 + 寄售 + 主按钮 -->
 		<view v-if="detail != null" class="bottom" :style="{ paddingBottom: bottomPad + 'px' }">
+			<!-- 发售历程入口（design/阶段弹窗.png） -->
+			<view v-if="detail!.salePhases.length > 0" class="phase-head" @click="showPhases = true">
+				<text class="phase-head-text">{{ currentPhase != null ? currentPhaseLabel : '发售阶段' }}</text>
+				<text class="phase-head-more">发售历程 ›</text>
+			</view>
 			<view v-if="detail!.salePhases.length > 0" class="phases">
 				<view v-for="(p, i) in detail!.salePhases" :key="p.id" :class="i == currentPhaseIndex ? 'phase phase-active' : 'phase'">
 					<text :class="i == currentPhaseIndex ? 'phase-name phase-name-active' : 'phase-name'">{{ p.phaseName != '' ? p.phaseName : (p.phaseType == 2 ? '优先购' : '公售') }}</text>
@@ -116,6 +121,23 @@
 				</view>
 				<view :class="canBuy ? 'bar-btn bar-btn-main' : 'bar-btn bar-btn-disabled'" @click="onBuy">
 					<text class="bar-btn-text">{{ buttonText }}</text>
+				</view>
+			</view>
+		</view>
+
+		<!-- 发售历程弹窗：所有阶段的状态、开始时间、价格、限购 -->
+		<view v-if="showPhases && detail != null" class="phase-mask" @click="showPhases = false">
+			<view class="phase-pop" @click.stop="noop">
+				<text class="phase-pop-title">发售历程</text>
+				<view v-for="(p, i) in detail!.salePhases" :key="p.id" class="phase-row">
+					<view :class="i == currentPhaseIndex ? 'phase-dot phase-dot-active' : 'phase-dot'" />
+					<view class="phase-row-info">
+						<view class="phase-row-line">
+							<text :class="i == currentPhaseIndex ? 'phase-row-name phase-row-name-active' : 'phase-row-name'">{{ phaseLabel(p, i) }}</text>
+							<text class="phase-row-state">{{ phaseState(p) }}</text>
+						</view>
+						<text class="phase-row-sub">{{ p.startTime > 0 ? `开始时间 ${formatTime(p.startTime)}` : '' }}{{ p.price != '' ? `  ¥${p.price}` : '' }}{{ p.perUserLimit > 0 ? `  每人限购${p.perUserLimit}份` : '' }}</text>
+					</view>
 				</view>
 			</view>
 		</view>
@@ -137,7 +159,7 @@
 	import { LaunchDetail, SalePhase } from '@/types/index.uts'
 	import { getLaunchDetail, purchaseLaunch, BTN_BUY } from '@/api/collection.uts'
 	import { requireLogin, requireRealName } from '@/utils/auth.uts'
-	import { formatCountdown } from '@/utils/time.uts'
+	import { formatCountdown, formatMonthDayTime } from '@/utils/time.uts'
 	import { errorMessage } from '@/utils/validate.uts'
 	import { asObj, jStrAny } from '@/utils/json.uts'
 	import { STATUS_BAR_HEIGHT, SAFE_BOTTOM, rpx } from '@/utils/device.uts'
@@ -155,6 +177,8 @@
 	// 下一次需要自动刷新详情的时间点（某阶段开始 / 结束），0 表示没有
 	let refreshAt = 0
 	const showSheet = ref(false)
+	// 发售历程弹窗
+	const showPhases = ref(false)
 	const submitting = ref(false)
 
 	/**
@@ -214,6 +238,28 @@
 		if (p.endTime > 0 && t >= p.endTime) return '已结束'
 		return '进行中'
 	}
+
+	// 阶段名称：后端 phaseName 优先，否则「第 N 期 优先购 / 公开售卖」
+	const phaseLabel = (p: SalePhase, i: number): string => {
+		if (p.phaseName != '') return p.phaseName
+		return `第${i + 1}期 ${p.phaseType == 2 ? '优先购' : '公开售卖'}`
+	}
+	// 当前阶段名称（底部阶段条上方）
+	const currentPhaseLabel = computed((): string => {
+		const p = currentPhase.value
+		return p == null ? '' : `${phaseLabel(p, currentPhaseIndex.value)} · ${phaseText(p)}`
+	})
+	// 发售历程里的阶段状态：已结束 / 正在热卖 / 即将发售（倒计时）
+	const phaseState = (p: SalePhase): string => {
+		const t = now.value
+		if (p.startTime > t) return `即将发售 ${formatCountdown(p.startTime - t)}`
+		if (p.endTime > 0 && t >= p.endTime) return '已结束'
+		return '正在热卖'
+	}
+	// 时间戳 → 「10-06 20:00」
+	const formatTime = (ts: number): string => formatMonthDayTime(ts)
+	// 阻止点击弹窗内容时关闭
+	const noop = () => {}
 
 	// 返回上一页
 	const back = () => { uni.navigateBack({}) }
@@ -382,6 +428,21 @@
 
 	/* 底部 */
 	.bottom { position: fixed; left: 0; right: 0; bottom: 0; z-index: 80; background-color: $color-bg; }
+	.phase-head { flex-direction: row; align-items: center; justify-content: space-between; height: 60rpx; padding: 0 22rpx; background-color: $color-detail-phase; border-bottom: 1rpx solid $color-bg; }
+	.phase-head-text { font-size: $font-sm; color: $color-text; font-weight: 500; white-space: nowrap; }
+	.phase-head-more { font-size: $font-sm; color: $color-text-3; white-space: nowrap; }
+	.phase-mask { position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 300; background-color: $color-sheet-mask; align-items: center; justify-content: center; }
+	.phase-pop { width: 620rpx; max-height: 900rpx; padding: 30rpx 30rpx 20rpx; border-radius: $radius-lg; background-image: linear-gradient(to bottom, $color-verified-bg, $color-bg); }
+	.phase-pop-title { font-size: $font-md; font-weight: 700; color: $color-text; margin-bottom: 16rpx; }
+	.phase-row { flex-direction: row; padding: 14rpx 0; }
+	.phase-dot { width: 14rpx; height: 14rpx; border-radius: 7rpx; margin-top: 12rpx; background-color: $color-text-4; }
+	.phase-dot-active { background-color: $color-primary; }
+	.phase-row-info { flex: 1; margin-left: 16rpx; }
+	.phase-row-line { flex-direction: row; justify-content: space-between; }
+	.phase-row-name { font-size: $font-base; color: $color-text-2; }
+	.phase-row-name-active { color: $color-text; font-weight: 700; }
+	.phase-row-state { font-size: $font-sm; color: $color-text-3; white-space: nowrap; }
+	.phase-row-sub { margin-top: 6rpx; font-size: 22rpx; color: $color-text-4; }
 	.phases { flex-direction: row; height: 84rpx; background-color: $color-detail-phase; }
 	.phase { flex: 1; align-items: center; justify-content: center; }
 	.phase-active { background-color: $color-detail-phase-active; }

@@ -1,0 +1,92 @@
+<template>
+	<!-- 我的藏品编号列表：同一藏品持有多份时选择具体编号；只有 1 份时自动进入详情
+	     入口：「我的」页「藏品展示」点藏品；参数 collectionId、name -->
+	<view class="page">
+		<page-nav :title="name != '' ? name : '我的藏品'" />
+		<view class="list">
+			<view v-for="it in items" :key="it.id" class="item" @click="openItem(it)">
+				<view class="item-info">
+					<text class="item-name">{{ it.itemName != '' ? it.itemName : name }}</text>
+					<text class="item-sub">{{ it.displaySerial }} · {{ obtainText(it.obtainType) }}</text>
+					<text v-if="it.holdTime != ''" class="item-sub">获得时间 {{ it.holdTime.substring(0, 16) }}</text>
+				</view>
+				<text :class="it.status == 1 ? 'status' : 'status status-other'">{{ statusText(it.status) }}</text>
+				<text class="arrow">›</text>
+			</view>
+		</view>
+		<list-status :status="listStatus" empty-text="没有持有该藏品" @retry="load(false)" />
+	</view>
+</template>
+
+<script setup lang="uts">
+	import { OwnedItem, PageResult } from '@/types/index.uts'
+	import { getOwnedItems, itemStatusText, obtainTypeText } from '@/api/collection.uts'
+
+	const PAGE_SIZE = 20
+	let collectionId = ''
+	const name = ref('')
+	const items = ref<OwnedItem[]>([])
+	const listStatus = ref('more')
+	let page = 1
+	let reqId = 0
+
+	// 持仓状态文字（持有中 / 寄售中 …）
+	const statusText = (s: number): string => itemStatusText(s)
+	// 获取方式文字（首发购买 / 转赠获得 …）
+	const obtainText = (t: number): string => obtainTypeText(t)
+
+	// 进入某一份藏品的详情
+	const openItem = (it: OwnedItem) => {
+		uni.navigateTo({ url: `/pages/collection/mine-detail?id=${it.id}` })
+	}
+
+	// 加载编号列表：reset=true 重新加载第一页；第一页只有 1 份时直接替换为详情页
+	async function load(reset: boolean): Promise<void> {
+		const s = listStatus.value
+		if (!reset && (s == 'loading' || s == 'noMore' || s == 'empty')) return
+		if (reset) page = 1
+		const id = ++reqId
+		listStatus.value = 'loading'
+		try {
+			const res: PageResult<OwnedItem> = await getOwnedItems(collectionId, page, PAGE_SIZE)
+			if (id != reqId) return
+			if (reset && res.list.length == 1 && res.total <= 1) {
+				uni.redirectTo({ url: `/pages/collection/mine-detail?id=${res.list[0].id}` })
+				return
+			}
+			items.value = reset ? res.list : items.value.concat(res.list)
+			page++
+			if (items.value.length == 0) listStatus.value = 'empty'
+			else listStatus.value = (items.value.length >= res.total || res.list.length == 0) ? 'noMore' : 'more'
+		} catch (e) {
+			if (id == reqId) listStatus.value = 'error'
+		}
+	}
+
+	// 下拉刷新
+	async function refresh(): Promise<void> {
+		await load(true)
+		uni.stopPullDownRefresh()
+	}
+
+	// 参数：collectionId 藏品 ID；name 藏品名称（用作标题）
+	onLoad((options: OnLoadOptions) => {
+		collectionId = options['collectionId'] ?? ''
+		name.value = decodeURIComponent(options['name'] ?? '')
+		load(true)
+	})
+	onPullDownRefresh(() => { refresh() })
+	onReachBottom(() => { load(false) })
+</script>
+
+<style lang="scss">
+	.page { background-color: $color-settings-bg; padding-bottom: 60rpx; }
+	.list { padding: 20rpx 18rpx 0; }
+	.item { flex-direction: row; align-items: center; padding: 26rpx 24rpx; margin-bottom: 16rpx; background-color: $color-bg; border-radius: $radius-lg; }
+	.item-info { flex: 1; }
+	.item-name { font-size: $font-md; color: $color-text; font-weight: 500; lines: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.item-sub { margin-top: 8rpx; font-size: $font-sm; color: $color-text-3; }
+	.status { font-size: $font-sm; color: $color-tag-green; white-space: nowrap; }
+	.status-other { color: $color-primary; }
+	.arrow { margin-left: 12rpx; font-size: $font-lg; color: $color-text-3; }
+</style>

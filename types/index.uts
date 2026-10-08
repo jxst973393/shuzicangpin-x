@@ -420,3 +420,46 @@ export type CarouselItem = {
 	title: string
 	link: string // 跳转地址：http 开头为网页，/pages 开头为 App 内页面
 }
+
+/* ---------- 我的藏品（持仓编号） ---------- */
+// 我持有的一份藏品（GET /api/controller/getCollectionByGroupPage）
+// status：1 持有中 2 已锁定 5 已销毁 6 冻结 7 挂单中；obtainType：1 一级购买 2 二级购买 3 转赠获得 4 空投获得 5 活动获得
+export type OwnedItem = {
+	id: string // 藏品编号 ID（collectionItemId）
+	collectionId: string
+	itemName: string // 展示名称，如 龙裔信物#4364
+	displaySerial: string // 展示编号，如 #4364/10000
+	status: number
+	obtainType: number
+	holdTime: string
+	costPrice: string
+}
+
+// 我的藏品编号详情（GET /api/controller/getCollectionItemInfo?collectionItemId=）
+export type OwnedItemDetail = {
+	id: string
+	collectionId: string
+	itemName: string
+	displaySerial: string
+	cover: string
+	description: string // 富文本
+	totalSupply: number
+	status: number
+	obtainType: number
+	holdTime: string
+	costPrice: string
+	enableResell: boolean // 可转售（寄售）
+	enableGive: boolean // 可转赠
+	canOpen: boolean // 可开启（盲盒类）
+	creatorName: string
+	creatorAvatar: string
+	publisherName: string
+	chainState: number // 1 上链中 2 已上链
+	chainSign: string
+	contractAddress: string
+	protocol: string
+	tokenId: string
+	txHash: string
+	ownerNickname: string
+	ownerUserCode: string
+}

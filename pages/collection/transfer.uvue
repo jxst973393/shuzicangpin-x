@@ -1,0 +1,138 @@
+<template>
+	<!-- 转赠（流程见 docs/产品逻辑.md 第 7 节：输入对象 → 勾选协议（转赠不可撤销）→ 输入支付密码 → 完成）
+	     接收方填写对方的花藏号（后端 transferCollection 的 userCode）；参数 id = 藏品编号 ID -->
+	<view class="page">
+		<page-nav title="转赠" />
+
+		<view v-if="detail != null" class="body">
+			<!-- 藏品信息 -->
+			<view class="goods">
+				<image class="goods-img" :src="detail!.cover" mode="aspectFill" />
+				<view class="goods-info">
+					<text class="goods-name">{{ detail!.itemName }}</text>
+					<text class="goods-sub">编号：{{ detail!.displaySerial }}</text>
+				</view>
+			</view>
+
+			<!-- 接收方 -->
+			<view class="form">
+				<text class="label">接收人花藏号</text>
+				<input v-model="receiver" class="input" maxlength="20" placeholder="请输入对方的花藏号" />
+				<text class="hint">花藏号可在对方「我的」页面查看</text>
+			</view>
+
+			<view class="warn">
+				<text class="warn-title">转赠须知</text>
+				<text class="warn-text">1. 转赠成功后藏品归对方所有，不可撤销；</text>
+				<text class="warn-text">2. 请仔细核对接收人花藏号，转错无法追回；</text>
+				<text class="warn-text">3. 部分藏品转赠后有冷却期，冷却期内不可再次转赠或寄售。</text>
+			</view>
+
+			<view class="agree" @click="agreed = !agreed">
+				<view :class="agreed ? 'check check-on' : 'check'"><text v-if="agreed" class="check-mark">✓</text></view>
+				<text class="agree-text">我已知晓转赠不可撤销</text>
+			</view>
+		</view>
+		<view v-else class="state"><text class="state-text">加载中…</text></view>
+
+		<view class="bottom" :style="{ paddingBottom: bottomPad + 'px' }">
+			<view :class="canSubmit ? 'btn' : 'btn btn-disabled'" @click="submit">
+				<text :class="canSubmit ? 'btn-text' : 'btn-text btn-text-disabled'">{{ submitting ? '转赠中…' : '确认转赠' }}</text>
+			</view>
+		</view>
+
+		<pay-password :show="showPwd" title="请输入支付密码" :desc="`转赠给花藏号 ${receiver}`" @close="showPwd = false" @confirm="onPwd" />
+	</view>
+</template>
+
+<script setup lang="uts">
+	import { OwnedItemDetail } from '@/types/index.uts'
+	import { getOwnedItemDetail, transferItem } from '@/api/collection.uts'
+	import { authState } from '@/utils/auth.uts'
+	import { errorMessage } from '@/utils/validate.uts'
+	import { SAFE_BOTTOM, rpx } from '@/utils/device.uts'
+
+	const bottomPad = SAFE_BOTTOM + rpx(20)
+	let itemId = ''
+	const detail = ref<OwnedItemDetail | null>(null)
+	const receiver = ref('')
+	const agreed = ref(false)
+	const showPwd = ref(false)
+	const submitting = ref(false)
+
+	// 可提交：已填接收人、已勾选须知、不在提交中
+	const canSubmit = computed((): boolean => receiver.value.trim() != '' && agreed.value && !submitting.value)
+
+	// 点击确认转赠：校验接收人（不能是自己）后弹出支付密码
+	const submit = () => {
+		if (!canSubmit.value) {
+			if (receiver.value.trim() == '') uni.showToast({ title: '请输入接收人花藏号', icon: 'none' })
+			else if (!agreed.value) uni.showToast({ title: '请先勾选转赠须知', icon: 'none' })
+			return
+		}
+		if (receiver.value.trim() == (authState.user?.uid ?? '')) {
+			uni.showToast({ title: '不能转赠给自己', icon: 'none' })
+			return
+		}
+		showPwd.value = true
+	}
+
+	// 输入支付密码后转赠：成功通知藏品列表刷新，回到「我的」藏品库
+	async function doTransfer(pwd: string): Promise<void> {
+		submitting.value = true
+		try {
+			await transferItem(itemId, receiver.value.trim(), pwd)
+			showPwd.value = false
+			uni.$emit('collection:changed', null)
+			uni.showModal({
+				title: '转赠成功',
+				content: `藏品已转赠给花藏号 ${receiver.value.trim()}`,
+				showCancel: false,
+				success: (_) => { uni.switchTab({ url: '/pages/mine/index' }) }
+			})
+		} catch (e) {
+			const msg = errorMessage(e)
+			uni.showToast({ title: msg != '' ? msg : '转赠失败，请稍后重试', icon: 'none' })
+		}
+		submitting.value = false
+	}
+	// 支付密码输入完成
+	const onPwd = (pwd: string) => { doTransfer(pwd) }
+
+	// 参数 id：藏品编号 ID
+	onLoad((options: OnLoadOptions) => {
+		itemId = options['id'] ?? ''
+		getOwnedItemDetail(itemId).then((d) => { detail.value = d }).catch((_) => {
+			uni.showToast({ title: '藏品信息加载失败', icon: 'none' })
+		})
+	})
+</script>
+
+<style lang="scss">
+	.page { background-color: $color-settings-bg; padding-bottom: 200rpx; }
+	.state { padding-top: 120rpx; align-items: center; }
+	.state-text { font-size: $font-base; color: $color-text-4; }
+	.body { padding: 20rpx 18rpx 0; }
+	.goods { flex-direction: row; padding: 20rpx; background-color: $color-bg; border-radius: $radius-lg; }
+	.goods-img { width: 140rpx; height: 140rpx; border-radius: $radius-md; }
+	.goods-info { flex: 1; margin-left: 20rpx; justify-content: center; }
+	.goods-name { font-size: $font-md; color: $color-text; font-weight: 500; lines: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.goods-sub { margin-top: 10rpx; font-size: $font-sm; color: $color-text-3; }
+	.form { margin-top: 20rpx; padding: 26rpx 24rpx; background-color: $color-bg; border-radius: $radius-lg; }
+	.label { font-size: $font-base; color: $color-text; font-weight: 500; }
+	.input { margin-top: 16rpx; height: 84rpx; padding: 0 20rpx; border-radius: $radius-md; background-color: $color-bg-block; font-size: $font-md; color: $color-text; }
+	.hint { margin-top: 12rpx; font-size: 22rpx; color: $color-text-4; }
+	.warn { margin-top: 20rpx; padding: 24rpx; background-color: $color-verified-bg; border-radius: $radius-lg; }
+	.warn-title { font-size: $font-base; color: $color-primary; font-weight: 500; margin-bottom: 8rpx; }
+	.warn-text { font-size: $font-sm; line-height: 40rpx; color: $color-text-2; }
+	.agree { margin-top: 24rpx; flex-direction: row; align-items: center; padding-left: 8rpx; }
+	.check { width: 32rpx; height: 32rpx; border-radius: 6rpx; border: 1rpx solid $color-text-4; align-items: center; justify-content: center; margin-right: 12rpx; }
+	.check-on { background-color: $color-primary; border-color: $color-primary; }
+	.check-mark { font-size: 20rpx; color: $color-white; }
+	.agree-text { font-size: $font-sm; color: $color-text-2; }
+	.bottom { position: fixed; left: 0; right: 0; bottom: 0; padding: 20rpx 30rpx 0; background-color: $color-bg; }
+	.btn { height: 92rpx; border-radius: $radius-pill; background-color: $color-text; align-items: center; justify-content: center; }
+	.btn-disabled { background-color: $color-bg-block; }
+	.btn-text { font-size: $font-md; color: $color-white; }
+	.btn-text-disabled { color: $color-text-4; }
+</style>

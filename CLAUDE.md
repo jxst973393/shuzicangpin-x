@@ -106,6 +106,10 @@
 - **登录后设置密码**：`utils/auth.uts` 的 `afterLogin` 判断 `user.hasPassword`，为 false 时弹窗「去设置 / 稍后」，去设置进入 `pages/login/reset?mode=set`（手机号取当前账号，可「暂不设置」）。是否已设置密码：后端字段优先（`api/user.uts` 的 PASSWORD_FLAG_KEYS，字段名待后端确认）；取不到字段时用本机记录兜底（`utils/password-flag.uts`：密码登录成功、设置 / 找回密码成功会记录该手机号）；换手机 / 重装后无记录，按「新设备登录，为账号安全请重新设置密码」提示。
 - mock 规则（仅 MOCK_AUTH = true 时）：验证码固定 `123456`；测试账号 `13800000000 / abc12345`。
 
+## 开发计划
+
+- 完成整个项目的阶段计划在 `docs/开发计划.md`（阶段 1–6），按顺序推进，每完成一个阶段打勾。
+
 ## 进度汇报规则
 
 - 完整进度在 `docs/进度.md`：总览表、逐页状态（✅ 真接口 / 🟡 部分 / 🧪 假数据待接 / ⬜ 有接口未做 / ⛔ 缺接口）、剩余工作量、需要真机测试的清单、假接口 / 临时方案清单、待后端确认的问题。
@@ -139,5 +143,6 @@
   - 发售日历改用首发列表（今天起，按开售时间分组）；开售提醒暂存本机（无接口，不推送）
   - 首页发售日历模块取最近 2 个首发；公告列表 / 详情接真实接口（正文 HTML）
 - [x] 社区接真实接口（`MOCK_COMMUNITY`，待真机核对）：列表（全部 / 热门）、帖子详情 `pages/community/detail`（评论 / 回复 / 删除、收藏、分享、删除自己的帖子）、发布 `pages/community/publish`（多图上传）；点赞 / 收藏统一在 `utils/post-actions.uts`，详情改动通过 `post:changed / post:deleted / post:published` 事件同步列表。后端 Long ID 一律以字符串传参
+- [x] 阶段 1 我的藏品：编号列表 `pages/collection/items`、我的藏品详情 `mine-detail`、转赠 `transfer`、支付密码弹窗组件 `pay-password`（转赠 / 寄售 / 购买共用）、藏品详情的发售历程弹窗。整体计划见 `docs/开发计划.md`
 - [ ] 设置页及侧边栏其余菜单页面
 - 鸿蒙：`manifest.json` 的 `app-harmony.distribute.bundleName` 待填；`.hbuilderx/launch.json` 鸿蒙输出目录已设为工程内 `unpackage/dist/*/app-harmony`
