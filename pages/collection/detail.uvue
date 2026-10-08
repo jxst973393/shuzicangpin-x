@@ -80,7 +80,9 @@
 
 			<!-- 作者 / 发行方 -->
 			<view v-if="detail!.creatorName != ''" class="block block-row" @click="toAuthor">
-				<image class="author-avatar" :src="detail!.creatorAvatar" mode="aspectFill" />
+				<image v-if="detail!.creatorAvatar != ''" class="author-avatar" :src="detail!.creatorAvatar" mode="aspectFill" />
+				<!-- 后端没给作者头像时显示名字首字 -->
+				<view v-else class="author-avatar author-avatar-text"><text class="author-initial">{{ detail!.creatorName.substring(0, 1) }}</text></view>
 				<view class="author-info">
 					<text class="author-name">{{ detail!.creatorName }}</text>
 					<text v-if="detail!.publisherName != ''" class="author-sub">发行方：{{ detail!.publisherName }}</text>
@@ -429,6 +431,8 @@
 	.row-arrow { font-size: $font-lg; color: $color-text-3; }
 	.row-link { font-size: $font-sm; color: $color-text-3; }
 	.author-avatar { width: 64rpx; height: 64rpx; border-radius: 32rpx; background-color: $color-bg-block; }
+	.author-avatar-text { background-color: $color-primary-light; align-items: center; justify-content: center; }
+	.author-initial { font-size: $font-lg; color: $color-primary; }
 	.author-info { flex: 1; margin-left: 16rpx; }
 	.author-name { font-size: $font-base; color: $color-text; }
 	.author-sub { margin-top: 6rpx; font-size: 22rpx; color: $color-text-4; }
