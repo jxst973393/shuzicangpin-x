@@ -697,7 +697,7 @@ export type MuseumSummary = {
 }
 
 // 藏馆展位上的藏品（GET /api/miner/reward/getMinerRewardPage，矿机实例即上架的藏品）
-export type MuseumItem = {
+export type HallItem = {
 	id: string
 	name: string
 	image: string

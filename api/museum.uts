@@ -10,7 +10,7 @@
  *  - 放置藏品  POST /api/museum/place { collectionItemId }
  *  - 一键放置  POST /api/museum/autoPlace
  */
-import { MuseumSummary, MuseumItem, PageResult } from '@/types/index.uts'
+import { MuseumSummary, HallItem, PageResult } from '@/types/index.uts'
 import { MOCK_MUSEUM_SLOT } from '@/config/env.uts'
 import { get, post } from '@/utils/request.uts'
 import { asObj, jStr, jStrAny, jNumAny, rawPage } from '@/utils/json.uts'
@@ -41,9 +41,9 @@ export async function getMuseumSummary(): Promise<MuseumSummary> {
 }
 
 // 已上架藏品（矿机实例）
-export async function getMuseumItems(page: number, pageSize: number): Promise<PageResult<MuseumItem>> {
+export async function getMuseumItems(page: number, pageSize: number): Promise<PageResult<HallItem>> {
 	const raw = rawPage(await get(`/api/miner/reward/getMinerRewardPage?current=${page}&size=${pageSize}&minerTypeId=${MUSEUM_MINER_TYPE_ID}`, null))
-	const list = raw.items.map((x: any): MuseumItem => {
+	const list = raw.items.map((x: any): HallItem => {
 		const o = asObj(x)
 		return {
 			id: jStr(o, 'id'),
@@ -52,9 +52,9 @@ export async function getMuseumItems(page: number, pageSize: number): Promise<Pa
 			displaySerial: jStr(o, 'displaySerial'),
 			status: jNumAny(o, ['status'], 2),
 			dailyOutput: jStrAny(o, ['dailyOutput', 'speedMultiplier'])
-		} as MuseumItem
+		} as HallItem
 	})
-	return { list: list, total: raw.total, page: page, pageSize: pageSize } as PageResult<MuseumItem>
+	return { list: list, total: raw.total, page: page, pageSize: pageSize } as PageResult<HallItem>
 }
 
 // 一键收取

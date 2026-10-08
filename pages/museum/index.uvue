@@ -42,7 +42,7 @@
 </template>
 
 <script setup lang="uts">
-	import { MuseumSummary, MuseumItem, PageResult, CollectionItem, OwnedItem } from '@/types/index.uts'
+	import { MuseumSummary, HallItem, PageResult, CollectionItem, OwnedItem } from '@/types/index.uts'
 	import { getMuseumSummary, getMuseumItems, claimMuseum, getMuseumSlots, placeItem, autoPlace, MuseumSlots } from '@/api/museum.uts'
 	import { getMyCollections } from '@/api/user.uts'
 	import { getOwnedItems } from '@/api/collection.uts'
@@ -50,12 +50,12 @@
 	import { STATUS_BAR_HEIGHT } from '@/utils/device.uts'
 
 	// 一个展位格子：item 已上架 / empty 已解锁空位 / locked 未解锁
-	type MuseumCell = { key: string, kind: string, item: MuseumItem | null, need: number }
+	type MuseumCell = { key: string, kind: string, item: HallItem | null, need: number }
 
 	const statusBarHeight = STATUS_BAR_HEIGHT
 	const summary = ref<MuseumSummary | null>(null)
 	const slots = ref<MuseumSlots | null>(null)
-	const items = ref<MuseumItem[]>([])
+	const items = ref<HallItem[]>([])
 	const loadError = ref(false)
 	let claiming = false
 
@@ -82,7 +82,7 @@
 		try {
 			slots.value = await getMuseumSlots()
 			summary.value = await getMuseumSummary()
-			const res: PageResult<MuseumItem> = await getMuseumItems(1, 50)
+			const res: PageResult<HallItem> = await getMuseumItems(1, 50)
 			items.value = res.list
 		} catch (e) {
 			loadError.value = true
