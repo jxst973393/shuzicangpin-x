@@ -6,6 +6,7 @@
 			<template v-slot:right>
 				<text class="nav-icon" @click="grid = !grid">{{ grid ? '☰' : '▦' }}</text>
 				<text class="nav-icon" @click="toast('搜索')">⌕</text>
+				<text class="nav-mine" @click="toWiki">百科</text>
 				<text class="nav-mine" @click="toMine">我的</text>
 			</template>
 		</page-nav>
@@ -110,6 +111,9 @@
 	}
 
 	// 未开发功能提示
+	// 藏品百科
+	const toWiki = () => { uni.navigateTo({ url: '/pages/market/wiki' }) }
+
 	// 我的交易（寄售 / 求购记录），需要登录
 	const toMine = () => { if (requireLogin()) uni.navigateTo({ url: '/pages/market/mine' }) }
 

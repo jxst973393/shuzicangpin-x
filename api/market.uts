@@ -13,11 +13,17 @@
  *  - 出售给求购  POST /api/market/sellColl { id（求购单 ID）, payPassword }
  *  - 我的求购    GET  /api/controller/getPurchasePage?current&size&markeStatus（2 求购中 3 已完成）
  *  - 取消求购    POST /api/controller/cancelPurchase { id }
+ *  - 批量预锁单  POST /api/market/preLockSecondaryMarket { collectionId, quantity, maxPrice }
+ *  - 预锁单列表  GET  /api/market/getPreLockSecondaryMarketList?collectionId=
+ *  - 预锁单筛选  POST /api/market/selectPreLockSecondaryMarket { collectionId, selectedItemIds }
+ *  - 取消预锁单  POST /api/market/cancelPreLockSecondaryMarket { collectionId }
+ *  - 批量购买    POST /api/market/batchBuySecondaryMarket { collectionId }
+ *  - 成交记录    无接口（USE_MOCK 时假数据，否则返回空）
  * 除分类下藏品外，返回字段文档都未写，按常见命名兼容；TODO 真机拿到返回后核对
  * 入口受 FEATURE_MARKET 控制（合规未确认前可关闭）
  */
-import { MarketCategory, MarketGoods, MarketInfo, Consignment, WantOrder, MyListing, MyWant, PageResult } from '@/types/index.uts'
-import { MOCK_MARKET } from '@/config/env.uts'
+import { MarketCategory, MarketGoods, MarketInfo, Consignment, WantOrder, MyListing, MyWant, PreLockItem, DealRecord, PageResult } from '@/types/index.uts'
+import { MOCK_MARKET, USE_MOCK } from '@/config/env.uts'
 import { get, post } from '@/utils/request.uts'
 import { asObj, jStr, jNum, jStrAny, jNumAny, rawPage } from '@/utils/json.uts'
 import { providerName } from '@/api/wallet.uts'
@@ -239,4 +245,58 @@ export async function getMyWants(status: number, page: number, pageSize: number)
 export async function cancelWant(wantId: string): Promise<void> {
 	if (MOCK_MARKET) { await delay<boolean>(true, 300); return }
 	await post('/api/controller/cancelPurchase', { id: wantId } as UTSJSONObject)
+}
+
+// 批量预锁单：按最高单价锁定 quantity 份（锁定期间别人买不到），返回后端结果
+export async function preLockBatch(collectionId: string, quantity: number, maxPrice: string): Promise<any | null> {
+	if (MOCK_MARKET) return await delay<any | null>(null, 400)
+	return await post('/api/market/preLockSecondaryMarket', { collectionId: collectionId, quantity: quantity, maxPrice: maxPrice } as UTSJSONObject)
+}
+
+// 后端预锁单条目 → PreLockItem
+function toPreLock(item: any): PreLockItem {
+	const o = asObj(item)
+	return {
+		id: jStrAny(o, ['collectionItemId', 'itemId', 'id']),
+		itemName: jStrAny(o, ['itemName', 'collectionName', 'name']),
+		displaySerial: jStrAny(o, ['displaySerial', 'serialNo']),
+		price: jStrAny(o, ['price', 'mailingPrice', 'unitPrice'])
+	} as PreLockItem
+}
+
+// 当前预锁单列表
+export async function getPreLockList(collectionId: string): Promise<PreLockItem[]> {
+	if (MOCK_MARKET) {
+		const list: PreLockItem[] = []
+		for (let i = 0; i < 5; i++) list.push({ id: `${500 + i}`, itemName: '猩猩1号', displaySerial: `AC2343#00${i}/900`, price: '12.00' } as PreLockItem)
+		return await delay<PreLockItem[]>(list)
+	}
+	return rawPage(await get(`/api/market/getPreLockSecondaryMarketList?collectionId=${collectionId}`, null)).items.map((x: any): PreLockItem => toPreLock(x))
+}
+
+// 预锁单筛选：只保留选中的编号（其余释放）
+export async function selectPreLock(collectionId: string, itemIds: string[]): Promise<void> {
+	if (MOCK_MARKET) { await delay<boolean>(true, 200); return }
+	await post('/api/market/selectPreLockSecondaryMarket', { collectionId: collectionId, selectedItemIds: itemIds } as UTSJSONObject)
+}
+
+// 取消预锁单（放弃批量购买时调用）
+export async function cancelPreLock(collectionId: string): Promise<void> {
+	if (MOCK_MARKET) { await delay<boolean>(true, 200); return }
+	await post('/api/market/cancelPreLockSecondaryMarket', { collectionId: collectionId } as UTSJSONObject)
+}
+
+// 批量购买当前预锁单，返回下单结果（交给 handleOrderResult）
+export async function batchBuy(collectionId: string): Promise<any | null> {
+	if (MOCK_MARKET) return await delay<any | null>(null, 400)
+	return await post('/api/market/batchBuySecondaryMarket', { collectionId: collectionId } as UTSJSONObject)
+}
+
+// 成交记录：后端暂无接口，USE_MOCK 时返回假数据，否则返回空列表（TODO 接口出来后替换）
+export async function getDealRecords(collectionId: string, name: string): Promise<DealRecord[]> {
+	const list: DealRecord[] = []
+	if (USE_MOCK) {
+		for (let i = 0; i < 6; i++) list.push({ id: `${collectionId}-${i}`, name: name, displaySerial: `#1314${i}`, price: '199.00', time: '2026-09-12 12:12:32' } as DealRecord)
+	}
+	return await delay<DealRecord[]>(list)
 }

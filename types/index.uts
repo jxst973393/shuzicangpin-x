@@ -543,3 +543,20 @@ export type MyWant = {
 	dealQuantity: number // 已成交数量（字段未确认）
 	createTime: string
 }
+
+// 批量预锁单中的一份（GET /api/market/getPreLockSecondaryMarketList?collectionId=）
+export type PreLockItem = {
+	id: string // 藏品编号 ID（筛选接口 selectedItemIds 传它）
+	itemName: string
+	displaySerial: string
+	price: string
+}
+
+// 成交记录（后端暂无接口）
+export type DealRecord = {
+	id: string
+	name: string
+	displaySerial: string
+	price: string
+	time: string
+}

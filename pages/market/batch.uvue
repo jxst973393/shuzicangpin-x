@@ -1,0 +1,159 @@
+<template>
+	<!-- 批量购买确认（design/挂售弹窗-批量下单1.png）：展示已预锁的藏品，可点 × 去掉不要的（调用筛选接口），
+	     底部合计 →「立即支付」调用批量购买；未支付离开本页时取消预锁单，释放藏品
+	     参数 id = 藏品 ID，name / image 展示用；入口：市场详情「批量购买」弹窗「下一步」 -->
+	<view class="page" :style="{ paddingBottom: (bottomPad + 120) + 'px' }">
+		<page-nav title="批量购买" />
+		<view class="card">
+			<view class="info">
+				<image class="img" :src="image" mode="aspectFill" />
+				<view class="info-right">
+					<text class="name">{{ name }}</text>
+					<view class="row"><text class="row-label">购买最低单价</text><text class="row-value">¥{{ minPrice }}</text></view>
+					<view class="row"><text class="row-label">购买最高单价</text><text class="row-value">¥{{ maxPrice }}</text></view>
+					<view class="row"><text class="row-label row-label-dark">支付总额</text><text class="row-value row-value-dark">¥{{ totalText }}</text></view>
+				</view>
+			</view>
+		</view>
+
+		<view class="card">
+			<text class="count">藏品（{{ items.length }}）</text>
+			<view v-for="it in items" :key="it.id" class="item">
+				<text class="item-name">{{ it.itemName != '' ? it.itemName : name }}</text>
+				<text class="item-serial">{{ it.displaySerial }}</text>
+				<text class="item-price">¥{{ it.price }}</text>
+				<text class="item-del" @click="remove(it)">×</text>
+			</view>
+			<view v-if="status != 'done'" class="state" @click="load">
+				<text class="state-text">{{ status == 'loading' ? '加载中…' : '加载失败，点击重试' }}</text>
+			</view>
+			<view v-else-if="items.length == 0" class="state"><text class="state-text">没有锁定到符合条件的藏品</text></view>
+		</view>
+
+		<view class="bottom" :style="{ paddingBottom: bottomPad + 'px' }">
+			<view :class="items.length > 0 ? 'btn' : 'btn btn-disabled'" @click="pay"><text class="btn-text">立即支付 ¥{{ totalText }}</text></view>
+		</view>
+	</view>
+</template>
+
+<script setup lang="uts">
+	import { PreLockItem } from '@/types/index.uts'
+	import { getPreLockList, selectPreLock, cancelPreLock, batchBuy } from '@/api/market.uts'
+	import { handleOrderResult } from '@/utils/order-actions.uts'
+	import { errorMessage } from '@/utils/validate.uts'
+	import { SAFE_BOTTOM, rpx } from '@/utils/device.uts'
+
+	const bottomPad = SAFE_BOTTOM + rpx(20)
+	let collectionId = ''
+	const name = ref('')
+	const image = ref('')
+	const items = ref<PreLockItem[]>([])
+	const status = ref('loading')
+	// 已下单（支付成功或已生成订单）后离开不再取消预锁
+	let ordered = false
+	let paying = false
+
+	// 价格数组
+	const prices = computed((): number[] => items.value.map((it: PreLockItem): number => {
+		const n = parseFloat(it.price)
+		return isNaN(n) ? 0 : n
+	}))
+	// 最低单价（不用展开运算符，UTS 兼容）
+	const minPrice = computed((): string => {
+		if (prices.value.length == 0) return '--'
+		let m = prices.value[0]
+		prices.value.forEach((n: number) => { if (n < m) m = n })
+		return m.toFixed(2)
+	})
+	// 最高单价
+	const maxPrice = computed((): string => {
+		if (prices.value.length == 0) return '--'
+		let m = prices.value[0]
+		prices.value.forEach((n: number) => { if (n > m) m = n })
+		return m.toFixed(2)
+	})
+	// 合计
+	const totalText = computed((): string => {
+		let t = 0
+		prices.value.forEach((n: number) => { t += n })
+		return t.toFixed(2)
+	})
+
+	// 加载预锁单
+	async function load(): Promise<void> {
+		status.value = 'loading'
+		try {
+			items.value = await getPreLockList(collectionId)
+			status.value = 'done'
+		} catch (e) {
+			status.value = 'error'
+		}
+	}
+
+	// 去掉一份：用剩余编号调用筛选接口
+	const remove = (it: PreLockItem) => {
+		const rest = items.value.filter((x: PreLockItem): boolean => x.id != it.id)
+		selectPreLock(collectionId, rest.map((x: PreLockItem): string => x.id)).then(() => {
+			items.value = rest
+		}).catch((e) => {
+			const msg = errorMessage(e)
+			uni.showToast({ title: msg != '' ? msg : '操作失败', icon: 'none' })
+		})
+	}
+
+	// 立即支付：批量购买，结果交给 handleOrderResult（支付页 / 订单详情 / 订单列表）
+	const pay = () => {
+		if (items.value.length == 0 || paying) return
+		paying = true
+		uni.showLoading({ title: '下单中' })
+		batchBuy(collectionId).then((data) => {
+			uni.hideLoading()
+			paying = false
+			ordered = true
+			handleOrderResult(data)
+		}).catch((e) => {
+			uni.hideLoading()
+			paying = false
+			const msg = errorMessage(e)
+			uni.showToast({ title: msg != '' ? msg : '下单失败', icon: 'none' })
+		})
+	}
+
+	// 参数：id 藏品 ID；name / image 展示用
+	onLoad((options: OnLoadOptions) => {
+		collectionId = options['id'] ?? ''
+		name.value = decodeURIComponent(options['name'] ?? '')
+		image.value = decodeURIComponent(options['image'] ?? '')
+		load()
+	})
+	// 未下单就离开：取消预锁单，释放藏品（失败忽略，后端预锁应有超时）
+	onUnload(() => {
+		if (!ordered) cancelPreLock(collectionId).catch((_) => {})
+	})
+</script>
+
+<style lang="scss">
+	.page { background-color: $color-bg-page; }
+	.card { margin: 20rpx 18rpx 0; padding: 22rpx; background-color: $color-bg; border-radius: $radius-lg; }
+	.info { flex-direction: row; }
+	.img { width: 220rpx; height: 220rpx; border-radius: $radius-md; }
+	.info-right { flex: 1; margin-left: 22rpx; padding-top: 10rpx; }
+	.name { font-size: $font-lg; font-weight: 700; color: $color-text; margin-bottom: 14rpx; lines: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.row { flex-direction: row; justify-content: space-between; height: 42rpx; align-items: center; }
+	.row-label { font-size: 22rpx; color: $color-text-4; }
+	.row-value { font-size: 22rpx; color: $color-text-4; }
+	.row-label-dark { color: $color-text; }
+	.row-value-dark { color: $color-text; }
+	.count { font-size: $font-md; color: $color-text; margin-bottom: 6rpx; }
+	.item { flex-direction: row; align-items: center; height: 80rpx; border-bottom: 1rpx solid $color-bg-block; }
+	.item-name { font-size: $font-base; color: $color-text; font-weight: 500; }
+	.item-serial { flex: 1; margin-left: 16rpx; font-size: 22rpx; color: $color-verified; }
+	.item-price { font-size: $font-base; color: $color-text; font-weight: 500; }
+	.item-del { margin-left: 40rpx; width: 40rpx; text-align: center; font-size: $font-lg; color: $color-text-2; }
+	.state { padding: 40rpx 0; align-items: center; }
+	.state-text { font-size: $font-sm; color: $color-text-4; }
+	.bottom { position: fixed; left: 0; right: 0; bottom: 0; padding: 16rpx 18rpx 0; background-color: $color-bg-page; }
+	.btn { height: 96rpx; border-radius: $radius-pill; background-color: $color-text; align-items: center; justify-content: center; }
+	.btn-disabled { background-color: $color-disabled; }
+	.btn-text { font-size: $font-md; color: $color-white; font-weight: 500; }
+</style>

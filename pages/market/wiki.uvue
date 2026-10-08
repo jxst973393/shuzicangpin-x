@@ -1,0 +1,179 @@
+<template>
+	<!-- 藏品百科（design/藏品百科.png、藏品百科-筛选.png）：两列瀑布流展示全部藏品，右上角筛选 / 搜索
+	     后端没有百科接口，数据来自集市分类 + 分类下藏品（price 为空即已退市）；
+	     设计稿「选择创作者」后端无字段，改为按系列筛选；「即将退市」无字段暂不提供
+	     入口：藏品集市右上角「百科」；点藏品进入市场详情 -->
+	<view class="page">
+		<page-nav title="藏品百科">
+			<template v-slot:right>
+				<text class="nav-icon" @click="showFilter = true">⛉</text>
+				<text class="nav-icon" @click="searching = !searching">⌕</text>
+			</template>
+		</page-nav>
+		<view v-if="searching" class="search">
+			<input class="search-input" :value="keyword" placeholder="搜索藏品名称" placeholder-class="placeholder" :focus="true" @input="onSearch" />
+		</view>
+
+		<view class="cols">
+			<view v-for="col in columns" :key="col.key" class="col">
+				<view v-for="g in col.items" :key="g.id" class="card" @click="toDetail(g)">
+					<image :class="g.tall ? 'img img-tall' : 'img'" :src="g.goods.image" mode="aspectFill" />
+					<view class="body">
+						<view class="name-line">
+							<text class="name">{{ g.goods.name }}</text>
+							<text :class="g.goods.price == '' ? 'tag tag-off' : 'tag'">{{ g.goods.price == '' ? '已退市' : '流通中' }}</text>
+						</view>
+						<view class="limit"><limit-tag :count="g.goods.totalSupply" /></view>
+						<text v-if="g.goods.price != ''" class="price">¥{{ g.goods.price }}</text>
+					</view>
+				</view>
+			</view>
+		</view>
+		<list-status :status="status" empty-text="暂无藏品" @retry="load" />
+
+		<!-- 筛选抽屉 -->
+		<view v-if="showFilter" class="mask" @click="showFilter = false">
+			<view class="drawer" :style="{ paddingTop: statusBarHeight + 'px' }" @click.stop="noop">
+				<text class="drawer-title">筛选</text>
+				<scroll-view class="drawer-scroll" direction="vertical">
+					<text class="group">热销程度</text>
+					<view class="chips">
+						<text v-for="m in marketOptions" :key="m.value" :class="draftMarket == m.value ? 'chip chip-on' : 'chip'" @click="draftMarket = draftMarket == m.value ? '' : m.value">{{ m.label }}</text>
+					</view>
+					<text class="group">选择系列</text>
+					<view class="chips">
+						<text v-for="c in categories" :key="c.id" :class="draftCat == c.id ? 'chip chip-on' : 'chip'" @click="draftCat = draftCat == c.id ? '' : c.id">{{ c.name }}</text>
+					</view>
+				</scroll-view>
+				<view class="drawer-btns" :style="{ paddingBottom: bottomPad + 'px' }">
+					<view class="dbtn dbtn-gray" @click="resetFilter"><text class="dbtn-text dbtn-text-dark">重置</text></view>
+					<view class="dbtn" @click="applyFilter"><text class="dbtn-text">确认</text></view>
+				</view>
+			</view>
+		</view>
+	</view>
+</template>
+
+<script setup lang="uts">
+	import { MarketCategory, MarketGoods, TabOption } from '@/types/index.uts'
+	import { getMarketCategories, getMarketGoods } from '@/api/market.uts'
+	import { openMarketDetail } from '@/utils/market.uts'
+	import { STATUS_BAR_HEIGHT, SAFE_BOTTOM, rpx } from '@/utils/device.uts'
+
+	// 带系列 ID 的藏品
+	type WikiGoods = { id: string, catId: string, goods: MarketGoods, tall: boolean }
+	// 瀑布流的一列
+	type WikiColumn = { key: string, items: WikiGoods[] }
+
+	const statusBarHeight = STATUS_BAR_HEIGHT
+	const bottomPad = SAFE_BOTTOM + rpx(20)
+	const marketOptions: TabOption[] = [{ label: '流通中', value: 'on' }, { label: '已退市', value: 'off' }]
+
+	const categories = ref<MarketCategory[]>([])
+	const all = ref<WikiGoods[]>([])
+	const status = ref('loading')
+	const keyword = ref('')
+	const searching = ref(false)
+
+	// 已生效的筛选 / 抽屉里的草稿
+	const showFilter = ref(false)
+	const market = ref('')
+	const cat = ref('')
+	const draftMarket = ref('')
+	const draftCat = ref('')
+
+	// 按筛选和关键词过滤
+	const filtered = computed((): WikiGoods[] => all.value.filter((g: WikiGoods): boolean => {
+		if (market.value == 'on' && g.goods.price == '') return false
+		if (market.value == 'off' && g.goods.price != '') return false
+		if (cat.value != '' && g.catId != cat.value) return false
+		if (keyword.value != '' && !g.goods.name.includes(keyword.value)) return false
+		return true
+	}))
+	// 分到左右两列（交替放，高图 / 矮图错开形成瀑布流）
+	const columns = computed((): WikiColumn[] => {
+		const left: WikiGoods[] = []
+		const right: WikiGoods[] = []
+		filtered.value.forEach((g: WikiGoods, i: number) => { if (i % 2 == 0) left.push(g); else right.push(g) })
+		return [{ key: 'l', items: left } as WikiColumn, { key: 'r', items: right } as WikiColumn]
+	})
+
+	// 加载所有系列及其藏品（逐个请求，避免 Promise.all）
+	async function load(): Promise<void> {
+		status.value = 'loading'
+		try {
+			categories.value = await getMarketCategories()
+			const list: WikiGoods[] = []
+			for (let i = 0; i < categories.value.length; i++) {
+				const c = categories.value[i]
+				const goods = await getMarketGoods(c.id)
+				goods.forEach((g: MarketGoods) => {
+					list.push({ id: `${c.id}-${g.id}`, catId: c.id, goods: g, tall: list.length % 4 == 1 || list.length % 4 == 2 } as WikiGoods)
+				})
+			}
+			all.value = list
+			status.value = list.length == 0 ? 'empty' : 'noMore'
+		} catch (e) {
+			status.value = 'error'
+		}
+	}
+
+	// 搜索输入
+	const onSearch = (e: UniInputEvent) => { keyword.value = e.detail.value.trim() }
+	// 阻止点击抽屉关闭
+	const noop = () => {}
+	// 重置筛选
+	const resetFilter = () => { draftMarket.value = ''; draftCat.value = '' }
+	// 确认筛选
+	const applyFilter = () => {
+		market.value = draftMarket.value
+		cat.value = draftCat.value
+		showFilter.value = false
+	}
+	// 打开筛选时，草稿同步为当前筛选
+	watch(showFilter, (v: boolean) => {
+		if (v) { draftMarket.value = market.value; draftCat.value = cat.value }
+	})
+
+	// 点藏品：进入市场详情
+	const toDetail = (g: WikiGoods) => { openMarketDetail(g.goods.id) }
+
+	onLoad((_) => { load() })
+	onPullDownRefresh(() => {
+		load().then(() => { uni.stopPullDownRefresh() })
+	})
+</script>
+
+<style lang="scss">
+	.page { background-color: $color-bg-page; padding-bottom: 60rpx; }
+	.nav-icon { font-size: $font-xl; color: $color-text; padding: 0 14rpx; }
+	.search { padding: 10rpx 18rpx; }
+	.search-input { height: 72rpx; padding: 0 24rpx; border-radius: $radius-pill; background-color: $color-bg; font-size: $font-sm; }
+	.placeholder { color: $color-placeholder; }
+	.cols { flex-direction: row; justify-content: space-between; padding: 10rpx 18rpx 0; }
+	.col { width: 348rpx; }
+	.card { margin-bottom: 16rpx; background-color: $color-bg; border-radius: $radius-md; overflow: hidden; }
+	.img { width: 348rpx; height: 340rpx; }
+	.img-tall { height: 440rpx; }
+	.body { padding: 14rpx 16rpx 18rpx; }
+	.name-line { flex-direction: row; align-items: center; }
+	.name { font-size: $font-base; font-weight: 700; color: $color-text; lines: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.tag { margin-left: 10rpx; padding: 2rpx 8rpx; font-size: 20rpx; color: $color-tag-green; background-color: $color-tag-green-bg; border-radius: 4rpx; }
+	.tag-off { color: $color-text-3; background-color: $color-bg-block; }
+	.limit { margin-top: 10rpx; flex-direction: row; }
+	.price { margin-top: 10rpx; font-size: $font-sm; color: $color-primary; }
+
+	.mask { position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 300; background-color: $color-sheet-mask; align-items: flex-end; }
+	.drawer { width: 570rpx; height: 100%; background-color: $color-bg-page; padding-left: 26rpx; padding-right: 26rpx; }
+	.drawer-title { height: 100rpx; line-height: 100rpx; font-size: $font-lg; font-weight: 700; color: $color-text; }
+	.drawer-scroll { flex: 1; }
+	.group { margin-top: 20rpx; font-size: $font-md; color: $color-text; }
+	.chips { flex-direction: row; flex-wrap: wrap; justify-content: space-between; }
+	.chip { width: 244rpx; height: 72rpx; line-height: 72rpx; margin-top: 24rpx; text-align: center; border-radius: $radius-pill; background-color: $color-bg; font-size: $font-sm; color: $color-text-2; lines: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.chip-on { background-color: $color-primary; color: $color-white; }
+	.drawer-btns { flex-direction: row; justify-content: space-between; padding-top: 20rpx; }
+	.dbtn { width: 244rpx; height: 90rpx; border-radius: $radius-pill; background-color: $color-text; align-items: center; justify-content: center; }
+	.dbtn-gray { background-color: $color-disabled; }
+	.dbtn-text { font-size: $font-md; color: $color-white; }
+	.dbtn-text-dark { color: $color-text; }
+</style>

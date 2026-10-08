@@ -38,7 +38,10 @@
 		{ "path": "pages/market/detail", "style": { "navigationStyle": "custom", "enablePullDownRefresh": true, "onReachBottomDistance": 100 } },
 		{ "path": "pages/market/sell", "style": { "navigationStyle": "custom", "enablePullDownRefresh": true } },
 		{ "path": "pages/market/mine", "style": { "navigationStyle": "custom", "enablePullDownRefresh": true } },
-		{ "path": "pages/market/listing", "style": { "navigationStyle": "custom" } }
+		{ "path": "pages/market/listing", "style": { "navigationStyle": "custom" } },
+		{ "path": "pages/market/batch", "style": { "navigationStyle": "custom" } },
+		{ "path": "pages/market/deals", "style": { "navigationStyle": "custom" } },
+		{ "path": "pages/market/wiki", "style": { "navigationStyle": "custom", "enablePullDownRefresh": true } }
 	],
 	"tabBar": {
 		"color": "#808080",

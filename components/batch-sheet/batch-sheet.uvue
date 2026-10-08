@@ -1,0 +1,87 @@
+<template>
+	<!-- 批量下单弹窗（design/挂售弹窗-批量下单.png）：最高单价 + 下单数量 →「下一步」
+	     emit('confirm', 最高单价, 数量)，由市场详情调用预锁单接口后进入批量购买页 -->
+	<view v-if="show" class="mask" @click="close">
+		<view class="sheet" :style="{ paddingBottom: bottomPad + 'px' }" @click.stop="noop">
+			<view class="info">
+				<image class="img" :src="image" mode="aspectFill" />
+				<view class="info-right">
+					<text class="name">{{ name }}</text>
+					<text v-if="floorPrice != ''" class="sub">当前寄售地板价 ¥{{ floorPrice }}</text>
+				</view>
+			</view>
+			<view class="label-line"><text class="label">最高单价</text><text class="hint">输入可接受的最高单价</text></view>
+			<input class="input" type="digit" :value="price" placeholder="0.00" placeholder-class="placeholder" @input="onPrice" />
+			<text class="label">下单数量</text>
+			<input class="input" type="number" :value="num" placeholder="0" placeholder-class="placeholder" @input="onNum" />
+			<view class="btn" @click="submit"><text class="btn-text">下一步</text></view>
+		</view>
+	</view>
+</template>
+
+<script setup lang="uts">
+	import { SAFE_BOTTOM, rpx } from '@/utils/device.uts'
+
+	const props = withDefaults(defineProps<{
+		show: boolean
+		name: string
+		image?: string
+		floorPrice?: string
+		maxNum?: number // 最多可下单数量（当前寄售数），0 表示不限
+	}>(), { image: '', floorPrice: '', maxNum: 0 })
+	const emit = defineEmits<{
+		(e: 'close'): void
+		(e: 'confirm', maxPrice: string, num: number): void
+	}>()
+
+	const bottomPad = SAFE_BOTTOM + rpx(20)
+	const price = ref('')
+	const num = ref('')
+
+	// 单价输入：数字 + 最多两位小数
+	const onPrice = (e: UniInputEvent) => {
+		let v = e.detail.value.replace(/[^\d.]/g, '')
+		const dot = v.indexOf('.')
+		if (dot >= 0) v = v.substring(0, dot + 1) + v.substring(dot + 1).replace(/\./g, '').substring(0, 2)
+		price.value = v
+	}
+	// 数量输入：只保留数字
+	const onNum = (e: UniInputEvent) => { num.value = e.detail.value.replace(/\D/g, '').substring(0, 3) }
+
+	// 阻止点击面板关闭
+	const noop = () => {}
+	// 关闭
+	const close = () => { emit('close') }
+
+	// 校验后提交
+	const submit = () => {
+		const p = parseFloat(price.value)
+		const n = parseInt(num.value)
+		if (isNaN(p) || p <= 0) { uni.showToast({ title: '请输入最高单价', icon: 'none' }); return }
+		if (isNaN(n) || n <= 0) { uni.showToast({ title: '请输入下单数量', icon: 'none' }); return }
+		if (props.maxNum > 0 && n > props.maxNum) { uni.showToast({ title: `当前最多可下单 ${props.maxNum} 份`, icon: 'none' }); return }
+		emit('confirm', p.toFixed(2), n)
+	}
+
+	// 每次打开重置
+	watch((): boolean => props.show, (v: boolean) => {
+		if (v) { price.value = ''; num.value = '' }
+	})
+</script>
+
+<style lang="scss">
+	.mask { position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 300; background-color: $color-sheet-mask; justify-content: flex-end; }
+	.sheet { background-color: $color-bg; border-top-left-radius: $radius-xl; border-top-right-radius: $radius-xl; padding: 30rpx 18rpx 0; }
+	.info { flex-direction: row; }
+	.img { width: 220rpx; height: 220rpx; border-radius: $radius-md; }
+	.info-right { flex: 1; margin-left: 22rpx; padding-top: 20rpx; }
+	.name { font-size: $font-lg; font-weight: 700; color: $color-text; lines: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.sub { margin-top: 14rpx; font-size: 22rpx; color: $color-text-3; }
+	.label-line { flex-direction: row; align-items: center; }
+	.label { margin-top: 30rpx; font-size: $font-md; color: $color-text; }
+	.hint { margin-top: 30rpx; margin-left: 20rpx; font-size: $font-sm; color: $color-text-4; }
+	.input { margin-top: 18rpx; height: 100rpx; padding: 0 22rpx; border-radius: $radius-md; background-color: $color-bg-block; font-size: $font-md; color: $color-text; }
+	.placeholder { color: $color-placeholder; }
+	.btn { margin-top: 50rpx; height: 96rpx; border-radius: $radius-pill; background-color: $color-text; align-items: center; justify-content: center; }
+	.btn-text { font-size: $font-md; color: $color-white; font-weight: 500; }
+</style>

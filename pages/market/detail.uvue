@@ -32,7 +32,7 @@
 			<view class="deal">
 				<view class="deal-head">
 					<text class="deal-title">成交详情</text>
-					<text class="deal-more" @click="toast('成交记录')">查看更多 ›</text>
+					<text class="deal-more" @click="toDeals">查看更多 ›</text>
 				</view>
 				<view class="stats">
 					<view class="stat stat-1"><text class="stat-label">总成交量</text><text class="stat-value">{{ dash(info!.totalVolume) }}</text></view>
@@ -98,12 +98,14 @@
 		<!-- 底部操作 -->
 		<view v-if="info != null" class="bottom" :style="{ paddingBottom: bottomPad + 'px' }">
 			<template v-if="tab == 'sell'">
-				<view class="btn btn-dark" @click="toast('批量购买')"><text class="btn-text">批量购买</text></view>
+				<view class="btn btn-dark" @click="openBatch"><text class="btn-text">批量购买</text></view>
 				<view :class="consignments.length > 0 ? 'btn btn-light' : 'btn btn-disabled'" @click="onBuyCheapest"><text class="btn-text btn-text-dark">立即购买</text></view>
 			</template>
 			<view v-else class="btn btn-dark btn-full" @click="openWant"><text class="btn-text">发布求购</text></view>
 		</view>
 
+		<!-- 批量下单弹窗 -->
+		<batch-sheet :show="showBatch" :name="info?.name ?? ''" :image="info?.image ?? ''" :floor-price="floorPrice" :max-num="consignments.length" @close="showBatch = false" @confirm="onBatchConfirm" />
 		<!-- 发布求购弹窗 -->
 		<want-sheet :show="showWant" :name="info?.name ?? ''" :image="info?.image ?? ''" :floor-price="floorPrice" @close="showWant = false" @confirm="onWantConfirm" />
 		<!-- 出售给求购：支付密码 -->
@@ -113,7 +115,7 @@
 
 <script setup lang="uts">
 	import { MarketInfo, Consignment, WantOrder, PageResult } from '@/types/index.uts'
-	import { getMarketInfo, getConsignments, getWantOrders, buyConsignment, pushWant, sellToWant } from '@/api/market.uts'
+	import { getMarketInfo, getConsignments, getWantOrders, buyConsignment, pushWant, sellToWant, preLockBatch } from '@/api/market.uts'
 	import { requireLogin, requireRealName } from '@/utils/auth.uts'
 	import { handleOrderResult } from '@/utils/order-actions.uts'
 	import { errorMessage } from '@/utils/validate.uts'
@@ -141,8 +143,6 @@
 	// 空值显示「--」
 	const dash = (v: string): string => v != '' ? v : '--'
 
-	// 未开发功能提示（第 2、3 轮实现）
-	const toast = (title: string) => { uni.showToast({ title: `${title}（开发中）`, icon: 'none' }) }
 
 	// 加载市场详情
 	async function loadInfo(): Promise<void> {
@@ -237,6 +237,34 @@
 		const i = info.value
 		if (i == null || !requireLogin()) return
 		uni.navigateTo({ url: `/pages/market/sell?id=${collectionId}&name=${encodeURIComponent(i.name)}&image=${encodeURIComponent(i.image)}&floor=${floorPrice.value}` })
+	}
+
+	// 成交详情
+	const toDeals = () => {
+		uni.navigateTo({ url: `/pages/market/deals?id=${collectionId}&name=${encodeURIComponent(info.value?.name ?? '')}` })
+	}
+
+	// 批量购买：需要登录 + 实名，且有寄售
+	const showBatch = ref(false)
+	const openBatch = () => {
+		if (!requireLogin() || !requireRealName()) return
+		if (consignments.value.length == 0) { uni.showToast({ title: '暂无寄售', icon: 'none' }); return }
+		showBatch.value = true
+	}
+
+	// 批量下单「下一步」：预锁单成功后进入批量购买确认页
+	const onBatchConfirm = (maxPrice: string, num: number) => {
+		showBatch.value = false
+		uni.showLoading({ title: '锁定中' })
+		preLockBatch(collectionId, num, maxPrice).then((_) => {
+			uni.hideLoading()
+			const i = info.value
+			uni.navigateTo({ url: `/pages/market/batch?id=${collectionId}&name=${encodeURIComponent(i?.name ?? '')}&image=${encodeURIComponent(i?.image ?? '')}` })
+		}).catch((e) => {
+			uni.hideLoading()
+			const msg = errorMessage(e)
+			uni.showToast({ title: msg != '' ? msg : '没有符合条件的寄售', icon: 'none' })
+		})
 	}
 
 	// 发布求购：需要登录 + 实名
