@@ -24,10 +24,11 @@
 				<!-- 个人简介：后端暂无该字段，显示花藏号 -->
 				<text v-if="user!.uid != ''" class="bio">花藏号：{{ user!.uid }}</text>
 				<view class="counts">
-					<text class="count-label">粉丝</text>
-					<text class="count-value">{{ formatCount(user!.followerCount) }}</text>
-					<text class="count-label count-gap">关注</text>
-					<text class="count-value">{{ formatCount(user!.followCount) }}</text>
+					<text class="count-label" @click="toFollows('followers')">粉丝</text>
+					<text class="count-value" @click="toFollows('followers')">{{ formatCount(user!.followerCount) }}</text>
+					<text class="count-label count-gap" @click="toFollows('follows')">关注</text>
+					<text class="count-value" @click="toFollows('follows')">{{ formatCount(user!.followCount) }}</text>
+					<text v-if="isSelf" class="count-label count-gap" @click="toFavorites">收藏</text>
 					<view class="counts-space" />
 					<!-- 本人：编辑资料；他人：关注 / 已关注 -->
 					<view v-if="isSelf" class="action-btn action-btn-outline" @click="toEdit">
@@ -202,6 +203,11 @@
 			user.value = isSelf.value ? await getUserInfo() : await getOtherUserInfo(userId)
 		} catch (e) {}
 	}
+
+	// 关注 / 粉丝列表（接口只有「我的」，仅本人可进）
+	const toFollows = (t: string) => { if (isSelf.value) uni.navigateTo({ url: `/pages/user/follows?type=${t}` }) }
+	// 我收藏的帖子（本人）
+	const toFavorites = () => { uni.navigateTo({ url: '/pages/community/favorites' }) }
 
 	// 编辑资料（本人）
 	const toEdit = () => { uni.navigateTo({ url: '/pages/user/edit' }) }

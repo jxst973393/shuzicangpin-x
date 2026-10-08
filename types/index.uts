@@ -810,3 +810,14 @@ export type PointRecord = {
 	amount: number // 正数收入 / 负数支出
 	time: string
 }
+
+// 关注 / 粉丝列表项（GET /api/user/follow/my-follows、my-followers）
+export type FollowUser = {
+	id: string
+	nickname: string
+	avatar: string
+	verified: boolean
+	level: number
+	followerCount: number
+	followed: boolean // 我是否已关注对方
+}

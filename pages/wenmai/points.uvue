@@ -1,6 +1,6 @@
 <template>
 	<!-- 文脉积分明细（PPT「文脉积分记录 / 获取规则」，无设计稿）：当前积分 + 获取规则入口 + 收支明细
-	     数据见 api/shop.uts getWenmaiPoints / getPointRecords（MOCK_SHOP 切换）；入口：文脉专区「积分记录」、我的「文脉积分」 -->
+	     数据：余额 / 明细走现有代币接口 getUserTokenList、getUserTokenLog（代币名 WENMAI_TOKEN_NAME，见 api/shop.uts）；入口：文脉专区「积分记录」、我的「文脉积分」 -->
 	<view class="page">
 		<page-nav title="文脉积分">
 			<template v-slot:right>

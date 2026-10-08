@@ -8,6 +8,7 @@
  *  - 评论        GET    /api/comment/list?postId=&page=&size=；POST /api/comment/add { postId, content, rootId?, parentId? }；
  *               DELETE /api/comment/delete/{commentId}；POST /api/comment/like/{commentId}
  *  - 关注        POST   /api/user/follow/toggle（api/user.uts 的 toggleFollow）
+ *  - 我的收藏    GET    /api/post/my-favorites?pageNum=&pageSize=
  * 后端待补（MOCK_PENDING / MOCK_TOPIC 切换）：「关注」Tab GET /api/post/follow-list、热门活动 GET /api/activity/list、话题
  * MOCK_COMMUNITY 为 true 时全部使用 mock/community.uts
  */
@@ -84,6 +85,13 @@ export async function searchPosts(keyword: string, page: number, pageSize: numbe
 export async function getUserPosts(userId: string, page: number, pageSize: number): Promise<PageResult<Post>> {
 	if (MOCK_PENDING) return paginate<Post>([] as Post[], page, pageSize)
 	const raw = rawPage(await get(`/api/post/user-posts?userId=${userId}&pageNum=${page}&pageSize=${pageSize}`, null))
+	return { list: raw.items.map((x: any): Post => toPost(x)), total: raw.total, page: page, pageSize: pageSize } as PageResult<Post>
+}
+
+// 我收藏的帖子（分页）：GET /api/post/my-favorites?pageNum=&pageSize=
+export async function getMyFavoritePosts(page: number, pageSize: number): Promise<PageResult<Post>> {
+	if (MOCK_COMMUNITY) return await delay<PageResult<Post>>(paginate<Post>(allPosts.filter((p: Post): boolean => p.favorited), page, pageSize))
+	const raw = rawPage(await get(`/api/post/my-favorites?pageNum=${page}&pageSize=${pageSize}`, null))
 	return { list: raw.items.map((x: any): Post => toPost(x)), total: raw.total, page: page, pageSize: pageSize } as PageResult<Post>
 }
 

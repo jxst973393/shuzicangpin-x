@@ -1,0 +1,100 @@
+<template>
+	<!-- 我的关注 / 我的粉丝（无单独设计稿，行样式同社区作者行）：Tab 切换；可关注 / 取消关注；点头像进主页
+	     接口：/api/user/follow/my-follows、my-followers（真实接口）；参数 type = follows | followers；入口：个人主页「关注 / 粉丝」 -->
+	<view class="page">
+		<page-nav title="关注与粉丝" />
+		<view class="tabs"><tab-switch :tabs="tabs" v-model="type" :center="true" @change="onTab" /></view>
+		<view v-for="u in list" :key="u.id" class="row" @click="toUser(u)">
+			<image class="avatar" :src="u.avatar" mode="aspectFill" />
+			<view class="info">
+				<view class="name-line">
+					<text class="name">{{ u.nickname }}</text>
+					<text v-if="u.verified" class="tag">已实名</text>
+				</view>
+				<text class="sub">粉丝 {{ u.followerCount }}</text>
+			</view>
+			<view :class="u.followed ? 'btn btn-off' : 'btn'" @click.stop="onFollow(u)">
+				<text :class="u.followed ? 'btn-text btn-text-off' : 'btn-text'">{{ u.followed ? (type == 'followers' ? '互相关注' : '已关注') : (type == 'followers' ? '回关' : '关注') }}</text>
+			</view>
+		</view>
+		<list-status :status="listStatus" :empty-text="type == 'follows' ? '还没有关注任何人' : '还没有粉丝'" @retry="load(false)" />
+	</view>
+</template>
+
+<script setup lang="uts">
+	import { FollowUser, TabOption, PageResult } from '@/types/index.uts'
+	import { getFollowList, toggleFollow } from '@/api/user.uts'
+
+	const PAGE_SIZE = 20
+	const tabs: TabOption[] = [{ label: '关注', value: 'follows' }, { label: '粉丝', value: 'followers' }]
+	const type = ref('follows')
+	const list = ref<FollowUser[]>([])
+	const listStatus = ref('more')
+	let page = 1
+	let reqId = 0
+
+	// 分页加载当前 Tab
+	async function load(reset: boolean): Promise<void> {
+		const s = listStatus.value
+		if (!reset && (s == 'loading' || s == 'noMore' || s == 'empty')) return
+		if (reset) page = 1
+		const id = ++reqId
+		listStatus.value = 'loading'
+		try {
+			const res: PageResult<FollowUser> = await getFollowList(type.value, page, PAGE_SIZE)
+			if (id != reqId) return
+			list.value = reset ? res.list : list.value.concat(res.list)
+			page++
+			if (list.value.length == 0) listStatus.value = 'empty'
+			else listStatus.value = (list.value.length >= res.total || res.list.length == 0) ? 'noMore' : 'more'
+		} catch (e) {
+			if (id == reqId) listStatus.value = 'error'
+		}
+	}
+
+	// 切换 Tab
+	const onTab = (_: string) => { list.value = []; load(true) }
+
+	// 进入主页
+	const toUser = (u: FollowUser) => { uni.navigateTo({ url: `/pages/user/home?userId=${u.id}` }) }
+
+	// 关注 / 取消关注（切换式接口，先改界面，失败回滚）；取消前确认
+	function doToggle(u: FollowUser) {
+		u.followed = !u.followed
+		toggleFollow(u.id).catch((_) => {
+			u.followed = !u.followed
+			uni.showToast({ title: '操作失败，请重试', icon: 'none' })
+		})
+	}
+	const onFollow = (u: FollowUser) => {
+		if (!u.followed) { doToggle(u); return }
+		uni.showModal({ title: '提示', content: `确定不再关注「${u.nickname}」吗？`, success: (res) => { if (res.confirm) doToggle(u) } })
+	}
+
+	// 参数 type
+	onLoad((options: OnLoadOptions) => {
+		const t = options['type'] ?? ''
+		if (t != '') type.value = t
+		load(true)
+	})
+	onPullDownRefresh(() => {
+		load(true).then(() => { uni.stopPullDownRefresh() })
+	})
+	onReachBottom(() => { load(false) })
+</script>
+
+<style lang="scss">
+	.page { flex: 1; background-color: $color-bg; padding-bottom: 40rpx; }
+	.tabs { padding: 0 18rpx; }
+	.row { flex-direction: row; align-items: center; margin: 0 24rpx; padding: 24rpx 0; border-bottom: 1rpx solid $color-bg-block; }
+	.avatar { width: 88rpx; height: 88rpx; border-radius: 44rpx; }
+	.info { flex: 1; margin-left: 20rpx; }
+	.name-line { flex-direction: row; align-items: center; }
+	.name { font-size: $font-base; color: $color-text; font-weight: 500; }
+	.tag { margin-left: 10rpx; padding: 2rpx 10rpx; border-radius: 4rpx; background-color: $color-verified-bg; font-size: 20rpx; color: $color-verified; }
+	.sub { margin-top: 6rpx; font-size: 22rpx; color: $color-text-4; }
+	.btn { height: 56rpx; padding: 0 26rpx; border-radius: $radius-pill; background-color: $color-follow; align-items: center; justify-content: center; }
+	.btn-off { background-color: $color-bg-block; }
+	.btn-text { font-size: $font-sm; color: $color-white; }
+	.btn-text-off { color: $color-text-3; }
+</style>

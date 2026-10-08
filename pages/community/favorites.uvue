@@ -1,0 +1,56 @@
+<template>
+	<!-- 我的收藏（帖子）（无单独设计稿，列表复用 post-item）：取消收藏后从列表移除
+	     接口：GET /api/post/my-favorites（真实接口）；入口：个人主页（本人）「收藏」、帖子详情收藏后 -->
+	<view class="page">
+		<page-nav title="我的收藏" />
+		<view v-for="p in posts" :key="p.id">
+			<post-item :item="p" :show-time-in-head="true" @open="openPost" @user="openUser" @like="onLike" @comment="openPost" />
+		</view>
+		<list-status :status="listStatus" empty-text="还没有收藏的动态" @retry="load(false)" />
+	</view>
+</template>
+
+<script setup lang="uts">
+	import { Post, Author, PageResult } from '@/types/index.uts'
+	import { getMyFavoritePosts } from '@/api/community.uts'
+	import { togglePostLike } from '@/utils/post-actions.uts'
+
+	const PAGE_SIZE = 10
+	const posts = ref<Post[]>([])
+	const listStatus = ref('more')
+	let page = 1
+
+	// 分页加载
+	async function load(reset: boolean): Promise<void> {
+		const s = listStatus.value
+		if (!reset && (s == 'loading' || s == 'noMore' || s == 'empty')) return
+		if (reset) page = 1
+		listStatus.value = 'loading'
+		try {
+			const res: PageResult<Post> = await getMyFavoritePosts(page, PAGE_SIZE)
+			posts.value = reset ? res.list : posts.value.concat(res.list)
+			page++
+			if (posts.value.length == 0) listStatus.value = 'empty'
+			else listStatus.value = (posts.value.length >= res.total || res.list.length == 0) ? 'noMore' : 'more'
+		} catch (e) {
+			listStatus.value = 'error'
+		}
+	}
+
+	// 帖子操作
+	const openPost = (p: Post) => { uni.navigateTo({ url: `/pages/community/detail?id=${p.id}` }) }
+	const openUser = (a: Author) => { uni.navigateTo({ url: `/pages/user/home?userId=${a.id}` }) }
+	const onLike = (p: Post) => { togglePostLike(p) }
+
+	onLoad((_) => { load(true) })
+	// 从详情返回（可能取消了收藏）时刷新
+	onShow(() => { if (page > 1) load(true) })
+	onPullDownRefresh(() => {
+		load(true).then(() => { uni.stopPullDownRefresh() })
+	})
+	onReachBottom(() => { load(false) })
+</script>
+
+<style lang="scss">
+	.page { background-color: $color-bg; padding: 0 0 40rpx; }
+</style>

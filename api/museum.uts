@@ -7,10 +7,12 @@
  *  TODO minerTypeId 藏馆对应哪个类型需后端确认，暂用 MUSEUM_MINER_TYPE_ID
  * 展位（解锁数、放置藏品、一键放置）后端暂无：MOCK_MUSEUM_SLOT = true 用假数据，接口约定见 docs/缺失接口清单.md：
  *  - 展位信息  GET  /api/museum/slots → { unlocked, total, unlockCollectionName }
- *  - 放置藏品  POST /api/museum/place { collectionItemId }
+ *  - 放置藏品  POST /api/controller/placeCollection { collectionItemId }（现有接口，已接）
  *  - 一键放置  POST /api/museum/autoPlace
  */
-import { MuseumSummary, HallItem, PageResult } from '@/types/index.uts'
+import { MuseumSummary, HallItem, PageResult, CollectionItem, OwnedItem } from '@/types/index.uts'
+import { getMyCollections } from '@/api/user.uts'
+import { getOwnedItems } from '@/api/collection.uts'
 import { MOCK_MUSEUM_SLOT } from '@/config/env.uts'
 import { get, post } from '@/utils/request.uts'
 import { asObj, jStr, jStrAny, jNumAny, rawPage } from '@/utils/json.uts'
@@ -70,13 +72,27 @@ export async function getMuseumSlots(): Promise<MuseumSlots> {
 }
 
 // 放置一件藏品到空展位
+// 接口：POST /api/controller/placeCollection { collectionItemId }（「放置藏品到矿厂」，真实接口）
 export async function placeItem(itemId: string): Promise<void> {
-	if (MOCK_MUSEUM_SLOT) { await delay<boolean>(true, 300); return }
-	await post('/api/museum/place', { collectionItemId: itemId } as UTSJSONObject)
+	await post('/api/controller/placeCollection', { collectionItemId: itemId } as UTSJSONObject)
 }
 
-// 一键放置
-export async function autoPlace(): Promise<void> {
-	if (MOCK_MUSEUM_SLOT) { await delay<boolean>(true, 300); return }
+// 一键放置：后端有 /api/museum/autoPlace 时直接调用；MOCK_MUSEUM_SLOT 时用现有接口逐个放置「持有中」的编号（最多填满空展位）
+export async function autoPlace(emptySlots: number): Promise<number> {
+	if (!MOCK_MUSEUM_SLOT) {
+		await post('/api/museum/autoPlace', {} as UTSJSONObject)
+		return -1
+	}
+	let placed = 0
+	const groups: PageResult<CollectionItem> = await getMyCollections('', 1, 100)
+	for (let i = 0; i < groups.list.length && placed < emptySlots; i++) {
+		const owned: PageResult<OwnedItem> = await getOwnedItems(groups.list[i].id, 1, 20)
+		for (let j = 0; j < owned.list.length && placed < emptySlots; j++) {
+			if (owned.list[j].status != 1) continue
+			try { await placeItem(owned.list[j].id); placed++ } catch (e) {}
+		}
+	}
+	return placed
+}
 	await post('/api/museum/autoPlace', {} as UTSJSONObject)
 }

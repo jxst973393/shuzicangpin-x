@@ -3,7 +3,7 @@
  *  - 藏品数量：getCollectionByGroup 各系列份数之和
  *  - 待付款角标：藏品订单「待付款」总数
  *  - 挂售角标：我的挂售「寄售中」总数（集市关闭时跳过）
- *  - 文脉积分：文脉积分接口（MOCK_SHOP 为 true 时跳过，保持 0）
+ *  - 文脉积分：代币接口 getUserTokenList（tokenName = 文脉）
  * 后端若在 getUserInfo 直接返回这些字段（toUserInfo 已兼容），这里的统计结果会覆盖为最新值；每项失败互不影响
  */
 import { UserInfo, CollectionItem, PageResult, CollectionOrder, MyListing } from '@/types/index.uts'
@@ -11,7 +11,7 @@ import { getMyCollections } from '@/api/user.uts'
 import { getOrders } from '@/api/order.uts'
 import { getMyListings } from '@/api/market.uts'
 import { getWenmaiPoints } from '@/api/shop.uts'
-import { FEATURE_MARKET, MOCK_SHOP } from '@/config/env.uts'
+import { FEATURE_MARKET } from '@/config/env.uts'
 
 // 补全资产和角标（直接修改传入的 user，页面持有的是同一个响应式对象）
 export async function fillUserStats(user: UserInfo): Promise<void> {
@@ -31,7 +31,5 @@ export async function fillUserStats(user: UserInfo): Promise<void> {
 			user.orderCounts.listing = listing.total
 		} catch (e) {}
 	}
-	if (!MOCK_SHOP) {
-		try { user.assets.points = await getWenmaiPoints() } catch (e) {}
-	}
+	try { user.assets.points = await getWenmaiPoints() } catch (e) {}
 }

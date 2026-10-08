@@ -266,11 +266,23 @@ export async function deleteAddress(id: string): Promise<void> {
 // ============ 文脉专区 ============
 
 // 文脉积分余额：GET /api/wenmai/points（返回数字，或 { points }）
+// 文脉积分对应的代币名称（后端代币体系里的名称，待后端确认；确认后只改这里）
+export const WENMAI_TOKEN_NAME = '文脉'
+
+// 文脉代币信息（id 用于查流水）；没有该代币时返回 null
+async function getWenmaiToken(): Promise<UTSJSONObject | null> {
+	const items = rawPage(await get(`/api/user/getUserTokenList?tokenName=${encodeURIComponent(WENMAI_TOKEN_NAME)}`, null)).items
+	if (items.length == 0) return null
+	return asObj(items[0])
+}
+
+/**
+ * 文脉积分余额：用现有代币接口 GET /api/user/getUserTokenList?tokenName=文脉（真实接口；字段兼容 balance / amount / num）
+ * 后端没有「文脉」代币时显示 0
+ */
 export async function getWenmaiPoints(): Promise<number> {
-	if (MOCK_SHOP) return await delay<number>(0)
-	const data = await get('/api/wenmai/points', null)
-	if (data != null && typeof data == 'number') return data as number
-	return jNumAny(asObj(data), ['points', 'balance'], 0)
+	const t = await getWenmaiToken()
+	return t == null ? 0 : jNumAny(t, ['balance', 'amount', 'num', 'available', 'tokenBalance'], 0)
 }
 
 // 后端文脉商品 → WenmaiGoods
@@ -474,19 +486,18 @@ export function mockShip(id: string) {
 // ============ 文脉积分明细 ============
 
 // 积分明细：GET /api/wenmai/points/records?current=&size=
+// 积分明细：现有代币流水接口 GET /api/user/getUserTokenLog?current=&size=&tokenId=（真实接口；type 不传为全部）
 export async function getPointRecords(page: number, pageSize: number): Promise<PageResult<PointRecord>> {
-	if (MOCK_SHOP) {
-		const list: PointRecord[] = page == 1 ? [
-			{ id: 'p1', title: '每日签到', amount: 3, time: '2026-09-12 09:12' } as PointRecord,
-			{ id: 'p2', title: '兑换「西汉青铜器」', amount: -188, time: '2026-09-10 20:00' } as PointRecord,
-			{ id: 'p3', title: '藏馆收益', amount: 12, time: '2026-09-09 08:00' } as PointRecord
-		] : [] as PointRecord[]
-		return await delay<PageResult<PointRecord>>({ list: list, total: 3, page: page, pageSize: pageSize } as PageResult<PointRecord>)
-	}
-	const raw = rawPage(await get(`/api/wenmai/points/records?current=${page}&size=${pageSize}`, null))
+	const t = await getWenmaiToken()
+	const tokenId = t == null ? '' : jStrAny(t, ['tokenId', 'id'])
+	if (tokenId == '') return { list: [] as PointRecord[], total: 0, page: page, pageSize: pageSize } as PageResult<PointRecord>
+	const raw = rawPage(await get(`/api/user/getUserTokenLog?current=${page}&size=${pageSize}&tokenId=${tokenId}`, null))
 	const list = raw.items.map((x: any): PointRecord => {
 		const o = asObj(x)
-		return { id: jStr(o, 'id'), title: jStrAny(o, ['title', 'remark', 'bizName']), amount: jNumAny(o, ['amount', 'changeAmount'], 0), time: jStr(o, 'createTime') } as PointRecord
+		let amount = jNumAny(o, ['changeAmount', 'amount', 'num'], 0)
+		// type 2 为减少：金额统一转成负数
+		if (jNumAny(o, ['type'], 1) == 2 && amount > 0) amount = -amount
+		return { id: jStr(o, 'id'), title: jStrAny(o, ['remark', 'bizName', 'title', 'description'], '积分变动'), amount: amount, time: jStr(o, 'createTime') } as PointRecord
 	})
 	return { list: list, total: raw.total, page: page, pageSize: pageSize } as PageResult<PointRecord>
 }

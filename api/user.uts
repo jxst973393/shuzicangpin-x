@@ -1,5 +1,5 @@
 // 用户 / 我的 接口
-import { UserInfo, UserAssets, OrderCounts, Moment, CollectionItem, PageResult } from '@/types/index.uts'
+import { UserInfo, UserAssets, OrderCounts, Moment, CollectionItem, FollowUser, PageResult } from '@/types/index.uts'
 import { MOCK_AUTH, MOCK_MINE, MOCK_PENDING, API_LOG, BASE_URL, TOKEN_PREFIX } from '@/config/env.uts'
 import { get, del, post, getToken } from '@/utils/request.uts'
 import { jStr, jNum, asObj, jStrAny, jNumAny, jBoolAny, rawPage, parseImages } from '@/utils/json.uts'
@@ -292,4 +292,37 @@ export async function changePhone(phone: string, code: string): Promise<void> {
 export async function cancelAccount(code: string): Promise<void> {
 	if (MOCK_PENDING) { await delay<boolean>(true, 400); return }
 	await post('/api/user/cancelAccount', { code: code } as UTSJSONObject)
+}
+
+/* ---------- 关注 / 粉丝 ---------- */
+
+// 后端用户 → FollowUser（关注列表里的人默认已关注）
+function toFollowUser(item: any, defFollowed: boolean): FollowUser {
+	const o = asObj(item)
+	const nick = jStr(o, 'nickName')
+	return {
+		id: jStr(o, 'id'),
+		nickname: nick != '' ? nick : '花藏用户',
+		avatar: jStr(o, 'avatar', AVATAR),
+		verified: jNum(o, 'authState') == 1,
+		level: jNum(o, 'userLevel', 1),
+		followerCount: jNum(o, 'followerCount'),
+		followed: jBoolAny(o, ['isFollowed'], defFollowed)
+	} as FollowUser
+}
+
+/**
+ * 我的关注 / 我的粉丝（分页）
+ * 接口：GET /api/user/follow/my-follows、/api/user/follow/my-followers?pageNum=&pageSize=
+ * type：follows 关注 / followers 粉丝
+ */
+export async function getFollowList(type: string, page: number, pageSize: number): Promise<PageResult<FollowUser>> {
+	if (MOCK_MINE) {
+		const list: FollowUser[] = []
+		if (page == 1) for (let i = 0; i < 5; i++) list.push({ id: `${i + 1}`, nickname: `花藏用户${i + 1}`, avatar: AVATAR, verified: i % 2 == 0, level: 1, followerCount: 10 * i, followed: type == 'follows' || i % 2 == 0 } as FollowUser)
+		return await delay<PageResult<FollowUser>>({ list: list, total: list.length, page: page, pageSize: pageSize } as PageResult<FollowUser>)
+	}
+	const path = type == 'follows' ? '/api/user/follow/my-follows' : '/api/user/follow/my-followers'
+	const raw = rawPage(await get(`${path}?pageNum=${page}&pageSize=${pageSize}`, null))
+	return { list: raw.items.map((x: any): FollowUser => toFollowUser(x, type == 'follows')), total: raw.total, page: page, pageSize: pageSize } as PageResult<FollowUser>
 }

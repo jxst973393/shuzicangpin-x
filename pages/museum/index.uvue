@@ -106,10 +106,15 @@
 
 	// 一键放置
 	const onAutoPlace = () => {
-		autoPlace().then(() => {
-			uni.showToast({ title: '已放置到空展位', icon: 'none' })
+		const empty = cells.value.filter((c: MuseumCell): boolean => c.kind == 'empty').length
+		if (empty == 0) { uni.showToast({ title: '没有空展位', icon: 'none' }); return }
+		uni.showLoading({ title: '放置中' })
+		autoPlace(empty).then((n: number) => {
+			uni.hideLoading()
+			uni.showToast({ title: n == 0 ? '没有可放置的藏品' : (n > 0 ? `已放置 ${n} 件` : '已放置到空展位'), icon: 'none' })
 			load()
 		}).catch((e) => {
+			uni.hideLoading()
 			const msg = errorMessage(e)
 			uni.showToast({ title: msg != '' ? msg : '放置失败', icon: 'none' })
 		})
@@ -140,6 +145,9 @@
 					placeItem(it.id).then(() => {
 						uni.showToast({ title: '已放置', icon: 'none' })
 						load()
+					}).catch((e) => {
+						const msg = errorMessage(e)
+						uni.showToast({ title: msg != '' ? msg : '放置失败', icon: 'none' })
 					})
 				})
 			}

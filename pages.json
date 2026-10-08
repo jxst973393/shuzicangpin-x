@@ -69,7 +69,9 @@
 		{ "path": "pages/wenmai/points", "style": { "navigationStyle": "custom", "enablePullDownRefresh": true } },
 		{ "path": "pages/settings/phone", "style": { "navigationStyle": "custom" } },
 		{ "path": "pages/settings/cancel", "style": { "navigationStyle": "custom" } },
-		{ "path": "pages/common/model3d", "style": { "navigationStyle": "custom" } }
+		{ "path": "pages/common/model3d", "style": { "navigationStyle": "custom" } },
+		{ "path": "pages/user/follows", "style": { "navigationStyle": "custom", "enablePullDownRefresh": true } },
+		{ "path": "pages/community/favorites", "style": { "navigationStyle": "custom", "enablePullDownRefresh": true } }
 	],
 	"tabBar": {
 		"color": "#808080",
