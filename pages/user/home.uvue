@@ -1,7 +1,7 @@
 <template>
 	<!-- 作者 / 用户主页（design/我的个人主页.png、他人个人主页*.png；逻辑见 docs/产品逻辑.md 第 8 节）
 	     参数 userId：不传或为本人 → 我的主页（显示【编辑资料】）；他人 → 显示【关注】
-	     Tab：商城（认证商户一级售卖）/ 动态 / 藏品（二级市场寄售中的数字凭证） -->
+	     Tab：商城（认证商户一级售卖）/ 动态 / 发布藏品（二级市场寄售中的数字凭证，两列卡片）；他人主页有「店铺资质」、IP 属地、藏馆横幅 -->
 	<view class="page">
 		<!-- 头图区：背景为临时模糊图，叠加暗色遮罩保证文字可读 -->
 		<view class="header">
@@ -20,9 +20,22 @@
 							<text class="verified-text">实名认证</text>
 						</view>
 					</view>
+					<view class="actions">
+						<!-- 本人：编辑资料；他人：店铺资质 + 关注 / 已关注 -->
+						<view v-if="!isSelf" class="action-btn action-btn-outline action-gap" @click="showQualification">
+							<text class="action-text">店铺资质</text>
+						</view>
+						<view v-if="isSelf" class="action-btn action-btn-outline" @click="toEdit">
+							<text class="action-text">编辑资料</text>
+						</view>
+						<view v-else :class="user!.followed ? 'action-btn action-btn-outline' : 'action-btn'" @click="onFollow">
+							<text class="action-text">{{ user!.followed ? '已关注' : '关注' }}</text>
+						</view>
+					</view>
 				</view>
-				<!-- 个人简介：后端暂无该字段，显示花藏号 -->
-				<text v-if="user!.uid != ''" class="bio">花藏号：{{ user!.uid }}</text>
+				<!-- 个人简介：后端有 signature 等字段时显示，否则显示花藏号 -->
+				<text v-if="user!.bio != ''" class="bio">{{ user!.bio }}</text>
+				<text v-else-if="user!.uid != ''" class="bio">花藏号：{{ user!.uid }}</text>
 				<view class="counts">
 					<text class="count-label" @click="toFollows('followers')">粉丝</text>
 					<text class="count-value" @click="toFollows('followers')">{{ formatCount(user!.followerCount) }}</text>
@@ -30,16 +43,13 @@
 					<text class="count-value" @click="toFollows('follows')">{{ formatCount(user!.followCount) }}</text>
 					<text v-if="isSelf" class="count-label count-gap" @click="toFavorites">收藏</text>
 					<view class="counts-space" />
-					<!-- 本人：编辑资料；他人：关注 / 已关注 -->
-					<view v-if="isSelf" class="action-btn action-btn-outline" @click="toEdit">
-						<text class="action-text">编辑资料</text>
-					</view>
-					<view v-else :class="user!.followed ? 'action-btn action-btn-outline' : 'action-btn'" @click="onFollow">
-						<text class="action-text">{{ user!.followed ? '已关注' : '关注' }}</text>
-					</view>
+					<text v-if="user!.ipLocation != ''" class="ip">IP属地：{{ user!.ipLocation }}</text>
 				</view>
 			</view>
 		</view>
+
+		<!-- 藏馆横幅（design 他人个人主页）：点击进入藏馆（他人藏馆接口待补，本人进入自己的藏馆） -->
+		<image class="hall" src="/static/images/user/temp-hall-banner.png" mode="aspectFill" @click="toHall" />
 
 		<!-- 内容区 -->
 		<view class="panel">
@@ -56,13 +66,15 @@
 			<list-status v-else-if="tab == 'shop'" status="empty" empty-text="暂无在售商品" />
 			<!-- 藏品：寄售中的数字凭证；本人走「我的挂售 - 寄售中」，他人走 getUserConsignments（后端待补） -->
 			<view v-else>
-				<view v-for="c in consigns" :key="c.id" class="consign" @click="openConsign(c)">
-					<image class="consign-img" :src="c.image" mode="aspectFill" />
-					<view class="consign-info">
+				<view class="grid">
+					<view v-for="c in consigns" :key="c.id" class="consign" @click="openConsign(c)">
+						<image class="consign-img" :src="c.image" mode="aspectFill" />
 						<text class="consign-name">{{ c.name }}</text>
-						<text class="consign-sub">{{ c.serial }}</text>
+						<view class="consign-line">
+							<text class="consign-sub">{{ c.serial }}</text>
+							<text class="consign-price">{{ c.price }}</text>
+						</view>
 					</view>
-					<text class="consign-price">¥{{ c.price }}</text>
 				</view>
 				<list-status :status="consignStatus" empty-text="暂无寄售藏品" @retry="loadConsigns" />
 			</view>
@@ -95,7 +107,7 @@
 	const tabs: TabOption[] = [
 		{ label: '商城', value: 'shop' },
 		{ label: '动态', value: 'posts' },
-		{ label: '藏品', value: 'collections' }
+		{ label: '发布藏品', value: 'collections' }
 	]
 	const tab = ref('posts')
 
@@ -209,6 +221,19 @@
 	// 我收藏的帖子（本人）
 	const toFavorites = () => { uni.navigateTo({ url: '/pages/community/favorites' }) }
 
+	// 店铺资质（认证商户的营业资质，后端待补接口；目前显示实名状态）
+	const showQualification = () => {
+		const u = user.value
+		if (u == null) return
+		uni.showModal({ title: '店铺资质', content: u.verified ? `「${u.nickname}」已完成实名认证。营业资质信息待平台公示。` : `「${u.nickname}」暂未提交店铺资质。`, showCancel: false })
+	}
+
+	// 藏馆：本人进入自己的藏馆；他人藏馆接口待补
+	const toHall = () => {
+		if (isSelf.value) uni.navigateTo({ url: '/pages/museum/index' })
+		else uni.showToast({ title: '暂不支持查看他人藏馆', icon: 'none' })
+	}
+
 	// 编辑资料（本人）
 	const toEdit = () => { uni.navigateTo({ url: '/pages/user/edit' }) }
 
@@ -263,12 +288,17 @@
 </script>
 
 <style lang="scss">
-	.consign { flex-direction: row; align-items: center; padding: 20rpx 30rpx; border-bottom: 1rpx solid $color-bg-block; }
-	.consign-img { width: 110rpx; height: 110rpx; border-radius: $radius-sm; }
-	.consign-info { flex: 1; margin-left: 18rpx; }
-	.consign-name { font-size: $font-base; color: $color-text; font-weight: 500; }
-	.consign-sub { margin-top: 6rpx; font-size: 22rpx; color: $color-text-3; }
-	.consign-price { font-size: $font-md; font-weight: 700; color: $color-text; }
+	.grid { flex-direction: row; flex-wrap: wrap; justify-content: space-between; padding: 20rpx 18rpx 0; }
+	.consign { width: 348rpx; margin-bottom: 18rpx; border-radius: $radius-md; overflow: hidden; background-color: $color-bg; box-shadow: $shadow-card; }
+	.consign-img { width: 348rpx; height: 300rpx; }
+	.consign-name { margin: 12rpx 16rpx 0; font-size: $font-base; color: $color-text; font-weight: 500; lines: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.consign-line { flex-direction: row; align-items: center; justify-content: space-between; padding: 8rpx 16rpx 16rpx; }
+	.consign-sub { font-size: 20rpx; color: $color-verified; }
+	.consign-price { font-size: $font-md; color: $color-text; font-weight: 500; }
+	.hall { position: relative; z-index: 2; margin: -70rpx 18rpx 0; width: 714rpx; height: 148rpx; border-radius: $radius-md; }
+	.ip { font-size: 22rpx; color: $color-white-80; }
+	.actions { flex-direction: row; align-items: center; }
+	.action-gap { margin-right: 16rpx; }
 	.page { background-color: $color-bg; }
 
 	/* 头图 */
@@ -280,7 +310,7 @@
 	.profile { position: absolute; left: 18rpx; right: 22rpx; top: 218rpx; }
 	.profile-row { flex-direction: row; align-items: center; }
 	.avatar { width: 112rpx; height: 112rpx; border-radius: 56rpx; border: 2rpx solid $color-white-60; }
-	.profile-info { margin-left: 16rpx; }
+	.profile-info { flex: 1; margin-left: 16rpx; }
 	.nickname { font-size: $font-xl; font-weight: 500; color: $color-white; lines: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 520rpx; }
 	.verified { flex-direction: row; align-items: center; align-self: flex-start; margin-top: 6rpx; background-color: $color-verified-bg; border-radius: 6rpx; padding-right: 8rpx; }
 	.verified-icon { width: 34rpx; height: 34rpx; }
@@ -296,6 +326,6 @@
 	.action-text { font-size: $font-sm; color: $color-white; white-space: nowrap; }
 
 	/* 内容 */
-	.panel { margin-top: -28rpx; background-color: $color-bg; border-top-left-radius: $radius-xl; border-top-right-radius: $radius-xl; min-height: 800rpx; }
+	.panel { margin-top: 0; background-color: $color-bg; border-top-left-radius: $radius-xl; border-top-right-radius: $radius-xl; min-height: 800rpx; }
 	.tabs { padding: 0 30rpx; border-bottom: 1rpx solid $color-bg-block; }
 </style>

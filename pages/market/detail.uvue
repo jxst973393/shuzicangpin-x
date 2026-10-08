@@ -104,6 +104,8 @@
 			<view v-else class="btn btn-dark btn-full" @click="openWant"><text class="btn-text">发布求购</text></view>
 		</view>
 
+		<!-- 藏品订单确认（design/藏品订单.png） -->
+		<order-pay-sheet :show="showPay" :name="payName" :image="payImage" :serial="buyingItem?.displaySerial ?? ''" :price="buyingItem?.price ?? ''" :submitting="paySubmitting" @close="showPay = false" @confirm="onPayConfirm" />
 		<!-- 批量下单弹窗 -->
 		<batch-sheet :show="showBatch" :name="info?.name ?? ''" :image="info?.image ?? ''" :floor-price="floorPrice" :max-num="consignments.length" @close="showBatch = false" @confirm="onBatchConfirm" />
 		<!-- 发布求购弹窗 -->
@@ -197,28 +199,45 @@
 		loadConsignments()
 	}
 
-	// 下单：需要登录 + 实名；确认价格后调用购买接口，结果交给 handleOrderResult
+	// 下单确认弹窗（design/藏品订单.png）：选中的寄售单
+	const buyingItem = ref<Consignment | null>(null)
+	const showPay = ref(false)
+	const paySubmitting = ref(false)
+	// 弹窗显示的名称 / 图片：寄售单没有时用藏品信息
+	const payName = computed((): string => {
+		const n = buyingItem.value?.itemName ?? ''
+		return n != '' ? n : (info.value?.name ?? '')
+	})
+	const payImage = computed((): string => {
+		const m = buyingItem.value?.image ?? ''
+		return m != '' ? m : (info.value?.image ?? '')
+	})
+
+	// 下单：需要登录 + 实名，打开订单确认弹窗
 	function confirmBuy(c: Consignment) {
 		if (buying) return
 		if (!requireLogin() || !requireRealName()) return
-		const name = c.itemName != '' ? c.itemName : (info.value?.name ?? '')
-		uni.showModal({
-			title: '确认购买',
-			content: `以 ¥${c.price} 购买「${name}」${c.displaySerial}？`,
-			confirmText: '确认购买',
-			success: (res) => {
-				if (!res.confirm) return
-				buying = true
-				buyConsignment(c.id).then((data) => {
-					buying = false
-					handleOrderResult(data)
-				}).catch((e) => {
-					buying = false
-					const msg = errorMessage(e)
-					uni.showToast({ title: msg != '' ? msg : '购买失败，可能已被他人买走，请刷新', icon: 'none' })
-					loadConsignments()
-				})
-			}
+		buyingItem.value = c
+		showPay.value = true
+	}
+
+	// 弹窗确认支付：调用购买接口，结果交给 handleOrderResult
+	const onPayConfirm = (provider: number) => {
+		const c = buyingItem.value
+		if (c == null || buying) return
+		buying = true
+		paySubmitting.value = true
+		buyConsignment(c.id, provider).then((data) => {
+			buying = false
+			paySubmitting.value = false
+			showPay.value = false
+			handleOrderResult(data)
+		}).catch((e) => {
+			buying = false
+			paySubmitting.value = false
+			const msg = errorMessage(e)
+			uni.showToast({ title: msg != '' ? msg : '购买失败，可能已被他人买走，请刷新', icon: 'none' })
+			loadConsignments()
 		})
 	}
 

@@ -192,6 +192,8 @@ export type UserInfo = {
 	avatar: string
 	uid: string
 	walletAddress: string
+	bio: string // 个人简介（字段待后端补，空时显示花藏号）
+	ipLocation: string // IP 属地（字段待后端补，空时不显示）
 	assets: UserAssets
 	orderCounts: OrderCounts
 }

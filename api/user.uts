@@ -63,6 +63,8 @@ export function toUserInfo(data: any | null): UserInfo {
 		verified: jNum(o, 'authState') == 1,
 		avatar: avatar != '' ? avatar : AVATAR,
 		uid: jStr(o, 'userCode'),
+		bio: jStrAny(o, ['signature', 'introduction', 'bio', 'remark']),
+		ipLocation: jStrAny(o, ['ipLocation', 'ipAddress', 'ipRegion', 'ipProvince']),
 		walletAddress: nativeAddress != '' ? nativeAddress : jStr(o, 'hexAddress'),
 		assets: {
 			collectionCount: jNumAny(o, ['collectionCount', 'collectionNum'], 0),

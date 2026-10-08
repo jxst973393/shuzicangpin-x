@@ -23,7 +23,7 @@ export function mockUserInfo(): UserInfo {
 		verified: true,
 		avatar: AVATAR,
 		uid: '218123414',
-		walletAddress: 'sas3345a8f7c2d91e0b4',
+		walletAddress: 'sas3345a8f7c2d91e0b4', bio: '', ipLocation: '',
 		assets: { collectionCount: 213, estimate: '2313.09', points: 1000, balance: '2313.09' } as UserAssets,
 		orderCounts: { unpaid: 1, unshipped: 0, unreceived: 2, afterSale: 0, listing: 0 } as OrderCounts
 	} as UserInfo

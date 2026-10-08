@@ -1,0 +1,158 @@
+<template>
+	<!-- 藏品订单确认弹窗（design/藏品订单.png「数字藏品订单」）：藏品图 + 名称 + 编号、价格、优惠券、支付方式（已开通钱包可切换）、协议勾选 →「立即支付」
+	     集市购买寄售使用：emit('confirm', provider) 后由页面调用购买接口
+	     优惠券：显示可用张数，点击进入优惠券页（券接口后端待补，MOCK_SHOP 时为假数据；暂不参与下单） -->
+	<view v-if="show" class="mask" @click="close">
+		<view class="sheet" :style="{ paddingBottom: bottomPad + 'px' }" @click.stop="noop">
+			<text class="title">{{ title }}</text>
+			<view class="card">
+				<view class="goods">
+					<image class="img" :src="image" mode="aspectFill" />
+					<view class="goods-info">
+						<text class="name">{{ name }}</text>
+						<text v-if="serial != ''" class="serial">{{ serial }}</text>
+					</view>
+				</view>
+				<view class="row"><text class="label">价格：</text><text class="price">¥{{ price }}</text></view>
+				<view class="row" @click="toCoupon">
+					<text class="label">优惠券：</text>
+					<text class="coupon">{{ couponCount > 0 ? `${couponCount}张优惠券未使用` : '暂无可用' }} ›</text>
+				</view>
+			</view>
+
+			<view class="card">
+				<view v-for="w in wallets" :key="w.provider" class="pay" @click="pick(w)">
+					<view :class="w.provider == platform ? 'pay-icon pay-icon-red' : 'pay-icon pay-icon-blue'"><text class="pay-icon-text">{{ w.name.substring(0, 1) }}</text></view>
+					<text :class="w.accountStatus == 1 ? 'pay-name' : 'pay-name pay-name-off'">{{ w.name }}</text>
+					<view v-if="w.accountStatus == 1" :class="provider == w.provider ? 'radio radio-on' : 'radio'"><text v-if="provider == w.provider" class="radio-mark">✓</text></view>
+					<text v-else class="pay-link">{{ w.accountStatus == 0 ? '去开通 ›' : '暂不可用' }}</text>
+				</view>
+				<text v-if="loading" class="loading">正在获取支付方式…</text>
+			</view>
+
+			<view class="agree" @click="agreed = !agreed">
+				<view :class="agreed ? 'check check-on' : 'check'"><text v-if="agreed" class="check-mark">✓</text></view>
+				<text class="agree-text">点击继续，即表示你同意我们的</text>
+				<text class="agree-link" @click.stop="openPolicy('terms')">服务条款</text>
+				<text class="agree-text">和</text>
+				<text class="agree-link" @click.stop="openPolicy('privacy')">隐私政策</text>
+			</view>
+			<view :class="submitting ? 'btn btn-disabled' : 'btn'" @click="submit"><text class="btn-text">{{ submitting ? '提交中…' : `立即支付 ¥${price}` }}</text></view>
+		</view>
+	</view>
+</template>
+
+<script setup lang="uts">
+	import { Wallet, Coupon } from '@/types/index.uts'
+	import { getWallets, PLATFORM_PROVIDER } from '@/api/wallet.uts'
+	import { getCoupons } from '@/api/shop.uts'
+	import { SAFE_BOTTOM, rpx } from '@/utils/device.uts'
+
+	const props = withDefaults(defineProps<{
+		show: boolean
+		name: string
+		image: string
+		price: string
+		serial?: string
+		title?: string
+		submitting?: boolean
+	}>(), { serial: '', title: '数字藏品订单', submitting: false })
+	const emit = defineEmits<{
+		(e: 'close'): void
+		(e: 'confirm', provider: number): void
+	}>()
+
+	const bottomPad = SAFE_BOTTOM + rpx(20)
+	const platform = PLATFORM_PROVIDER
+	const wallets = ref<Wallet[]>([])
+	const provider = ref(0)
+	const loading = ref(false)
+	const agreed = ref(true)
+	const couponCount = ref(0)
+
+	// 加载钱包（默认选第一个已开通的）和可用券数
+	async function load(): Promise<void> {
+		loading.value = true
+		try {
+			wallets.value = await getWallets()
+			const opened = wallets.value.find((w: Wallet): boolean => w.accountStatus == 1)
+			if (opened != null && provider.value == 0) provider.value = opened.provider
+		} catch (e) {}
+		loading.value = false
+		try {
+			const list: Coupon[] = await getCoupons('unused')
+			couponCount.value = list.length
+		} catch (e) {}
+	}
+
+	// 阻止点击面板关闭
+	const noop = () => {}
+	// 关闭
+	const close = () => { emit('close') }
+
+	// 去钱包页
+	const toWallet = () => {
+		emit('close')
+		uni.navigateTo({ url: '/pages/wallet/index' })
+	}
+
+	// 选钱包：已开通切换；未开通去开通
+	const pick = (w: Wallet) => {
+		if (w.accountStatus == 1) provider.value = w.provider
+		else if (w.accountStatus == 0) toWallet()
+		else uni.showToast({ title: '该钱包暂不可用', icon: 'none' })
+	}
+
+	// 优惠券页
+	const toCoupon = () => { uni.navigateTo({ url: '/pages/coupon/index' }) }
+	// 协议
+	const openPolicy = (t: string) => { uni.navigateTo({ url: `/pages/common/agreement?type=${t}` }) }
+
+	// 提交
+	const submit = () => {
+		if (props.submitting) return
+		if (provider.value == 0) { uni.showToast({ title: '请先开通并选择支付钱包', icon: 'none' }); return }
+		if (!agreed.value) { uni.showToast({ title: '请先同意服务条款和隐私政策', icon: 'none' }); return }
+		emit('confirm', provider.value)
+	}
+
+	// 每次打开刷新钱包
+	watch((): boolean => props.show, (v: boolean) => { if (v) load() })
+</script>
+
+<style lang="scss">
+	.mask { position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 300; background-color: $color-sheet-mask; justify-content: flex-end; }
+	.sheet { background-color: $color-bg; border-top-left-radius: $radius-xl; border-top-right-radius: $radius-xl; padding: 30rpx 18rpx 0; }
+	.title { font-size: $font-md; font-weight: 700; color: $color-text; margin-left: 6rpx; }
+	.card { margin-top: 20rpx; padding: 20rpx 22rpx; border-radius: $radius-lg; background-color: $color-bg-page; }
+	.goods { flex-direction: row; align-items: center; padding-bottom: 16rpx; }
+	.img { width: 120rpx; height: 120rpx; border-radius: $radius-sm; }
+	.goods-info { flex: 1; margin-left: 18rpx; }
+	.name { font-size: $font-md; color: $color-text; }
+	.serial { margin-top: 8rpx; font-size: 22rpx; color: $color-verified; }
+	.row { flex-direction: row; align-items: center; justify-content: space-between; height: 60rpx; }
+	.label { font-size: $font-base; color: $color-text; }
+	.price { font-size: $font-xl; color: $color-text; }
+	.coupon { font-size: $font-sm; color: $color-primary; }
+	.pay { flex-direction: row; align-items: center; height: 80rpx; }
+	.pay-icon { width: 52rpx; height: 52rpx; border-radius: $radius-sm; align-items: center; justify-content: center; }
+	.pay-icon-red { background-color: $color-primary; }
+	.pay-icon-blue { background-color: $color-wallet-huifu-start; }
+	.pay-icon-text { font-size: $font-sm; color: $color-white; }
+	.pay-name { flex: 1; margin-left: 20rpx; font-size: $font-base; color: $color-text; }
+	.pay-name-off { color: $color-text-4; }
+	.pay-link { font-size: $font-sm; color: $color-primary; }
+	.radio { width: 36rpx; height: 36rpx; border-radius: 18rpx; border: 2rpx solid $color-border; align-items: center; justify-content: center; }
+	.radio-on { background-color: $color-text; border-color: $color-text; }
+	.radio-mark { font-size: 22rpx; color: $color-white; }
+	.loading { height: 80rpx; line-height: 80rpx; font-size: $font-sm; color: $color-text-4; }
+	.agree { margin-top: 24rpx; flex-direction: row; align-items: center; justify-content: center; }
+	.check { width: 26rpx; height: 26rpx; border: 1rpx solid $color-primary; border-radius: 4rpx; align-items: center; justify-content: center; margin-right: 8rpx; }
+	.check-on { background-color: $color-primary; }
+	.check-mark { font-size: 18rpx; color: $color-white; }
+	.agree-text { font-size: 22rpx; color: $color-text-3; }
+	.agree-link { font-size: 22rpx; color: $color-primary; }
+	.btn { margin-top: 20rpx; height: 96rpx; border-radius: $radius-pill; background-color: $color-text; align-items: center; justify-content: center; }
+	.btn-disabled { background-color: $color-disabled; }
+	.btn-text { font-size: $font-md; color: $color-white; }
+</style>

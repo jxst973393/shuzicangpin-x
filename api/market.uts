@@ -157,9 +157,12 @@ export async function getWantOrders(collectionId: string, page: number, pageSize
 }
 
 // 购买寄售中的藏品，返回下单结果（交给 utils/order-actions.uts 的 handleOrderResult）
-export async function buyConsignment(consignmentId: string): Promise<any | null> {
+// provider 为选择的支付钱包（文档只有 id，先一并传给后端，待确认是否需要）
+export async function buyConsignment(consignmentId: string, provider: number = 0): Promise<any | null> {
 	if (MOCK_MARKET) return await delay<any | null>(null, 400)
-	return await post('/api/market/buySecondaryMarket', { id: consignmentId } as UTSJSONObject)
+	const body = { id: consignmentId } as UTSJSONObject
+	if (provider > 0) body['provider'] = provider
+	return await post('/api/market/buySecondaryMarket', body)
 }
 
 // 平台手续费率（design/寄售弹窗2.png「平台手续费5%」）；TODO 后端如有配置接口改为接口返回
