@@ -1,0 +1,59 @@
+/**
+ * 话题（design/话题.png、话题选择.png）
+ * 后端暂无话题接口：MOCK_TOPIC = true 时话题列表 / 详情用假数据，话题下的帖子用真实帖子列表接口按话题名搜索（标题关键词）
+ * 后端出接口后把 MOCK_TOPIC 改为 false（路径见 docs/缺失接口清单.md）：
+ *  - 话题列表  GET /api/topic/list
+ *  - 话题详情  GET /api/topic/detail?id=
+ *  - 话题帖子  GET /api/topic/posts?topicId=&sortBy=&pageNum=&pageSize=
+ */
+import { TopicInfo, Post, PageResult } from '@/types/index.uts'
+import { MOCK_TOPIC } from '@/config/env.uts'
+import { get } from '@/utils/request.uts'
+import { asObj, jStr, jStrAny, rawPage } from '@/utils/json.uts'
+import { toPost } from '@/api/community.uts'
+import { delay } from '@/mock/common.uts'
+
+const TOPIC_IMG = '/static/images/calendar/sale-bronze.png'
+const MOCK_TOPICS: TopicInfo[] = [
+	{ id: '1', name: '国宝文脉', image: TOPIC_IMG, desc: '花藏项目的官方讨论区', views: '213.4万' } as TopicInfo,
+	{ id: '2', name: '国宝文物', image: TOPIC_IMG, desc: '聊聊你心中的国宝', views: '123万' } as TopicInfo,
+	{ id: '3', name: '青铜器', image: TOPIC_IMG, desc: '青铜器鉴赏与收藏', views: '86.2万' } as TopicInfo,
+	{ id: '4', name: '青花瓷', image: TOPIC_IMG, desc: '素雅青花，中华之韵', views: '52.7万' } as TopicInfo,
+	{ id: '5', name: '藏品晒单', image: TOPIC_IMG, desc: '晒出你的藏品', views: '31.5万' } as TopicInfo
+]
+
+// 后端话题 → TopicInfo
+function toTopic(item: any): TopicInfo {
+	const o = asObj(item)
+	return {
+		id: jStr(o, 'id'),
+		name: jStrAny(o, ['name', 'title']).replace(/^#/, ''),
+		image: jStrAny(o, ['image', 'cover', 'icon']),
+		desc: jStrAny(o, ['desc', 'description']),
+		views: jStrAny(o, ['viewText', 'viewCount', 'views'])
+	} as TopicInfo
+}
+
+// 话题列表（发布页选择话题）
+export async function getTopics(): Promise<TopicInfo[]> {
+	if (MOCK_TOPIC) return await delay<TopicInfo[]>(MOCK_TOPICS)
+	return rawPage(await get('/api/topic/list', null)).items.map((x: any): TopicInfo => toTopic(x))
+}
+
+// 话题详情
+export async function getTopic(id: string, name: string): Promise<TopicInfo> {
+	if (MOCK_TOPIC) {
+		const t = MOCK_TOPICS.find((x: TopicInfo): boolean => x.id == id || x.name == name)
+		return await delay<TopicInfo>(t ?? ({ id: id, name: name, image: TOPIC_IMG, desc: '', views: '' } as TopicInfo))
+	}
+	return toTopic(await get(`/api/topic/detail?id=${id}`, null))
+}
+
+// 话题下的帖子；sort：default 默认（热度）/ latest 最新
+export async function getTopicPosts(t: TopicInfo, sort: string, page: number, pageSize: number): Promise<PageResult<Post>> {
+	const sortBy = sort == 'latest' ? 1 : 2
+	const raw = MOCK_TOPIC
+		? rawPage(await get(`/api/post/list?keyword=${encodeURIComponent(t.name)}&sortBy=${sortBy}&pageNum=${page}&pageSize=${pageSize}`, null))
+		: rawPage(await get(`/api/topic/posts?topicId=${t.id}&sortBy=${sortBy}&pageNum=${page}&pageSize=${pageSize}`, null))
+	return { list: raw.items.map((x: any): Post => toPost(x)), total: raw.total, page: page, pageSize: pageSize } as PageResult<Post>
+}

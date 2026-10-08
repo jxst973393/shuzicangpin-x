@@ -1,0 +1,64 @@
+/**
+ * 转赠 / 接收记录（design/转赠.png、接收.png）
+ * 后端暂无记录接口（只有 POST /api/controller/transferCollection 转赠本身）：MOCK_TRANSFER_RECORD = true 用假数据
+ * 后端出接口后改为 false（路径见 docs/缺失接口清单.md）：
+ *  - 记录列表  GET  /api/controller/getTransferPage?type=（1 转赠 2 接收）&current=&size=
+ *  - 记录详情  GET  /api/controller/getTransferInfo?id=
+ *  - 删除记录  POST /api/controller/deleteTransfer { id }
+ */
+import { TransferRecord, PageResult } from '@/types/index.uts'
+import { MOCK_TRANSFER_RECORD } from '@/config/env.uts'
+import { get, post } from '@/utils/request.uts'
+import { asObj, jStr, jStrAny, rawPage } from '@/utils/json.uts'
+import { delay } from '@/mock/common.uts'
+
+// 假数据
+function mockRecord(id: string, direction: string): TransferRecord {
+	return {
+		id: id, direction: direction, orderNo: '12487289470214872', counterpartName: '小蒋设计师', counterpartAddress: 'ewr21740a9c3d8f12b',
+		creatorName: '小蒋设计师', collectionName: '西汉青铜器', itemId: '3251', displaySerial: 'AC#28/2340',
+		image: '/static/images/calendar/sale-bronze.png', price: '199', time: '2026-09-12 09:12'
+	} as TransferRecord
+}
+
+// 后端记录 → TransferRecord
+function toRecord(item: any, direction: string): TransferRecord {
+	const o = asObj(item)
+	return {
+		id: jStr(o, 'id'),
+		direction: direction,
+		orderNo: jStrAny(o, ['orderNo', 'transferNo']),
+		counterpartName: jStrAny(o, direction == 'out' ? ['receiverNickName', 'toUserName'] : ['senderNickName', 'fromUserName']),
+		counterpartAddress: jStrAny(o, direction == 'out' ? ['receiverAddress', 'toAddress'] : ['senderAddress', 'fromAddress']),
+		creatorName: jStr(o, 'creatorName'),
+		collectionName: jStrAny(o, ['collectionName', 'itemName']),
+		itemId: jStrAny(o, ['collectionItemId', 'itemId']),
+		displaySerial: jStr(o, 'displaySerial'),
+		image: jStrAny(o, ['image', 'collectionImage']),
+		price: jStrAny(o, ['price', 'unitPrice']),
+		time: jStrAny(o, ['createTime', 'transferTime'])
+	} as TransferRecord
+}
+
+// 记录列表；direction：out 转赠 / in 接收
+export async function getTransferRecords(direction: string, page: number, pageSize: number): Promise<PageResult<TransferRecord>> {
+	if (MOCK_TRANSFER_RECORD) {
+		const list: TransferRecord[] = []
+		if (page == 1) for (let i = 0; i < 3; i++) list.push(mockRecord(`${direction}${i}`, direction))
+		return await delay<PageResult<TransferRecord>>({ list: list, total: 3, page: page, pageSize: pageSize } as PageResult<TransferRecord>)
+	}
+	const raw = rawPage(await get(`/api/controller/getTransferPage?type=${direction == 'out' ? 1 : 2}&current=${page}&size=${pageSize}`, null))
+	return { list: raw.items.map((x: any): TransferRecord => toRecord(x, direction)), total: raw.total, page: page, pageSize: pageSize } as PageResult<TransferRecord>
+}
+
+// 记录详情
+export async function getTransferRecord(id: string, direction: string): Promise<TransferRecord> {
+	if (MOCK_TRANSFER_RECORD) return await delay<TransferRecord>(mockRecord(id, direction))
+	return toRecord(await get(`/api/controller/getTransferInfo?id=${id}`, null), direction)
+}
+
+// 删除记录
+export async function deleteTransferRecord(id: string): Promise<void> {
+	if (MOCK_TRANSFER_RECORD) { await delay<boolean>(true, 200); return }
+	await post('/api/controller/deleteTransfer', { id: id } as UTSJSONObject)
+}

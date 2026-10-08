@@ -1,0 +1,145 @@
+<template>
+	<!-- 转赠 / 接收详情（design/转赠.png、接收.png）：对方（接收人 / 转赠人）+ 区块链地址、藏品卡、商品总价 / 时间 / 订单编号；
+	     底部 删除订单 / 查看藏品。数据见 api/transfer.uts（MOCK_TRANSFER_RECORD 切换）
+	     参数 id、direction = out | in -->
+	<view class="page">
+		<page-nav :title="isOut ? '转赠' : '接收'" />
+		<view v-if="record == null" class="state" @click="load"><text class="state-text">{{ loadError ? '加载失败，点击重试' : '加载中…' }}</text></view>
+		<view v-else>
+			<view class="card who">
+				<view class="who-line">
+					<view class="dot" />
+					<text class="who-title">{{ isOut ? '接收人' : '转赠人' }}</text>
+					<text class="who-name">{{ record!.counterpartName }}</text>
+				</view>
+				<text class="who-addr" @click="copy(record!.counterpartAddress)">区块链地址：{{ shorten(record!.counterpartAddress) }}</text>
+			</view>
+			<view class="card">
+				<view class="head">
+					<text class="creator">{{ record!.creatorName }}</text>
+					<text class="status">{{ isOut ? '已转赠' : '已接收' }}</text>
+				</view>
+				<view class="goods">
+					<image class="img" :src="record!.image" mode="aspectFill" />
+					<view class="info">
+						<view class="name-line">
+							<text class="name">{{ record!.collectionName }}</text>
+							<text class="price">¥{{ record!.price }}</text>
+						</view>
+						<text class="sub">编号：{{ record!.displaySerial }}</text>
+						<text class="sub">共1件</text>
+					</view>
+				</view>
+				<view class="row"><text class="label">商品总价</text><text class="value value-strong">¥{{ record!.price }}</text></view>
+				<view class="row"><text class="label">{{ isOut ? '转赠时间' : '接收时间' }}</text><text class="value">{{ record!.time }}</text></view>
+				<view class="row"><text class="label">订单编号</text><text class="value">{{ record!.orderNo }}</text><text class="copy" @click="copy(record!.orderNo)">复制</text></view>
+			</view>
+		</view>
+
+		<view v-if="record != null" class="bottom" :style="{ paddingBottom: bottomPad + 'px' }">
+			<view class="btn btn-gray" @click="onDelete"><text class="btn-text btn-text-gray">删除订单</text></view>
+			<view class="btn" @click="viewItem"><text class="btn-text">查看藏品</text></view>
+		</view>
+	</view>
+</template>
+
+<script setup lang="uts">
+	import { TransferRecord } from '@/types/index.uts'
+	import { getTransferRecord, deleteTransferRecord } from '@/api/transfer.uts'
+	import { errorMessage } from '@/utils/validate.uts'
+	import { SAFE_BOTTOM, rpx } from '@/utils/device.uts'
+
+	const bottomPad = SAFE_BOTTOM + rpx(20)
+	let recordId = ''
+	const direction = ref('out')
+	const record = ref<TransferRecord | null>(null)
+	const loadError = ref(false)
+
+	// 是否为转赠（否则为接收）
+	const isOut = computed((): boolean => direction.value == 'out')
+
+	// 长地址省略
+	const shorten = (v: string): string => v.length > 10 ? `${v.substring(0, 8)}…` : v
+
+	// 复制
+	const copy = (v: string) => {
+		uni.setClipboardData({ data: v, success: (_) => { uni.showToast({ title: '已复制', icon: 'none' }) } })
+	}
+
+	// 加载详情
+	async function load(): Promise<void> {
+		loadError.value = false
+		try {
+			record.value = await getTransferRecord(recordId, direction.value)
+		} catch (e) {
+			loadError.value = true
+		}
+	}
+
+	// 查看藏品：接收的藏品进入我的藏品详情；转赠出去的已不属于自己，提示
+	const viewItem = () => {
+		const r = record.value
+		if (r == null) return
+		if (isOut.value) { uni.showToast({ title: '该藏品已转赠给对方', icon: 'none' }); return }
+		uni.navigateTo({ url: `/pages/collection/mine-detail?id=${r.itemId}` })
+	}
+
+	// 删除记录
+	const onDelete = () => {
+		uni.showModal({
+			title: '删除订单',
+			content: '删除后不可恢复，确定删除吗？',
+			success: (res) => {
+				if (!res.confirm) return
+				deleteTransferRecord(recordId).then(() => {
+					uni.$emit('transfer:recordChanged', null)
+					uni.showToast({ title: '已删除', icon: 'none' })
+					setTimeout(() => { uni.navigateBack({}) }, 600)
+				}).catch((e) => {
+					const msg = errorMessage(e)
+					uni.showToast({ title: msg != '' ? msg : '删除失败', icon: 'none' })
+				})
+			}
+		})
+	}
+
+	// 参数：id、direction
+	onLoad((options: OnLoadOptions) => {
+		recordId = options['id'] ?? ''
+		direction.value = options['direction'] ?? 'out'
+		load()
+	})
+</script>
+
+<style lang="scss">
+	.page { flex: 1; background-color: $color-bg-page; }
+	.state { padding: 160rpx 0; align-items: center; }
+	.state-text { font-size: $font-base; color: $color-text-4; }
+	.card { margin: 20rpx 18rpx 0; padding: 20rpx 20rpx 10rpx; background-color: $color-bg; border-radius: $radius-lg; }
+	.who { padding: 26rpx 24rpx; }
+	.who-line { flex-direction: row; align-items: center; }
+	.dot { width: 16rpx; height: 16rpx; border-radius: 8rpx; background-color: $color-primary; }
+	.who-title { margin-left: 16rpx; font-size: $font-md; color: $color-text; }
+	.who-name { margin-left: 16rpx; font-size: $font-sm; color: $color-text-3; }
+	.who-addr { margin-top: 8rpx; margin-left: 32rpx; font-size: $font-sm; color: $color-text-4; }
+	.head { flex-direction: row; justify-content: space-between; }
+	.creator { font-size: $font-sm; color: $color-text; }
+	.status { font-size: $font-sm; color: $color-primary; }
+	.goods { flex-direction: row; margin-top: 16rpx; margin-bottom: 10rpx; }
+	.img { width: 200rpx; height: 200rpx; border-radius: $radius-md; }
+	.info { flex: 1; margin-left: 16rpx; }
+	.name-line { flex-direction: row; justify-content: space-between; }
+	.name { font-size: $font-md; color: $color-text; font-weight: 500; }
+	.price { font-size: $font-md; color: $color-text; }
+	.sub { margin-top: 8rpx; font-size: $font-sm; color: $color-text-4; }
+	.row { flex-direction: row; align-items: center; height: 52rpx; }
+	.label { flex: 1; font-size: $font-sm; color: $color-text-3; }
+	.value { font-size: $font-sm; color: $color-text-4; }
+	.value-strong { color: $color-text; font-weight: 700; }
+	.copy { margin-left: 12rpx; padding-left: 12rpx; border-left: 1rpx solid $color-border; font-size: $font-sm; color: $color-text-3; }
+	.bottom { position: fixed; left: 0; right: 0; bottom: 0; flex-direction: row; padding: 16rpx 30rpx 0; background-color: $color-bg-page; }
+	.btn { flex: 2; height: 84rpx; margin-left: 20rpx; border-radius: $radius-pill; background-color: $color-text; align-items: center; justify-content: center; }
+	.btn-gray { flex: 1; margin-left: 0; background-color: $color-bg-block; }
+	.btn-text { font-size: $font-base; color: $color-white; }
+	.btn-text-gray { color: $color-text-3; }
+</style>

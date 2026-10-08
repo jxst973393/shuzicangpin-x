@@ -2,7 +2,11 @@
 	<!-- 转赠（流程见 docs/产品逻辑.md 第 7 节：输入对象 → 勾选协议（转赠不可撤销）→ 输入支付密码 → 完成）
 	     接收方填写对方的花藏号（后端 transferCollection 的 userCode）；参数 id = 藏品编号 ID -->
 	<view class="page">
-		<page-nav title="转赠" />
+		<page-nav title="转赠">
+			<template v-slot:right>
+				<text class="nav-text" @click="toRecords">记录</text>
+			</template>
+		</page-nav>
 
 		<view v-if="detail != null" class="body">
 			<!-- 藏品信息 -->
@@ -49,8 +53,12 @@
 	import { OwnedItemDetail } from '@/types/index.uts'
 	import { getOwnedItemDetail, transferItem } from '@/api/collection.uts'
 	import { authState } from '@/utils/auth.uts'
+
 	import { errorMessage } from '@/utils/validate.uts'
 	import { SAFE_BOTTOM, rpx } from '@/utils/device.uts'
+
+	// 转赠 / 接收记录
+	const toRecords = () => { uni.navigateTo({ url: '/pages/transfer/records' }) }
 
 	const bottomPad = SAFE_BOTTOM + rpx(20)
 	let itemId = ''
@@ -109,6 +117,7 @@
 </script>
 
 <style lang="scss">
+	.nav-text { font-size: $font-sm; color: $color-text; padding: 0 14rpx; }
 	.page { background-color: $color-settings-bg; padding-bottom: 200rpx; }
 	.state { padding-top: 120rpx; align-items: center; }
 	.state-text { font-size: $font-base; color: $color-text-4; }

@@ -77,7 +77,7 @@
 	import { openMarket } from '@/utils/market.uts'
 	import { openShop } from '@/utils/shop.uts'
 	import { handleDrawerSelect, openMessages } from '@/utils/drawer.uts'
-	import { authState } from '@/utils/auth.uts'
+	import { authState, requireLogin } from '@/utils/auth.uts'
 	import { HomeData, Article, PageResult } from '@/types/index.uts'
 	import { getHomeData, getArticleList } from '@/api/home.uts'
 	import { STATUS_BAR_HEIGHT, TABBAR_SPACE, rpx } from '@/utils/device.uts'
@@ -115,9 +115,10 @@
 		uni.showToast({ title: `${title}（待开发）`, icon: 'none' })
 	}
 
-	// 专区：文脉专区进入专区页，其他待开发
+	// 专区：文脉藏馆 → 藏馆（需登录），文脉专区 → 文脉专区页，其他待开发
 	const onZone = (name: string) => {
-		if (name.includes('文脉')) openShop('/pages/wenmai/index')
+		if (name.includes('藏馆')) { if (requireLogin()) uni.navigateTo({ url: '/pages/museum/index' }) }
+		else if (name.includes('文脉')) openShop('/pages/wenmai/index')
 		else toast(name)
 	}
 

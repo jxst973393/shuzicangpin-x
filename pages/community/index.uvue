@@ -10,7 +10,7 @@
 				@follow="onFollow"
 				@like="onLike"
 				@comment="openDetail"
-				@topic="toast('话题')"
+				@topic="openTopic"
 			/>
 			<!-- 热门活动：插在「全部」第 ACTIVITY_AFTER 条之后 -->
 			<view v-if="tab == 'all' && i == ACTIVITY_AFTER - 1 && activities.length > 0" class="activity">
@@ -165,6 +165,12 @@
 
 	// 点击点赞：统一由 utils/post-actions.uts 处理（需要登录）
 	const onLike = (post: Post) => { togglePostLike(post) }
+
+	// 进入话题详情
+	const openTopic = (post: Post) => {
+		const t = post.topic
+		if (t != null) uni.navigateTo({ url: `/pages/topic/index?id=${t.id}&name=${encodeURIComponent(t.name)}` })
+	}
 
 	// 进入帖子详情（点帖子或评论按钮）
 	const openDetail = (post: Post) => {

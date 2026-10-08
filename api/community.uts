@@ -3,7 +3,7 @@
  *  - 帖子列表    GET    /api/post/list?keyword=&sortBy=&pageNum=&pageSize=（sortBy：1 时间 2 热度）
  *  - 帖子详情    GET    /api/post/detail/{postId}
  *  - 点赞 / 收藏 POST   /api/post/like、/api/post/favorite { postId } → { isLiked, isFavorited, likeCount, favoriteCount }（切换式）
- *  - 发布        POST   /api/post/push { title, content, mediaList: string[] }
+ *  - 发布        POST   /api/post/push { title, content, mediaList: string[], topicId?（话题接口出来后传） }
  *  - 删除帖子    DELETE /api/post/delete/{postId}
  *  - 评论        GET    /api/comment/list?postId=&page=&size=；POST /api/comment/add { postId, content, rootId?, parentId? }；
  *               DELETE /api/comment/delete/{commentId}；POST /api/comment/like/{commentId}
@@ -12,7 +12,7 @@
  * MOCK_COMMUNITY 为 true 时全部使用 mock/community.uts
  */
 import { Post, Author, Activity, PostComment, PageResult } from '@/types/index.uts'
-import { MOCK_COMMUNITY } from '@/config/env.uts'
+import { MOCK_COMMUNITY, MOCK_TOPIC } from '@/config/env.uts'
 import { get, post, del } from '@/utils/request.uts'
 import { asObj, jStr, jNum, jStrAny, jNumAny, jBoolAny, rawPage, parseImages } from '@/utils/json.uts'
 import { toggleFollow } from '@/api/user.uts'
@@ -129,9 +129,12 @@ export async function deletePost(postId: string): Promise<boolean> {
 }
 
 // 发布帖子：mediaList 为已上传的图片 URL
-export async function publishPost(title: string, content: string, mediaList: string[]): Promise<boolean> {
+export async function publishPost(title: string, content: string, mediaList: string[], topicId: string = ''): Promise<boolean> {
 	if (MOCK_COMMUNITY) return await delay<boolean>(true)
-	await post('/api/post/push', { title: title, content: content, mediaList: mediaList } as UTSJSONObject)
+	const body = { title: title, content: content, mediaList: mediaList } as UTSJSONObject
+	// 话题字段后端暂无（MOCK_TOPIC），接口出来后才传 topicId
+	if (!MOCK_TOPIC && topicId != '') body['topicId'] = topicId
+	await post('/api/post/push', body)
 	return true
 }
 

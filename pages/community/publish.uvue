@@ -17,13 +17,15 @@
 				</view>
 			</view>
 
-			<!-- 话题：后端暂无话题接口 -->
-			<view class="topic" @click="onTopic">
+			<!-- 话题：选择后随帖子提交（话题接口见 api/topic.uts，MOCK_TOPIC 时不传给后端） -->
+			<view class="topic" @click="showTopic = true">
 				<text class="topic-icon">#</text>
-				<text class="topic-text">话题</text>
-				<text class="topic-arrow">›</text>
+				<text class="topic-text">{{ topicName != '' ? `#${topicName}` : '话题' }}</text>
+				<text v-if="topicName != ''" class="topic-arrow" @click.stop="clearTopic">×</text>
+				<text v-else class="topic-arrow">›</text>
 			</view>
 		</view>
+		<topic-sheet :show="showTopic" @close="showTopic = false" @select="onTopicSelect" />
 
 		<view class="bottom" :style="{ paddingBottom: bottomPad + 'px' }">
 			<view :class="canSubmit && !submitting ? 'btn' : 'btn btn-disabled'" @click="submit">
@@ -35,6 +37,7 @@
 
 <script setup lang="uts">
 	import { publishPost } from '@/api/community.uts'
+	import { TopicInfo } from '@/types/index.uts'
 	import { uploadImage } from '@/api/user.uts'
 	import { errorMessage } from '@/utils/validate.uts'
 	import { SAFE_BOTTOM, rpx } from '@/utils/device.uts'
@@ -72,8 +75,16 @@
 	// 预览图片
 	const preview = (i: number) => { uni.previewImage({ urls: images.value, current: i }) }
 
-	// 话题：后端暂无话题接口
-	const onTopic = () => { uni.showToast({ title: '话题（待开发）', icon: 'none' }) }
+	// 话题：选择 / 清除
+	const showTopic = ref(false)
+	const topicId = ref('')
+	const topicName = ref('')
+	const onTopicSelect = (t: TopicInfo) => {
+		topicId.value = t.id
+		topicName.value = t.name
+		showTopic.value = false
+	}
+	const clearTopic = () => { topicId.value = ''; topicName.value = '' }
 
 	// 发布：逐张上传图片拿到 URL → 提交帖子 → 通知社区列表刷新并返回
 	async function doSubmit(): Promise<void> {
@@ -85,7 +96,7 @@
 				urls.push(await uploadImage(images.value[i]))
 			}
 			progressText.value = '发布中…'
-			await publishPost(title.value.trim(), content.value.trim(), urls)
+			await publishPost(title.value.trim(), content.value.trim(), urls, topicId.value)
 			uni.$emit('post:published', null)
 			uni.showToast({ title: '发布成功', icon: 'none' })
 			setTimeout(() => { uni.navigateBack({}) }, 600)
@@ -101,6 +112,12 @@
 		if (!canSubmit.value || submitting.value) return
 		doSubmit()
 	}
+
+	// 参数 topicId / topicName：从话题页进入时预选话题
+	onLoad((options: OnLoadOptions) => {
+		topicId.value = options['topicId'] ?? ''
+		topicName.value = decodeURIComponent(options['topicName'] ?? '')
+	})
 </script>
 
 <style lang="scss">

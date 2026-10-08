@@ -1,0 +1,82 @@
+/**
+ * 藏馆 / 博古架（design/博古架.png；docs/产品逻辑.md「藏馆」）
+ * 收益部分用后端「矿机」接口（矿机实例 = 上架到藏馆的藏品，带 displaySerial / itemName）：
+ *  - 汇总      GET /api/miner/reward/info?minerTypeId=          → pendingAmount、estimatedDailyOutput、totalAccumulatedOutput、tokenName、runningCount
+ *  - 已上架    GET /api/miner/reward/getMinerRewardPage?current=&size=&minerTypeId=
+ *  - 一键收取  GET /api/miner/reward/claim?minerTypeId=
+ *  TODO minerTypeId 藏馆对应哪个类型需后端确认，暂用 MUSEUM_MINER_TYPE_ID
+ * 展位（解锁数、放置藏品、一键放置）后端暂无：MOCK_MUSEUM_SLOT = true 用假数据，接口约定见 docs/缺失接口清单.md：
+ *  - 展位信息  GET  /api/museum/slots → { unlocked, total, unlockCollectionName }
+ *  - 放置藏品  POST /api/museum/place { collectionItemId }
+ *  - 一键放置  POST /api/museum/autoPlace
+ */
+import { MuseumSummary, MuseumItem, PageResult } from '@/types/index.uts'
+import { MOCK_MUSEUM_SLOT } from '@/config/env.uts'
+import { get, post } from '@/utils/request.uts'
+import { asObj, jStr, jStrAny, jNumAny, rawPage } from '@/utils/json.uts'
+import { delay } from '@/mock/common.uts'
+
+// 藏馆对应的矿机类型 ID（待后端确认）
+export const MUSEUM_MINER_TYPE_ID = '1'
+
+// 展位信息
+export type MuseumSlots = { unlocked: number, total: number, unlockCollectionName: string }
+
+// 数字字符串保留 4 位小数（去掉多余 0）
+function fmt(v: string): string {
+	const n = parseFloat(v)
+	return isNaN(n) ? '0' : `${parseFloat(n.toFixed(4))}`
+}
+
+// 藏馆汇总
+export async function getMuseumSummary(): Promise<MuseumSummary> {
+	const o = asObj(await get(`/api/miner/reward/info?minerTypeId=${MUSEUM_MINER_TYPE_ID}`, null))
+	return {
+		pendingAmount: fmt(jStr(o, 'pendingAmount')),
+		dailyOutput: fmt(jStr(o, 'estimatedDailyOutput')),
+		totalOutput: fmt(jStr(o, 'totalAccumulatedOutput')),
+		tokenName: jStr(o, 'tokenName'),
+		runningCount: jNumAny(o, ['runningCount'], 0)
+	} as MuseumSummary
+}
+
+// 已上架藏品（矿机实例）
+export async function getMuseumItems(page: number, pageSize: number): Promise<PageResult<MuseumItem>> {
+	const raw = rawPage(await get(`/api/miner/reward/getMinerRewardPage?current=${page}&size=${pageSize}&minerTypeId=${MUSEUM_MINER_TYPE_ID}`, null))
+	const list = raw.items.map((x: any): MuseumItem => {
+		const o = asObj(x)
+		return {
+			id: jStr(o, 'id'),
+			name: jStrAny(o, ['itemName', 'minerTypeName']),
+			image: jStrAny(o, ['minerTypeImage', 'image']),
+			displaySerial: jStr(o, 'displaySerial'),
+			status: jNumAny(o, ['status'], 2),
+			dailyOutput: jStrAny(o, ['dailyOutput', 'speedMultiplier'])
+		} as MuseumItem
+	})
+	return { list: list, total: raw.total, page: page, pageSize: pageSize } as PageResult<MuseumItem>
+}
+
+// 一键收取
+export async function claimMuseum(): Promise<void> {
+	await get(`/api/miner/reward/claim?minerTypeId=${MUSEUM_MINER_TYPE_ID}`, null)
+}
+
+// 展位信息
+export async function getMuseumSlots(): Promise<MuseumSlots> {
+	if (MOCK_MUSEUM_SLOT) return await delay<MuseumSlots>({ unlocked: 3, total: 12, unlockCollectionName: '传家文玺' } as MuseumSlots)
+	const o = asObj(await get('/api/museum/slots', null))
+	return { unlocked: jNumAny(o, ['unlocked'], 0), total: jNumAny(o, ['total'], 12), unlockCollectionName: jStr(o, 'unlockCollectionName', '传家文玺') } as MuseumSlots
+}
+
+// 放置一件藏品到空展位
+export async function placeItem(itemId: string): Promise<void> {
+	if (MOCK_MUSEUM_SLOT) { await delay<boolean>(true, 300); return }
+	await post('/api/museum/place', { collectionItemId: itemId } as UTSJSONObject)
+}
+
+// 一键放置
+export async function autoPlace(): Promise<void> {
+	if (MOCK_MUSEUM_SLOT) { await delay<boolean>(true, 300); return }
+	await post('/api/museum/autoPlace', {} as UTSJSONObject)
+}

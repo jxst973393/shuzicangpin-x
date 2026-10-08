@@ -1,0 +1,71 @@
+<template>
+	<!-- 话题选择弹窗（design/话题选择.png）：#话题名 + 浏览量列表，点击选中。emit('select', 话题) -->
+	<view v-if="show" class="mask" @click="close">
+		<view class="sheet" :style="{ paddingBottom: bottomPad + 'px' }" @click.stop="noop">
+			<view class="head">
+				<text class="close" @click="close">×</text>
+				<text class="title">话题</text>
+				<view class="close-space" />
+			</view>
+			<scroll-view class="list" direction="vertical">
+				<view v-for="t in topics" :key="t.id" class="row" @click="pick(t)">
+					<text class="name">#{{ t.name }}</text>
+					<text class="views">{{ t.views != '' ? `${t.views}次浏览` : '' }}</text>
+				</view>
+				<text v-if="status != ''" class="state" @click="load">{{ status }}</text>
+			</scroll-view>
+		</view>
+	</view>
+</template>
+
+<script setup lang="uts">
+	import { TopicInfo } from '@/types/index.uts'
+	import { getTopics } from '@/api/topic.uts'
+	import { SAFE_BOTTOM, rpx } from '@/utils/device.uts'
+
+	const props = defineProps<{ show: boolean }>()
+	const emit = defineEmits<{
+		(e: 'close'): void
+		(e: 'select', t: TopicInfo): void
+	}>()
+
+	const bottomPad = SAFE_BOTTOM + rpx(20)
+	const topics = ref<TopicInfo[]>([])
+	// 状态文字：空字符串表示正常
+	const status = ref('')
+
+	// 加载话题
+	async function load(): Promise<void> {
+		status.value = '加载中…'
+		try {
+			topics.value = await getTopics()
+			status.value = topics.value.length == 0 ? '暂无话题' : ''
+		} catch (e) {
+			status.value = '加载失败，点击重试'
+		}
+	}
+
+	// 阻止点击面板关闭
+	const noop = () => {}
+	// 关闭
+	const close = () => { emit('close') }
+	// 选中
+	const pick = (t: TopicInfo) => { emit('select', t) }
+
+	// 首次打开时加载
+	watch((): boolean => props.show, (v: boolean) => { if (v && topics.value.length == 0) load() })
+</script>
+
+<style lang="scss">
+	.mask { position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 300; background-color: $color-sheet-mask; justify-content: flex-end; }
+	.sheet { background-color: $color-bg; border-top-left-radius: $radius-xl; border-top-right-radius: $radius-xl; padding: 24rpx 24rpx 0; }
+	.head { flex-direction: row; align-items: center; height: 70rpx; }
+	.close { width: 50rpx; font-size: $font-xl; color: $color-text-3; }
+	.close-space { width: 50rpx; }
+	.title { flex: 1; text-align: center; font-size: $font-md; color: $color-text; }
+	.list { height: 560rpx; }
+	.row { flex-direction: row; align-items: center; justify-content: space-between; height: 88rpx; border-bottom: 1rpx solid $color-bg-block; }
+	.name { font-size: $font-base; color: $color-text; }
+	.views { font-size: $font-sm; color: $color-text-4; }
+	.state { padding: 40rpx 0; text-align: center; font-size: $font-sm; color: $color-text-4; }
+</style>

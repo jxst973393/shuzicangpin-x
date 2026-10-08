@@ -1,0 +1,88 @@
+<template>
+	<!-- 转赠 / 接收记录列表（设计稿只有详情页，列表行沿用详情卡片样式）：Tab 转赠 / 接收，点进详情
+	     数据见 api/transfer.uts（MOCK_TRANSFER_RECORD 切换）；参数 tab = out | in；入口：转赠页右上角「记录」 -->
+	<view class="page">
+		<page-nav title="转赠记录" />
+		<view class="tabs"><tab-switch :tabs="tabs" v-model="tab" @change="onTab" /></view>
+		<view v-for="r in list" :key="r.id" class="card" @click="toDetail(r)">
+			<view class="card-head">
+				<text class="card-user">{{ tab == 'out' ? '转赠给' : '来自' }} {{ r.counterpartName }}</text>
+				<text class="card-status">{{ tab == 'out' ? '已转赠' : '已接收' }}</text>
+			</view>
+			<view class="card-body">
+				<image class="img" :src="r.image" mode="aspectFill" />
+				<view class="info">
+					<text class="name">{{ r.collectionName }}</text>
+					<text class="sub">编号：{{ r.displaySerial }}</text>
+					<text class="sub">{{ r.time }}</text>
+				</view>
+			</view>
+		</view>
+		<list-status :status="listStatus" :empty-text="tab == 'out' ? '暂无转赠记录' : '暂无接收记录'" @retry="load(false)" />
+	</view>
+</template>
+
+<script setup lang="uts">
+	import { TransferRecord, TabOption, PageResult } from '@/types/index.uts'
+	import { getTransferRecords } from '@/api/transfer.uts'
+
+	const PAGE_SIZE = 20
+	const tabs: TabOption[] = [{ label: '转赠', value: 'out' }, { label: '接收', value: 'in' }]
+	const tab = ref('out')
+	const list = ref<TransferRecord[]>([])
+	const listStatus = ref('more')
+	let page = 1
+	let reqId = 0
+
+	// 分页加载当前 Tab
+	async function load(reset: boolean): Promise<void> {
+		const s = listStatus.value
+		if (!reset && (s == 'loading' || s == 'noMore' || s == 'empty')) return
+		if (reset) page = 1
+		const id = ++reqId
+		listStatus.value = 'loading'
+		try {
+			const res: PageResult<TransferRecord> = await getTransferRecords(tab.value, page, PAGE_SIZE)
+			if (id != reqId) return
+			list.value = reset ? res.list : list.value.concat(res.list)
+			page++
+			if (list.value.length == 0) listStatus.value = 'empty'
+			else listStatus.value = (list.value.length >= res.total || res.list.length == 0) ? 'noMore' : 'more'
+		} catch (e) {
+			if (id == reqId) listStatus.value = 'error'
+		}
+	}
+
+	// 切换 Tab
+	const onTab = (_: string) => { list.value = []; load(true) }
+
+	// 详情
+	const toDetail = (r: TransferRecord) => { uni.navigateTo({ url: `/pages/transfer/detail?id=${r.id}&direction=${r.direction}` }) }
+
+	// 参数 tab
+	onLoad((options: OnLoadOptions) => {
+		const t = options['tab'] ?? ''
+		if (t != '') tab.value = t
+		load(true)
+		uni.$on('transfer:recordChanged', (_: any | null) => { load(true) })
+	})
+	onUnload(() => { uni.$off('transfer:recordChanged', null) })
+	onPullDownRefresh(() => {
+		load(true).then(() => { uni.stopPullDownRefresh() })
+	})
+	onReachBottom(() => { load(false) })
+</script>
+
+<style lang="scss">
+	.page { background-color: $color-bg-page; padding-bottom: 40rpx; }
+	.tabs { padding: 0 18rpx; background-color: $color-bg; }
+	.card { margin: 20rpx 18rpx 0; padding: 20rpx; background-color: $color-bg; border-radius: $radius-lg; }
+	.card-head { flex-direction: row; justify-content: space-between; }
+	.card-user { font-size: $font-sm; color: $color-text; }
+	.card-status { font-size: $font-sm; color: $color-primary; }
+	.card-body { flex-direction: row; margin-top: 16rpx; }
+	.img { width: 140rpx; height: 140rpx; border-radius: $radius-md; }
+	.info { flex: 1; margin-left: 16rpx; }
+	.name { font-size: $font-md; color: $color-text; font-weight: 500; }
+	.sub { margin-top: 8rpx; font-size: $font-sm; color: $color-text-4; }
+</style>

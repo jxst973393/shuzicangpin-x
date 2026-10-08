@@ -51,7 +51,11 @@
 		{ "path": "pages/aftersale/apply", "style": { "navigationStyle": "custom" } },
 		{ "path": "pages/message/index", "style": { "navigationStyle": "custom" } },
 		{ "path": "pages/message/list", "style": { "navigationStyle": "custom", "enablePullDownRefresh": true } },
-		{ "path": "pages/message/settings", "style": { "navigationStyle": "custom" } }
+		{ "path": "pages/message/settings", "style": { "navigationStyle": "custom" } },
+		{ "path": "pages/museum/index", "style": { "navigationStyle": "custom" } },
+		{ "path": "pages/topic/index", "style": { "navigationStyle": "custom", "enablePullDownRefresh": true } },
+		{ "path": "pages/transfer/records", "style": { "navigationStyle": "custom", "enablePullDownRefresh": true } },
+		{ "path": "pages/transfer/detail", "style": { "navigationStyle": "custom" } }
 	],
 	"tabBar": {
 		"color": "#808080",

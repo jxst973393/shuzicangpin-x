@@ -655,3 +655,47 @@ export type MessageItem = {
 	read: boolean
 	link: string // 点击跳转的页面路径，可空
 }
+
+// 话题详情 / 话题列表项（后端暂无，见 api/topic.uts）
+export type TopicInfo = {
+	id: string
+	name: string // 不带 #
+	image: string
+	desc: string
+	views: string // 浏览量文字，如 213.4万
+}
+
+// 转赠 / 接收记录（后端暂无，见 api/transfer.uts）
+export type TransferRecord = {
+	id: string
+	direction: string // out 转赠 / in 接收
+	orderNo: string
+	counterpartName: string // 对方昵称
+	counterpartAddress: string // 对方区块链地址
+	creatorName: string
+	collectionName: string
+	itemId: string // 藏品编号 ID（查看藏品）
+	displaySerial: string
+	image: string
+	price: string
+	time: string
+}
+
+// 藏馆汇总（GET /api/miner/reward/info?minerTypeId=）
+export type MuseumSummary = {
+	pendingAmount: string // 可领取（待收取收益）
+	dailyOutput: string // 每日预估产出
+	totalOutput: string // 累计产出
+	tokenName: string
+	runningCount: number
+}
+
+// 藏馆展位上的藏品（GET /api/miner/reward/getMinerRewardPage，矿机实例即上架的藏品）
+export type MuseumItem = {
+	id: string
+	name: string
+	image: string
+	displaySerial: string
+	status: number // 2 运行中 3 停机 4 到期
+	dailyOutput: string // 日收益（按速度倍数估算，接口无单件字段时为空）
+}
