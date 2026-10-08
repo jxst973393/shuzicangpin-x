@@ -10,7 +10,7 @@
 import { LaunchItem, LaunchDetail, SalePhase, CarouselItem, OwnedItem, OwnedItemDetail, PageResult } from '@/types/index.uts'
 import { MOCK_MALL, MOCK_PENDING } from '@/config/env.uts'
 import { get, post } from '@/utils/request.uts'
-import { asObj, jStr, jNum, jStrAny, jBoolAny, jArr, rawPage } from '@/utils/json.uts'
+import { asObj, jStr, jNum, jStrAny, jNumAny, jBoolAny, jArr, rawPage } from '@/utils/json.uts'
 import { parseTime } from '@/utils/time.uts'
 import { delay } from '@/mock/common.uts'
 
@@ -60,7 +60,7 @@ function toDetail(data: any | null): LaunchDetail {
 		id: jStr(o, 'id'),
 		name: jStr(o, 'name'),
 		description: jStr(o, 'description'),
-		cover: jStr(o, 'coverUrl'),
+		cover: jStrAny(o, ['coverUrl', 'image']),
 		totalSupply: jNum(o, 'totalSupply'),
 		creatorId: jStrAny(o, ['creatorId', 'creatorUserId', 'authorId']),
 		creatorName: jStr(o, 'creatorName'),
@@ -72,7 +72,9 @@ function toDetail(data: any | null): LaunchDetail {
 		buttonStatusCode: jNum(o, 'buttonStatusCode'),
 		buttonStatus: jStr(o, 'buttonStatus'),
 		price: jStr(o, 'price'),
-		salePhases: phases
+		salePhases: phases,
+		phaseId: jStr(o, 'phaseId'),
+		soldPercent: jNumAny(o, ['percentageNum', 'soldPercent'], 0)
 	} as LaunchDetail
 }
 
@@ -110,7 +112,8 @@ export async function getLaunchDetail(collectionId: string): Promise<LaunchDetai
 			salePhases: [
 				{ id: '1', phaseType: 2, phaseName: '优先购', startTime: now - 3600 * 1000, endTime: now + 3600 * 1000, price: '199.00', perUserLimit: 5, priorityNum: 1 } as SalePhase,
 				{ id: '2', phaseType: 1, phaseName: '公开售卖', startTime: now + 3600 * 1000, endTime: now + 48 * 3600 * 1000, price: '199.00', perUserLimit: 0, priorityNum: 0 } as SalePhase
-			]
+			],
+			phaseId: '', soldPercent: 36
 		} as LaunchDetail)
 	}
 	return toDetail(await get(`/api/controller/getFirstLaunchInfo?collectionId=${collectionId}`, null))

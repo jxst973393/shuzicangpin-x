@@ -416,6 +416,8 @@ export type LaunchDetail = {
 	buttonStatus: string // 按钮文案（后端给）
 	price: string
 	salePhases: SalePhase[]
+	phaseId: string // 当前阶段 ID（后端 phaseId，购买用它）
+	soldPercent: number // 已售百分比（后端 percentageNum，0–100）
 }
 
 // 轮播图（GET /api/carousel/list?position=）
