@@ -19,6 +19,8 @@
 		<view v-else>
 			<view class="cover-wrap" :style="{ paddingTop: statusBarHeight + 'px' }">
 				<image class="cover" :src="detail!.cover" mode="aspectFit" @click="previewCover" />
+				<!-- 3D：后端返回模型地址时显示 -->
+				<view v-if="detail!.modelUrl != ''" class="btn-3d" @click="open3d"><text class="btn-3d-text">3D</text></view>
 			</view>
 
 			<!-- 价格、名称、简介 -->
@@ -269,6 +271,13 @@
 	// 返回上一页
 	const back = () => { uni.navigateBack({}) }
 
+	// 3D 展示
+	const open3d = () => {
+		const d = detail.value
+		if (d == null || d.modelUrl == '') return
+		uni.navigateTo({ url: `/pages/common/model3d?src=${encodeURIComponent(d.modelUrl)}&poster=${encodeURIComponent(d.cover)}&title=${encodeURIComponent(d.name)}` })
+	}
+
 	// 收藏 / 取消收藏（需要登录）
 	const onFavorite = () => {
 		const d = detail.value
@@ -389,6 +398,8 @@
 	.state { align-items: center; }
 	.cover-wrap { background-color: $color-detail-cover-bg; align-items: center; }
 	.cover { width: 750rpx; height: 520rpx; margin-top: 60rpx; }
+	.btn-3d { position: absolute; right: 30rpx; bottom: 30rpx; width: 84rpx; height: 84rpx; border-radius: 42rpx; background-color: $color-mask; align-items: center; justify-content: center; }
+	.btn-3d-text { font-size: $font-md; font-weight: 700; color: $color-white; }
 
 	.base { background-color: $color-bg; padding: 24rpx 22rpx 26rpx; }
 	.price-row { flex-direction: row; align-items: flex-end; }
