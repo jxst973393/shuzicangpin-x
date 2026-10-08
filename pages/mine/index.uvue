@@ -298,20 +298,6 @@
 		openShop(`/pages/order/shop?status=${status}`)
 	}
 
-	// 藏品库排序：持有最多 / 名称（接口一次返回全部，前端排序）
-	const onFilter = () => {
-		const options = ['默认顺序', '持有份数从多到少', '按名称排序']
-		uni.showActionSheet({
-			itemList: options,
-			success: (res) => {
-				if (res.tapIndex == 0) { loadCollections(true); return }
-				const list = collections.value.slice()
-				if (res.tapIndex == 1) list.sort((a: CollectionItem, b: CollectionItem): number => b.count - a.count)
-				else list.sort((a: CollectionItem, b: CollectionItem): number => a.name.localeCompare(b.name))
-				collections.value = list
-			}
-		})
-	}
 
 	// 复制文本到剪贴板并提示（花藏号、钱包地址）
 	const copy = (data: string, name: string) => {
@@ -408,6 +394,21 @@
 
 	/* ---------- 藏品展示 ---------- */
 	const collections = ref<CollectionItem[]>([])
+
+	// 藏品库排序：持有最多 / 名称（接口一次返回全部，前端排序）
+	const onFilter = () => {
+		const options = ['默认顺序', '持有份数从多到少', '按名称排序']
+		uni.showActionSheet({
+			itemList: options,
+			success: (res) => {
+				if (res.tapIndex == 0) { loadCollections(true); return }
+				const list = collections.value.slice()
+				if (res.tapIndex == 1) list.sort((a: CollectionItem, b: CollectionItem): number => b.count - a.count)
+				else list.sort((a: CollectionItem, b: CollectionItem): number => a.name.localeCompare(b.name))
+				collections.value = list
+			}
+		})
+	}
 	const collectionStatus = ref('more')
 	let collectionPage = 1
 	let collectionReqId = 0

@@ -134,6 +134,9 @@
 	}
 	const clearInput = () => { input.value = ''; keyword.value = '' }
 
+	// 按当前 Tab 重新搜索（Tab 切换、重试）
+	const runSearch = () => { doSearch() }
+
 	// 搜索某个词
 	const search = (k: string) => {
 		input.value = k
@@ -186,7 +189,6 @@
 			if (id == reqId) status.value = 'error'
 		}
 	}
-	const runSearch = () => { doSearch() }
 
 	// 结果点击
 	const toCollection = (c: LaunchItem) => { uni.navigateTo({ url: `/pages/collection/detail?id=${c.id}` }) }
