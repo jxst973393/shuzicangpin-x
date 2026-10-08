@@ -1,25 +1,61 @@
 /**
- * 运营商一键登录（本机号码）适配层
- * 目前未接入 SDK：preLoginOneKey 返回不可用，页面会自动降级到账号登录。
- * 接入时二选一，只改这个文件：
- *  1. DCloud uni 一键登录（univerify，需开通 uniCloud 并在 manifest 勾选模块）
- *  2. 运营商/第三方 SDK（如中国移动、阿里云号码认证）的 UTS 插件
- * 后端负责用 SDK 返回的 token 换取真实手机号。
+ * 运营商一键登录（本机号码）适配层：使用 DCloud uni 一键登录（univerify，uni.getUniverifyManager）
+ * 启用条件（三项都满足后把 config/env.uts 的 ONE_KEY_ENABLED 改为 true）：
+ *  1. DCloud 开发者中心开通「一键登录」服务并充值，关联本应用
+ *  2. manifest.json → App 模块配置勾选「一键登录（uni-verify）」，打自定义基座
+ *  3. 后端提供 POST /api/user/loginOneKey { accessToken, openId }，用 DCloud 服务端接口换取手机号后登录
+ * 未启用或预取号失败时 preLoginOneKey 返回不可用，登录页自动降级到账号登录
+ * 授权页（显示脱敏手机号、运营商协议）由 SDK 自带，App 内不显示手机号
  */
 import { OneKeyPreLogin } from '@/types/index.uts'
+import { ONE_KEY_ENABLED } from '@/config/env.uts'
 
-// 预取号：获取本机脱敏手机号，用于一键登录页展示
+// 一键登录凭证（交给后端换手机号）
+export type OneKeyCredential = { accessToken: string, openId: string }
+
+// 预取号：成功即表示本机网络 / SIM 支持一键登录
 export function preLoginOneKey(): Promise<OneKeyPreLogin> {
 	return new Promise<OneKeyPreLogin>((resolve, _) => {
-		// TODO 接入 SDK 预取号，成功后返回 { available: true, maskedPhone, operator }
+		if (!ONE_KEY_ENABLED) {
+			resolve({ available: false, maskedPhone: '', operator: '' } as OneKeyPreLogin)
+			return
+		}
+		// #ifdef APP
+		const manager = uni.getUniverifyManager()
+		manager.preLogin({
+			success: (_) => { resolve({ available: true, maskedPhone: '', operator: '本机号码' } as OneKeyPreLogin) },
+			fail: (_) => { resolve({ available: false, maskedPhone: '', operator: '' } as OneKeyPreLogin) }
+		})
+		// #endif
+		// #ifndef APP
 		resolve({ available: false, maskedPhone: '', operator: '' } as OneKeyPreLogin)
+		// #endif
 	})
 }
 
-// 拉起授权并返回给后端换号用的 token
-export function getOneKeyPhone(): Promise<string> {
-	return new Promise<string>((_, reject) => {
-		// TODO 接入 SDK 后返回 accessToken
-		reject(new Error('一键登录暂不可用，请使用其他方式登录'))
+// 拉起 SDK 授权页，用户同意后返回凭证
+export function getOneKeyCredential(): Promise<OneKeyCredential> {
+	return new Promise<OneKeyCredential>((resolve, reject) => {
+		if (!ONE_KEY_ENABLED) {
+			reject(new Error('一键登录暂不可用，请使用其他方式登录'))
+			return
+		}
+		// #ifdef APP
+		const manager = uni.getUniverifyManager()
+		manager.login({
+			univerifyStyle: { fullScreen: true },
+			success: (res) => {
+				manager.close()
+				resolve({ accessToken: res.accessToken, openId: res.openId } as OneKeyCredential)
+			},
+			fail: (err) => {
+				manager.close()
+				reject(new Error(err.errMsg != '' ? err.errMsg : '一键登录失败，请使用其他方式登录'))
+			}
+		})
+		// #endif
+		// #ifndef APP
+		reject(new Error('当前平台不支持一键登录'))
+		// #endif
 	})
 }

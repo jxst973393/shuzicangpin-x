@@ -1,0 +1,65 @@
+/**
+ * Android NFC 读取：NfcAdapter.enableReaderMode 前台读卡，读到一张标签后回调并停止
+ * UID 用 BigInteger 转十六进制；NDEF 第一条记录能转成 Uri 时返回链接
+ */
+import NfcAdapter from 'android.nfc.NfcAdapter'
+import Tag from 'android.nfc.Tag'
+import Ndef from 'android.nfc.tech.Ndef'
+import BigInteger from 'java.math.BigInteger'
+import { NfcReadResult, NfcReadOptions, IsNfcAvailable, StartNfcRead, StopNfcRead } from '../interface.uts'
+
+// 当前读卡回调（停止时置空）
+let pending: NfcReadOptions | null = null
+
+// 读卡回调：解析 UID 与 NDEF 链接
+class HcReaderCallback implements NfcAdapter.ReaderCallback {
+	override onTagDiscovered(tag: Tag): void {
+		const opts = pending
+		if (opts == null) return
+		const id = new BigInteger(1, tag.getId()).toString(16).toUpperCase()
+		let uri = ''
+		try {
+			const ndef = Ndef.get(tag)
+			if (ndef != null) {
+				ndef.connect()
+				const msg = ndef.getNdefMessage()
+				if (msg != null && msg.getRecords().size > 0) {
+					const u = msg.getRecords()[0].toUri()
+					if (u != null) uri = u.toString()
+				}
+				ndef.close()
+			}
+		} catch (e) {}
+		stopNfcRead()
+		opts.success({ id: id, uri: uri } as NfcReadResult)
+	}
+}
+
+// 本机是否支持且已打开 NFC
+export const isNfcAvailable: IsNfcAvailable = function (): boolean {
+	const act = UTSAndroid.getUniActivity()
+	if (act == null) return false
+	const adapter = NfcAdapter.getDefaultAdapter(act)
+	return adapter != null && adapter.isEnabled()
+}
+
+// 开始读卡
+export const startNfcRead: StartNfcRead = function (options: NfcReadOptions) {
+	const act = UTSAndroid.getUniActivity()
+	if (act == null) { options.fail('页面未就绪'); return }
+	const adapter = NfcAdapter.getDefaultAdapter(act)
+	if (adapter == null) { options.fail('本机不支持 NFC'); return }
+	if (!adapter.isEnabled()) { options.fail('请先在系统设置中打开 NFC'); return }
+	pending = options
+	const flags = NfcAdapter.FLAG_READER_NFC_A | NfcAdapter.FLAG_READER_NFC_B | NfcAdapter.FLAG_READER_NFC_F | NfcAdapter.FLAG_READER_NFC_V
+	adapter.enableReaderMode(act, new HcReaderCallback(), flags, null)
+}
+
+// 停止读卡
+export const stopNfcRead: StopNfcRead = function () {
+	pending = null
+	const act = UTSAndroid.getUniActivity()
+	if (act == null) return
+	const adapter = NfcAdapter.getDefaultAdapter(act)
+	if (adapter != null) adapter.disableReaderMode(act)
+}

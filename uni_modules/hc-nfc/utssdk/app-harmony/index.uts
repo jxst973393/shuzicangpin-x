@@ -1,0 +1,17 @@
+/**
+ * 暂不支持直接读取 NFC：
+ *  - iOS 需要 CoreNFC + 开发者账号开启 NFC Tag Reading 能力（entitlement）后再实现
+ *  - 鸿蒙需要 @ohos.nfc.tag 权限申请后再实现
+ * 页面会降级为手动输入验真码
+ */
+import { NfcReadOptions, IsNfcAvailable, StartNfcRead, StopNfcRead } from '../interface.uts'
+
+export const isNfcAvailable: IsNfcAvailable = function (): boolean {
+	return false
+}
+
+export const startNfcRead: StartNfcRead = function (options: NfcReadOptions) {
+	options.fail('当前系统暂不支持直接读取 NFC，请输入验真码')
+}
+
+export const stopNfcRead: StopNfcRead = function () {}

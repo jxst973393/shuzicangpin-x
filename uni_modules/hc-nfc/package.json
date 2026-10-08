@@ -1,0 +1,22 @@
+{
+	"id": "hc-nfc",
+	"displayName": "花藏 NFC 读取",
+	"version": "1.0.0",
+	"description": "读取 NFC 标签 ID 与 NDEF 链接（Android）；iOS / 鸿蒙暂返回不支持",
+	"keywords": ["nfc"],
+	"engines": { "HBuilderX": "^4.0" },
+	"uni_modules": {
+		"uni-ext-api": {},
+		"dependencies": [],
+		"encrypt": [],
+		"platforms": {
+			"cloud": { "tcb": "y", "aliyun": "y", "alipay": "n" },
+			"client": {
+				"Vue": { "vue2": "n", "vue3": "y" },
+				"App": { "app-android": "y", "app-ios": "y", "app-harmony": "y" },
+				"H5-mobile": { "Safari": "n", "Android Browser": "n" },
+				"小程序": {}
+			}
+		}
+	}
+}

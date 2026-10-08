@@ -1,13 +1,13 @@
 <template>
 	<!-- NFC 验真（docs/产品逻辑.md「NFC 验真」，无设计稿；侧边栏 / 我的功能区入口）：
-	     提示「手机靠近藏品 NFC 标签」；直接读取 NFC 需要原生 UTS 插件（TODO：Android NfcAdapter / iOS CoreNFC / 鸿蒙 NFC），
-	     目前提供「输入验真码」验证（实物标签 / 证书上印有验真码），验证后进入验真结果页 -->
+	     进入页面即开始监听 NFC（uni_modules/hc-nfc，目前 Android 可直接读取；iOS / 鸿蒙降级为输入验真码），
+	     读到标签后以「NDEF 链接（没有则用标签 UID）」作为验真码进入验真结果页；也可手动输入验真码 -->
 	<view class="page">
 		<page-nav title="NFC 验真" />
 		<view class="nfc">
 			<view class="ring"><text class="ring-text">NFC</text></view>
 			<text class="nfc-tip">将手机背面靠近藏品上的 NFC 标签</text>
-			<text class="nfc-sub">当前版本暂不支持直接读取，请输入标签旁的验真码</text>
+			<text class="nfc-sub">{{ nfcTip }}</text>
 		</view>
 		<view class="form">
 			<input class="input" :value="code" placeholder="请输入验真码" placeholder-class="placeholder" maxlength="32" @input="onInput" @confirm="submit" />
@@ -18,7 +18,27 @@
 </template>
 
 <script setup lang="uts">
+	import { isNfcAvailable, startNfcRead, stopNfcRead, NfcReadResult } from '@/uni_modules/hc-nfc'
+
 	const code = ref('')
+	const nfcTip = ref('本机暂不支持直接读取，请输入标签旁的验真码')
+
+	// 开始监听 NFC：读到后进入结果页（链接优先，其次标签 UID）
+	function listenNfc() {
+		if (!isNfcAvailable()) return
+		nfcTip.value = '正在等待读取…也可以手动输入验真码'
+		startNfcRead({
+			success: (res: NfcReadResult) => {
+				const c = res.uri != '' ? res.uri : res.id
+				uni.navigateTo({ url: `/pages/verify/result?code=${encodeURIComponent(c)}` })
+			},
+			fail: (msg: string) => { nfcTip.value = msg }
+		})
+	}
+
+	onShow(() => { listenNfc() })
+	onHide(() => { stopNfcRead() })
+	onUnload(() => { stopNfcRead() })
 
 	// 输入验真码（去空格、转大写）
 	const onInput = (e: UniInputEvent) => { code.value = e.detail.value.replace(/\s/g, '').toUpperCase() }

@@ -15,7 +15,7 @@ import { MOCK_AUTH } from '@/config/env.uts'
 import { post, request, setToken } from '@/utils/request.uts'
 import { clearLogin } from '@/utils/auth.uts'
 import { asObj, jStr, jObj } from '@/utils/json.uts'
-import { getOneKeyPhone, preLoginOneKey } from '@/utils/one-key.uts'
+import { getOneKeyCredential, preLoginOneKey } from '@/utils/one-key.uts'
 import { getUserInfo, toUserInfo } from '@/api/user.uts'
 import {
 	mockSendSms, mockLoginByPassword, mockLoginBySms, mockPreLogin,
@@ -115,13 +115,13 @@ export async function preLogin(): Promise<OneKeyPreLogin> {
 }
 
 /**
- * 一键登录：先调运营商 SDK 拿 token，再交给后端换手机号并登录
- * TODO 后端暂无一键登录接口，接入 SDK 时需同步新增
+ * 一键登录：uni 一键登录拿到 accessToken + openId，交给后端换手机号并登录（免注册）
+ * 后端接口 POST /api/user/loginOneKey { accessToken, openId }（待补；启用条件见 utils/one-key.uts）
  */
 export async function loginByOneKey(): Promise<LoginResult> {
 	if (MOCK_AUTH) return await mockLoginByOneKey('')
-	const accessToken = await getOneKeyPhone()
-	const data = await post('/api/user/loginOneKey', { accessToken: accessToken } as UTSJSONObject)
+	const cred = await getOneKeyCredential()
+	const data = await post('/api/user/loginOneKey', { accessToken: cred.accessToken, openId: cred.openId } as UTSJSONObject)
 	const token = extractToken(data)
 	setToken(token)
 	return { token: token, user: await getUserInfo() } as LoginResult
