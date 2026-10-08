@@ -61,7 +61,8 @@ export async function getSaleCalendar(page: number, pageSize: number): Promise<P
 	if (page == 1) {
 		const reminders = readReminders()
 		const start = todayStart()
-		const list = (await getLaunchList()).filter((it: LaunchItem): boolean => it.buyTime >= start)
+		// 没有开售时间（time 为 null）的藏品不进日历
+		const list = (await getLaunchList()).filter((it: LaunchItem): boolean => it.buyTime > 0 && it.buyTime >= start)
 		list.sort((a: LaunchItem, b: LaunchItem): number => a.buyTime - b.buyTime)
 		calendarCache = list.map((it: LaunchItem): SaleItem => launchToSale(it, reminders))
 	}

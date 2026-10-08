@@ -1,6 +1,6 @@
 /**
  * 藏品首发接口（商城 / 发售日历 / 藏品详情 / 购买），docs/api/openapi.json「dream/用户端/首页」「轮播图」
- *  - 首发列表  GET  /api/controller/getFirstLaunchList（无参数；字段 id、name、coverUrl、totalSupply、price、type 角标、buyTime）
+ *  - 首发列表  GET  /api/controller/getFirstLaunchList（无参数；实际字段 id、name、coverUrl、totalSupply、price、basePrice、type 角标、time（文档写 buyTime，可能为 null）、state）
  *  - 首发详情  GET  /api/controller/getFirstLaunchInfo?collectionId=（需登录，字段见 toDetail）
  *  - 一级购买  POST /api/controller/firstLevelInitialPurchase { phaseId, num, provider }（provider 为支付钱包：1 快钱 2 汇付 3 易宝 4 智付）
  *  - 轮播图    GET  /api/carousel/list?position=（home 首页 / mall 商城，返回字段文档未写）
@@ -29,9 +29,10 @@ function toItem(item: any): LaunchItem {
 		name: jStr(o, 'name'),
 		cover: jStr(o, 'coverUrl'),
 		totalSupply: jNum(o, 'totalSupply'),
-		price: jStr(o, 'price'),
+		price: jStrAny(o, ['price', 'basePrice']),
 		tag: jStr(o, 'type'),
-		buyTime: parseTime(jStr(o, 'buyTime'))
+		// 文档写 buyTime，实际返回 time（可能为 null：未配开售时间，按已开售处理）
+		buyTime: parseTime(jStrAny(o, ['buyTime', 'time']))
 	} as LaunchItem
 }
 
