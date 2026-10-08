@@ -65,10 +65,10 @@ export function handleDrawerSelect(key: string, onLogout: () => void) {
 	uni.showToast({ title: `${drawerName(key)}（待开发）`, icon: 'none' })
 }
 
-// 消息入口（各一级页面右上角铃铛）：消息中心需要登录，页面待开发（后端暂无接口）
+// 消息入口（各一级页面右上角铃铛）：消息中心需要登录
 export function openMessages() {
 	if (!requireLogin()) return
-	uni.showToast({ title: '消息中心（待开发）', icon: 'none' })
+	uni.navigateTo({ url: '/pages/message/index' })
 }
 
 /**

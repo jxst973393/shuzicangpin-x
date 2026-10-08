@@ -76,6 +76,9 @@
 			<view v-if="order!.status == 0" class="bottom-btn bottom-btn-main" @click="onPay">
 				<text class="bottom-btn-text">{{ remainMs > 0 ? `去支付 ${remainText}` : '去支付' }}</text>
 			</view>
+			<view v-if="order!.status != 0 && !isCancelled" class="bottom-btn bottom-btn-gray" @click="onAftersale">
+				<text class="bottom-btn-text bottom-btn-text-gray">申请售后</text>
+			</view>
 			<view v-if="order!.status != 0" class="bottom-btn bottom-btn-main" @click="onRebuy">
 				<text class="bottom-btn-text">再买一单</text>
 			</view>
@@ -89,6 +92,7 @@
 	import { cancelOrder, payOrder, rebuyOrder } from '@/utils/order-actions.uts'
 	import { parseTime, formatCountdown } from '@/utils/time.uts'
 	import { SAFE_BOTTOM, rpx } from '@/utils/device.uts'
+	import { openShop } from '@/utils/shop.uts'
 
 	const order = ref<CollectionOrder | null>(null)
 	// 加载状态（list-status 组件用）：loading | error
@@ -104,6 +108,11 @@
 	// 是否已取消（状态值兼容 2 和 4）
 	const isCancelled = computed((): boolean => order.value != null && (order.value!.status == 2 || order.value!.status == 4))
 	// 倒计时文字（如 20:12）
+	// 申请售后（受 FEATURE_SHOP 控制；数字藏品是否允许售后待产品确认）
+	const onAftersale = () => {
+		const o = order.value
+		if (o != null) openShop(`/pages/aftersale/type?orderId=${o.id}`)
+	}
 	const remainText = computed((): string => formatCountdown(remainMs.value))
 
 	// 开始待付款倒计时（根据 expireTime），到时间后停止

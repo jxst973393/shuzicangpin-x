@@ -1,0 +1,57 @@
+<template>
+	<!-- 消息通知（design/消息通知.png）：系统消息通知（跳系统设置）、订阅发售日历、订阅活动上新
+	     订阅开关见 api/message.uts（MOCK_MESSAGE 时存本机）；入口：消息页右上角、设置「消息通知」 -->
+	<view class="page">
+		<page-nav title="消息通知" />
+		<view class="card">
+			<setting-cell title="系统消息通知" value="去设置" @select="openSystem" />
+			<setting-cell title="订阅发售日历" :is-switch="true" :checked="sub.calendar" @change="onCalendar" />
+			<setting-cell title="订阅活动上新" :is-switch="true" :checked="sub.activity" :last="true" @change="onActivity" />
+		</view>
+	</view>
+</template>
+
+<script setup lang="uts">
+	import { getSubscribe, setSubscribe, SubscribeSetting } from '@/api/message.uts'
+
+	const sub = reactive<SubscribeSetting>({ calendar: false, activity: false } as SubscribeSetting)
+
+	// 加载订阅设置
+	async function load(): Promise<void> {
+		try {
+			const s = await getSubscribe()
+			sub.calendar = s.calendar
+			sub.activity = s.activity
+		} catch (e) {}
+	}
+
+	// 保存（失败回滚并提示）
+	function save(rollback: () => void) {
+		setSubscribe({ calendar: sub.calendar, activity: sub.activity } as SubscribeSetting).catch((_) => {
+			rollback()
+			uni.showToast({ title: '设置失败', icon: 'none' })
+		})
+	}
+	// 订阅发售日历
+	const onCalendar = (v: boolean) => {
+		sub.calendar = v
+		save(() => { sub.calendar = !sub.calendar })
+	}
+	// 订阅活动上新
+	const onActivity = (v: boolean) => {
+		sub.activity = v
+		save(() => { sub.activity = !sub.activity })
+	}
+
+	// 系统通知权限：打开本 App 的系统设置页
+	const openSystem = () => {
+		uni.openAppAuthorizeSetting({ fail: (_) => { uni.showToast({ title: '请到系统设置中开启通知', icon: 'none' }) } })
+	}
+
+	onLoad((_) => { load() })
+</script>
+
+<style lang="scss">
+	.page { flex: 1; background-color: $color-bg-page; }
+	.card { margin: 20rpx 18rpx 0; background-color: $color-bg; border-radius: $radius-lg; overflow: hidden; }
+</style>

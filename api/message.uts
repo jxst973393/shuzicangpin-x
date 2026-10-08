@@ -1,0 +1,98 @@
+/**
+ * 消息中心接口（后端暂无，路径见 docs/缺失接口清单.md）
+ * MOCK_MESSAGE = true 用假数据；后端出接口后改为 false 即可切换，页面不用改
+ *  - 会话分类    GET  /api/message/categories
+ *  - 消息列表    GET  /api/message/page?type=&current=&size=
+ *  - 全部已读    POST /api/message/readAll { type }
+ *  - 订阅设置    GET  /api/message/subscribe  → { calendar, activity }
+ *  - 修改订阅    POST /api/message/subscribe { calendar, activity }
+ */
+import { MessageCategory, MessageItem, PageResult } from '@/types/index.uts'
+import { MOCK_MESSAGE } from '@/config/env.uts'
+import { get, post } from '@/utils/request.uts'
+import { asObj, jStr, jStrAny, jNumAny, jBoolAny, rawPage } from '@/utils/json.uts'
+import { getPref, setPref } from '@/utils/local-settings.uts'
+import { delay } from '@/mock/common.uts'
+
+// 订阅设置
+export type SubscribeSetting = { calendar: boolean, activity: boolean }
+
+// 分类图标（本地临时图，按 type 取）
+function iconOf(type: string): string {
+	return `/static/images/message/icon-${type}.png`
+}
+
+// 后端分类 → MessageCategory
+function toCategory(item: any): MessageCategory {
+	const o = asObj(item)
+	const type = jStr(o, 'type')
+	return {
+		type: type,
+		title: jStrAny(o, ['title', 'name']),
+		icon: jStrAny(o, ['icon', 'avatar'], iconOf(type)),
+		lastContent: jStrAny(o, ['lastContent', 'content']),
+		lastTime: jStrAny(o, ['lastTime', 'createTime']),
+		unread: jNumAny(o, ['unread', 'unreadCount'], 0)
+	} as MessageCategory
+}
+
+// 消息中心首页分类
+export async function getMessageCategories(): Promise<MessageCategory[]> {
+	if (MOCK_MESSAGE) {
+		return await delay<MessageCategory[]>([
+			{ type: 'platform', title: '平台消息', icon: iconOf('platform'), lastContent: '小蓝 关注了你', lastTime: '09-21 09:12', unread: 2 } as MessageCategory,
+			{ type: 'activity', title: '活动通知', icon: iconOf('activity'), lastContent: '藏品上新提醒', lastTime: '09-21 09:12', unread: 1 } as MessageCategory,
+			{ type: 'subscribe', title: '订阅消息', icon: iconOf('subscribe'), lastContent: '藏品上新提醒', lastTime: '09-21 09:12', unread: 0 } as MessageCategory,
+			{ type: 'group', title: '我的群聊', icon: iconOf('group'), lastContent: '你的新藏品什么时候发售啊', lastTime: '09-21 09:12', unread: 0 } as MessageCategory
+		] as MessageCategory[])
+	}
+	return rawPage(await get('/api/message/categories', null)).items.map((x: any): MessageCategory => toCategory(x))
+}
+
+// 后端消息 → MessageItem
+function toMessage(item: any): MessageItem {
+	const o = asObj(item)
+	return {
+		id: jStr(o, 'id'),
+		title: jStr(o, 'title'),
+		content: jStr(o, 'content'),
+		time: jStrAny(o, ['createTime', 'time']),
+		read: jBoolAny(o, ['read', 'isRead'], false),
+		link: jStr(o, 'link')
+	} as MessageItem
+}
+
+// 某分类下的消息（分页）
+export async function getMessages(type: string, page: number, pageSize: number): Promise<PageResult<MessageItem>> {
+	if (MOCK_MESSAGE) {
+		const list: MessageItem[] = []
+		if (page == 1) for (let i = 0; i < 5; i++) list.push({ id: `${type}${i}`, title: type == 'platform' ? '新的关注' : '藏品上新提醒', content: type == 'platform' ? '小蓝 关注了你' : '你订阅的「西汉青铜器」将于 10-12 20:00 开售', time: '2026-09-21 09:12', read: i > 1, link: '' } as MessageItem)
+		return await delay<PageResult<MessageItem>>({ list: list, total: 5, page: page, pageSize: pageSize } as PageResult<MessageItem>)
+	}
+	const raw = rawPage(await get(`/api/message/page?type=${type}&current=${page}&size=${pageSize}`, null))
+	return { list: raw.items.map((x: any): MessageItem => toMessage(x)), total: raw.total, page: page, pageSize: pageSize } as PageResult<MessageItem>
+}
+
+// 某分类全部标记已读
+export async function readAllMessages(type: string): Promise<void> {
+	if (MOCK_MESSAGE) { await delay<boolean>(true, 100); return }
+	await post('/api/message/readAll', { type: type } as UTSJSONObject)
+}
+
+// 订阅设置（假数据模式存本机）
+export async function getSubscribe(): Promise<SubscribeSetting> {
+	if (MOCK_MESSAGE) return await delay<SubscribeSetting>({ calendar: getPref('sub_calendar', false), activity: getPref('sub_activity', false) } as SubscribeSetting)
+	const o = asObj(await get('/api/message/subscribe', null))
+	return { calendar: jBoolAny(o, ['calendar'], false), activity: jBoolAny(o, ['activity'], false) } as SubscribeSetting
+}
+
+// 修改订阅设置
+export async function setSubscribe(s: SubscribeSetting): Promise<void> {
+	if (MOCK_MESSAGE) {
+		setPref('sub_calendar', s.calendar)
+		setPref('sub_activity', s.activity)
+		await delay<boolean>(true, 100)
+		return
+	}
+	await post('/api/message/subscribe', { calendar: s.calendar, activity: s.activity } as UTSJSONObject)
+}

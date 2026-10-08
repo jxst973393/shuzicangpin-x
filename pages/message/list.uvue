@@ -1,0 +1,72 @@
+<template>
+	<!-- 某分类的消息列表（设计稿无单独页面，卡片样式）：进入时全部标为已读；有 link 的点击跳转
+	     参数 type、title；入口：消息页分类 -->
+	<view class="page">
+		<page-nav :title="title" />
+		<view v-for="m in list" :key="m.id" class="card" @click="open(m)">
+			<view class="line">
+				<view v-if="!m.read" class="dot" />
+				<text class="title">{{ m.title }}</text>
+				<text class="time">{{ m.time }}</text>
+			</view>
+			<text class="content">{{ m.content }}</text>
+		</view>
+		<list-status :status="listStatus" empty-text="暂无消息" @retry="load(false)" />
+	</view>
+</template>
+
+<script setup lang="uts">
+	import { MessageItem, PageResult } from '@/types/index.uts'
+	import { getMessages, readAllMessages } from '@/api/message.uts'
+
+	const PAGE_SIZE = 20
+	let type = ''
+	const title = ref('消息')
+	const list = ref<MessageItem[]>([])
+	const listStatus = ref('more')
+	let page = 1
+
+	// 分页加载
+	async function load(reset: boolean): Promise<void> {
+		const s = listStatus.value
+		if (!reset && (s == 'loading' || s == 'noMore' || s == 'empty')) return
+		if (reset) page = 1
+		listStatus.value = 'loading'
+		try {
+			const res: PageResult<MessageItem> = await getMessages(type, page, PAGE_SIZE)
+			list.value = reset ? res.list : list.value.concat(res.list)
+			page++
+			if (list.value.length == 0) listStatus.value = 'empty'
+			else listStatus.value = (list.value.length >= res.total || res.list.length == 0) ? 'noMore' : 'more'
+		} catch (e) {
+			listStatus.value = 'error'
+		}
+	}
+
+	// 点击：有链接跳转
+	const open = (m: MessageItem) => {
+		m.read = true
+		if (m.link != '') uni.navigateTo({ url: m.link })
+	}
+
+	// 参数：type 分类，title 标题；进入后全部标为已读（失败忽略）
+	onLoad((options: OnLoadOptions) => {
+		type = options['type'] ?? ''
+		title.value = decodeURIComponent(options['title'] ?? '消息')
+		load(true).then(() => { readAllMessages(type).catch((_) => {}) })
+	})
+	onPullDownRefresh(() => {
+		load(true).then(() => { uni.stopPullDownRefresh() })
+	})
+	onReachBottom(() => { load(false) })
+</script>
+
+<style lang="scss">
+	.page { background-color: $color-bg-page; padding-bottom: 40rpx; }
+	.card { margin: 20rpx 18rpx 0; padding: 24rpx; background-color: $color-bg; border-radius: $radius-lg; }
+	.line { flex-direction: row; align-items: center; }
+	.dot { width: 14rpx; height: 14rpx; border-radius: 7rpx; background-color: $color-badge; margin-right: 10rpx; }
+	.title { flex: 1; font-size: $font-md; font-weight: 700; color: $color-text; }
+	.time { font-size: 22rpx; color: $color-text-4; }
+	.content { margin-top: 12rpx; font-size: $font-sm; color: $color-text-2; line-height: 40rpx; }
+</style>

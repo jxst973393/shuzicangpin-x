@@ -4,7 +4,7 @@
 		<page-nav title="设置" />
 		<view class="group">
 			<setting-cell title="账户与安全" icon="/static/images/settings/icon-account.png" @select="go('/pages/settings/account')" />
-			<setting-cell title="消息通知" icon="/static/images/settings/icon-notify.png" @select="toastTodo('消息通知')" />
+			<setting-cell title="消息通知" icon="/static/images/settings/icon-notify.png" @select="toNotify" />
 			<setting-cell title="隐私设置" icon="/static/images/settings/icon-privacy.png" @select="go('/pages/settings/privacy')" />
 			<setting-cell title="通用设置" icon="/static/images/settings/icon-general.png" :last="true" @select="go('/pages/settings/general')" />
 		</view>
@@ -18,8 +18,9 @@
 	// 进入子页面
 	const go = (url: string) => { uni.navigateTo({ url: url }) }
 
-	// 消息通知：消息中心后端暂无接口，推送设置一并待开发
-	const toastTodo = (name: string) => { uni.showToast({ title: `${name}（待开发）`, icon: 'none' }) }
+	// 消息通知设置
+	const toNotify = () => { uni.navigateTo({ url: '/pages/message/settings' }) }
+
 </script>
 
 <style lang="scss">

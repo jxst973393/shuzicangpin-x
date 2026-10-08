@@ -626,3 +626,32 @@ export type WenmaiGoods = {
 	price: string // 文脉积分
 	creatorName: string
 }
+
+// 订单可售后信息（GET /api/aftersale/info?orderId=，后端暂无）
+export type AftersaleInfo = {
+	orderId: string
+	amount: string // 可退金额（单件）
+	maxQuantity: number // 可申请件数
+	received: boolean // 是否已收到货
+	address: string // 我的寄件地址（默认收货地址）
+}
+
+// 消息会话分类（消息中心首页一行）
+export type MessageCategory = {
+	type: string // platform 平台消息 / activity 活动通知 / subscribe 订阅消息 / group 群聊 / user 私信
+	title: string
+	icon: string
+	lastContent: string
+	lastTime: string
+	unread: number
+}
+
+// 单条消息
+export type MessageItem = {
+	id: string
+	title: string
+	content: string
+	time: string
+	read: boolean
+	link: string // 点击跳转的页面路径，可空
+}

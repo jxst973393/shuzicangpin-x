@@ -46,7 +46,12 @@
 		{ "path": "pages/wenmai/index", "style": { "navigationStyle": "custom" } },
 		{ "path": "pages/cart/index", "style": { "navigationStyle": "custom" } },
 		{ "path": "pages/coupon/index", "style": { "navigationStyle": "custom" } },
-		{ "path": "pages/address/index", "style": { "navigationStyle": "custom" } }
+		{ "path": "pages/address/index", "style": { "navigationStyle": "custom" } },
+		{ "path": "pages/aftersale/type", "style": { "navigationStyle": "custom" } },
+		{ "path": "pages/aftersale/apply", "style": { "navigationStyle": "custom" } },
+		{ "path": "pages/message/index", "style": { "navigationStyle": "custom" } },
+		{ "path": "pages/message/list", "style": { "navigationStyle": "custom", "enablePullDownRefresh": true } },
+		{ "path": "pages/message/settings", "style": { "navigationStyle": "custom" } }
 	],
 	"tabBar": {
 		"color": "#808080",

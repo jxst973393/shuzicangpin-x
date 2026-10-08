@@ -1,0 +1,66 @@
+/**
+ * 售后接口（后端暂无，路径见 docs/缺失接口清单.md）
+ * MOCK_AFTERSALE = true 用假数据；后端出接口后改为 false 即可切换，页面不用改
+ *  - 可售后信息  GET  /api/aftersale/info?orderId=
+ *  - 提交申请    POST /api/aftersale/apply { orderId, type（1 退款 2 退货退款 3 换货）, reason, quantity, amount, shipWay, address, exchangeSpec, description, images[] }
+ */
+import { AftersaleInfo } from '@/types/index.uts'
+import { MOCK_AFTERSALE } from '@/config/env.uts'
+import { get, post } from '@/utils/request.uts'
+import { asObj, jStrAny, jNumAny, jBoolAny } from '@/utils/json.uts'
+import { delay } from '@/mock/common.uts'
+
+// 售后申请表单
+export type AftersaleForm = {
+	orderId: string
+	type: string // refund 仅退款 / return 退货退款 / exchange 换货
+	reason: string
+	quantity: number
+	amount: string
+	shipWay: string
+	address: string
+	exchangeSpec: string
+	description: string
+	images: string[]
+}
+
+// 退货原因分组（design/退货原因.png）
+export type ReasonGroup = { title: string, reasons: string[] }
+export const AFTERSALE_REASONS: ReasonGroup[] = [
+	{ title: '个人原因', reasons: ['多拍/错拍/不想要', '商品太贵'] } as ReasonGroup,
+	{ title: '商家原因', reasons: ['商家质量不好', '商品与描述不符合', '少发', '假商品'] } as ReasonGroup
+]
+
+// 寄件方式
+export const SHIP_WAYS: string[] = ['上门取件', '自行寄回']
+
+// 售后类型 → 后端编号
+function typeCode(t: string): number {
+	if (t == 'refund') return 1
+	if (t == 'return') return 2
+	return 3
+}
+
+// 订单可售后信息
+export async function getAftersaleInfo(orderId: string): Promise<AftersaleInfo> {
+	if (MOCK_AFTERSALE) {
+		return await delay<AftersaleInfo>({ orderId: orderId, amount: '199', maxQuantity: 2, received: true, address: '光谷八路万年台社区' } as AftersaleInfo)
+	}
+	const o = asObj(await get(`/api/aftersale/info?orderId=${orderId}`, null))
+	return {
+		orderId: orderId,
+		amount: jStrAny(o, ['amount', 'refundAmount', 'price']),
+		maxQuantity: jNumAny(o, ['maxQuantity', 'quantity', 'num'], 1),
+		received: jBoolAny(o, ['received', 'isReceived'], false),
+		address: jStrAny(o, ['address', 'returnAddress'])
+	} as AftersaleInfo
+}
+
+// 提交售后申请
+export async function applyAftersale(f: AftersaleForm): Promise<void> {
+	if (MOCK_AFTERSALE) { await delay<boolean>(true, 500); return }
+	await post('/api/aftersale/apply', {
+		orderId: f.orderId, type: typeCode(f.type), reason: f.reason, quantity: f.quantity, amount: f.amount,
+		shipWay: f.shipWay, address: f.address, exchangeSpec: f.exchangeSpec, description: f.description, images: f.images
+	} as UTSJSONObject)
+}
