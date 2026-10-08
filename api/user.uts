@@ -1,10 +1,11 @@
 // 用户 / 我的 接口
 import { UserInfo, UserAssets, OrderCounts, Moment, CollectionItem, PageResult } from '@/types/index.uts'
-import { MOCK_AUTH, MOCK_MINE, API_LOG, BASE_URL, TOKEN_PREFIX } from '@/config/env.uts'
+import { MOCK_AUTH, MOCK_MINE, MOCK_PENDING, API_LOG, BASE_URL, TOKEN_PREFIX } from '@/config/env.uts'
 import { get, del, post, getToken } from '@/utils/request.uts'
-import { jStr, jNum, asObj, jStrAny, rawPage, parseImages } from '@/utils/json.uts'
+import { jStr, jNum, asObj, jStrAny, jNumAny, jBoolAny, rawPage, parseImages } from '@/utils/json.uts'
 import { delay, paginate, AVATAR } from '@/mock/common.uts'
 import { mockUserInfo, allMoments, mockAllCollections } from '@/mock/mine.uts'
+import { getPref, setPref } from '@/utils/local-settings.uts'
 
 /**
  * 后端用户信息 → 页面使用的 UserInfo
@@ -12,7 +13,8 @@ import { mockUserInfo, allMoments, mockAllCollections } from '@/mock/mine.uts'
  *   id → id，phone → phone，nickName → nickname（为空时显示脱敏手机号），avatar → avatar（为空用默认头像），
  *   userCode → uid（花藏号），nativeAddress / hexAddress → walletAddress，userLevel → level，
  *   authState(1 已实名) → verified，balance → assets.balance，hasPassword 等（见 PASSWORD_FLAG_KEYS）→ hasPassword
- * 后端暂无：藏品数量、资产预估、文脉积分、订单角标 → 先显示 0，接口补充后在这里接上
+ * 藏品数量、资产预估、文脉积分、订单角标：后端补字段后这里直接读取（字段名见下方 jNumAny），
+ * 未返回时「我的」页用 utils/user-stats.uts 从现有接口统计补全
  */
 // 后端表示「是否已设置登录密码」的字段，按顺序尝试（后端确认字段名后可只保留一个）
 const PASSWORD_FLAG_KEYS = ['hasPassword', 'isSetPassword', 'setPassword', 'passwordSet', 'isPassword', 'hasPwd', 'pwdSet']
@@ -63,12 +65,15 @@ export function toUserInfo(data: any | null): UserInfo {
 		uid: jStr(o, 'userCode'),
 		walletAddress: nativeAddress != '' ? nativeAddress : jStr(o, 'hexAddress'),
 		assets: {
-			collectionCount: 0,
-			estimate: '0.00',
-			points: 0,
+			collectionCount: jNumAny(o, ['collectionCount', 'collectionNum'], 0),
+			estimate: jNumAny(o, ['assetEstimate', 'estimateAmount'], 0).toFixed(2),
+			points: jNumAny(o, ['wenmaiPoints', 'points', 'integral'], 0),
 			balance: jNum(o, 'balance').toFixed(2)
 		} as UserAssets,
-		orderCounts: { unpaid: 0, unshipped: 0, unreceived: 0, afterSale: 0, listing: 0 } as OrderCounts
+		orderCounts: {
+			unpaid: jNumAny(o, ['unpaidCount'], 0), unshipped: jNumAny(o, ['unshippedCount'], 0), unreceived: jNumAny(o, ['unreceivedCount'], 0),
+			afterSale: jNumAny(o, ['afterSaleCount'], 0), listing: jNumAny(o, ['listingCount'], 0)
+		} as OrderCounts
 	} as UserInfo
 }
 
@@ -255,4 +260,36 @@ export async function updatePayPassword(payPassword: string, code: string): Prom
  */
 export function uploadImage(filePath: string): Promise<string> {
 	return uploadAvatar(filePath)
+}
+
+/* ---------- 隐私设置 / 换绑手机 / 注销（后端待补，MOCK_PENDING 切换） ---------- */
+
+// 隐私设置
+export type PrivacySetting = { showCollectionCount: boolean, chainSearchable: boolean }
+
+// 读取隐私设置：GET /api/user/privacy；假数据模式读本机
+export async function getPrivacy(): Promise<PrivacySetting> {
+	if (MOCK_PENDING) return { showCollectionCount: getPref('show_collection_count', true), chainSearchable: getPref('chain_searchable', false) } as PrivacySetting
+	const o = asObj(await get('/api/user/privacy', null))
+	return { showCollectionCount: jBoolAny(o, ['showCollectionCount'], true), chainSearchable: jBoolAny(o, ['chainSearchable'], false) } as PrivacySetting
+}
+
+// 保存隐私设置：POST /api/user/privacy；本机同时保存一份
+export async function savePrivacy(s: PrivacySetting): Promise<void> {
+	setPref('show_collection_count', s.showCollectionCount)
+	setPref('chain_searchable', s.chainSearchable)
+	if (MOCK_PENDING) return
+	await post('/api/user/privacy', { showCollectionCount: s.showCollectionCount, chainSearchable: s.chainSearchable } as UTSJSONObject)
+}
+
+// 换绑手机号：POST /api/user/changePhone { phone, code }（验证码发到新手机，类型 bind_phone）
+export async function changePhone(phone: string, code: string): Promise<void> {
+	if (MOCK_PENDING) { await delay<boolean>(true, 400); return }
+	await post('/api/user/changePhone', { phone: phone, code: code } as UTSJSONObject)
+}
+
+// 注销账号：POST /api/user/cancelAccount { code }（验证码发到当前手机，类型 cancel_account）
+export async function cancelAccount(code: string): Promise<void> {
+	if (MOCK_PENDING) { await delay<boolean>(true, 400); return }
+	await post('/api/user/cancelAccount', { code: code } as UTSJSONObject)
 }

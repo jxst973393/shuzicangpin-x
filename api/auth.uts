@@ -31,10 +31,13 @@ const LOGIN_TYPE_SMS = 2
  *  login → 'login'（验证码登录 / 密码登录，免注册：新手机号验证后自动注册）
  *  reset → 'reset_login_password'（找回密码、首次设置密码）
  *  pay → 'reset_pay_password'（设置 / 重置支付密码）
+ *  bind → 'bind_phone'（换绑手机号）、cancel → 'cancel_account'（注销账号）—— 这两个类型后端待确认
  */
 function captchaTypeOf(scene: string): string {
 	if (scene == 'reset') return 'reset_login_password'
 	if (scene == 'pay') return 'reset_pay_password'
+	if (scene == 'bind') return 'bind_phone'
+	if (scene == 'cancel') return 'cancel_account'
 	return 'login'
 }
 

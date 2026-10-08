@@ -46,18 +46,25 @@
 				<tab-switch v-model="tab" :tabs="tabs" />
 			</view>
 
-			<!-- 动态：本人走「我的帖子」接口；他人后端暂无按用户查询帖子的接口 -->
+			<!-- 动态：本人走「我的帖子」接口；他人走 getUserPosts（后端待补，MOCK_PENDING 时为空） -->
 			<view v-if="tab == 'posts'">
-				<view v-if="isSelf">
-					<post-item v-for="(p, i) in posts" :key="p.id" :item="p" :show-time-in-head="true" @open="openPost" @like="onLike" @comment="openPost" />
-					<list-status :status="listStatus" empty-text="还没有发布过动态" @retry="loadPosts(false)" />
-				</view>
-				<list-status v-else status="empty" empty-text="暂无动态" />
+				<post-item v-for="(p, i) in posts" :key="p.id" :item="p" :show-time-in-head="true" @open="openPost" @like="onLike" @comment="openPost" />
+				<list-status :status="listStatus" :empty-text="isSelf ? '还没有发布过动态' : '暂无动态'" @retry="loadPosts(false)" />
 			</view>
 			<!-- 商城：认证商户的一级售卖商品，后端暂无接口 -->
 			<list-status v-else-if="tab == 'shop'" status="empty" empty-text="暂无在售商品" />
-			<!-- 藏品：二级市场寄售中的数字凭证，后端暂无按用户查询的接口 -->
-			<list-status v-else status="empty" empty-text="暂无寄售藏品" />
+			<!-- 藏品：寄售中的数字凭证；本人走「我的挂售 - 寄售中」，他人走 getUserConsignments（后端待补） -->
+			<view v-else>
+				<view v-for="c in consigns" :key="c.id" class="consign" @click="openConsign(c)">
+					<image class="consign-img" :src="c.image" mode="aspectFill" />
+					<view class="consign-info">
+						<text class="consign-name">{{ c.name }}</text>
+						<text class="consign-sub">{{ c.serial }}</text>
+					</view>
+					<text class="consign-price">¥{{ c.price }}</text>
+				</view>
+				<list-status :status="consignStatus" empty-text="暂无寄售藏品" @retry="loadConsigns" />
+			</view>
 		</view>
 	</view>
 </template>
@@ -65,6 +72,10 @@
 <script setup lang="uts">
 	import { UserInfo, Moment, Post, Author, PageResult, TabOption } from '@/types/index.uts'
 	import { getUserInfo, getMyMoments, getOtherUserInfo, toggleFollow } from '@/api/user.uts'
+	import { getUserPosts } from '@/api/community.uts'
+	import { getMyListings, getUserConsignments } from '@/api/market.uts'
+	import { MyListing, Consignment } from '@/types/index.uts'
+	import { openMarketDetail } from '@/utils/market.uts'
 	import { authState, requireLogin } from '@/utils/auth.uts'
 	import { togglePostLike } from '@/utils/post-actions.uts'
 	import { STATUS_BAR_HEIGHT } from '@/utils/device.uts'
@@ -96,10 +107,36 @@
 	// 返回上一页
 	const back = () => { uni.navigateBack({}) }
 
-	// 未开发功能的统一提示
-	const toast = (title: string) => {
-		uni.showToast({ title: `${title}（待开发）`, icon: 'none' })
+	// 寄售藏品行（本人挂售 / 他人寄售统一成一种结构）
+	type ConsignRow = { id: string, collectionId: string, name: string, serial: string, image: string, price: string }
+	const consigns = ref<ConsignRow[]>([])
+	const consignStatus = ref('loading')
+
+	// 加载寄售藏品（一次加载最多 50 条）
+	async function loadConsigns(): Promise<void> {
+		consignStatus.value = 'loading'
+		try {
+			if (isSelf.value) {
+				const res: PageResult<MyListing> = await getMyListings(1, 1, 50)
+				consigns.value = res.list.map((l: MyListing): ConsignRow => ({ id: l.id, collectionId: l.collectionId, name: l.itemName != '' ? l.itemName : l.collectionName, serial: l.displaySerial, image: l.image, price: l.price } as ConsignRow))
+			} else {
+				const list: Consignment[] = await getUserConsignments(userId)
+				consigns.value = list.map((c: Consignment): ConsignRow => ({ id: c.id, collectionId: '', name: c.itemName, serial: c.displaySerial, image: c.image, price: c.price } as ConsignRow))
+			}
+			consignStatus.value = consigns.value.length == 0 ? 'empty' : 'noMore'
+		} catch (e) {
+			consignStatus.value = 'error'
+		}
 	}
+
+	// 点寄售藏品：有藏品 ID 时进入市场详情
+	const openConsign = (c: ConsignRow) => { if (c.collectionId != '') openMarketDetail(c.collectionId) }
+
+	// 切到「藏品」Tab 时加载一次
+	let consignLoaded = false
+	watch(tab, (v: string) => {
+		if (v == 'collections' && !consignLoaded) { consignLoaded = true; loadConsigns() }
+	})
 
 	// 进入帖子详情
 	const openPost = (p: Post) => { uni.navigateTo({ url: `/pages/community/detail?id=${p.id}` }) }
@@ -138,13 +175,22 @@
 		const id = ++reqId
 		listStatus.value = 'loading'
 		try {
-			const res: PageResult<Moment> = await getMyMoments(page, PAGE_SIZE)
+			let list: Post[] = []
+			let total = 0
+			if (isSelf.value) {
+				const res: PageResult<Moment> = await getMyMoments(page, PAGE_SIZE)
+				list = res.list.map((m: Moment): Post => toPost(m))
+				total = res.total
+			} else {
+				const res2: PageResult<Post> = await getUserPosts(userId, page, PAGE_SIZE)
+				list = res2.list
+				total = res2.total
+			}
 			if (id != reqId) return
-			const list = res.list.map((m: Moment): Post => toPost(m))
 			posts.value = reset ? list : posts.value.concat(list)
 			page++
 			if (posts.value.length == 0) listStatus.value = 'empty'
-			else listStatus.value = (posts.value.length >= res.total || res.list.length == 0) ? 'noMore' : 'more'
+			else listStatus.value = (posts.value.length >= total || list.length == 0) ? 'noMore' : 'more'
 		} catch (e) {
 			if (id == reqId) listStatus.value = 'error'
 		}
@@ -190,7 +236,8 @@
 	// 下拉刷新：用户信息 + 动态第一页
 	async function refreshAll(): Promise<void> {
 		await loadUser()
-		if (isSelf.value) await loadPosts(true)
+		await loadPosts(true)
+		if (consignLoaded) await loadConsigns()
 		uni.stopPullDownRefresh()
 	}
 
@@ -199,19 +246,23 @@
 		userId = options['userId'] ?? ''
 		const me = authState.user
 		isSelf.value = userId == '' || (me != null && me.id == userId)
-		if (isSelf.value) {
-			user.value = me
-			loadPosts(true)
-		}
+		if (isSelf.value) user.value = me
+		loadPosts(true)
 		loadUser()
 	})
 	// 从编辑资料返回时刷新昵称、头像
 	onShow(() => { if (isSelf.value && authState.user != null) user.value = authState.user })
 	onPullDownRefresh(() => { refreshAll() })
-	onReachBottom(() => { if (tab.value == 'posts' && isSelf.value) loadPosts(false) })
+	onReachBottom(() => { if (tab.value == 'posts') loadPosts(false) })
 </script>
 
 <style lang="scss">
+	.consign { flex-direction: row; align-items: center; padding: 20rpx 30rpx; border-bottom: 1rpx solid $color-bg-block; }
+	.consign-img { width: 110rpx; height: 110rpx; border-radius: $radius-sm; }
+	.consign-info { flex: 1; margin-left: 18rpx; }
+	.consign-name { font-size: $font-base; color: $color-text; font-weight: 500; }
+	.consign-sub { margin-top: 6rpx; font-size: 22rpx; color: $color-text-3; }
+	.consign-price { font-size: $font-md; font-weight: 700; color: $color-text; }
 	.page { background-color: $color-bg; }
 
 	/* 头图 */

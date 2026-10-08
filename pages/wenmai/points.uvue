@@ -1,0 +1,80 @@
+<template>
+	<!-- 文脉积分明细（PPT「文脉积分记录 / 获取规则」，无设计稿）：当前积分 + 获取规则入口 + 收支明细
+	     数据见 api/shop.uts getWenmaiPoints / getPointRecords（MOCK_SHOP 切换）；入口：文脉专区「积分记录」、我的「文脉积分」 -->
+	<view class="page">
+		<page-nav title="文脉积分">
+			<template v-slot:right>
+				<text class="nav-text" @click="showRule">获取规则</text>
+			</template>
+		</page-nav>
+		<view class="head">
+			<text class="head-label">当前文脉积分</text>
+			<text class="head-value">{{ points }}</text>
+		</view>
+		<view v-for="r in list" :key="r.id" class="row">
+			<view class="row-info">
+				<text class="row-title">{{ r.title }}</text>
+				<text class="row-time">{{ r.time }}</text>
+			</view>
+			<text :class="r.amount >= 0 ? 'row-amount row-in' : 'row-amount'">{{ r.amount >= 0 ? `+${r.amount}` : `${r.amount}` }}</text>
+		</view>
+		<list-status :status="listStatus" empty-text="暂无积分记录" @retry="load(false)" />
+	</view>
+</template>
+
+<script setup lang="uts">
+	import { PointRecord, PageResult } from '@/types/index.uts'
+	import { getWenmaiPoints, getPointRecords } from '@/api/shop.uts'
+
+	const PAGE_SIZE = 20
+	const points = ref(0)
+	const list = ref<PointRecord[]>([])
+	const listStatus = ref('more')
+	let page = 1
+
+	// 获取规则（文案待运营提供）
+	function showWenmaiRule() {
+		uni.showModal({ title: '文脉积分获取规则', content: '每日签到、完成任务、藏馆收益可获得文脉积分；文脉积分可在文脉专区兑换藏品和实物。具体规则以平台公告为准。', showCancel: false })
+	}
+	const showRule = () => { showWenmaiRule() }
+
+	// 分页加载明细（首次同时加载积分余额）
+	async function load(reset: boolean): Promise<void> {
+		const s = listStatus.value
+		if (!reset && (s == 'loading' || s == 'noMore' || s == 'empty')) return
+		if (reset) {
+			page = 1
+			try { points.value = await getWenmaiPoints() } catch (e) {}
+		}
+		listStatus.value = 'loading'
+		try {
+			const res: PageResult<PointRecord> = await getPointRecords(page, PAGE_SIZE)
+			list.value = reset ? res.list : list.value.concat(res.list)
+			page++
+			if (list.value.length == 0) listStatus.value = 'empty'
+			else listStatus.value = (list.value.length >= res.total || res.list.length == 0) ? 'noMore' : 'more'
+		} catch (e) {
+			listStatus.value = 'error'
+		}
+	}
+
+	onLoad((_) => { load(true) })
+	onPullDownRefresh(() => {
+		load(true).then(() => { uni.stopPullDownRefresh() })
+	})
+	onReachBottom(() => { load(false) })
+</script>
+
+<style lang="scss">
+	.page { flex: 1; background-color: $color-bg; padding-bottom: 40rpx; }
+	.nav-text { font-size: $font-sm; color: $color-text; padding: 0 14rpx; }
+	.head { margin: 20rpx 18rpx; padding: 40rpx 30rpx; border-radius: $radius-lg; background-image: linear-gradient(to right, $color-limit-gold-bg, $color-bg-block); }
+	.head-label { font-size: $font-sm; color: $color-text-3; }
+	.head-value { margin-top: 10rpx; font-size: 56rpx; font-weight: 700; color: $color-text; }
+	.row { flex-direction: row; align-items: center; margin: 0 18rpx; padding: 24rpx 0; border-bottom: 1rpx solid $color-bg-block; }
+	.row-info { flex: 1; }
+	.row-title { font-size: $font-base; color: $color-text; }
+	.row-time { margin-top: 6rpx; font-size: 22rpx; color: $color-text-4; }
+	.row-amount { font-size: $font-md; font-weight: 700; color: $color-text; }
+	.row-in { color: $color-primary; }
+</style>

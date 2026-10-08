@@ -101,7 +101,7 @@
 
 			<!-- 动态 -->
 			<view v-show="tab == 'moments'">
-				<view class="compose" @click="toast('发布动态')">
+				<view class="compose" @click="go('/pages/community/publish')">
 					<image class="compose-avatar" :src="user!.avatar" mode="aspectFill" />
 					<view class="compose-input">
 						<image class="compose-icon" src="/static/images/mine/icon-edit.png" mode="aspectFit" />
@@ -136,7 +136,7 @@
 						<input v-model="keyword" class="search-input" placeholder="藏品名称" confirm-type="search" @confirm="searchCollections" />
 						<text v-if="keyword != ''" class="search-clear" @click="clearKeyword">×</text>
 					</view>
-					<image class="filter" src="/static/images/mine/icon-filter.png" mode="aspectFit" @click="toast('筛选')" />
+					<image class="filter" src="/static/images/mine/icon-filter.png" mode="aspectFit" @click="onFilter" />
 				</view>
 				<view class="grid">
 					<image v-for="(c, i) in collections" :key="c.id" :class="i % 4 == 3 ? 'grid-item grid-item-last' : 'grid-item'" :src="c.cover" mode="aspectFill" @click="openCollection(c)" />
@@ -155,7 +155,7 @@
 			<view class="nav-bar">
 				<image class="nav-icon" src="/static/images/mine/icon-layers.png" mode="aspectFit" @click="showDrawer = true" />
 				<view class="nav-right">
-					<image class="nav-icon" src="/static/images/mine/icon-scan.png" mode="aspectFit" @click="toast('扫码')" />
+					<image class="nav-icon" src="/static/images/mine/icon-scan.png" mode="aspectFit" @click="go('/pages/verify/index')" />
 					<image class="nav-icon nav-icon-bell" src="/static/images/mine/icon-bell.png" mode="aspectFit" @click="openMessages" />
 				</view>
 			</view>
@@ -174,6 +174,9 @@
 	import { STATUS_BAR_HEIGHT, TABBAR_SPACE, rpx } from '@/utils/device.uts'
 	import { authState, requireLogin, updateUser } from '@/utils/auth.uts'
 	import { handleDrawerSelect, openMessages } from '@/utils/drawer.uts'
+	import { openShop } from '@/utils/shop.uts'
+	import { fillUserStats } from '@/utils/user-stats.uts'
+	import { openMarket } from '@/utils/market.uts'
 
 	type Stat = { label: string, value: string, action: string }
 	type OrderEntry = { key: string, label: string }
@@ -274,16 +277,28 @@
 	}
 
 	/**
-	 * 订单入口：待付款 → 订单列表「待付款」；待发货 / 待收货 / 退款售后 / 挂售后端暂无对应接口，提示待开发
+	 * 订单入口：待付款 → 藏品订单「待付款」；待发货 / 待收货 / 退款售后 → 实物订单（受 FEATURE_SHOP 控制）；挂售 → 集市「我的交易」
 	 */
 	const onOrderEntry = (o: OrderEntry) => {
 		if (o.key == 'unpaid') { go('/pages/order/list?status=0'); return }
-		toast(o.label)
+		if (o.key == 'listing') { openMarket('/pages/market/mine'); return }
+		const status = o.key == 'unshipped' ? 'unshipped' : (o.key == 'unreceived' ? 'unreceived' : 'aftersale')
+		openShop(`/pages/order/shop?status=${status}`)
 	}
 
-	// 未开发功能的统一提示
-	const toast = (title: string) => {
-		uni.showToast({ title: `${title}（待开发）`, icon: 'none' })
+	// 藏品库排序：持有最多 / 名称（接口一次返回全部，前端排序）
+	const onFilter = () => {
+		const options = ['默认顺序', '持有份数从多到少', '按名称排序']
+		uni.showActionSheet({
+			itemList: options,
+			success: (res) => {
+				if (res.tapIndex == 0) { loadCollections(true); return }
+				const list = collections.value.slice()
+				if (res.tapIndex == 1) list.sort((a: CollectionItem, b: CollectionItem): number => b.count - a.count)
+				else list.sort((a: CollectionItem, b: CollectionItem): number => a.name.localeCompare(b.name))
+				collections.value = list
+			}
+		})
 	}
 
 	// 复制文本到剪贴板并提示（花藏号、钱包地址）
@@ -302,7 +317,7 @@
 	// 点击资产格子：只有带 action 的才响应
 	const onStat = (s: Stat) => {
 		if (s.action == 'wallet') { go('/pages/wallet/index'); return }
-		if (s.action != '') toast(s.action)
+		if (s.action == '文脉积分') openShop('/pages/wenmai/points')
 	}
 
 	// 小眼睛：切换资产显示/隐藏，并记住选择
@@ -457,6 +472,8 @@
 			user.value = info
 			updateUser(info)
 			measureTabs()
+			// 资产 / 角标后端无字段，用现有接口统计补全（不阻塞页面显示）
+			fillUserStats(user.value!)
 		} catch (e) {
 			const cached = authState.user
 			if (cached != null) {

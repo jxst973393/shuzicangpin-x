@@ -86,10 +86,13 @@
 		opening = false
 	}
 
-	// 点击卡片：已开通（钱包详情待开发）/ 冻结、暂未开放给提示 / 未开通确认后开通
+	// 点击卡片：已开通（显示钱包信息；钱包流水 / 充值提现由第三方钱包 H5 提供，地址待后端确认）/ 冻结、暂未开放给提示 / 未开通确认后开通
 	const onTap = (w: Wallet) => {
 		if (opening) return
-		if (w.accountStatus == 1) { toast(`${w.name}详情（待开发）`); return }
+		if (w.accountStatus == 1) {
+			uni.showModal({ title: w.name, content: '钱包已开通。余额、充值、提现请在钱包服务中查看（入口待后端提供钱包 H5 地址）', showCancel: false })
+			return
+		}
 		if (w.accountStatus == 2) { toast('钱包已冻结，请联系客服'); return }
 		if (w.accountStatus == 3) { toast('该钱包暂未开放'); return }
 		uni.showModal({

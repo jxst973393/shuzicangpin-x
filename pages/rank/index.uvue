@@ -1,6 +1,6 @@
 <template>
 	<!-- 榜单（design/榜单.png）：藏品榜 / 邀请榜 / 日消费榜 / 藏品热度榜 / 作者榜；前三名领奖台 + 第 4 名起列表；侧边栏「榜单」进入
-	     后端只有一个 getBang 接口（无类型参数），目前藏品榜使用该接口，其余榜单待后端确认后接入 -->
+	     藏品榜用 getBang；其余 4 个榜单走 /api/rank/list?type=（后端待补，MOCK_PENDING 切换，见 api/rank.uts） -->
 	<view class="page">
 		<view class="top-bg" />
 		<page-nav title="榜单" />
@@ -15,8 +15,7 @@
 			<text class="title-sub">每周 12 点自动更新数据</text>
 		</view>
 
-		<view v-if="tab != 'collection'" class="state"><text class="state-text">该榜单即将上线</text></view>
-		<view v-else-if="status == 'loading'" class="state"><text class="state-text">加载中…</text></view>
+		<view v-if="status == 'loading'" class="state"><text class="state-text">加载中…</text></view>
 		<view v-else-if="status == 'error'" class="state" @click="load"><text class="state-text">加载失败，点击重试</text></view>
 		<view v-else-if="list.length == 0" class="state"><text class="state-text">暂无榜单数据</text></view>
 
@@ -83,16 +82,23 @@
 	const rest = computed((): RankItem[] => list.value.slice(3))
 
 	// 切换榜单
-	const selectTab = (v: string) => { tab.value = v }
+	const selectTab = (v: string) => {
+		if (tab.value == v) return
+		tab.value = v
+		load()
+	}
 
-	// 点击条目：藏品详情 / 用户主页待开发
-	const onItem = (it: RankItem) => { uni.showToast({ title: `${it.name}（详情待开发）`, icon: 'none' }) }
+	// 点击条目：用户 → 个人主页，藏品 → 藏品详情
+	const onItem = (it: RankItem) => {
+		if (it.kind == 'user') uni.navigateTo({ url: `/pages/user/home?userId=${it.id}` })
+		else uni.navigateTo({ url: `/pages/collection/detail?id=${it.id}` })
+	}
 
 	// 加载榜单
 	async function load(): Promise<void> {
 		status.value = 'loading'
 		try {
-			list.value = await getRankList()
+			list.value = await getRankList(tab.value)
 			status.value = 'done'
 		} catch (e) {
 			status.value = 'error'

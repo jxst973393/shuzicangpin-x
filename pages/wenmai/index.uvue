@@ -8,8 +8,8 @@
 				<text class="points-label">我的文脉积分</text>
 				<text class="points-value">{{ points }}</text>
 			</view>
-			<text class="points-link" @click="todo('文脉积分记录')">积分记录</text>
-			<text class="points-link" @click="todo('文脉规则')">文脉规则</text>
+			<text class="points-link" @click="toPoints">积分记录</text>
+			<text class="points-link" @click="toPoints">文脉规则</text>
 			<text class="points-link points-link-strong" @click="toTask">获取更多积分 ›</text>
 		</view>
 
@@ -74,8 +74,8 @@
 		return [{ key: 'l', items: left } as WenmaiColumn, { key: 'r', items: right } as WenmaiColumn]
 	})
 
-	// 未开放功能
-	const todo = (name: string) => { uni.showToast({ title: `${name}（待开发）`, icon: 'none' }) }
+	// 积分记录 / 获取规则：文脉积分页
+	const toPoints = () => { if (requireLogin()) uni.navigateTo({ url: '/pages/wenmai/points' }) }
 	// 获取积分：每日任务
 	const toTask = () => { if (requireLogin()) uni.navigateTo({ url: '/pages/task/index' }) }
 	// 商品详情（文脉）

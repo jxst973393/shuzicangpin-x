@@ -36,7 +36,7 @@
 						</view>
 					</view>
 				</view>
-				<view class="zone" @click="toast('原创艺术')">
+				<view class="zone" @click="toArt">
 					<view class="zone-head">
 						<text class="zone-title">原创艺术</text>
 						<view class="chip" @click.stop="toPhysical">
@@ -196,10 +196,6 @@
 	// 侧边栏菜单点击：统一由 utils/drawer.uts 处理
 	const onDrawerSelect = (key: string) => { handleDrawerSelect(key, () => {}) }
 
-	// 未开发功能的统一提示
-	const toast = (title: string) => {
-		uni.showToast({ title: `${title}（待开发）`, icon: 'none' })
-	}
 
 	// 进入藏品详情（商城商品即首发藏品）
 	const openDetail = (g: Goods) => {
@@ -261,6 +257,13 @@
 			uni.pageScrollTo({ scrollTop: tabsTop - navHeight, duration: 0 })
 		}
 		loadGoods(true)
+	}
+
+	// 原创艺术：原创艺术专区后端暂无独立接口，切到商品流「全部」
+	const toArt = () => {
+		category.value = 'all'
+		onCategoryChange('all')
+		if (tabsTop > 0) uni.pageScrollTo({ scrollTop: tabsTop - navHeight, duration: 300 })
 	}
 
 	// 下拉刷新：重新加载商城数据和当前分类商品第一页

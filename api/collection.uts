@@ -4,12 +4,13 @@
  *  - 首发详情  GET  /api/controller/getFirstLaunchInfo?collectionId=（需登录，字段见 toDetail）
  *  - 一级购买  POST /api/controller/firstLevelInitialPurchase { phaseId, num, provider }（provider 为支付钱包：1 快钱 2 汇付 3 易宝 4 智付）
  *  - 轮播图    GET  /api/carousel/list?position=（home 首页 / mall 商城，返回字段文档未写）
+ *  - 收藏藏品  POST /api/collection/favorite { collectionId }（后端待补，MOCK_PENDING 切换）→ { favorited }
  *  - 我的藏品：编号列表 getCollectionByGroupPage、编号详情 getCollectionItemInfo、转赠 transferCollection、开启 openCollection（见文件后半部分）
  */
 import { LaunchItem, LaunchDetail, SalePhase, CarouselItem, OwnedItem, OwnedItemDetail, PageResult } from '@/types/index.uts'
-import { MOCK_MALL } from '@/config/env.uts'
+import { MOCK_MALL, MOCK_PENDING } from '@/config/env.uts'
 import { get, post } from '@/utils/request.uts'
-import { asObj, jStr, jNum, jStrAny, jArr, rawPage } from '@/utils/json.uts'
+import { asObj, jStr, jNum, jStrAny, jBoolAny, jArr, rawPage } from '@/utils/json.uts'
 import { parseTime } from '@/utils/time.uts'
 import { delay } from '@/mock/common.uts'
 
@@ -60,15 +61,25 @@ function toDetail(data: any | null): LaunchDetail {
 		description: jStr(o, 'description'),
 		cover: jStr(o, 'coverUrl'),
 		totalSupply: jNum(o, 'totalSupply'),
+		creatorId: jStrAny(o, ['creatorId', 'creatorUserId', 'authorId']),
 		creatorName: jStr(o, 'creatorName'),
 		creatorAvatar: jStr(o, 'creatorAvatar'),
 		publisherName: jStr(o, 'publisherName'),
 		publisherAvatar: jStr(o, 'publisherAvatar'),
+		favorited: jBoolAny(o, ['isFavorite', 'isFavorited', 'favorited']),
+		modelUrl: jStrAny(o, ['modelUrl', 'model3dUrl', 'glbUrl', 'threeDUrl']),
 		buttonStatusCode: jNum(o, 'buttonStatusCode'),
 		buttonStatus: jStr(o, 'buttonStatus'),
 		price: jStr(o, 'price'),
 		salePhases: phases
 	} as LaunchDetail
+}
+
+// 收藏 / 取消收藏藏品（切换式），返回最新状态；假数据模式按传入状态取反
+export async function toggleCollectionFavorite(collectionId: string, current: boolean): Promise<boolean> {
+	if (MOCK_PENDING) return await delay<boolean>(!current, 200)
+	const o = asObj(await post('/api/collection/favorite', { collectionId: collectionId } as UTSJSONObject))
+	return jBoolAny(o, ['favorited', 'isFavorite'], !current)
 }
 
 // mock 首发列表（MOCK_MALL 时使用，开售时间相对当前时间生成）
@@ -93,8 +104,8 @@ export async function getLaunchDetail(collectionId: string): Promise<LaunchDetai
 		const now = Date.now()
 		return await delay<LaunchDetail>({
 			id: collectionId, name: '西汉九鼎-青铜器', description: '中国最有名的青花瓷包括元代「鬼谷子下山」罐、明永乐「海水龙」纹扁壶等。',
-			cover: '/static/images/mall/goods-niuzun.png', totalSupply: 20034, creatorName: '小红设计师', creatorAvatar: '/static/images/common/avatar-xiaohong.png',
-			publisherName: '花藏', publisherAvatar: '', buttonStatusCode: 4, buttonStatus: '立即购买', price: '199.00',
+			cover: '/static/images/mall/goods-niuzun.png', totalSupply: 20034, creatorId: '', creatorName: '小红设计师', creatorAvatar: '/static/images/common/avatar-xiaohong.png',
+			publisherName: '花藏', publisherAvatar: '', favorited: false, modelUrl: '', buttonStatusCode: 4, buttonStatus: '立即购买', price: '199.00',
 			salePhases: [
 				{ id: '1', phaseType: 2, phaseName: '优先购', startTime: now - 3600 * 1000, endTime: now + 3600 * 1000, price: '199.00', perUserLimit: 5, priorityNum: 1 } as SalePhase,
 				{ id: '2', phaseType: 1, phaseName: '公开售卖', startTime: now + 3600 * 1000, endTime: now + 48 * 3600 * 1000, price: '199.00', perUserLimit: 0, priorityNum: 0 } as SalePhase

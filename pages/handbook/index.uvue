@@ -99,9 +99,10 @@
 	// 卡片滑动时记录当前位置
 	const onItemChange = (e: UniSwiperChangeEvent) => { itemIndex.value = e.detail.current }
 
-	// 「进入」：藏品详情（我的藏品详情页待开发）；未拥有的提示去商城获取
+	// 「进入」：已拥有 → 我的编号列表；未拥有 → 藏品详情（可购买）
 	const onEnter = (it: HandbookItem) => {
-		uni.showToast({ title: it.owned ? `${it.name}详情（待开发）` : '尚未拥有该藏品，可前往商城获取', icon: 'none' })
+		if (it.owned) uni.navigateTo({ url: `/pages/collection/items?collectionId=${it.id}&name=${encodeURIComponent(it.name)}` })
+		else uni.navigateTo({ url: `/pages/collection/detail?id=${it.id}` })
 	}
 
 	// 加载某个系列的图鉴藏品

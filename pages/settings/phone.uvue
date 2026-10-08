@@ -1,0 +1,67 @@
+<template>
+	<!-- 更换手机号（无设计稿，样式同支付密码页）：新手机号 + 验证码（发到新手机，类型 bind_phone）→ 确定
+	     接口 api/user.uts changePhone（后端待补，MOCK_PENDING 切换）；成功后刷新用户信息。入口：账号与安全「手机号」 -->
+	<view class="page">
+		<page-nav title="更换手机号" />
+		<view class="body">
+			<text class="tip">当前手机号 {{ maskedPhone }}，更换后需使用新手机号登录。</text>
+			<view class="form">
+				<form-row v-model="phone" kind="phone" placeholder="输入新手机号" />
+				<form-row v-model="code" kind="code" placeholder="输入验证码" :phone="phone" scene="bind" />
+			</view>
+			<view :class="loading ? 'btn btn-disabled' : 'btn'" @click="submit">
+				<text class="btn-text">{{ loading ? '提交中…' : '确定' }}</text>
+			</view>
+		</view>
+	</view>
+</template>
+
+<script setup lang="uts">
+	import { changePhone, getUserInfo } from '@/api/user.uts'
+	import { authState, updateUser } from '@/utils/auth.uts'
+	import { checkPhone, checkSmsCode, toast, errorMessage } from '@/utils/validate.uts'
+
+	const current = authState.user?.phone ?? ''
+	const phone = ref('')
+	const code = ref('')
+	const loading = ref(false)
+
+	// 脱敏当前手机号
+	const maskedPhone = computed((): string => current.length == 11 ? `${current.substring(0, 3)}****${current.substring(7)}` : current)
+
+	// 提交：换绑成功后刷新用户信息并返回
+	async function doSubmit(): Promise<void> {
+		loading.value = true
+		try {
+			await changePhone(phone.value.replace(/\s/g, ''), code.value)
+			try { updateUser(await getUserInfo()) } catch (e) {}
+			uni.showToast({ title: '手机号已更换', icon: 'none' })
+			setTimeout(() => { uni.navigateBack({}) }, 800)
+		} catch (e) {
+			const msg = errorMessage(e)
+			toast(msg != '' ? msg : '更换失败，请稍后重试')
+		}
+		loading.value = false
+	}
+
+	// 校验后提交
+	const submit = () => {
+		if (loading.value) return
+		const p = phone.value.replace(/\s/g, '')
+		let err = checkPhone(p)
+		if (err == '' && p == current) err = '新手机号不能与当前手机号相同'
+		if (err == '') err = checkSmsCode(code.value)
+		if (err != '') { toast(err); return }
+		doSubmit()
+	}
+</script>
+
+<style lang="scss">
+	.page { background-color: $color-bg; }
+	.body { padding: 20rpx 40rpx 0; }
+	.tip { font-size: $font-sm; line-height: 40rpx; color: $color-text-3; }
+	.form { margin-top: 24rpx; border-top: 1rpx solid $color-line-login; }
+	.btn { margin-top: 80rpx; height: 96rpx; border-radius: $radius-md; background-color: $color-primary; align-items: center; justify-content: center; }
+	.btn-disabled { background-color: $color-disabled; }
+	.btn-text { font-size: $font-md; color: $color-white; font-weight: 500; }
+</style>

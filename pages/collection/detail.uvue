@@ -8,7 +8,7 @@
 		<view class="nav" :style="{ paddingTop: statusBarHeight + 'px' }">
 			<view class="nav-btn" @click="back"><image class="nav-back" src="/static/images/common/icon-back.png" mode="aspectFit" /></view>
 			<view class="nav-space" />
-			<view class="nav-btn" @click="toast('收藏')"><text class="nav-icon">☆</text></view>
+			<view class="nav-btn" @click="onFavorite"><text class="nav-icon">{{ detail?.favorited == true ? '★' : '☆' }}</text></view>
 			<view class="nav-btn" @click="share"><text class="nav-icon">⇪</text></view>
 		</view>
 
@@ -75,7 +75,7 @@
 			</view>
 
 			<!-- 作者 / 发行方 -->
-			<view v-if="detail!.creatorName != ''" class="block block-row" @click="toast('作者主页')">
+			<view v-if="detail!.creatorName != ''" class="block block-row" @click="toAuthor">
 				<image class="author-avatar" :src="detail!.creatorAvatar" mode="aspectFill" />
 				<view class="author-info">
 					<text class="author-name">{{ detail!.creatorName }}</text>
@@ -116,7 +116,7 @@
 					<text class="bar-unit">¥</text>
 					<text class="bar-value">{{ currentPrice }}</text>
 				</view>
-				<view class="bar-btn bar-btn-gray" @click="toast('寄售')">
+				<view class="bar-btn bar-btn-gray" @click="toSell">
 					<text class="bar-btn-text bar-btn-text-gray">寄售</text>
 				</view>
 				<view :class="canBuy ? 'bar-btn bar-btn-main' : 'bar-btn bar-btn-disabled'" @click="onBuy">
@@ -157,9 +157,9 @@
 </template>
 
 <script setup lang="uts">
-	import { openMarketDetail } from '@/utils/market.uts'
+	import { openMarket, openMarketDetail } from '@/utils/market.uts'
 	import { LaunchDetail, SalePhase } from '@/types/index.uts'
-	import { getLaunchDetail, purchaseLaunch, BTN_BUY } from '@/api/collection.uts'
+	import { getLaunchDetail, purchaseLaunch, toggleCollectionFavorite, BTN_BUY } from '@/api/collection.uts'
 	import { requireLogin, requireRealName } from '@/utils/auth.uts'
 	import { formatCountdown, formatMonthDayTime } from '@/utils/time.uts'
 	import { errorMessage } from '@/utils/validate.uts'
@@ -269,8 +269,30 @@
 	// 返回上一页
 	const back = () => { uni.navigateBack({}) }
 
-	// 未开发功能的统一提示
-	const toast = (title: string) => { uni.showToast({ title: `${title}（待开发）`, icon: 'none' }) }
+	// 收藏 / 取消收藏（需要登录）
+	const onFavorite = () => {
+		const d = detail.value
+		if (d == null || !requireLogin()) return
+		toggleCollectionFavorite(d.id, d.favorited).then((v: boolean) => {
+			d.favorited = v
+			uni.showToast({ title: v ? '已收藏' : '已取消收藏', icon: 'none' })
+		}).catch((_) => { uni.showToast({ title: '操作失败', icon: 'none' }) })
+	}
+
+	// 作者主页（后端返回作者 ID 时才可进入）
+	const toAuthor = () => {
+		const d = detail.value
+		if (d == null) return
+		if (d.creatorId == '') { uni.showToast({ title: d.creatorName, icon: 'none' }); return }
+		uni.navigateTo({ url: `/pages/user/home?userId=${d.creatorId}` })
+	}
+
+	// 寄售：进入「卖同款」（我持有的这款藏品列表），受 FEATURE_MARKET 控制
+	const toSell = () => {
+		const d = detail.value
+		if (d == null || !requireLogin()) return
+		openMarket(`/pages/market/sell?id=${d.id}&name=${encodeURIComponent(d.name)}&image=${encodeURIComponent(d.cover)}`)
+	}
 
 	// 封面大图预览
 	const previewCover = () => {

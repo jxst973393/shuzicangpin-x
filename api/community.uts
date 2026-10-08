@@ -8,11 +8,11 @@
  *  - 评论        GET    /api/comment/list?postId=&page=&size=；POST /api/comment/add { postId, content, rootId?, parentId? }；
  *               DELETE /api/comment/delete/{commentId}；POST /api/comment/like/{commentId}
  *  - 关注        POST   /api/user/follow/toggle（api/user.uts 的 toggleFollow）
- * 后端暂无：「关注」Tab（关注的人的帖子）、热门活动、话题
+ * 后端待补（MOCK_PENDING / MOCK_TOPIC 切换）：「关注」Tab GET /api/post/follow-list、热门活动 GET /api/activity/list、话题
  * MOCK_COMMUNITY 为 true 时全部使用 mock/community.uts
  */
 import { Post, Author, Activity, PostComment, PageResult } from '@/types/index.uts'
-import { MOCK_COMMUNITY, MOCK_TOPIC } from '@/config/env.uts'
+import { MOCK_COMMUNITY, MOCK_TOPIC, MOCK_PENDING } from '@/config/env.uts'
 import { get, post, del } from '@/utils/request.uts'
 import { asObj, jStr, jNum, jStrAny, jNumAny, jBoolAny, rawPage, parseImages } from '@/utils/json.uts'
 import { toggleFollow } from '@/api/user.uts'
@@ -62,7 +62,12 @@ export async function getPostList(tab: string, page: number, pageSize: number): 
 		})
 		return await delay<PageResult<Post>>(paginate<Post>(list, page, pageSize))
 	}
-	if (tab == 'follow') return paginate<Post>([] as Post[], page, pageSize)
+	if (tab == 'follow') {
+		// 关注的人的帖子：GET /api/post/follow-list（后端待补；MOCK_PENDING 时返回空）
+		if (MOCK_PENDING) return paginate<Post>([] as Post[], page, pageSize)
+		const fr = rawPage(await get(`/api/post/follow-list?pageNum=${page}&pageSize=${pageSize}`, null))
+		return { list: fr.items.map((x: any): Post => toPost(x)), total: fr.total, page: page, pageSize: pageSize } as PageResult<Post>
+	}
 	const sortBy = tab == 'hot' ? 2 : 1
 	const raw = rawPage(await get(`/api/post/list?keyword=&sortBy=${sortBy}&pageNum=${page}&pageSize=${pageSize}`, null))
 	return { list: raw.items.map((x: any): Post => toPost(x)), total: raw.total, page: page, pageSize: pageSize } as PageResult<Post>
@@ -75,6 +80,13 @@ export async function searchPosts(keyword: string, page: number, pageSize: numbe
 	return { list: raw.items.map((x: any): Post => toPost(x)), total: raw.total, page: page, pageSize: pageSize } as PageResult<Post>
 }
 
+// 某用户发布的帖子（他人主页「动态」Tab）：GET /api/post/user-posts?userId=&pageNum=&pageSize=（后端待补，MOCK_PENDING 时返回空）
+export async function getUserPosts(userId: string, page: number, pageSize: number): Promise<PageResult<Post>> {
+	if (MOCK_PENDING) return paginate<Post>([] as Post[], page, pageSize)
+	const raw = rawPage(await get(`/api/post/user-posts?userId=${userId}&pageNum=${page}&pageSize=${pageSize}`, null))
+	return { list: raw.items.map((x: any): Post => toPost(x)), total: raw.total, page: page, pageSize: pageSize } as PageResult<Post>
+}
+
 // 帖子详情
 export async function getPostDetail(postId: string): Promise<Post> {
 	if (MOCK_COMMUNITY) {
@@ -84,10 +96,13 @@ export async function getPostDetail(postId: string): Promise<Post> {
 	return toPost(await get(`/api/post/detail/${postId}`, null))
 }
 
-// 热门活动：后端暂无接口，真实模式返回空（页面不显示该模块）
+// 热门活动：GET /api/activity/list（后端待补，MOCK_PENDING 时用假数据）
 export async function getActivities(): Promise<Activity[]> {
-	if (MOCK_COMMUNITY) return await delay<Activity[]>(mockActivities())
-	return [] as Activity[]
+	if (MOCK_COMMUNITY || MOCK_PENDING) return await delay<Activity[]>(mockActivities())
+	return rawPage(await get('/api/activity/list', null)).items.map((x: any): Activity => {
+		const o = asObj(x)
+		return { id: jNum(o, 'id'), title: jStr(o, 'title'), desc: jStrAny(o, ['desc', 'subTitle']), cover: jStrAny(o, ['cover', 'image', 'coverUrl']), link: jStr(o, 'link') } as Activity
+	})
 }
 
 // 关注 / 取消关注作者（后端为切换式接口；follow 参数仅 mock 使用）

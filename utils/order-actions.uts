@@ -6,6 +6,7 @@ import { CollectionOrder } from '@/types/index.uts'
 import { keepOrder, ORDER_ACTION_CONFIRMED, ORDER_ACTION_PAY, ORDER_ACTION_CANCEL } from '@/api/order.uts'
 import { toast, errorMessage } from '@/utils/validate.uts'
 import { asObj, jStrAny } from '@/utils/json.uts'
+import { openMarketDetail } from '@/utils/market.uts'
 
 // 取消订单：二次确认 → 调接口 → 成功回调（页面刷新列表 / 详情）
 export function cancelOrder(order: CollectionOrder, onDone: () => void) {
@@ -44,9 +45,10 @@ export function payOrder(order: CollectionOrder) {
 	})
 }
 
-// 再买一单：进入藏品详情（数字藏品详情页待开发）
+// 再买一单：一级购买进入藏品详情，二级购买进入该藏品的市场详情
 export function rebuyOrder(order: CollectionOrder) {
-	toast(`${order.collectionName}详情（待开发）`)
+	if (order.orderType == 2) openMarketDetail(order.collectionId)
+	else uni.navigateTo({ url: `/pages/collection/detail?id=${order.collectionId}` })
 }
 
 /**

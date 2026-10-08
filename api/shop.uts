@@ -5,7 +5,7 @@
  * 后端按清单出接口后，把 config/env.uts 的 MOCK_SHOP 改为 false 即可切换，页面不用改。
  * 若后端实际字段名不同，只需改本文件里的 toXxx 转换函数
  */
-import { ShopGoodsDetail, CartItem, Coupon, Address, WenmaiGoods } from '@/types/index.uts'
+import { ShopGoodsDetail, CartItem, Coupon, Address, WenmaiGoods, ShopOrder, PointRecord, PageResult } from '@/types/index.uts'
 import { MOCK_SHOP } from '@/config/env.uts'
 import { get, post } from '@/utils/request.uts'
 import { asObj, jStr, jStrAny, jNumAny, jBoolAny, rawPage, parseImages } from '@/utils/json.uts'
@@ -32,6 +32,7 @@ function toGoodsDetail(data: any | null, id: string, kind: string): ShopGoodsDet
 		totalSupply: jNumAny(o, ['totalSupply', 'limitNum'], 0),
 		issuePrice: jStrAny(o, ['issuePrice', 'originalPrice']),
 		issueType: jStrAny(o, ['issueType', 'type']),
+		creatorId: jStrAny(o, ['creatorId', 'authorId']),
 		creatorName: jStrAny(o, ['creatorName', 'authorName']),
 		creatorAvatar: jStrAny(o, ['creatorAvatar', 'authorAvatar']),
 		creatorOnSale: jNumAny(o, ['creatorOnSale', 'authorOnSaleNum'], 0),
@@ -48,7 +49,7 @@ export async function getShopGoods(id: string, kind: string): Promise<ShopGoodsD
 			id: id, kind: kind, name: '西汉九鼎-青铜器',
 			desc: '中国最有名的青花瓷包括元代“鬼谷子下山”罐、明永乐“海水龙纹”扁瓶等，素雅青花，中华之韵。',
 			images: [VASE, VASE, VASE], price: kind == 'wenmai' ? '199' : '188', stock: 1200, buyers: '99+',
-			totalSupply: 23420, issuePrice: '200', issueType: '3D', creatorName: '小红设计师',
+			totalSupply: 23420, issuePrice: '200', issueType: '3D', creatorId: '', creatorName: '小红设计师',
 			creatorAvatar: '/static/images/common/avatar-xiaohong.png', creatorOnSale: 100,
 			detailImages: [POSTER], chainAddress: 'sas3345a8f0c21d9e7b6', hash: 'sas3345a77e1b0c9d4f2'
 		} as ShopGoodsDetail)
@@ -273,4 +274,60 @@ export async function getWenmaiGoods(): Promise<WenmaiGoods[]> {
 		return await delay<WenmaiGoods[]>(list)
 	}
 	return rawPage(await get('/api/wenmai/goods/list', null)).items.map((x: any): WenmaiGoods => toWenmai(x))
+}
+
+// ============ 实物 / 兑换订单 ============
+
+// 状态 → 文字
+function shopStatusText(s: string): string {
+	if (s == 'unshipped') return '待发货'
+	if (s == 'unreceived') return '待收货'
+	if (s == 'aftersale') return '退款售后'
+	return '已完成'
+}
+
+// 实物订单列表：GET /api/shop/order/page?status=（unshipped / unreceived / done / aftersale）&current=&size=
+export async function getShopOrders(status: string, page: number, pageSize: number): Promise<PageResult<ShopOrder>> {
+	if (MOCK_SHOP) {
+		const list: ShopOrder[] = []
+		if (page == 1) for (let i = 0; i < 2; i++) list.push({ id: `SO${status}${i}`, status: status, statusText: shopStatusText(status), name: '西汉青铜器', image: VASE, spec: '实体物品', price: '188.00', quantity: 1, createTime: '2026-09-12 09:12' } as ShopOrder)
+		return await delay<PageResult<ShopOrder>>({ list: list, total: list.length, page: page, pageSize: pageSize } as PageResult<ShopOrder>)
+	}
+	const raw = rawPage(await get(`/api/shop/order/page?status=${status}&current=${page}&size=${pageSize}`, null))
+	const list = raw.items.map((x: any): ShopOrder => {
+		const o = asObj(x)
+		const st = jStr(o, 'status', status)
+		return {
+			id: jStrAny(o, ['id', 'orderId']), status: st, statusText: jStr(o, 'statusText', shopStatusText(st)),
+			name: jStrAny(o, ['goodsName', 'name']), image: jStrAny(o, ['image', 'cover']), spec: jStr(o, 'spec'),
+			price: jStrAny(o, ['totalAmount', 'price']), quantity: jNumAny(o, ['quantity', 'num'], 1), createTime: jStr(o, 'createTime')
+		} as ShopOrder
+	})
+	return { list: list, total: raw.total, page: page, pageSize: pageSize } as PageResult<ShopOrder>
+}
+
+// 确认收货：POST /api/shop/order/confirm { id }
+export async function confirmReceive(id: string): Promise<void> {
+	if (MOCK_SHOP) { await delay<boolean>(true, 300); return }
+	await post('/api/shop/order/confirm', { id: id } as UTSJSONObject)
+}
+
+// ============ 文脉积分明细 ============
+
+// 积分明细：GET /api/wenmai/points/records?current=&size=
+export async function getPointRecords(page: number, pageSize: number): Promise<PageResult<PointRecord>> {
+	if (MOCK_SHOP) {
+		const list: PointRecord[] = page == 1 ? [
+			{ id: 'p1', title: '每日签到', amount: 3, time: '2026-09-12 09:12' } as PointRecord,
+			{ id: 'p2', title: '兑换「西汉青铜器」', amount: -188, time: '2026-09-10 20:00' } as PointRecord,
+			{ id: 'p3', title: '藏馆收益', amount: 12, time: '2026-09-09 08:00' } as PointRecord
+		] : [] as PointRecord[]
+		return await delay<PageResult<PointRecord>>({ list: list, total: 3, page: page, pageSize: pageSize } as PageResult<PointRecord>)
+	}
+	const raw = rawPage(await get(`/api/wenmai/points/records?current=${page}&size=${pageSize}`, null))
+	const list = raw.items.map((x: any): PointRecord => {
+		const o = asObj(x)
+		return { id: jStr(o, 'id'), title: jStrAny(o, ['title', 'remark', 'bizName']), amount: jNumAny(o, ['amount', 'changeAmount'], 0), time: jStr(o, 'createTime') } as PointRecord
+	})
+	return { list: list, total: raw.total, page: page, pageSize: pageSize } as PageResult<PointRecord>
 }

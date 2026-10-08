@@ -1,0 +1,118 @@
+<template>
+	<!-- 实物订单（设计稿「我的」订单入口：待发货 / 待收货 / 退款售后；无单独设计稿，卡片沿用订单卡样式）
+	     Tab：待发货 / 待收货 / 已完成 / 退款售后；待发货、待收货可看物流，待收货可确认收货，已完成可申请售后
+	     数据见 api/shop.uts getShopOrders（MOCK_SHOP 切换）；参数 status；入口：我的「待发货 / 待收货 / 退款售后」 -->
+	<view class="page">
+		<page-nav title="实物订单" />
+		<view class="tabs"><tab-switch :tabs="tabs" v-model="status" @change="onTab" /></view>
+		<view v-for="o in list" :key="o.id" class="card">
+			<view class="head">
+				<text class="time">{{ o.createTime }}</text>
+				<text class="status">{{ o.statusText }}</text>
+			</view>
+			<view class="goods">
+				<image class="img" :src="o.image" mode="aspectFill" />
+				<view class="info">
+					<text class="name">{{ o.name }}</text>
+					<text class="sub">{{ o.spec }} × {{ o.quantity }}</text>
+				</view>
+				<text class="price">¥{{ o.price }}</text>
+			</view>
+			<view class="actions">
+				<text v-if="o.status == 'unshipped' || o.status == 'unreceived'" class="action" @click="toLogistics(o)">查看物流</text>
+				<text v-if="o.status == 'unreceived'" class="action action-dark" @click="onConfirm(o)">确认收货</text>
+				<text v-if="o.status == 'done'" class="action" @click="toAftersale(o)">申请售后</text>
+			</view>
+		</view>
+		<list-status :status="listStatus" empty-text="暂无订单" @retry="load(false)" />
+	</view>
+</template>
+
+<script setup lang="uts">
+	import { ShopOrder, TabOption, PageResult } from '@/types/index.uts'
+	import { getShopOrders, confirmReceive } from '@/api/shop.uts'
+	import { errorMessage } from '@/utils/validate.uts'
+
+	const PAGE_SIZE = 20
+	const tabs: TabOption[] = [{ label: '待发货', value: 'unshipped' }, { label: '待收货', value: 'unreceived' }, { label: '已完成', value: 'done' }, { label: '退款售后', value: 'aftersale' }]
+	const status = ref('unshipped')
+	const list = ref<ShopOrder[]>([])
+	const listStatus = ref('more')
+	let page = 1
+	let reqId = 0
+
+	// 分页加载当前 Tab
+	async function load(reset: boolean): Promise<void> {
+		const s = listStatus.value
+		if (!reset && (s == 'loading' || s == 'noMore' || s == 'empty')) return
+		if (reset) page = 1
+		const id = ++reqId
+		listStatus.value = 'loading'
+		try {
+			const res: PageResult<ShopOrder> = await getShopOrders(status.value, page, PAGE_SIZE)
+			if (id != reqId) return
+			list.value = reset ? res.list : list.value.concat(res.list)
+			page++
+			if (list.value.length == 0) listStatus.value = 'empty'
+			else listStatus.value = (list.value.length >= res.total || res.list.length == 0) ? 'noMore' : 'more'
+		} catch (e) {
+			if (id == reqId) listStatus.value = 'error'
+		}
+	}
+
+	// 切换 Tab
+	const onTab = (_: string) => { list.value = []; load(true) }
+
+	// 物流详情（与兑换物流共用页面）
+	const toLogistics = (o: ShopOrder) => { uni.navigateTo({ url: `/pages/exchange/logistics?orderId=${o.id}` }) }
+
+	// 申请售后
+	const toAftersale = (o: ShopOrder) => { uni.navigateTo({ url: `/pages/aftersale/type?orderId=${o.id}` }) }
+
+	// 确认收货
+	const onConfirm = (o: ShopOrder) => {
+		uni.showModal({
+			title: '确认收货',
+			content: '请确认已收到商品且完好无损',
+			success: (res) => {
+				if (!res.confirm) return
+				confirmReceive(o.id).then(() => {
+					uni.showToast({ title: '已确认收货', icon: 'none' })
+					load(true)
+				}).catch((e) => {
+					const msg = errorMessage(e)
+					uni.showToast({ title: msg != '' ? msg : '操作失败', icon: 'none' })
+				})
+			}
+		})
+	}
+
+	// 参数 status：初始 Tab
+	onLoad((options: OnLoadOptions) => {
+		const s = options['status'] ?? ''
+		if (s != '') status.value = s
+		load(true)
+	})
+	onPullDownRefresh(() => {
+		load(true).then(() => { uni.stopPullDownRefresh() })
+	})
+	onReachBottom(() => { load(false) })
+</script>
+
+<style lang="scss">
+	.page { background-color: $color-bg-page; padding-bottom: 40rpx; }
+	.tabs { padding: 0 18rpx; background-color: $color-bg; }
+	.card { margin: 20rpx 18rpx 0; padding: 22rpx; background-color: $color-bg; border-radius: $radius-lg; }
+	.head { flex-direction: row; justify-content: space-between; }
+	.time { font-size: 22rpx; color: $color-text-4; }
+	.status { font-size: $font-sm; color: $color-primary; }
+	.goods { flex-direction: row; align-items: center; margin-top: 14rpx; }
+	.img { width: 140rpx; height: 140rpx; border-radius: $radius-md; }
+	.info { flex: 1; margin-left: 18rpx; }
+	.name { font-size: $font-md; color: $color-text; font-weight: 500; }
+	.sub { margin-top: 8rpx; font-size: $font-sm; color: $color-text-3; }
+	.price { font-size: $font-md; color: $color-text; font-weight: 700; }
+	.actions { flex-direction: row; justify-content: flex-end; margin-top: 14rpx; }
+	.action { margin-left: 16rpx; padding: 8rpx 24rpx; border-radius: $radius-pill; border: 1rpx solid $color-border; font-size: $font-sm; color: $color-text-2; }
+	.action-dark { background-color: $color-text; border-color: $color-text; color: $color-white; }
+</style>

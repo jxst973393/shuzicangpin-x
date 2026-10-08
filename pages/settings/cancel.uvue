@@ -1,0 +1,79 @@
+<template>
+	<!-- 注销账号（无设计稿）：注销须知 + 当前手机验证码（类型 cancel_account）+ 勾选同意 → 确认注销 → 退出登录回首页
+	     接口 api/user.uts cancelAccount（后端待补，MOCK_PENDING 切换）。入口：账号与安全 / 隐私设置「账号注销」 -->
+	<view class="page">
+		<page-nav title="注销账号" />
+		<view class="body">
+			<text class="title">注销须知</text>
+			<text class="item">1. 注销后，账号内的数字藏品、钱包余额、文脉积分、订单记录将全部清除且无法恢复；</text>
+			<text class="item">2. 存在寄售中、求购中、未完成订单或售后时无法注销，请先处理；</text>
+			<text class="item">3. 注销后该手机号 30 天内不能重新注册。</text>
+			<text class="phone">验证码将发送至 {{ maskedPhone }}</text>
+			<view class="form">
+				<form-row v-model="code" kind="code" placeholder="输入验证码" :phone="phone" scene="cancel" />
+			</view>
+			<view class="agree" @click="agreed = !agreed">
+				<view :class="agreed ? 'check check-on' : 'check'"><text v-if="agreed" class="check-mark">✓</text></view>
+				<text class="agree-text">我已阅读并同意以上注销须知</text>
+			</view>
+			<view :class="loading || !agreed ? 'btn btn-disabled' : 'btn'" @click="submit">
+				<text class="btn-text">{{ loading ? '提交中…' : '确认注销' }}</text>
+			</view>
+		</view>
+	</view>
+</template>
+
+<script setup lang="uts">
+	import { cancelAccount } from '@/api/user.uts'
+	import { authState, clearLogin } from '@/utils/auth.uts'
+	import { checkSmsCode, toast, errorMessage } from '@/utils/validate.uts'
+
+	const phone = authState.user?.phone ?? ''
+	const code = ref('')
+	const agreed = ref(false)
+	const loading = ref(false)
+
+	// 脱敏手机号
+	const maskedPhone = computed((): string => phone.length == 11 ? `${phone.substring(0, 3)}****${phone.substring(7)}` : phone)
+
+	// 注销成功：清除登录信息，回到首页
+	async function doSubmit(): Promise<void> {
+		loading.value = true
+		try {
+			await cancelAccount(code.value)
+			clearLogin()
+			uni.showToast({ title: '账号已注销', icon: 'none' })
+			setTimeout(() => { uni.reLaunch({ url: '/pages/home/index' }) }, 800)
+		} catch (e) {
+			const msg = errorMessage(e)
+			toast(msg != '' ? msg : '注销失败，请稍后重试')
+		}
+		loading.value = false
+	}
+
+	// 二次确认后提交
+	const submit = () => {
+		if (loading.value) return
+		if (!agreed.value) { toast('请先阅读并同意注销须知'); return }
+		const err = checkSmsCode(code.value)
+		if (err != '') { toast(err); return }
+		uni.showModal({ title: '最后确认', content: '注销后不可恢复，确定注销吗？', confirmText: '确定注销', success: (res) => { if (res.confirm) doSubmit() } })
+	}
+</script>
+
+<style lang="scss">
+	.page { flex: 1; background-color: $color-bg; }
+	.body { padding: 20rpx 40rpx 0; }
+	.title { font-size: $font-md; font-weight: 700; color: $color-text; }
+	.item { margin-top: 14rpx; font-size: $font-sm; line-height: 40rpx; color: $color-text-2; }
+	.phone { margin-top: 40rpx; font-size: $font-base; color: $color-text; }
+	.form { margin-top: 16rpx; border-top: 1rpx solid $color-line-login; }
+	.agree { margin-top: 30rpx; flex-direction: row; align-items: center; }
+	.check { width: 30rpx; height: 30rpx; border: 1rpx solid $color-primary; border-radius: 4rpx; align-items: center; justify-content: center; }
+	.check-on { background-color: $color-primary; }
+	.check-mark { font-size: 20rpx; color: $color-white; }
+	.agree-text { margin-left: 12rpx; font-size: $font-sm; color: $color-text-3; }
+	.btn { margin-top: 50rpx; height: 96rpx; border-radius: $radius-md; background-color: $color-primary; align-items: center; justify-content: center; }
+	.btn-disabled { background-color: $color-disabled; }
+	.btn-text { font-size: $font-md; color: $color-white; font-weight: 500; }
+</style>

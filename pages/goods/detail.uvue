@@ -67,7 +67,7 @@
 					<text class="creator-name">{{ detail!.creatorName }}</text>
 					<text class="creator-sub">共计{{ detail!.creatorOnSale }}件藏品在售</text>
 				</view>
-				<text class="creator-more" @click="todo('创作者主页')">进入主页 ›</text>
+				<text class="creator-more" @click="toCreator">进入主页 ›</text>
 			</view>
 
 			<!-- 藏品详情长图 -->
@@ -137,8 +137,13 @@
 	// 长字符串中间省略
 	const shorten = (v: string): string => v.length > 10 ? `${v.substring(0, 8)}...` : v
 
-	// 未开放功能提示
-	const todo = (name: string) => { uni.showToast({ title: `${name}（待开发）`, icon: 'none' }) }
+	// 创作者主页（后端返回创作者 ID 时才可进入）
+	const toCreator = () => {
+		const d = detail.value
+		if (d == null) return
+		if (d.creatorId == '') { uni.showToast({ title: d.creatorName, icon: 'none' }); return }
+		uni.navigateTo({ url: `/pages/user/home?userId=${d.creatorId}` })
+	}
 
 	// 返回
 	const back = () => { uni.navigateBack({}) }

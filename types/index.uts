@@ -156,6 +156,7 @@ export type Activity = {
 	title: string
 	desc: string
 	cover: string
+	link: string // 活动页链接（http 网页 / App 内路径），可空
 }
 
 /* ---------- 我的 ---------- */
@@ -349,6 +350,7 @@ export type Invitee = {
 /* ---------- 榜单 ---------- */
 // 榜单条目（GET /api/user/getBang，字段文档未写，见 api/rank.uts 的解析）
 export type RankItem = {
+	kind: string // collection 藏品 / user 用户（决定点击跳转）
 	id: string
 	name: string
 	image: string
@@ -403,10 +405,13 @@ export type LaunchDetail = {
 	description: string // 详情描述（可能为 HTML）
 	cover: string
 	totalSupply: number
+	creatorId: string // 作者用户 ID（字段待后端确认，空则不跳主页）
 	creatorName: string
 	creatorAvatar: string
 	publisherName: string
 	publisherAvatar: string
+	favorited: boolean // 是否已收藏（字段待后端补）
+	modelUrl: string // 3D 模型地址（GLB，字段待后端补；空则不显示 3D 入口）
 	buttonStatusCode: number // 1 已售罄 2 已结束 3 开售提示时间 4 立即购买 5 无优先购资格
 	buttonStatus: string // 按钮文案（后端给）
 	price: string
@@ -574,6 +579,7 @@ export type ShopGoodsDetail = {
 	totalSupply: number
 	issuePrice: string
 	issueType: string
+	creatorId: string
 	creatorName: string
 	creatorAvatar: string
 	creatorOnSale: number
@@ -757,4 +763,37 @@ export type ShipOrder = {
 	status: string // 待寄回 / 已寄出 / 已入库 / 已驳回
 	trackingNo: string
 	createTime: string
+}
+
+// 任务中心任务（GET /api/task/list，后端待补）
+export type TaskItem = {
+	id: string
+	name: string
+	desc: string
+	reward: number
+	progress: number // 已完成次数
+	target: number // 目标次数
+	status: number // 0 未完成 1 可领取 2 已领取
+	link: string // 「去完成」跳转的页面路径
+}
+
+// 实物 / 兑换订单（GET /api/shop/order/page，后端暂无）
+export type ShopOrder = {
+	id: string
+	status: string // unshipped 待发货 / unreceived 待收货 / done 已完成 / aftersale 退款售后
+	statusText: string
+	name: string
+	image: string
+	spec: string
+	price: string
+	quantity: number
+	createTime: string
+}
+
+// 文脉积分明细
+export type PointRecord = {
+	id: string
+	title: string
+	amount: number // 正数收入 / 负数支出
+	time: string
 }

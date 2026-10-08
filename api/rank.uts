@@ -3,9 +3,10 @@
  *  - GET /api/user/getBang（文档无参数、无返回说明；设计稿有 藏品榜 / 邀请榜 / 日消费榜 / 藏品热度榜 / 作者榜，
  *    后端是否区分榜单类型待确认，目前统一展示该接口返回的列表）
  * 字段按常见命名兼容（见 toRankItem）；TODO 真机拿到返回后核对
+ * 其余榜单（invite 邀请 / consume 日消费 / hot 藏品热度 / author 作者）：GET /api/rank/list?type=（后端待补，MOCK_PENDING 切换）
  */
 import { RankItem } from '@/types/index.uts'
-import { MOCK_MINE } from '@/config/env.uts'
+import { MOCK_MINE, MOCK_PENDING } from '@/config/env.uts'
 import { get } from '@/utils/request.uts'
 import { asObj, jStrAny, jArrAny, rawPage } from '@/utils/json.uts'
 import { delay } from '@/mock/common.uts'
@@ -22,6 +23,7 @@ function toRankItem(item: any): RankItem {
 	const o = asObj(item)
 	return {
 		id: jStrAny(o, ['id', 'collectionId', 'userId']),
+		kind: jStrAny(o, ['userId', 'nickName'], '') != '' ? 'user' : 'collection',
 		name: jStrAny(o, ['name', 'collectionName', 'nickName', 'title'], '—'),
 		image: jStrAny(o, ['image', 'coverUrl', 'collectionImage', 'avatar']),
 		heat: formatBig(jStrAny(o, ['heat', 'hot', 'hotValue', 'score'])),
@@ -29,11 +31,21 @@ function toRankItem(item: any): RankItem {
 	} as RankItem
 }
 
-// 获取榜单列表（data 为数组，或对象里的 list / records / rows）
-export async function getRankList(): Promise<RankItem[]> {
+// 获取榜单列表；type：collection 藏品榜（getBang）/ 其余榜单走 /api/rank/list
+export async function getRankList(type: string = 'collection'): Promise<RankItem[]> {
+	if (type != 'collection') {
+		if (MOCK_PENDING) {
+			const list: RankItem[] = []
+			const isUser = type == 'invite' || type == 'consume' || type == 'author'
+			for (let i = 0; i < 8; i++) list.push({ id: `${i}`, kind: isUser ? 'user' : 'collection', name: isUser ? `花藏用户${i + 1}` : '青铜器', image: isUser ? '/static/images/common/avatar-xiaohong.png' : '/static/images/mine/collection-zun.png', heat: `${(20 - i) * 1.2}W`, volume: `${(30 - i) * 3}` } as RankItem)
+			return await delay<RankItem[]>(list)
+		}
+		const raw = rawPage(await get(`/api/rank/list?type=${type}`, null))
+		return raw.items.map((x: any): RankItem => toRankItem(x))
+	}
 	if (MOCK_MINE) {
 		const list: RankItem[] = []
-		for (let i = 0; i < 8; i++) list.push({ id: `${i}`, name: '青铜器', image: '/static/images/mine/collection-zun.png', heat: '23.9W', volume: '24万' } as RankItem)
+		for (let i = 0; i < 8; i++) list.push({ id: `${i}`, kind: 'collection', name: '青铜器', image: '/static/images/mine/collection-zun.png', heat: '23.9W', volume: '24万' } as RankItem)
 		return await delay<RankItem[]>(list)
 	}
 	const data = await get('/api/user/getBang', null)

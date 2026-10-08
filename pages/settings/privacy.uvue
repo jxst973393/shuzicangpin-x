@@ -16,11 +16,26 @@
 </template>
 
 <script setup lang="uts">
-	import { getPref, setPref } from '@/utils/local-settings.uts'
+	import { getPref } from '@/utils/local-settings.uts'
+	import { getPrivacy, savePrivacy, PrivacySetting } from '@/api/user.uts'
 
-	// 两个隐私开关：后端暂无接口，先保存在本机（utils/local-settings.uts）
+	// 两个隐私开关：先显示本机缓存，再以服务端为准（api/user.uts getPrivacy / savePrivacy，后端待补时只存本机）
 	const showCount = ref(getPref('show_collection_count', true))
 	const searchable = ref(getPref('chain_searchable', false))
+
+	// 保存到服务端，失败提示（本机已保存）
+	function sync() {
+		savePrivacy({ showCollectionCount: showCount.value, chainSearchable: searchable.value } as PrivacySetting).catch((_) => {
+			uni.showToast({ title: '同步失败，已保存在本机', icon: 'none' })
+		})
+	}
+
+	onLoad((_) => {
+		getPrivacy().then((p: PrivacySetting) => {
+			showCount.value = p.showCollectionCount
+			searchable.value = p.chainSearchable
+		}).catch((_) => {})
+	})
 
 	// 进入子页面
 	const go = (url: string) => { uni.navigateTo({ url: url }) }
@@ -35,13 +50,13 @@
 	// 切换「对他人展示拥有的藏品数」
 	const onShowCount = (v: boolean) => {
 		showCount.value = v
-		setPref('show_collection_count', v)
+		sync()
 	}
 
 	// 切换「区块链浏览器可被他人搜索」
 	const onSearchable = (v: boolean) => {
 		searchable.value = v
-		setPref('chain_searchable', v)
+		sync()
 	}
 </script>
 

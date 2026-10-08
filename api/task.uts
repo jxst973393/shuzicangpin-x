@@ -3,12 +3,13 @@
  *  - 签到信息  GET  /api/sign/info
  *  - 签到      POST /api/sign/doSign
  * 文档未写返回字段，按常见命名兼容（见 toSignInfo）；TODO 真机拿到返回后核对字段名
- * 任务列表（除签到外的任务）后端暂无接口
+ *  - 任务列表  GET  /api/task/list（后端待补，MOCK_PENDING 切换）→ [ id, name, desc, reward, progress, target, status（0 未完成 1 可领取 2 已领取）, link ]
+ *  - 领取奖励  POST /api/task/claim { id }
  */
-import { SignInfo, SignDay } from '@/types/index.uts'
-import { MOCK_MINE } from '@/config/env.uts'
+import { SignInfo, SignDay, TaskItem } from '@/types/index.uts'
+import { MOCK_MINE, MOCK_PENDING } from '@/config/env.uts'
 import { get, post } from '@/utils/request.uts'
-import { asObj, jNum, jNumAny, jBoolAny, jArrAny } from '@/utils/json.uts'
+import { asObj, jNum, jStr, jStrAny, jNumAny, jBoolAny, jArrAny, rawPage } from '@/utils/json.uts'
 import { delay } from '@/mock/common.uts'
 
 // 后端没返回签到格时的默认奖励（与设计稿一致：+1 +1 +3 +3 +3 +3 +9）
@@ -57,4 +58,37 @@ export async function doSign(): Promise<number> {
 	const data = await post('/api/sign/doSign', null)
 	if (data != null && typeof data == 'number') return data as number
 	return jNumAny(asObj(data), ['reward', 'points', 'integral', 'score'], jNum(asObj(data), 'count'))
+}
+
+// 后端任务 → TaskItem
+function toTask(item: any): TaskItem {
+	const o = asObj(item)
+	return {
+		id: jStr(o, 'id'),
+		name: jStrAny(o, ['name', 'title']),
+		desc: jStrAny(o, ['desc', 'description']),
+		reward: jNumAny(o, ['reward', 'points'], 0),
+		progress: jNumAny(o, ['progress', 'finishCount'], 0),
+		target: jNumAny(o, ['target', 'totalCount'], 1),
+		status: jNumAny(o, ['status'], 0),
+		link: jStr(o, 'link')
+	} as TaskItem
+}
+
+// 任务列表（签到以外的任务）
+export async function getTasks(): Promise<TaskItem[]> {
+	if (MOCK_PENDING) {
+		return await delay<TaskItem[]>([
+			{ id: 't1', name: '浏览藏品', desc: '浏览 3 件藏品详情', reward: 2, progress: 1, target: 3, status: 0, link: '/pages/mall/index' } as TaskItem,
+			{ id: 't2', name: '发布动态', desc: '在社区发布 1 条动态', reward: 5, progress: 1, target: 1, status: 1, link: '/pages/community/publish' } as TaskItem,
+			{ id: 't3', name: '邀请好友', desc: '邀请 1 位好友完成实名', reward: 20, progress: 0, target: 1, status: 0, link: '/pages/invite/index' } as TaskItem
+		] as TaskItem[])
+	}
+	return rawPage(await get('/api/task/list', null)).items.map((x: any): TaskItem => toTask(x))
+}
+
+// 领取任务奖励
+export async function claimTask(id: string): Promise<void> {
+	if (MOCK_PENDING) { await delay<boolean>(true, 300); return }
+	await post('/api/task/claim', { id: id } as UTSJSONObject)
 }

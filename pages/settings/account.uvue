@@ -43,16 +43,16 @@
 	// 进入子页面
 	const go = (url: string) => { uni.navigateTo({ url: url }) }
 
-	// 手机号：换绑手机（验证码类型 bind_phone）后端暂无换绑接口
-	const onPhone = () => { uni.showToast({ title: '更换手机号（待开发）', icon: 'none' }) }
+	// 更换手机号（api/user.uts changePhone，后端待补）
+	const onPhone = () => { go('/pages/settings/phone') }
 
-	// 账号注销：后端暂无注销接口，先说明联系客服
+	// 账号注销：说明后果后进入注销页（验证码确认，api/user.uts cancelAccount，后端待补）
 	const onDeleteAccount = () => {
 		uni.showModal({
 			title: '账号注销',
-			content: '注销后账号内的藏品、资产将无法找回。如需注销，请联系客服处理。',
-			showCancel: false,
-			confirmText: '我知道了'
+			content: '注销后账号内的藏品、资产、订单将无法找回，且不可恢复。确定继续吗？',
+			confirmText: '继续注销',
+			success: (res) => { if (res.confirm) go('/pages/settings/cancel') }
 		})
 	}
 

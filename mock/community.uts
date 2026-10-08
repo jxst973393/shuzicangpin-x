@@ -8,8 +8,8 @@ const CONTENT = '央视文博类节目《如果国宝会说话》受到观众热
 // 模拟「热门活动」数据
 export function mockActivities(): Activity[] {
 	return [
-		{ id: 1, title: '三星堆文物出土', desc: '等你来开启属于这个秋天的闪耀时刻', cover: img('activity-guqin.png') },
-		{ id: 2, title: '三星堆文物出土', desc: '等你来开启属于这个秋天的闪耀时刻', cover: img('activity-guqin.png') }
+		{ id: 1, title: '三星堆文物出土', desc: '等你来开启属于这个秋天的闪耀时刻', cover: img('activity-guqin.png'), link: '' },
+		{ id: 2, title: '三星堆文物出土', desc: '等你来开启属于这个秋天的闪耀时刻', cover: img('activity-guqin.png'), link: '' }
 	] as Activity[]
 }
 

@@ -23,7 +23,7 @@
  * 入口受 FEATURE_MARKET 控制（合规未确认前可关闭）
  */
 import { MarketCategory, MarketGoods, MarketInfo, Consignment, WantOrder, MyListing, MyWant, PreLockItem, DealRecord, PageResult } from '@/types/index.uts'
-import { MOCK_MARKET, MOCK_DEALS } from '@/config/env.uts'
+import { MOCK_MARKET, MOCK_DEALS, MOCK_PENDING } from '@/config/env.uts'
 import { get, post } from '@/utils/request.uts'
 import { asObj, jStr, jNum, jStrAny, jNumAny, rawPage } from '@/utils/json.uts'
 import { providerName } from '@/api/wallet.uts'
@@ -312,4 +312,10 @@ export async function getDealRecords(collectionId: string, name: string): Promis
 		return await delay<DealRecord[]>(list)
 	}
 	return rawPage(await get(`/api/market/dealRecords?collectionId=${collectionId}&current=1&size=50`, null)).items.map((x: any): DealRecord => toDeal(x, name))
+}
+
+// 某用户寄售中的藏品（他人主页「藏品」Tab）：GET /api/market/userConsignments?userId=（后端待补，MOCK_PENDING 时返回空）
+export async function getUserConsignments(userId: string): Promise<Consignment[]> {
+	if (MOCK_PENDING) return await delay<Consignment[]>([] as Consignment[])
+	return rawPage(await get(`/api/market/userConsignments?userId=${userId}`, null)).items.map((x: any): Consignment => toConsignment(x))
 }

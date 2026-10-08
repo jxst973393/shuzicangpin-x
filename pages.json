@@ -63,7 +63,11 @@
 		{ "path": "pages/verify/result", "style": { "navigationStyle": "custom" } },
 		{ "path": "pages/ship/index", "style": { "navigationStyle": "custom" } },
 		{ "path": "pages/ship/list", "style": { "navigationStyle": "custom", "enablePullDownRefresh": true } },
-		{ "path": "pages/dna/index", "style": { "navigationStyle": "custom" } }
+		{ "path": "pages/dna/index", "style": { "navigationStyle": "custom" } },
+		{ "path": "pages/order/shop", "style": { "navigationStyle": "custom", "enablePullDownRefresh": true } },
+		{ "path": "pages/wenmai/points", "style": { "navigationStyle": "custom", "enablePullDownRefresh": true } },
+		{ "path": "pages/settings/phone", "style": { "navigationStyle": "custom" } },
+		{ "path": "pages/settings/cancel", "style": { "navigationStyle": "custom" } }
 	],
 	"tabBar": {
 		"color": "#808080",

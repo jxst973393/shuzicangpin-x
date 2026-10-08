@@ -66,7 +66,7 @@
 		</view>
 
 		<!-- 顶部搜索栏放在内容之后，保证层级在上 -->
-		<nav-search :solid="navSolid" @menu="showDrawer = true" @search="toSearch" @scan="toast('扫码')" @message="openMessages" />
+		<nav-search :solid="navSolid" @menu="showDrawer = true" @search="toSearch" @scan="toVerify" @message="openMessages" />
 		<tab-bar current="home" />
 		<!-- 侧边栏（所有一级页面都有，docs/产品逻辑.md 第 6 节） -->
 		<side-drawer :show="showDrawer" :logged-in="loggedIn" @close="showDrawer = false" @select="onDrawerSelect" />
@@ -110,20 +110,18 @@
 	// 侧边栏菜单点击：统一由 utils/drawer.uts 处理
 	const onDrawerSelect = (key: string) => { handleDrawerSelect(key, () => {}) }
 
-	// 未开发功能的统一提示
-	const toast = (title: string) => {
-		uni.showToast({ title: `${title}（待开发）`, icon: 'none' })
-	}
-
 	// 专区：文脉藏馆 → 藏馆（需登录），文脉专区 → 文脉专区页，其他待开发
 	const onZone = (name: string) => {
 		if (name.includes('藏馆')) { if (requireLogin()) uni.navigateTo({ url: '/pages/museum/index' }) }
 		else if (name.includes('文脉')) openShop('/pages/wenmai/index')
-		else toast(name)
+		else uni.showToast({ title: `${name}（敬请期待）`, icon: 'none' })
 	}
 
 	// 藏品集市：「查看更多」和集市卡片都进入集市首页（受 FEATURE_MARKET 开关控制）
 	const toMarket = () => { openMarket() }
+
+	// 扫码：进入验真页（扫描二维码需原生扫码模块，当前为输入验真码）
+	const toVerify = () => { uni.navigateTo({ url: '/pages/verify/index' }) }
 
 	// 全局搜索
 	const toSearch = () => { uni.navigateTo({ url: '/pages/search/index' }) }

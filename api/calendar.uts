@@ -1,11 +1,12 @@
 /**
  * 发售日历接口
  *  - 日历数据：藏品首发列表 GET /api/controller/getFirstLaunchList，按开售时间（buyTime）升序，只取今天 0 点以后的
- *  - 开售提醒：后端暂无接口，先记录在本机（utils/local-settings.uts 同前缀存储），不会真正推送；接口提供后改为调用接口
+ *  - 开售提醒：本机记录 + POST /api/calendar/remind { collectionId, remind }（后端待补，MOCK_PENDING 时只存本机）
  * MOCK_MALL 为 true 时使用 mock/calendar.uts
  */
 import { SaleItem, LaunchItem, PageResult } from '@/types/index.uts'
-import { MOCK_MALL } from '@/config/env.uts'
+import { MOCK_MALL, MOCK_PENDING } from '@/config/env.uts'
+import { post } from '@/utils/request.uts'
 import { delay, paginate } from '@/mock/common.uts'
 import { mockAllSales } from '@/mock/calendar.uts'
 import { getLaunchList } from '@/api/collection.uts'
@@ -77,5 +78,6 @@ export async function setSaleReminder(id: string, remind: boolean): Promise<bool
 	const list = readReminders().filter((x: string): boolean => x != id)
 	if (remind) list.push(id)
 	uni.setStorageSync(REMIND_KEY, JSON.stringify(list))
+	if (!MOCK_PENDING) await post('/api/calendar/remind', { collectionId: id, remind: remind } as UTSJSONObject)
 	return true
 }
