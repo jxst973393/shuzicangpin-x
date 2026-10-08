@@ -1,0 +1,16 @@
+/**
+ * 实物商城入口（文脉专区、实体藏品、购物车、优惠券、收货地址、售后都调用这里）
+ * FEATURE_SHOP 为 false（后端接口未就绪）时只提示「暂未开放」，不进入页面
+ */
+import { FEATURE_SHOP } from '@/config/env.uts'
+import { requireLogin } from '@/utils/auth.uts'
+
+// 打开实物商城相关页面；needLogin 为 true 时先检查登录
+export function openShop(url: string, needLogin: boolean = false) {
+	if (!FEATURE_SHOP) {
+		uni.showToast({ title: '该功能暂未开放', icon: 'none' })
+		return
+	}
+	if (needLogin && !requireLogin()) return
+	uni.navigateTo({ url: url })
+}

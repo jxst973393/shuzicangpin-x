@@ -125,9 +125,10 @@
 <script setup lang="uts">
 	import { handleDrawerSelect, openMessages } from '@/utils/drawer.uts'
 	import { MallHome, Goods, PageResult, TabOption } from '@/types/index.uts'
+	import { openShop } from '@/utils/shop.uts'
 	import { getMallHome, getGoodsList } from '@/api/mall.uts'
 	import { STATUS_BAR_HEIGHT, TABBAR_SPACE, rpx } from '@/utils/device.uts'
-	import { authState, requireLogin } from '@/utils/auth.uts'
+	import { authState } from '@/utils/auth.uts'
 
 	const PAGE_SIZE = 10
 	const statusBarHeight = STATUS_BAR_HEIGHT
@@ -206,15 +207,14 @@
 	}
 
 	// 文脉专区
-	const toWenmai = () => { uni.navigateTo({ url: '/pages/wenmai/index' }) }
+	const toWenmai = () => { openShop('/pages/wenmai/index') }
 
 	// 实体藏品：实物商品详情（实物商品列表无接口，暂进入示例商品）
-	const toPhysical = () => { uni.navigateTo({ url: '/pages/goods/detail?id=1&kind=physical' }) }
+	const toPhysical = () => { openShop('/pages/goods/detail?id=1&kind=physical') }
 
 	// 购物车需要登录
 	const onCart = () => {
-		if (!requireLogin()) return
-		uni.navigateTo({ url: '/pages/cart/index' })
+		openShop('/pages/cart/index', true)
 	}
 
 	// 轮播切换时同步自定义指示条

@@ -1,42 +1,97 @@
 /**
  * 实物 / 文脉商品、文脉专区、购物车、优惠券、收货地址
- * 后端暂无这些接口（docs/进度.md「缺后端接口」），MOCK_SHOP = true 时全部用假数据；
- * 购物车、地址的增删改在内存里模拟，重启 App 恢复初始数据。接口出来后在各函数里替换为真实请求
+ * 后端暂无这些接口：MOCK_SHOP = true 用假数据（购物车、地址的增删改在内存模拟）；
+ * 每个函数都已写好真实请求分支，路径和字段按 docs/缺失接口清单.md 约定。
+ * 后端按清单出接口后，把 config/env.uts 的 MOCK_SHOP 改为 false 即可切换，页面不用改。
+ * 若后端实际字段名不同，只需改本文件里的 toXxx 转换函数
  */
 import { ShopGoodsDetail, CartItem, Coupon, Address, WenmaiGoods } from '@/types/index.uts'
 import { MOCK_SHOP } from '@/config/env.uts'
+import { get, post } from '@/utils/request.uts'
+import { asObj, jStr, jStrAny, jNumAny, jBoolAny, rawPage, parseImages } from '@/utils/json.uts'
 import { delay } from '@/mock/common.uts'
 
 const VASE = '/static/images/goods/temp-vase.png'
 const POSTER = '/static/images/goods/temp-detail-poster.png'
 const BRONZE = '/static/images/calendar/sale-bronze.png'
 
-// 未接接口时的统一错误
-function noApi(): Promise<any> {
-	return Promise.reject(new Error('接口暂未开放'))
+// ============ 商品详情 ============
+
+// 后端商品详情 → ShopGoodsDetail
+function toGoodsDetail(data: any | null, id: string, kind: string): ShopGoodsDetail {
+	const o = asObj(data)
+	return {
+		id: jStrAny(o, ['id', 'goodsId'], id),
+		kind: kind,
+		name: jStrAny(o, ['name', 'goodsName']),
+		desc: jStrAny(o, ['desc', 'description', 'subTitle']),
+		images: parseImages(o?.['images'] ?? o?.['imageList'] ?? null),
+		price: jStrAny(o, ['price', 'points']),
+		stock: jNumAny(o, ['stock', 'inventory'], 0),
+		buyers: jStrAny(o, ['buyers', 'saleCount', 'soldNum']),
+		totalSupply: jNumAny(o, ['totalSupply', 'limitNum'], 0),
+		issuePrice: jStrAny(o, ['issuePrice', 'originalPrice']),
+		issueType: jStrAny(o, ['issueType', 'type']),
+		creatorName: jStrAny(o, ['creatorName', 'authorName']),
+		creatorAvatar: jStrAny(o, ['creatorAvatar', 'authorAvatar']),
+		creatorOnSale: jNumAny(o, ['creatorOnSale', 'authorOnSaleNum'], 0),
+		detailImages: parseImages(o?.['detailImages'] ?? o?.['contentImages'] ?? null),
+		chainAddress: jStrAny(o, ['chainAddress', 'contractAddress']),
+		hash: jStrAny(o, ['hash', 'txHash'])
+	} as ShopGoodsDetail
 }
 
-// 实物 / 文脉商品详情；kind：physical | wenmai
+// 实物 / 文脉商品详情；kind：physical → GET /api/shop/goods/detail，wenmai → GET /api/wenmai/goods/detail
 export async function getShopGoods(id: string, kind: string): Promise<ShopGoodsDetail> {
-	if (!MOCK_SHOP) await noApi()
-	return await delay<ShopGoodsDetail>({
-		id: id, kind: kind, name: '西汉九鼎-青铜器',
-		desc: '中国最有名的青花瓷包括元代“鬼谷子下山”罐、明永乐“海水龙纹”扁瓶等，素雅青花，中华之韵。',
-		images: [VASE, VASE, VASE], price: kind == 'wenmai' ? '199' : '188', stock: 1200, buyers: '99+',
-		totalSupply: 23420, issuePrice: '200', issueType: '3D', creatorName: '小红设计师',
-		creatorAvatar: '/static/images/common/avatar-xiaohong.png', creatorOnSale: 100,
-		detailImages: [POSTER], chainAddress: 'sas3345a8f0c21d9e7b6', hash: 'sas3345a77e1b0c9d4f2'
-	} as ShopGoodsDetail)
+	if (MOCK_SHOP) {
+		return await delay<ShopGoodsDetail>({
+			id: id, kind: kind, name: '西汉九鼎-青铜器',
+			desc: '中国最有名的青花瓷包括元代“鬼谷子下山”罐、明永乐“海水龙纹”扁瓶等，素雅青花，中华之韵。',
+			images: [VASE, VASE, VASE], price: kind == 'wenmai' ? '199' : '188', stock: 1200, buyers: '99+',
+			totalSupply: 23420, issuePrice: '200', issueType: '3D', creatorName: '小红设计师',
+			creatorAvatar: '/static/images/common/avatar-xiaohong.png', creatorOnSale: 100,
+			detailImages: [POSTER], chainAddress: 'sas3345a8f0c21d9e7b6', hash: 'sas3345a77e1b0c9d4f2'
+		} as ShopGoodsDetail)
+	}
+	const path = kind == 'wenmai' ? '/api/wenmai/goods/detail' : '/api/shop/goods/detail'
+	return toGoodsDetail(await get(`${path}?id=${id}`, null), id, kind)
 }
+
+// 立即购买实物：POST /api/shop/order/create，返回下单结果（交给 utils/order-actions.uts 的 handleOrderResult）
+export async function createShopOrder(goodsId: string, quantity: number, addressId: string, couponId: string): Promise<any | null> {
+	if (MOCK_SHOP) return await delay<any | null>(null, 400)
+	return await post('/api/shop/order/create', { goodsId: goodsId, quantity: quantity, addressId: addressId, couponId: couponId } as UTSJSONObject)
+}
+
+// 文脉兑换：POST /api/wenmai/exchange
+export async function exchangeWenmai(goodsId: string, quantity: number): Promise<any | null> {
+	if (MOCK_SHOP) return await delay<any | null>(null, 400)
+	return await post('/api/wenmai/exchange', { goodsId: goodsId, quantity: quantity } as UTSJSONObject)
+}
+
+// ============ 购物车 ============
 
 // 复制购物车条目（避免页面直接改到内存数据；不用展开运算符，UTS 兼容）
 function copyCart(c: CartItem): CartItem {
 	return { id: c.id, goodsId: c.goodsId, name: c.name, image: c.image, spec: c.spec, price: c.price, quantity: c.quantity, date: c.date, checked: c.checked } as CartItem
 }
 
-// 复制地址
-function copyAddress(a: Address): Address {
-	return { id: a.id, region: a.region, detail: a.detail, name: a.name, phone: a.phone, isDefault: a.isDefault } as Address
+// 后端购物车条目 → CartItem（date 由 createTime 截出「MM月dd日」）
+function toCart(item: any): CartItem {
+	const o = asObj(item)
+	const t = jStrAny(o, ['createTime', 'addTime'])
+	const date = t.length >= 10 ? `${t.substring(5, 7)}月${t.substring(8, 10)}日` : ''
+	return {
+		id: jStrAny(o, ['id', 'cartId']),
+		goodsId: jStr(o, 'goodsId'),
+		name: jStrAny(o, ['goodsName', 'name']),
+		image: jStrAny(o, ['image', 'cover']),
+		spec: jStrAny(o, ['spec', 'specName']),
+		price: jStr(o, 'price'),
+		quantity: jNumAny(o, ['quantity', 'num'], 1),
+		date: date,
+		checked: jBoolAny(o, ['checked', 'selected'], true)
+	} as CartItem
 }
 
 // 内存里的购物车（模拟）
@@ -49,51 +104,101 @@ function initCart() {
 	for (let i = 0; i < 4; i++) cart.push({ id: `c${i}`, goodsId: `${i + 1}`, name: '西汉青铜器', image: VASE, spec: specs[i], price: '188.00', quantity: 2, date: i < 2 ? '09月12日' : '09月13日', checked: i < 3 } as CartItem)
 }
 
-// 购物车列表
+// 购物车列表：GET /api/shop/cart/list
 export async function getCart(): Promise<CartItem[]> {
-	if (!MOCK_SHOP) await noApi()
-	initCart()
-	return await delay<CartItem[]>(cart.map((c: CartItem): CartItem => copyCart(c)))
-}
-
-// 修改购物车数量
-export async function updateCartQuantity(id: string, quantity: number): Promise<void> {
-	if (!MOCK_SHOP) await noApi()
-	cart.forEach((c: CartItem) => { if (c.id == id) c.quantity = quantity })
-	await delay<boolean>(true, 100)
-}
-
-// 删除购物车条目
-export async function removeCartItems(ids: string[]): Promise<void> {
-	if (!MOCK_SHOP) await noApi()
-	cart = cart.filter((c: CartItem): boolean => !ids.includes(c.id))
-	await delay<boolean>(true, 100)
-}
-
-// 加入购物车
-export async function addToCart(goodsId: string, name: string, image: string, spec: string, price: string): Promise<void> {
-	if (!MOCK_SHOP) await noApi()
-	initCart()
-	const d = new Date()
-	const date = `${(d.getMonth() + 1).toString().padStart(2, '0')}月${d.getDate().toString().padStart(2, '0')}日`
-	cart.unshift({ id: `c${Date.now()}`, goodsId: goodsId, name: name, image: image, spec: spec, price: price, quantity: 1, date: date, checked: true } as CartItem)
-	await delay<boolean>(true, 200)
-}
-
-// 购物车数量（商城右上角角标）
-export function cartCount(): number {
-	initCart()
-	return cart.length
-}
-
-// 优惠券列表；status：unused 未使用 / used 已使用 / expired 已过期
-export async function getCoupons(status: string): Promise<Coupon[]> {
-	if (!MOCK_SHOP) await noApi()
-	const list: Coupon[] = []
-	if (status == 'unused') {
-		for (let i = 0; i < 4; i++) list.push({ id: `q${i}`, kind: i % 2 == 0 ? 'digital' : 'physical', name: '专属花藏神券', image: VASE, amount: '199', threshold: '1000', expireTime: '2026.09.12 12:20' } as Coupon)
+	if (MOCK_SHOP) {
+		initCart()
+		return await delay<CartItem[]>(cart.map((c: CartItem): CartItem => copyCart(c)))
 	}
-	return await delay<Coupon[]>(list)
+	return rawPage(await get('/api/shop/cart/list', null)).items.map((x: any): CartItem => toCart(x))
+}
+
+// 修改数量：POST /api/shop/cart/update { id, quantity }
+export async function updateCartQuantity(id: string, quantity: number): Promise<void> {
+	if (MOCK_SHOP) {
+		cart.forEach((c: CartItem) => { if (c.id == id) c.quantity = quantity })
+		await delay<boolean>(true, 100)
+		return
+	}
+	await post('/api/shop/cart/update', { id: id, quantity: quantity } as UTSJSONObject)
+}
+
+// 删除：POST /api/shop/cart/delete { ids }
+export async function removeCartItems(ids: string[]): Promise<void> {
+	if (MOCK_SHOP) {
+		cart = cart.filter((c: CartItem): boolean => !ids.includes(c.id))
+		await delay<boolean>(true, 100)
+		return
+	}
+	await post('/api/shop/cart/delete', { ids: ids } as UTSJSONObject)
+}
+
+// 加入购物车：POST /api/shop/cart/add { goodsId, spec, quantity }（name / image / price 仅假数据用）
+export async function addToCart(goodsId: string, name: string, image: string, spec: string, price: string): Promise<void> {
+	if (MOCK_SHOP) {
+		initCart()
+		const d = new Date()
+		const date = `${(d.getMonth() + 1).toString().padStart(2, '0')}月${d.getDate().toString().padStart(2, '0')}日`
+		cart.unshift({ id: `c${Date.now()}`, goodsId: goodsId, name: name, image: image, spec: spec, price: price, quantity: 1, date: date, checked: true } as CartItem)
+		await delay<boolean>(true, 200)
+		return
+	}
+	await post('/api/shop/cart/add', { goodsId: goodsId, spec: spec, quantity: 1 } as UTSJSONObject)
+}
+
+// 购物车结算：POST /api/shop/order/createFromCart { cartIds, addressId, couponId }
+export async function checkoutCart(cartIds: string[], addressId: string, couponId: string): Promise<any | null> {
+	if (MOCK_SHOP) return await delay<any | null>(null, 400)
+	return await post('/api/shop/order/createFromCart', { cartIds: cartIds, addressId: addressId, couponId: couponId } as UTSJSONObject)
+}
+
+// ============ 优惠券 ============
+
+// 后端优惠券 → Coupon
+function toCoupon(item: any): Coupon {
+	const o = asObj(item)
+	return {
+		id: jStrAny(o, ['id', 'couponId']),
+		kind: jNumAny(o, ['type', 'couponType'], 1) == 2 ? 'physical' : 'digital',
+		name: jStrAny(o, ['name', 'couponName']),
+		image: jStrAny(o, ['image', 'cover']),
+		amount: jStrAny(o, ['amount', 'discount', 'faceValue']),
+		threshold: jStrAny(o, ['threshold', 'minAmount', 'fullAmount']),
+		expireTime: jStrAny(o, ['expireTime', 'endTime'])
+	} as Coupon
+}
+
+// 优惠券列表：GET /api/shop/coupon/list?status=（1 未使用 2 已使用 3 已过期）
+export async function getCoupons(status: string): Promise<Coupon[]> {
+	if (MOCK_SHOP) {
+		const list: Coupon[] = []
+		if (status == 'unused') {
+			for (let i = 0; i < 4; i++) list.push({ id: `q${i}`, kind: i % 2 == 0 ? 'digital' : 'physical', name: '专属花藏神券', image: VASE, amount: '199', threshold: '1000', expireTime: '2026.09.12 12:20' } as Coupon)
+		}
+		return await delay<Coupon[]>(list)
+	}
+	const s = status == 'unused' ? 1 : (status == 'used' ? 2 : 3)
+	return rawPage(await get(`/api/shop/coupon/list?status=${s}`, null)).items.map((x: any): Coupon => toCoupon(x))
+}
+
+// ============ 收货地址 ============
+
+// 复制地址
+function copyAddress(a: Address): Address {
+	return { id: a.id, region: a.region, detail: a.detail, name: a.name, phone: a.phone, isDefault: a.isDefault } as Address
+}
+
+// 后端地址 → Address
+function toAddress(item: any): Address {
+	const o = asObj(item)
+	return {
+		id: jStr(o, 'id'),
+		region: jStrAny(o, ['region', 'address']),
+		detail: jStrAny(o, ['detail', 'houseNumber']),
+		name: jStrAny(o, ['name', 'contactName']),
+		phone: jStrAny(o, ['phone', 'contactPhone']),
+		isDefault: jBoolAny(o, ['isDefault', 'defaulted'], false)
+	} as Address
 }
 
 // 内存里的地址（模拟）
@@ -102,45 +207,70 @@ let addresses: Address[] = [
 	{ id: 'a2', region: '某社区-7栋-1单元', detail: '302', name: '蒋先生', phone: '15972011235', isDefault: false } as Address
 ]
 
-// 地址列表
+// 地址列表：GET /api/shop/address/list
 export async function getAddresses(): Promise<Address[]> {
-	if (!MOCK_SHOP) await noApi()
-	return await delay<Address[]>(addresses.map((a: Address): Address => copyAddress(a)))
+	if (MOCK_SHOP) return await delay<Address[]>(addresses.map((a: Address): Address => copyAddress(a)))
+	return rawPage(await get('/api/shop/address/list', null)).items.map((x: any): Address => toAddress(x))
 }
 
-// 新增或修改地址（id 为空为新增），保存后设为默认
+// 新增 / 修改地址（id 为空为新增），保存后设为默认：POST /api/shop/address/save
 export async function saveAddress(a: Address): Promise<void> {
-	if (!MOCK_SHOP) await noApi()
-	addresses.forEach((x: Address) => { x.isDefault = false })
-	if (a.id == '') {
-		a.id = `a${Date.now()}`
+	if (MOCK_SHOP) {
+		addresses.forEach((x: Address) => { x.isDefault = false })
 		a.isDefault = true
-		addresses.unshift(a)
-	} else {
-		a.isDefault = true
-		addresses = addresses.map((x: Address): Address => x.id == a.id ? copyAddress(a) : x)
+		if (a.id == '') {
+			a.id = `a${Date.now()}`
+			addresses.unshift(copyAddress(a))
+		} else {
+			addresses = addresses.map((x: Address): Address => x.id == a.id ? copyAddress(a) : x)
+		}
+		await delay<boolean>(true, 200)
+		return
 	}
-	await delay<boolean>(true, 200)
+	await post('/api/shop/address/save', { id: a.id, region: a.region, detail: a.detail, name: a.name, phone: a.phone, isDefault: true } as UTSJSONObject)
 }
 
-// 删除地址
+// 删除地址：POST /api/shop/address/delete { id }
 export async function deleteAddress(id: string): Promise<void> {
-	if (!MOCK_SHOP) await noApi()
-	addresses = addresses.filter((x: Address): boolean => x.id != id)
-	await delay<boolean>(true, 200)
+	if (MOCK_SHOP) {
+		addresses = addresses.filter((x: Address): boolean => x.id != id)
+		await delay<boolean>(true, 200)
+		return
+	}
+	await post('/api/shop/address/delete', { id: id } as UTSJSONObject)
 }
 
-// 文脉积分余额
+// ============ 文脉专区 ============
+
+// 文脉积分余额：GET /api/wenmai/points（返回数字，或 { points }）
 export async function getWenmaiPoints(): Promise<number> {
-	if (!MOCK_SHOP) await noApi()
-	return await delay<number>(0)
+	if (MOCK_SHOP) return await delay<number>(0)
+	const data = await get('/api/wenmai/points', null)
+	if (data != null && typeof data == 'number') return data as number
+	return jNumAny(asObj(data), ['points', 'balance'], 0)
 }
 
-// 文脉专区：顶部推荐 + 商品列表
+// 后端文脉商品 → WenmaiGoods
+function toWenmai(item: any): WenmaiGoods {
+	const o = asObj(item)
+	return {
+		id: jStr(o, 'id'),
+		name: jStrAny(o, ['name', 'goodsName']),
+		image: jStrAny(o, ['image', 'cover']),
+		tag: jStrAny(o, ['tag', 'typeName']),
+		limitTotal: jNumAny(o, ['limitTotal', 'totalSupply'], 0),
+		price: jStrAny(o, ['price', 'points']),
+		creatorName: jStrAny(o, ['creatorName', 'authorName'])
+	} as WenmaiGoods
+}
+
+// 文脉专区商品：GET /api/wenmai/goods/list
 export async function getWenmaiGoods(): Promise<WenmaiGoods[]> {
-	if (!MOCK_SHOP) await noApi()
-	const tags = ['数字凭证', '实物产品', '传家宝', '传家宝']
-	const list: WenmaiGoods[] = []
-	for (let i = 0; i < 8; i++) list.push({ id: `${i + 1}`, name: i % 2 == 0 ? '西汉青铜器' : '东汉青铜器', image: BRONZE, tag: tags[i % 4], limitTotal: 20034, price: '188', creatorName: '小红设计师' } as WenmaiGoods)
-	return await delay<WenmaiGoods[]>(list)
+	if (MOCK_SHOP) {
+		const tags = ['数字凭证', '实物产品', '传家宝', '传家宝']
+		const list: WenmaiGoods[] = []
+		for (let i = 0; i < 8; i++) list.push({ id: `${i + 1}`, name: i % 2 == 0 ? '西汉青铜器' : '东汉青铜器', image: BRONZE, tag: tags[i % 4], limitTotal: 20034, price: '188', creatorName: '小红设计师' } as WenmaiGoods)
+		return await delay<WenmaiGoods[]>(list)
+	}
+	return rawPage(await get('/api/wenmai/goods/list', null)).items.map((x: any): WenmaiGoods => toWenmai(x))
 }

@@ -1,6 +1,6 @@
 <template>
 	<!-- 优惠券（design/优惠券.png）：未使用 / 已使用 / 已过期；券面 = 商品图 + 类型标签 + 名称 + 有效期，右侧黑色面额块「去使用」
-	     后端暂无接口，数据来自 api/shop.uts 假数据。入口：侧边栏 / 我的「卡券」 -->
+	     数据来自 api/shop.uts（MOCK_SHOP 切换假数据 / 真实接口）。入口：侧边栏 / 我的「卡券」 -->
 	<view class="page">
 		<page-nav title="优惠券" />
 		<view class="tabs"><tab-switch :tabs="tabs" v-model="tab" @change="load" /></view>

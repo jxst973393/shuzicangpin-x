@@ -18,12 +18,12 @@
  *  - 预锁单筛选  POST /api/market/selectPreLockSecondaryMarket { collectionId, selectedItemIds }
  *  - 取消预锁单  POST /api/market/cancelPreLockSecondaryMarket { collectionId }
  *  - 批量购买    POST /api/market/batchBuySecondaryMarket { collectionId }
- *  - 成交记录    无接口（USE_MOCK 时假数据，否则返回空）
+ *  - 成交记录    GET  /api/market/dealRecords?collectionId=&current=&size=（后端暂无，MOCK_DEALS 切换）
  * 除分类下藏品外，返回字段文档都未写，按常见命名兼容；TODO 真机拿到返回后核对
  * 入口受 FEATURE_MARKET 控制（合规未确认前可关闭）
  */
 import { MarketCategory, MarketGoods, MarketInfo, Consignment, WantOrder, MyListing, MyWant, PreLockItem, DealRecord, PageResult } from '@/types/index.uts'
-import { MOCK_MARKET, USE_MOCK } from '@/config/env.uts'
+import { MOCK_MARKET, MOCK_DEALS } from '@/config/env.uts'
 import { get, post } from '@/utils/request.uts'
 import { asObj, jStr, jNum, jStrAny, jNumAny, rawPage } from '@/utils/json.uts'
 import { providerName } from '@/api/wallet.uts'
@@ -292,11 +292,24 @@ export async function batchBuy(collectionId: string): Promise<any | null> {
 	return await post('/api/market/batchBuySecondaryMarket', { collectionId: collectionId } as UTSJSONObject)
 }
 
-// 成交记录：后端暂无接口，USE_MOCK 时返回假数据，否则返回空列表（TODO 接口出来后替换）
+// 后端成交记录 → DealRecord（name 缺省用藏品名）
+function toDeal(item: any, name: string): DealRecord {
+	const o = asObj(item)
+	return {
+		id: jStrAny(o, ['id', 'orderId']),
+		name: jStrAny(o, ['collectionName', 'itemName'], name),
+		displaySerial: jStr(o, 'displaySerial'),
+		price: jStrAny(o, ['price', 'dealPrice']),
+		time: jStrAny(o, ['dealTime', 'createTime'])
+	} as DealRecord
+}
+
+// 成交记录（最近 50 条）：MOCK_DEALS 为 true 用假数据，否则 GET /api/market/dealRecords
 export async function getDealRecords(collectionId: string, name: string): Promise<DealRecord[]> {
-	const list: DealRecord[] = []
-	if (USE_MOCK) {
+	if (MOCK_DEALS) {
+		const list: DealRecord[] = []
 		for (let i = 0; i < 6; i++) list.push({ id: `${collectionId}-${i}`, name: name, displaySerial: `#1314${i}`, price: '199.00', time: '2026-09-12 12:12:32' } as DealRecord)
+		return await delay<DealRecord[]>(list)
 	}
-	return await delay<DealRecord[]>(list)
+	return rawPage(await get(`/api/market/dealRecords?collectionId=${collectionId}&current=1&size=50`, null)).items.map((x: any): DealRecord => toDeal(x, name))
 }

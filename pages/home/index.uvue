@@ -75,6 +75,7 @@
 
 <script setup lang="uts">
 	import { openMarket } from '@/utils/market.uts'
+	import { openShop } from '@/utils/shop.uts'
 	import { handleDrawerSelect, openMessages } from '@/utils/drawer.uts'
 	import { authState } from '@/utils/auth.uts'
 	import { HomeData, Article, PageResult } from '@/types/index.uts'
@@ -116,7 +117,7 @@
 
 	// 专区：文脉专区进入专区页，其他待开发
 	const onZone = (name: string) => {
-		if (name.includes('文脉')) uni.navigateTo({ url: '/pages/wenmai/index' })
+		if (name.includes('文脉')) openShop('/pages/wenmai/index')
 		else toast(name)
 	}
 
@@ -135,7 +136,7 @@
 
 	// 文章：进入正文页（与公告共用详情页）
 	const toArticle = (a: Article) => {
-		uni.navigateTo({ url: `/pages/notice/detail?id=${a.id}` })
+		uni.navigateTo({ url: `/pages/notice/detail?id=${a.id}&kind=article` })
 	}
 
 	// 头图轮播切换时同步自定义指示条

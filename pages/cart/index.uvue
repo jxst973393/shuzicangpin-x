@@ -1,6 +1,6 @@
 <template>
 	<!-- 购物车（design/购物车.png）：按加入日期分组，勾选、数量加减、长按删除，底部合计
-	     后端暂无接口，数据来自 api/shop.uts 内存假数据；结算接口未开放。入口：商城右上角、商品详情顶部 -->
+	     数据来自 api/shop.uts（MOCK_SHOP 切换假数据 / 真实接口）；结算用默认收货地址，没有地址先去添加。入口：商城右上角、商品详情顶部 -->
 	<view class="page" :style="{ paddingBottom: (bottomPad + 120) + 'px' }">
 		<page-nav title="购物车">
 			<template v-slot:right>
@@ -38,8 +38,10 @@
 </template>
 
 <script setup lang="uts">
-	import { CartItem } from '@/types/index.uts'
-	import { getCart, updateCartQuantity, removeCartItems } from '@/api/shop.uts'
+	import { CartItem, Address } from '@/types/index.uts'
+	import { getCart, updateCartQuantity, removeCartItems, getAddresses, checkoutCart } from '@/api/shop.uts'
+	import { handleOrderResult } from '@/utils/order-actions.uts'
+	import { errorMessage } from '@/utils/validate.uts'
 	import { SAFE_BOTTOM, rpx } from '@/utils/device.uts'
 
 	// 按日期分组
@@ -115,10 +117,37 @@
 	// 商品详情
 	const toGoods = (c: CartItem) => { uni.navigateTo({ url: `/pages/goods/detail?id=${c.goodsId}&kind=physical` }) }
 
-	// 结算：接口未开放
+	// 结算：取默认地址（没有就去添加）→ 确认 → 下单，结果交给 handleOrderResult
+	async function doCheckout(): Promise<void> {
+		const ids = items.value.filter((c: CartItem): boolean => c.checked).map((c: CartItem): string => c.id)
+		let addr: Address | null = null
+		try {
+			const list = await getAddresses()
+			addr = list.find((a: Address): boolean => a.isDefault) ?? (list.length > 0 ? list[0] : null)
+		} catch (e) {}
+		if (addr == null) {
+			uni.showToast({ title: '请先添加收货地址', icon: 'none' })
+			uni.navigateTo({ url: '/pages/address/index' })
+			return
+		}
+		const a = addr!
+		uni.showModal({
+			title: '确认结算',
+			content: `共 ${ids.length} 件，合计 ¥${totalText.value}，寄送到 ${a.region}${a.detail}`,
+			success: (res) => {
+				if (!res.confirm) return
+				checkoutCart(ids, a.id, '').then((data) => {
+					handleOrderResult(data)
+				}).catch((e) => {
+					const msg = errorMessage(e)
+					uni.showToast({ title: msg != '' ? msg : '结算失败', icon: 'none' })
+				})
+			}
+		})
+	}
 	const checkout = () => {
 		if (checkedCount.value == 0) return
-		uni.showToast({ title: '结算接口暂未开放', icon: 'none' })
+		doCheckout()
 	}
 
 	onShow(() => { load() })

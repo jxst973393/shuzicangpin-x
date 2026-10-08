@@ -3,9 +3,12 @@
  *  - 发售日历模块：藏品首发列表（api/collection.uts），取最近要开售 / 正在售的 2 个
  *  - 头图轮播、专区入口、藏品集市、博物馆卡片、文章流：后端暂无对应接口（轮播接口 position=home 目前无数据，头图卡片为图文样式），仍为 mock
  * MOCK_MALL 为 true 时发售日历也用 mock
+ * 文章流：MOCK_ARTICLE 切换，真实接口 GET /api/article/page?current=&size=（后端暂无，字段约定同公告）
  */
 import { HomeData, Article, CalendarItem, LaunchItem, PageResult } from '@/types/index.uts'
-import { MOCK_MALL } from '@/config/env.uts'
+import { MOCK_MALL, MOCK_ARTICLE } from '@/config/env.uts'
+import { get } from '@/utils/request.uts'
+import { asObj, jStr, rawPage } from '@/utils/json.uts'
 import { delay, paginate } from '@/mock/common.uts'
 import { mockHome, mockAllArticles } from '@/mock/home.uts'
 import { getLaunchList } from '@/api/collection.uts'
@@ -41,7 +44,21 @@ export async function getHomeData(): Promise<HomeData> {
 	return home
 }
 
-// 首页文章列表（分页）——后端暂无科普文章接口，仍为 mock
-export function getArticleList(page: number, pageSize: number): Promise<PageResult<Article>> {
-	return delay<PageResult<Article>>(paginate<Article>(mockAllArticles(), page, pageSize))
+// 后端文章 → Article
+function toArticle(item: any): Article {
+	const o = asObj(item)
+	return {
+		id: parseInt(jStr(o, 'id', '0')),
+		title: jStr(o, 'title'),
+		author: jStr(o, 'author', '花藏官方'),
+		cover: jStr(o, 'coverUrl'),
+		publishTime: jStr(o, 'publishTime')
+	} as Article
+}
+
+// 首页文章列表（分页）：MOCK_ARTICLE 为 true 用假数据，否则 GET /api/article/page
+export async function getArticleList(page: number, pageSize: number): Promise<PageResult<Article>> {
+	if (MOCK_ARTICLE) return await delay<PageResult<Article>>(paginate<Article>(mockAllArticles(), page, pageSize))
+	const raw = rawPage(await get(`/api/article/page?current=${page}&size=${pageSize}`, null))
+	return { list: raw.items.map((x: any): Article => toArticle(x)), total: raw.total, page: page, pageSize: pageSize } as PageResult<Article>
 }

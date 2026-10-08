@@ -5,6 +5,7 @@
 import { requireLogin } from '@/utils/auth.uts'
 import { logout } from '@/api/auth.uts'
 import { getContact } from '@/api/app.uts'
+import { openShop } from '@/utils/shop.uts'
 
 // 菜单 key 对应的名称（用于「待开发」提示）
 function drawerName(key: string): string {
@@ -30,8 +31,6 @@ function pageOf(key: string): string {
 	if (key == 'task') return '/pages/task/index'
 	if (key == 'invite') return '/pages/invite/index'
 	if (key == 'settings') return '/pages/settings/index'
-	if (key == 'address') return '/pages/address/index'
-	if (key == 'coupon') return '/pages/coupon/index'
 	return ''
 }
 
@@ -56,6 +55,8 @@ export function handleDrawerSelect(key: string, onLogout: () => void) {
 	}
 	if (NEED_LOGIN_KEYS.includes(key) && !requireLogin()) return
 	if (key == 'service') { openService(); return }
+	if (key == 'address') { openShop('/pages/address/index'); return }
+	if (key == 'coupon') { openShop('/pages/coupon/index'); return }
 	const url = pageOf(key)
 	if (url != '') {
 		uni.navigateTo({ url: url })

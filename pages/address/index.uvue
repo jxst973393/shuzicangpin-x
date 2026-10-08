@@ -1,7 +1,7 @@
 <template>
 	<!-- 收货地址（design/更换地址.png）：上方编辑表单（地址 / 门牌号 / 联系人 / 电话）+「保存并使用」，下方已有地址列表
 	     点列表条目：select=1 时回传给下单页（uni.$emit('address:selected')）并返回，否则填入表单编辑；长按删除
-	     地图选点暂用 uni.chooseLocation（需在 manifest 配置地图 SDK，未配置时手动输入）；后端暂无地址接口，假数据
+	     地图选点暂用 uni.chooseLocation（需在 manifest 配置地图 SDK，未配置时手动输入）；数据来自 api/shop.uts（MOCK_SHOP 切换）
 	     参数 select=1 表示从下单页进入选择地址；入口：侧边栏「收货地址」、实物商品详情配送行 -->
 	<view class="page">
 		<page-nav title="更换地址" />

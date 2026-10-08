@@ -1,6 +1,6 @@
 <template>
 	<!-- 文脉专区（design/文脉专区.png）：顶部文脉积分 + 积分记录 / 规则入口，横向推荐卡，下方两列商品（文脉积分兑换）
-	     后端暂无文脉积分 / 商品接口，数据来自 api/shop.uts 假数据。入口：首页专区、商城「文脉专区」；点商品进文脉商品详情 -->
+	     数据来自 api/shop.uts（MOCK_SHOP 切换假数据 / 真实接口）。入口：首页专区、商城「文脉专区」；点商品进文脉商品详情 -->
 	<view class="page">
 		<page-nav title="文脉专区" />
 		<view class="points">

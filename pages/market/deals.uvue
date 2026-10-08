@@ -1,6 +1,6 @@
 <template>
 	<!-- 成交详情（design/成交记录.png）：平均价 / 最低价 / 最高价 / 成交量 + 价格走势 + 成交记录列表
-	     统计取市场详情接口；走势和成交记录后端暂无接口（USE_MOCK 时显示假数据）
+	     统计取市场详情接口；走势和成交记录来自 getDealRecords（MOCK_DEALS 切换假数据 / 真实接口）
 	     参数 id = 藏品 ID，name 藏品名；入口：市场详情「成交详情 - 查看更多」 -->
 	<view class="page">
 		<page-nav title="成交详情" />
