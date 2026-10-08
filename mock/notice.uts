@@ -8,16 +8,16 @@ const CONTENT = '一、兑换说明\n用户可使用文脉积分兑换指定数�
 export function mockAllNotices(): Article[] {
 	const list: Article[] = []
 	for (let i = 0; i < 2; i++) {
-		list.push({ id: 700 + i, title: '兑换规则详情', author: '汉玉衡', cover: COVERS[i % 2], publishTime: '2026-09-12 12:12:12' } as Article)
+		list.push({ id: `${700 + i}`, title: '兑换规则详情', author: '汉玉衡', cover: COVERS[i % 2], publishTime: '2026-09-12 12:12:12' } as Article)
 	}
 	return list
 }
 
 // 公告/文章正文：任意 id 都返回一篇示例内容（首页文章也复用此详情页）
-export function mockNoticeDetail(id: number): NoticeDetail {
+export function mockNoticeDetail(id: string): NoticeDetail {
 	return {
 		id: id,
-		title: id >= 1000 ? '中国古代文化常识——古董编' : '兑换规则详情',
+		title: parseInt(id) >= 1000 ? '中国古代文化常识——古董编' : '兑换规则详情',
 		author: '汉玉衡',
 		cover: COVERS[id % 2],
 		publishTime: '2026-09-12 12:12:12',

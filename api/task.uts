@@ -33,7 +33,9 @@ function toSignInfo(data: any | null): SignInfo {
 		})
 	} else {
 		// 按连续天数推算：本周期已签 n 天，第 n+1 天（未签时）为今天
-		const n = continuous % 7
+		// 整周期（第 7、14… 天）且今天已签时，本周期是签满 7 天而不是 0 天
+		let n = continuous % 7
+		if (n == 0 && continuous > 0 && todaySigned) n = 7
 		for (let i = 0; i < 7; i++) {
 			days.push({ reward: DEFAULT_REWARDS[i], signed: i < n, isToday: todaySigned ? i == n - 1 : i == n } as SignDay)
 		}

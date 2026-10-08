@@ -53,7 +53,12 @@
 	onLoad((options: OnLoadOptions) => {
 		type = options['type'] ?? ''
 		title.value = decodeURIComponent(options['title'] ?? '消息')
-		load(true).then(() => { readAllMessages(type).catch((_) => {}) })
+		// 全部标为已读：成功后当前列表同步去掉红点（消息首页 onShow 会重新拉未读数）
+		load(true).then(() => {
+			readAllMessages(type).then(() => {
+				list.value.forEach((m: MessageItem) => { m.read = true })
+			}).catch((_) => {})
+		})
 	})
 	onPullDownRefresh(() => {
 		load(true).then(() => { uni.stopPullDownRefresh() })

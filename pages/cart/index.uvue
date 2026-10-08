@@ -100,7 +100,7 @@
 
 	// 删除勾选的条目
 	const removeChecked = () => {
-		const picked = items.value.filter((c: CartItem): boolean => c.checked)
+		const ids = items.value.filter((c: CartItem): boolean => c.checked).map((c: CartItem): string => c.id)
 		if (ids.length == 0) { uni.showToast({ title: '请先勾选', icon: 'none' }); return }
 		uni.showModal({
 			title: '删除',
@@ -109,7 +109,8 @@
 				if (!res.confirm) return
 				removeCartItems(ids).then(() => {
 					items.value = items.value.filter((c: CartItem): boolean => !ids.includes(c.id))
-				})
+					uni.showToast({ title: '已删除', icon: 'none' })
+				}).catch((_) => { uni.showToast({ title: '删除失败，请重试', icon: 'none' }) })
 			}
 		})
 	}
@@ -156,11 +157,11 @@
 <style lang="scss">
 	.page { background-color: $color-bg-page; }
 	.nav-text { font-size: $font-sm; color: $color-text; padding: 0 14rpx; }
-	.group { margin: 10rpx 18rpx 10rpx; padding: 10rpx 22rpx 0 70rpx; background-color: $color-bg; border-radius: $radius-lg; }
+	.group { margin: 10rpx 18rpx 10rpx; padding: 10rpx 22rpx 0 22rpx; background-color: $color-bg; border-radius: $radius-lg; }
 	.date { font-size: $font-sm; color: $color-text-4; }
 	.item { flex-direction: row; align-items: center; padding: 8rpx 0 24rpx; }
 	.item-line { border-bottom: 1rpx solid $color-bg-block; margin-bottom: 16rpx; }
-	.check { position: absolute; left: -54rpx; width: 32rpx; height: 32rpx; border-radius: 16rpx; border: 2rpx solid $color-border; align-items: center; justify-content: center; }
+	.check { margin-right: 20rpx; width: 32rpx; height: 32rpx; border-radius: 16rpx; border: 2rpx solid $color-border; align-items: center; justify-content: center; }
 	.check-on { background-color: $color-text; border-color: $color-text; }
 	.check-mark { font-size: 20rpx; color: $color-white; }
 	.img { width: 150rpx; height: 150rpx; border-radius: $radius-sm; }

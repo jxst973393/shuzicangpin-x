@@ -23,8 +23,8 @@ export function mockHome(): HomeData {
 	return {
 		banners: makeBanners(),
 		calendar: [
-			{ id: 101, name: '蓬莱仙境 人间烟火', cover: img('calendar-thumb-1.png'), limitTotal: 20034, price: '188.00', saleTime: '2026-10-01 10:00:00', isCurrent: true },
-			{ id: 102, name: '蓬莱仙境 人间烟火', cover: img('calendar-thumb-2.png'), limitTotal: 20034, price: '188.00', saleTime: '2026-10-02 10:00:00', isCurrent: false }
+			{ id: '101', name: '蓬莱仙境 人间烟火', cover: img('calendar-thumb-1.png'), limitTotal: 20034, price: '188.00', saleTime: '2026-10-01 10:00:00', isCurrent: true },
+			{ id: '102', name: '蓬莱仙境 人间烟火', cover: img('calendar-thumb-2.png'), limitTotal: 20034, price: '188.00', saleTime: '2026-10-02 10:00:00', isCurrent: false }
 		],
 		zones: [
 			{ id: 1, name: '文脉藏馆', image: img('zone-wenmai-cangguan.png'), link: '' },
@@ -48,7 +48,7 @@ const COVERS = ['article-vase.png', 'article-bronze-mask-1.png', 'article-bronze
 export function mockAllArticles(): Article[] {
 	const list: Article[] = []
 	for (let i = 0; i < 15; i++) {
-		list.push({ id: 1000 + i, title: '中国古代文化常识——古董编', author: '汉玉衡', cover: img(COVERS[i % COVERS.length]), publishTime: '2026-09-12 12:12:12' } as Article)
+		list.push({ id: `${1000 + i}`, title: '中国古代文化常识——古董编', author: '汉玉衡', cover: img(COVERS[i % COVERS.length]), publishTime: '2026-09-12 12:12:12' } as Article)
 	}
 	return list
 }

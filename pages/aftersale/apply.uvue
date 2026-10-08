@@ -93,7 +93,7 @@
 	const showReason = ref(false)
 	const localImages = ref<string[]>([])
 	const receiveAddress = ref('')
-	const form = reactive<AftersaleForm>({ orderId: '', type: 'refund', reason: '', quantity: 1, amount: '', shipWay: '', address: '', exchangeSpec: '', description: '', images: [] as string[] } as AftersaleForm)
+	const form = reactive<AftersaleForm>({ orderId: '', type: 'refund', reason: '', quantity: 1, amount: '', shipWay: '', address: '', receiveAddress: '', exchangeSpec: '', description: '', images: [] as string[] } as AftersaleForm)
 	// 正在选择的地址用途：ship 寄件 / receive 换新收货
 	let addressFor = 'ship'
 	let submitting = false
@@ -175,6 +175,8 @@
 		}
 		form.images = urls
 		form.amount = type.value == 'exchange' ? '' : amountText.value
+		// 换货：换新收货地址单独提交（与寄件地址可以不同）
+		form.receiveAddress = type.value == 'exchange' ? receiveAddress.value : ''
 		await applyAftersale(form)
 	}
 	const submit = () => {
@@ -182,6 +184,8 @@
 		if (form.reason == '') { uni.showToast({ title: '请选择退货原因', icon: 'none' }); return }
 		if (type.value != 'refund' && form.shipWay == '') { uni.showToast({ title: '请选择寄件方式', icon: 'none' }); return }
 		if (type.value == 'exchange' && form.exchangeSpec == '') { uni.showToast({ title: '请填写换新商品', icon: 'none' }); return }
+		if (type.value != 'refund' && form.address == '') { uni.showToast({ title: '请选择寄件地址', icon: 'none' }); return }
+		if (type.value == 'exchange' && receiveAddress.value == '') { uni.showToast({ title: '请选择换新收货地址', icon: 'none' }); return }
 		submitting = true
 		uni.showLoading({ title: '提交中' })
 		doSubmit().then(() => {

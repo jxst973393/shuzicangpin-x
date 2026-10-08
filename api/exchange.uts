@@ -2,7 +2,7 @@
  * 兑换实物 + 物流（design/转增支付.png、转赠-(1).png）
  * 后端暂无接口：MOCK_EXCHANGE = true 用假数据；后端出接口后改为 false（约定见 docs/缺失接口清单.md）
  *  - 兑换信息  GET  /api/exchange/info?collectionItemId=
- *  - 提交兑换  POST /api/exchange/create { collectionItemId, spec, addressId } → 运费支付链接 payUrl 或 orderId（订单进入实物订单，付运费后发货）
+ *  - 提交兑换  POST /api/exchange/create { collectionItemId, spec, addressId, payPassword } → 运费支付链接 payUrl 或 orderId（订单进入实物订单，付运费后发货）
  *  - 物流详情  GET  /api/exchange/logistics?orderId=
  *  - 取消兑换  POST /api/exchange/cancel { orderId }
  */
@@ -32,7 +32,7 @@ export async function getExchangeInfo(itemId: string): Promise<ExchangeInfo> {
 }
 
 // 提交兑换，返回下单结果（交给 handleOrderResult）
-export async function createExchange(itemId: string, spec: string, addressId: string): Promise<any | null> {
+export async function createExchange(itemId: string, spec: string, addressId: string, payPassword: string): Promise<any | null> {
 	if (MOCK_EXCHANGE) {
 		// 假数据：生成一个「藏品兑换」实物订单，待付运费
 		const info = await getExchangeInfo(itemId)
@@ -40,7 +40,7 @@ export async function createExchange(itemId: string, spec: string, addressId: st
 		const o = mockAddOrder('exchange', info.name, info.images.length > 0 ? info.images[0] : '', spec, '0', 1, info.freight, addr ?? null)
 		return await delay<any | null>({ orderId: o.id } as UTSJSONObject, 400)
 	}
-	return await post('/api/exchange/create', { collectionItemId: itemId, spec: spec, addressId: addressId } as UTSJSONObject)
+	return await post('/api/exchange/create', { collectionItemId: itemId, spec: spec, addressId: addressId, payPassword: payPassword } as UTSJSONObject)
 }
 
 // 后端轨迹 → LogisticsTrace

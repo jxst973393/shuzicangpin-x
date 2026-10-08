@@ -12,17 +12,17 @@
 		<view v-else>
 			<!-- 藏品信息 -->
 			<view class="head">
-				<image class="head-img" :src="info!.image" mode="aspectFill" />
+				<image class="head-img" :src="m.image" mode="aspectFill" />
 				<view class="head-info">
-					<text class="head-name">{{ info!.name }}</text>
-					<view v-if="info!.creatorName != ''" class="head-creator">
-						<image class="head-avatar" :src="info!.creatorAvatar" mode="aspectFill" />
-						<text class="head-creator-name">{{ info!.creatorName }}</text>
+					<text class="head-name">{{ m.name }}</text>
+					<view v-if="m.creatorName != ''" class="head-creator">
+						<image class="head-avatar" :src="m.creatorAvatar" mode="aspectFill" />
+						<text class="head-creator-name">{{ m.creatorName }}</text>
 					</view>
 					<view class="head-tags">
-						<limit-tag :count="info!.totalSupply" />
+						<limit-tag :count="m.totalSupply" />
 						<view class="tag-gap" />
-						<limit-tag label="流通" :count="info!.circulation" :plain="true" />
+						<limit-tag label="流通" :count="m.circulation" :plain="true" />
 					</view>
 					<view class="sell-same" @click="toSellSame"><text class="sell-same-text">卖同款</text></view>
 				</view>
@@ -35,17 +35,17 @@
 					<text class="deal-more" @click="toDeals">查看更多 ›</text>
 				</view>
 				<view class="stats">
-					<view class="stat stat-1"><text class="stat-label">总成交量</text><text class="stat-value">{{ dash(info!.totalVolume) }}</text></view>
-					<view class="stat stat-2"><text class="stat-label">24H成交</text><text class="stat-value">{{ dash(info!.dayVolume) }}</text></view>
-					<view class="stat stat-3"><text class="stat-label">24H涨跌幅</text><text class="stat-value">{{ dash(info!.dayChange) }}</text></view>
-					<view class="stat stat-4"><text class="stat-label">最高价</text><text class="stat-value">{{ dash(info!.highPrice) }}</text></view>
+					<view class="stat stat-1"><text class="stat-label">总成交量</text><text class="stat-value">{{ dash(m.totalVolume) }}</text></view>
+					<view class="stat stat-2"><text class="stat-label">24H成交</text><text class="stat-value">{{ dash(m.dayVolume) }}</text></view>
+					<view class="stat stat-3"><text class="stat-label">24H涨跌幅</text><text class="stat-value">{{ dash(m.dayChange) }}</text></view>
+					<view class="stat stat-4"><text class="stat-label">最高价</text><text class="stat-value">{{ dash(m.highPrice) }}</text></view>
 				</view>
-				<view v-if="info!.lastDealPrice != ''" class="last">
+				<view v-if="m.lastDealPrice != ''" class="last">
 					<view class="last-info">
-						<text class="last-name">{{ info!.name }} {{ info!.lastDealSerial }}</text>
-						<text class="last-time">{{ info!.lastDealTime }}</text>
+						<text class="last-name">{{ m.name }} {{ m.lastDealSerial }}</text>
+						<text class="last-time">{{ m.lastDealTime }}</text>
 					</view>
-					<text class="last-price">¥{{ info!.lastDealPrice }}</text>
+					<text class="last-price">¥{{ m.lastDealPrice }}</text>
 				</view>
 			</view>
 
@@ -61,9 +61,9 @@
 					<text class="panel-sort" @click="togglePriceSort">价格{{ condition == 1 ? '↑' : '↓' }}</text>
 				</view>
 				<view v-for="c in consignments" :key="c.id" class="sell-row" @click="onBuyOne(c)">
-					<image class="sell-img" :src="c.image != '' ? c.image : info!.image" mode="aspectFill" />
+					<image class="sell-img" :src="c.image != '' ? c.image : m.image" mode="aspectFill" />
 					<view class="sell-info">
-						<text class="sell-name">{{ c.itemName != '' ? c.itemName : info!.name }}</text>
+						<text class="sell-name">{{ c.itemName != '' ? c.itemName : m.name }}</text>
 						<text class="sell-serial">{{ c.displaySerial }}</text>
 					</view>
 					<text class="sell-wallet">{{ c.walletName }}</text>
@@ -126,6 +126,9 @@
 	const bottomPad = SAFE_BOTTOM + rpx(16)
 	let collectionId = ''
 	const info = ref<MarketInfo | null>(null)
+	// 模板用的非空数据（info 为空时用空值占位，避免模板里强制解包 info! 在原生端崩溃）
+	const EMPTY_INFO = { id: '', name: '', image: '', creatorName: '', creatorAvatar: '', totalSupply: 0, circulation: 0, totalVolume: '', dayVolume: '', dayChange: '', highPrice: '', lowPrice: '', consignCount: 0, wantCount: 0, lastDealPrice: '', lastDealSerial: '', lastDealTime: '' } as MarketInfo
+	const m = computed((): MarketInfo => info.value ?? EMPTY_INFO)
 	const infoError = ref(false)
 	const tab = ref('sell')
 

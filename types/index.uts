@@ -29,7 +29,7 @@ export type Banner = {
 }
 
 export type CalendarItem = {
-	id: number
+	id: string // 后端 Long，用字符串避免精度丢失
 	name: string
 	cover: string
 	limitTotal: number
@@ -62,7 +62,7 @@ export type MuseumItem = {
 }
 
 export type Article = {
-	id: number
+	id: string // 后端 Long，用字符串避免精度丢失
 	title: string
 	author: string
 	cover: string
@@ -312,7 +312,7 @@ export type SaleItem = {
 
 /* ---------- 公告 ---------- */
 export type NoticeDetail = {
-	id: number
+	id: string // 后端 Long，用字符串避免精度丢失
 	title: string
 	author: string
 	cover: string
@@ -505,6 +505,9 @@ export type MarketInfo = {
 	dayVolume: string // 24h 成交
 	dayChange: string // 24h 涨跌幅
 	highPrice: string // 最高价
+	lowPrice: string // 最低价（minPrice）
+	consignCount: number // 当前寄售数（shellNum）
+	wantCount: number // 当前求购数（wantNum）
 	lastDealPrice: string // 最近成交价
 	lastDealSerial: string
 	lastDealTime: string

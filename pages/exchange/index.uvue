@@ -49,6 +49,7 @@
 			</view>
 			<view class="btn" @click="submit"><text class="btn-text">立即支付 ¥{{ info!.freight }}</text></view>
 		</view>
+		<pay-password :show="showPwd" title="确认兑换" desc="兑换后数字藏品将被销毁，不可恢复" @close="showPwd = false" @confirm="onPwd" />
 	</view>
 </template>
 
@@ -104,6 +105,9 @@
 		uni.showActionSheet({ itemList: i.specs, success: (res) => { spec.value = i.specs[res.tapIndex] } })
 	}
 
+	// 支付密码弹窗
+	const showPwd = ref(false)
+
 	// 提交兑换：需要实名、地址、规格、勾选协议；结果交给 handleShopOrderResult（进入实物订单详情付运费）
 	const submit = () => {
 		if (submitting) return
@@ -111,9 +115,16 @@
 		if (addressId == '') { uni.showToast({ title: '请选择收货地址', icon: 'none' }); return }
 		if (spec.value == '') { uni.showToast({ title: '请选择规格', icon: 'none' }); return }
 		if (!agreed.value) { uni.showToast({ title: '请先勾选同意', icon: 'none' }); return }
+		// 兑换会销毁数字藏品，先输入支付密码确认（docs/产品逻辑.md 第 7 节）
+		showPwd.value = true
+	}
+
+	// 支付密码输入完成：提交兑换
+	const onPwd = (pwd: string) => {
+		showPwd.value = false
 		submitting = true
 		uni.showLoading({ title: '提交中' })
-		createExchange(itemId, spec.value, addressId).then((data) => {
+		createExchange(itemId, spec.value, addressId, pwd).then((data) => {
 			uni.hideLoading()
 			submitting = false
 			uni.$emit('collection:changed', null)

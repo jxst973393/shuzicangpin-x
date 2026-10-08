@@ -2,13 +2,14 @@
  * 售后接口（后端暂无，路径见 docs/缺失接口清单.md）
  * MOCK_AFTERSALE = true 用假数据；后端出接口后改为 false 即可切换，页面不用改
  *  - 可售后信息  GET  /api/aftersale/info?orderId=
- *  - 提交申请    POST /api/aftersale/apply { orderId, type（1 退款 2 退货退款 3 换货）, reason, quantity, amount, shipWay, address, exchangeSpec, description, images[] }
+ *  - 提交申请    POST /api/aftersale/apply { orderId, type（1 退款 2 退货退款 3 换货）, reason, quantity, amount, shipWay, address（寄件地址）, receiveAddress（换新收货地址）, exchangeSpec, description, images[] }
  */
 import { AftersaleInfo } from '@/types/index.uts'
 import { MOCK_AFTERSALE } from '@/config/env.uts'
 import { get, post } from '@/utils/request.uts'
 import { asObj, jStrAny, jNumAny, jBoolAny } from '@/utils/json.uts'
 import { delay } from '@/mock/common.uts'
+import { mockMarkAftersale } from '@/api/shop.uts'
 
 // 售后申请表单
 export type AftersaleForm = {
@@ -18,7 +19,8 @@ export type AftersaleForm = {
 	quantity: number
 	amount: string
 	shipWay: string
-	address: string
+	address: string // 寄件地址（退货 / 换货寄回）
+	receiveAddress: string // 换新收货地址（仅换货）
 	exchangeSpec: string
 	description: string
 	images: string[]
@@ -58,9 +60,14 @@ export async function getAftersaleInfo(orderId: string): Promise<AftersaleInfo> 
 
 // 提交售后申请
 export async function applyAftersale(f: AftersaleForm): Promise<void> {
-	if (MOCK_AFTERSALE) { await delay<boolean>(true, 500); return }
+	if (MOCK_AFTERSALE) {
+		// 假数据：对应的实物订单进入「退款售后」
+		mockMarkAftersale(f.orderId)
+		await delay<boolean>(true, 500)
+		return
+	}
 	await post('/api/aftersale/apply', {
 		orderId: f.orderId, type: typeCode(f.type), reason: f.reason, quantity: f.quantity, amount: f.amount,
-		shipWay: f.shipWay, address: f.address, exchangeSpec: f.exchangeSpec, description: f.description, images: f.images
+		shipWay: f.shipWay, address: f.address, receiveAddress: f.receiveAddress, exchangeSpec: f.exchangeSpec, description: f.description, images: f.images
 	} as UTSJSONObject)
 }

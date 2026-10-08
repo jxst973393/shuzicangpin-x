@@ -20,7 +20,7 @@ const MOCK_NOTICE = MOCK_MALL
 function toArticle(item: any): Article {
 	const o = asObj(item)
 	return {
-		id: parseInt(jStr(o, 'id', '0')),
+		id: jStr(o, 'id'),
 		title: jStr(o, 'title'),
 		author: '花藏官方',
 		cover: jStr(o, 'coverUrl'),
@@ -36,7 +36,7 @@ export async function getNoticeList(page: number, pageSize: number): Promise<Pag
 }
 
 // 公告 / 文章正文：kind = notice 公告（真实接口）/ article 首页文章（MOCK_ARTICLE 切换）
-export async function getNoticeDetail(id: number, kind: string = 'notice'): Promise<NoticeDetail> {
+export async function getNoticeDetail(id: string, kind: string = 'notice'): Promise<NoticeDetail> {
 	const isArticle = kind == 'article'
 	if (MOCK_NOTICE || (isArticle && MOCK_ARTICLE)) return await delay<NoticeDetail>(mockNoticeDetail(id))
 	const o = asObj(await get(isArticle ? `/api/article/detail/${id}` : `/api/announcement/detail/${id}`, null))

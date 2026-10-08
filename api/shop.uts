@@ -194,10 +194,15 @@ function toCoupon(item: any): Coupon {
 // 优惠券列表：GET /api/shop/coupon/list?status=（1 未使用 2 已使用 3 已过期）
 export async function getCoupons(status: string): Promise<Coupon[]> {
 	if (MOCK_SHOP) {
+		// 有效期按当前日期生成：未使用 = 30 天后到期；已使用 = 10 天后到期；已过期 = 5 天前到期
 		const list: Coupon[] = []
-		if (status == 'unused') {
-			for (let i = 0; i < 4; i++) list.push({ id: `q${i}`, kind: i % 2 == 0 ? 'digital' : 'physical', name: '专属花藏神券', image: VASE, amount: '199', threshold: '1000', expireTime: '2026.09.12 12:20' } as Coupon)
-		}
+		const day = 24 * 60 * 60 * 1000
+		const offset = status == 'unused' ? 30 * day : (status == 'used' ? 10 * day : -5 * day)
+		const d = new Date(Date.now() + offset)
+		const p = (n: number): string => n < 10 ? `0${n}` : `${n}`
+		const expire = `${d.getFullYear()}.${p(d.getMonth() + 1)}.${p(d.getDate())} 23:59`
+		const count = status == 'unused' ? 4 : 1
+		for (let i = 0; i < count; i++) list.push({ id: `${status}${i}`, kind: i % 2 == 0 ? 'digital' : 'physical', name: '专属花藏神券', image: VASE, amount: '199', threshold: '1000', expireTime: expire } as Coupon)
 		return await delay<Coupon[]>(list)
 	}
 	const s = status == 'unused' ? 1 : (status == 'used' ? 2 : 3)
@@ -476,6 +481,11 @@ export async function pickupOrder(id: string, address: Address): Promise<void> {
 		return
 	}
 	await post('/api/shop/order/pickup', { id: id, addressId: address.id } as UTSJSONObject)
+}
+
+// 假数据模式：申请售后后订单进入「退款售后」（api/aftersale.uts 调用）
+export function mockMarkAftersale(id: string) {
+	mockSetStatus(id, 'aftersale')
 }
 
 // 假数据模式：模拟商家发货（订单详情页「模拟发货」按钮，仅 MOCK_SHOP 时显示）

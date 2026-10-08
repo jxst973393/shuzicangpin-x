@@ -40,12 +40,18 @@ function toRecord(item: any, direction: string): TransferRecord {
 	} as TransferRecord
 }
 
+// 假数据：本次运行中已删除的记录 ID
+const mockDeleted: string[] = []
+
 // 记录列表；direction：out 转赠 / in 接收
 export async function getTransferRecords(direction: string, page: number, pageSize: number): Promise<PageResult<TransferRecord>> {
 	if (MOCK_TRANSFER_RECORD) {
 		const list: TransferRecord[] = []
-		if (page == 1) for (let i = 0; i < 3; i++) list.push(mockRecord(`${direction}${i}`, direction))
-		return await delay<PageResult<TransferRecord>>({ list: list, total: 3, page: page, pageSize: pageSize } as PageResult<TransferRecord>)
+		if (page == 1) for (let i = 0; i < 3; i++) {
+			const id = `${direction}${i}`
+			if (!mockDeleted.includes(id)) list.push(mockRecord(id, direction))
+		}
+		return await delay<PageResult<TransferRecord>>({ list: list, total: list.length, page: page, pageSize: pageSize } as PageResult<TransferRecord>)
 	}
 	const raw = rawPage(await get(`/api/controller/getTransferPage?type=${direction == 'out' ? 1 : 2}&current=${page}&size=${pageSize}`, null))
 	return { list: raw.items.map((x: any): TransferRecord => toRecord(x, direction)), total: raw.total, page: page, pageSize: pageSize } as PageResult<TransferRecord>
@@ -59,6 +65,10 @@ export async function getTransferRecord(id: string, direction: string): Promise<
 
 // 删除记录
 export async function deleteTransferRecord(id: string): Promise<void> {
-	if (MOCK_TRANSFER_RECORD) { await delay<boolean>(true, 200); return }
+	if (MOCK_TRANSFER_RECORD) {
+		if (!mockDeleted.includes(id)) mockDeleted.push(id)
+		await delay<boolean>(true, 200)
+		return
+	}
 	await post('/api/controller/deleteTransfer', { id: id } as UTSJSONObject)
 }

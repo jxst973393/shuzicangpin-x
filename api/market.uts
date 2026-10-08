@@ -90,7 +90,7 @@ export async function getMarketGoods(categoryId: string): Promise<MarketGoods[]>
 // 市场藏品详情
 export async function getMarketInfo(collectionId: string): Promise<MarketInfo> {
 	if (MOCK_MARKET) {
-		return await delay<MarketInfo>({ id: collectionId, name: '西汉青铜器', image: MOCK_IMG, creatorName: '小红设计师', creatorAvatar: '/static/images/common/avatar-xiaohong.png', totalSupply: 20034, circulation: 20034, totalVolume: '23', dayVolume: '23', dayChange: '+2.3%', highPrice: '230.00', lastDealPrice: '199.00', lastDealSerial: '#13143', lastDealTime: '2026-09-12 12:12:32' } as MarketInfo)
+		return await delay<MarketInfo>({ id: collectionId, name: '西汉青铜器', image: MOCK_IMG, creatorName: '小红设计师', creatorAvatar: '/static/images/common/avatar-xiaohong.png', totalSupply: 20034, circulation: 20034, totalVolume: '23', dayVolume: '23', dayChange: '+2.3%', highPrice: '230.00', lowPrice: '150.00', consignCount: 6, wantCount: 5, lastDealPrice: '199.00', lastDealSerial: '#13143', lastDealTime: '2026-09-12 12:12:32' } as MarketInfo)
 	}
 	const o = asObj(await get(`/api/market/getCollectionMarketInfo?id=${collectionId}`, null))
 	return {
@@ -100,11 +100,14 @@ export async function getMarketInfo(collectionId: string): Promise<MarketInfo> {
 		creatorName: jStr(o, 'creatorName'),
 		creatorAvatar: jStr(o, 'creatorAvatar'),
 		totalSupply: jNum(o, 'totalSupply'),
-		circulation: jNumAny(o, ['circulation', 'circulateNum', 'flowNum'], 0),
+		circulation: jNumAny(o, ['circulatingCount', 'circulation', 'circulateNum', 'flowNum'], 0),
 		totalVolume: jStrAny(o, ['totalVolume', 'totalDealCount', 'dealCount']),
 		dayVolume: jStrAny(o, ['dayVolume', 'dealCount24h', 'volume24h']),
 		dayChange: formatChange(jStrAny(o, ['dayChange', 'change24h', 'riseRate'])),
 		highPrice: jStrAny(o, ['highPrice', 'maxPrice']),
+		lowPrice: jStrAny(o, ['minPrice', 'shellMinPrice', 'lowPrice']),
+		consignCount: jNumAny(o, ['shellNum', 'consignNum'], 0),
+		wantCount: jNumAny(o, ['wantNum'], 0),
 		lastDealPrice: jStrAny(o, ['lastDealPrice', 'latestPrice', 'lastPrice']),
 		lastDealSerial: jStrAny(o, ['lastDealSerial', 'displaySerial']),
 		lastDealTime: jStrAny(o, ['lastDealTime', 'dealTime'])

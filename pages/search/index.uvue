@@ -100,6 +100,26 @@
 	let marketCache: MarketGoods[] = []
 	let marketLoaded = false
 	let reqId = 0
+	// 帖子搜索分页
+	const POST_PAGE_SIZE = 20
+	let postPage = 1
+
+	// 帖子结果加载下一页（同样丢弃过期请求）
+	async function loadMorePosts(): Promise<void> {
+		if (tab.value != 'post' || status.value != 'more' || keyword.value == '') return
+		const k = keyword.value
+		const id = ++reqId
+		status.value = 'loading'
+		try {
+			const res: PageResult<Post> = await searchPosts(k, postPage, POST_PAGE_SIZE)
+			if (id != reqId) return
+			posts.value = posts.value.concat(res.list)
+			postPage++
+			status.value = posts.value.length >= res.total || res.list.length < POST_PAGE_SIZE ? 'noMore' : 'more'
+		} catch (e) {
+			if (id == reqId) status.value = 'error'
+		}
+	}
 
 	// 返回
 	const back = () => { uni.navigateBack({}) }
@@ -130,9 +150,9 @@
 	// 输入
 	const onInput = (e: UniInputEvent) => {
 		input.value = e.detail.value
-		if (input.value.trim() == '') keyword.value = ''
+		if (input.value.trim() == '') { keyword.value = ''; reqId++ }
 	}
-	const clearInput = () => { input.value = ''; keyword.value = '' }
+	const clearInput = () => { input.value = ''; keyword.value = ''; reqId++ }
 
 	// 按当前 Tab 重新搜索（Tab 切换、重试）
 	const runSearch = () => { doSearch() }
@@ -166,29 +186,35 @@
 	async function doSearch(): Promise<void> {
 		const k = keyword.value
 		if (k == '') return
+		const t = tab.value
 		const id = ++reqId
 		status.value = 'loading'
 		try {
-			let count = 0
-			if (tab.value == 'collection') {
+			// 结果先放局部变量，确认仍是最新一次请求（关键词、Tab 未变）后再写入页面，避免慢请求覆盖新结果
+			if (t == 'collection') {
 				if (launchCache.length == 0) launchCache = await getLaunchList()
-				collections.value = launchCache.filter((x: LaunchItem): boolean => x.name.includes(k))
-				count = collections.value.length
-			} else if (tab.value == 'market') {
+				const r = launchCache.filter((x: LaunchItem): boolean => x.name.includes(k))
+				if (id != reqId) return
+				collections.value = r
+				status.value = r.length == 0 ? 'empty' : 'noMore'
+			} else if (t == 'market') {
 				await ensureMarket()
-				goods.value = marketCache.filter((x: MarketGoods): boolean => x.name.includes(k))
-				count = goods.value.length
+				const r = marketCache.filter((x: MarketGoods): boolean => x.name.includes(k))
+				if (id != reqId) return
+				goods.value = r
+				status.value = r.length == 0 ? 'empty' : 'noMore'
 			} else {
-				const res: PageResult<Post> = await searchPosts(k, 1, 30)
+				const res: PageResult<Post> = await searchPosts(k, 1, POST_PAGE_SIZE)
+				if (id != reqId) return
 				posts.value = res.list
-				count = res.list.length
+				postPage = 2
+				status.value = res.list.length == 0 ? 'empty' : (res.list.length >= res.total || res.list.length < POST_PAGE_SIZE ? 'noMore' : 'more')
 			}
-			if (id != reqId) return
-			status.value = count == 0 ? 'empty' : 'noMore'
 		} catch (e) {
 			if (id == reqId) status.value = 'error'
 		}
 	}
+
 
 	// 结果点击
 	const toCollection = (c: LaunchItem) => { uni.navigateTo({ url: `/pages/collection/detail?id=${c.id}` }) }
@@ -204,6 +230,7 @@
 		loadHistory()
 		loadHot()
 	})
+	onReachBottom(() => { loadMorePosts() })
 </script>
 
 <style lang="scss">

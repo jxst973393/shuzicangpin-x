@@ -16,7 +16,7 @@ import { getLaunchList } from '@/api/collection.uts'
 // 首发藏品 → 首页发售日历条目（第一个标为当前）
 function launchToCalendar(it: LaunchItem, index: number): CalendarItem {
 	return {
-		id: parseInt(it.id),
+		id: it.id,
 		name: it.name,
 		cover: it.cover,
 		limitTotal: it.totalSupply,
@@ -48,7 +48,7 @@ export async function getHomeData(): Promise<HomeData> {
 function toArticle(item: any): Article {
 	const o = asObj(item)
 	return {
-		id: parseInt(jStr(o, 'id', '0')),
+		id: jStr(o, 'id'),
 		title: jStr(o, 'title'),
 		author: jStr(o, 'author', '花藏官方'),
 		cover: jStr(o, 'coverUrl'),
