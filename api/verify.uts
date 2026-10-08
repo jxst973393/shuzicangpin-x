@@ -1,0 +1,87 @@
+/**
+ * NFC 验真 + 寄回托管（docs/产品逻辑.md 第 6、12 节）
+ * 后端暂无接口：MOCK_VERIFY = true 用假数据；后端出接口后改为 false（约定见 docs/缺失接口清单.md）
+ *  - 验真        POST /api/verify/check { code }（code = NFC 标签 ID 或实物上的验真码）
+ *  - 创建托管单  POST /api/ship/create { code, images[], senderName, senderPhone, company, trackingNo, remark } → { id }
+ *  - 托管单列表  GET  /api/ship/page?current=&size=
+ */
+import { VerifyResult, ShipOrder, PageResult } from '@/types/index.uts'
+import { MOCK_VERIFY } from '@/config/env.uts'
+import { get, post } from '@/utils/request.uts'
+import { asObj, jStr, jStrAny, jBoolAny, jArrAny, rawPage } from '@/utils/json.uts'
+import { delay } from '@/mock/common.uts'
+
+const IMG = '/static/images/calendar/sale-bronze.png'
+
+// 寄回托管表单
+export type ShipForm = {
+	code: string
+	images: string[]
+	senderName: string
+	senderPhone: string
+	company: string
+	trackingNo: string
+	remark: string
+}
+
+// 验真
+export async function verifyCode(code: string): Promise<VerifyResult> {
+	if (MOCK_VERIFY) {
+		const ok = code.length >= 6
+		return await delay<VerifyResult>({
+			valid: ok, code: code, collectionId: '1', itemId: '3251', name: ok ? '西汉青铜器' : '', image: IMG, displaySerial: ok ? 'AC#28/2340' : '',
+			ownerName: ok ? '小蒋设计师' : '', chainHash: ok ? '0x8f3a21d9e7b6c4a0f15e' : '',
+			records: ok ? ['2026-09-12 09:12  小蒋设计师 购入', '2026-08-01 10:00  官方首发'] : [] as string[]
+		} as VerifyResult, 600)
+	}
+	const o = asObj(await post('/api/verify/check', { code: code } as UTSJSONObject))
+	return {
+		valid: jBoolAny(o, ['valid', 'isValid', 'authentic'], false),
+		code: code,
+		collectionId: jStr(o, 'collectionId'),
+		itemId: jStrAny(o, ['collectionItemId', 'itemId']),
+		name: jStrAny(o, ['collectionName', 'name']),
+		image: jStrAny(o, ['image', 'collectionImage']),
+		displaySerial: jStr(o, 'displaySerial'),
+		ownerName: jStrAny(o, ['ownerName', 'ownerNickName']),
+		chainHash: jStrAny(o, ['chainHash', 'txHash']),
+		records: jArrAny(o, ['records', 'flowRecords']).map((x: any): string => {
+			const r = asObj(x)
+			return r != null ? `${jStr(r, 'time')}  ${jStr(r, 'desc')}` : `${x}`
+		})
+	} as VerifyResult
+}
+
+// 创建寄回托管单，返回单号 ID
+export async function createShipOrder(f: ShipForm): Promise<string> {
+	if (MOCK_VERIFY) { await delay<boolean>(true, 500); return `S${Date.now()}` }
+	const o = asObj(await post('/api/ship/create', {
+		code: f.code, images: f.images, senderName: f.senderName, senderPhone: f.senderPhone, company: f.company, trackingNo: f.trackingNo, remark: f.remark
+	} as UTSJSONObject))
+	return jStrAny(o, ['id', 'orderId'])
+}
+
+// 后端托管单 → ShipOrder
+function toShip(item: any): ShipOrder {
+	const o = asObj(item)
+	return {
+		id: jStr(o, 'id'),
+		code: jStr(o, 'code'),
+		name: jStrAny(o, ['collectionName', 'name']),
+		image: jStrAny(o, ['image', 'collectionImage']),
+		displaySerial: jStr(o, 'displaySerial'),
+		status: jStrAny(o, ['statusText', 'status']),
+		trackingNo: jStr(o, 'trackingNo'),
+		createTime: jStr(o, 'createTime')
+	} as ShipOrder
+}
+
+// 我的托管单
+export async function getShipOrders(page: number, pageSize: number): Promise<PageResult<ShipOrder>> {
+	if (MOCK_VERIFY) {
+		const list: ShipOrder[] = page == 1 ? [{ id: 'S1', code: 'HC20260912', name: '西汉青铜器', image: IMG, displaySerial: 'AC#28/2340', status: '已寄出', trackingNo: 'SF9023874092705', createTime: '2026-09-12 09:12' } as ShipOrder] : [] as ShipOrder[]
+		return await delay<PageResult<ShipOrder>>({ list: list, total: 1, page: page, pageSize: pageSize } as PageResult<ShipOrder>)
+	}
+	const raw = rawPage(await get(`/api/ship/page?current=${page}&size=${pageSize}`, null))
+	return { list: raw.items.map((x: any): ShipOrder => toShip(x)), total: raw.total, page: page, pageSize: pageSize } as PageResult<ShipOrder>
+}

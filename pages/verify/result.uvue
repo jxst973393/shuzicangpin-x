@@ -1,0 +1,119 @@
+<template>
+	<!-- 验真结果（无设计稿）：正品 → 藏品卡 + 当前持有人 + 链上哈希（可复制）+ 流转记录，可「查看藏品」/「寄回托管」；
+	     未通过 → 提示可能是仿品或验真码错误。数据见 api/verify.uts（MOCK_VERIFY 切换）
+	     参数 code；入口：NFC 验真弹窗 -->
+	<view class="page">
+		<page-nav title="验真结果" />
+		<view v-if="result == null" class="state" @click="load"><text class="state-text">{{ loadError ? '验真失败，点击重试' : '正在查询链上档案…' }}</text></view>
+		<view v-else>
+			<view :class="result!.valid ? 'banner banner-ok' : 'banner banner-bad'">
+				<text class="banner-icon">{{ result!.valid ? '✓' : '!' }}</text>
+				<text class="banner-title">{{ result!.valid ? '验真通过，链上档案一致' : '未查到该验真码' }}</text>
+				<text class="banner-sub">验真码：{{ result!.code }}</text>
+			</view>
+			<template v-if="result!.valid">
+				<view class="card goods">
+					<image class="img" :src="result!.image" mode="aspectFill" />
+					<view class="info">
+						<text class="name">{{ result!.name }}</text>
+						<text class="sub">编号：{{ result!.displaySerial }}</text>
+						<text class="sub">当前持有人：{{ result!.ownerName }}</text>
+					</view>
+				</view>
+				<view class="card">
+					<view class="row" @click="copyHash">
+						<text class="label">链上哈希</text>
+						<text class="value">{{ shorten(result!.chainHash) }}</text>
+						<text class="copy">复制</text>
+					</view>
+				</view>
+				<view class="card">
+					<text class="sec-title">流转记录</text>
+					<text v-for="(r, i) in result!.records" :key="i" class="record">{{ r }}</text>
+					<text v-if="result!.records.length == 0" class="record">暂无记录</text>
+				</view>
+			</template>
+			<text v-else class="bad-tip">请核对验真码是否输入正确；如仍无法验证，可能为非官方实物，请联系客服。</text>
+		</view>
+
+		<view v-if="result != null && result!.valid" class="bottom" :style="{ paddingBottom: bottomPad + 'px' }">
+			<view class="btn btn-gray" @click="toShip"><text class="btn-text btn-text-gray">寄回托管</text></view>
+			<view class="btn" @click="toItem"><text class="btn-text">查看藏品</text></view>
+		</view>
+	</view>
+</template>
+
+<script setup lang="uts">
+	import { VerifyResult } from '@/types/index.uts'
+	import { verifyCode } from '@/api/verify.uts'
+	import { SAFE_BOTTOM, rpx } from '@/utils/device.uts'
+
+	const bottomPad = SAFE_BOTTOM + rpx(20)
+	let code = ''
+	const result = ref<VerifyResult | null>(null)
+	const loadError = ref(false)
+
+	// 长哈希省略
+	const shorten = (v: string): string => v.length > 18 ? `${v.substring(0, 10)}…${v.substring(v.length - 6)}` : v
+
+	// 查询
+	async function load(): Promise<void> {
+		loadError.value = false
+		try {
+			result.value = await verifyCode(code)
+		} catch (e) {
+			loadError.value = true
+		}
+	}
+
+	// 复制哈希
+	const copyHash = () => {
+		const r = result.value
+		if (r != null) uni.setClipboardData({ data: r.chainHash, success: (_) => { uni.showToast({ title: '已复制', icon: 'none' }) } })
+	}
+
+	// 查看藏品：首发详情
+	const toItem = () => {
+		const r = result.value
+		if (r != null) uni.navigateTo({ url: `/pages/collection/detail?id=${r.collectionId}` })
+	}
+
+	// 寄回托管（带上已验证的验真码）
+	const toShip = () => { uni.navigateTo({ url: `/pages/ship/index?code=${encodeURIComponent(code)}` }) }
+
+	// 参数 code
+	onLoad((options: OnLoadOptions) => {
+		code = decodeURIComponent(options['code'] ?? '')
+		load()
+	})
+</script>
+
+<style lang="scss">
+	.page { flex: 1; background-color: $color-bg-page; padding-bottom: 200rpx; }
+	.state { padding: 160rpx 0; align-items: center; }
+	.state-text { font-size: $font-base; color: $color-text-4; }
+	.banner { margin: 20rpx 18rpx 0; padding: 40rpx 0; border-radius: $radius-lg; align-items: center; }
+	.banner-ok { background-color: $color-tag-green-bg; }
+	.banner-bad { background-color: $color-primary-light; }
+	.banner-icon { width: 80rpx; height: 80rpx; line-height: 80rpx; text-align: center; border-radius: 40rpx; background-color: $color-white; font-size: $font-xl; color: $color-text; }
+	.banner-title { margin-top: 20rpx; font-size: $font-lg; font-weight: 700; color: $color-text; }
+	.banner-sub { margin-top: 8rpx; font-size: $font-sm; color: $color-text-3; }
+	.card { margin: 20rpx 18rpx 0; padding: 24rpx; background-color: $color-bg; border-radius: $radius-lg; }
+	.goods { flex-direction: row; }
+	.img { width: 160rpx; height: 160rpx; border-radius: $radius-md; }
+	.info { flex: 1; margin-left: 20rpx; }
+	.name { font-size: $font-md; font-weight: 700; color: $color-text; }
+	.sub { margin-top: 8rpx; font-size: $font-sm; color: $color-text-3; }
+	.row { flex-direction: row; align-items: center; }
+	.label { flex: 1; font-size: $font-base; color: $color-text; }
+	.value { font-size: $font-sm; color: $color-text-3; }
+	.copy { margin-left: 12rpx; padding-left: 12rpx; border-left: 1rpx solid $color-border; font-size: $font-sm; color: $color-text-3; }
+	.sec-title { font-size: $font-md; color: $color-text; margin-bottom: 10rpx; }
+	.record { margin-top: 10rpx; font-size: $font-sm; color: $color-text-2; }
+	.bad-tip { margin: 30rpx 40rpx; font-size: $font-sm; line-height: 40rpx; color: $color-text-3; }
+	.bottom { position: fixed; left: 0; right: 0; bottom: 0; flex-direction: row; padding: 16rpx 30rpx 0; background-color: $color-bg-page; }
+	.btn { flex: 2; height: 88rpx; margin-left: 20rpx; border-radius: $radius-pill; background-color: $color-text; align-items: center; justify-content: center; }
+	.btn-gray { flex: 1; margin-left: 0; background-color: $color-bg-block; }
+	.btn-text { font-size: $font-base; color: $color-white; }
+	.btn-text-gray { color: $color-text; }
+</style>

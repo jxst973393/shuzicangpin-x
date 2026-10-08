@@ -1,0 +1,127 @@
+<template>
+	<!-- 藏品帮 DNA（无设计稿，PPT 只有入口名；按「收藏者画像」理解实现，待产品确认）：
+	     头像昵称 + 收藏 DNA 标签、藏品总数 / 系列数 / 关注 / 粉丝、持有最多的系列排行（条形图），可生成分享海报
+	     数据全部来自真实接口：getUserInfo（authState.user）、getCollectionByGroup；入口：侧边栏「藏品帮 DNA」 -->
+	<view class="page">
+		<page-nav title="藏品帮 DNA" />
+		<view class="hero">
+			<image class="avatar" :src="user?.avatar ?? ''" mode="aspectFill" />
+			<text class="nickname">{{ user?.nickname ?? '' }}</text>
+			<text class="dna-title">{{ dnaTitle }}</text>
+			<view class="tags">
+				<text v-for="t in tags" :key="t" class="tag">{{ t }}</text>
+			</view>
+		</view>
+
+		<view class="stats">
+			<view class="stat"><text class="stat-value">{{ totalCount }}</text><text class="stat-label">藏品总数</text></view>
+			<view class="stat"><text class="stat-value">{{ groups.length }}</text><text class="stat-label">收藏系列</text></view>
+			<view class="stat"><text class="stat-value">{{ user?.followCount ?? 0 }}</text><text class="stat-label">关注</text></view>
+			<view class="stat"><text class="stat-value">{{ user?.followerCount ?? 0 }}</text><text class="stat-label">粉丝</text></view>
+		</view>
+
+		<view class="card">
+			<text class="card-title">持有排行</text>
+			<view v-for="g in topGroups" :key="g.id" class="bar-row">
+				<text class="bar-name">{{ g.name }}</text>
+				<view class="bar-track"><view class="bar" :style="{ width: barWidth(g.count) + 'rpx' }" /></view>
+				<text class="bar-count">{{ g.count }}</text>
+			</view>
+			<list-status v-if="status != 'done' || groups.length == 0" :status="status == 'done' ? 'empty' : status" empty-text="还没有藏品，去商城看看吧" @retry="load" />
+		</view>
+
+		<view class="btn" @click="showPoster = true"><text class="btn-text">生成我的 DNA 海报</text></view>
+		<share-poster :show="showPoster" :image="posterImage" :title="`${user?.nickname ?? ''}的${dnaTitle}`" :desc="`收藏 ${totalCount} 件 · ${groups.length} 个系列`" @close="showPoster = false" />
+	</view>
+</template>
+
+<script setup lang="uts">
+	import { CollectionItem, PageResult, UserInfo } from '@/types/index.uts'
+	import { getMyCollections } from '@/api/user.uts'
+	import { authState } from '@/utils/auth.uts'
+
+	// 关键词 → DNA 标签（按藏品名称匹配，可按实际系列调整）
+	type DnaRule = { keyword: string, tag: string }
+	const RULES: DnaRule[] = [
+		{ keyword: '青铜', tag: '青铜守望者' }, { keyword: '青花', tag: '青花雅士' }, { keyword: '瓷', tag: '瓷韵知音' },
+		{ keyword: '玉', tag: '玉石君子' }, { keyword: '书', tag: '翰墨书香' }, { keyword: '画', tag: '丹青知己' },
+		{ keyword: '印', tag: '金石印痕' }, { keyword: '文玺', tag: '传家人' }
+	]
+	const TOP_MAX = 5
+	const BAR_MAX = 360
+
+	const user = computed((): UserInfo | null => authState.user)
+	const groups = ref<CollectionItem[]>([])
+	const status = ref('loading')
+	const showPoster = ref(false)
+
+	// 藏品总数
+	const totalCount = computed((): number => {
+		let n = 0
+		groups.value.forEach((g: CollectionItem) => { n += g.count })
+		return n
+	})
+	// 持有最多的系列
+	const topGroups = computed((): CollectionItem[] => groups.value.slice().sort((a: CollectionItem, b: CollectionItem): number => b.count - a.count).slice(0, TOP_MAX))
+	// 条形宽度
+	const barWidth = (c: number): number => {
+		const max = topGroups.value.length > 0 ? topGroups.value[0].count : 1
+		return Math.max(12, Math.round(c / Math.max(max, 1) * BAR_MAX))
+	}
+	// DNA 标签：命中的关键词标签（最多 3 个）
+	const tags = computed((): string[] => {
+		const list: string[] = []
+		RULES.forEach((r: DnaRule) => {
+			if (list.length < 3 && groups.value.find((g: CollectionItem): boolean => g.name.includes(r.keyword)) != null) list.push(r.tag)
+		})
+		if (list.length == 0) list.push(groups.value.length > 0 ? '博雅藏家' : '初入藏林')
+		return list
+	})
+	// DNA 称号：按藏品总数分级
+	const dnaTitle = computed((): string => {
+		const n = totalCount.value
+		if (n >= 100) return '收藏 DNA · 大藏家'
+		if (n >= 30) return '收藏 DNA · 资深藏家'
+		if (n >= 5) return '收藏 DNA · 进阶藏家'
+		return '收藏 DNA · 新晋藏家'
+	})
+	// 海报图：持有最多的藏品封面
+	const posterImage = computed((): string => topGroups.value.length > 0 ? topGroups.value[0].cover : (user.value?.avatar ?? ''))
+
+	// 加载全部藏品分组（接口一次返回全部，这里取足够大的一页）
+	async function load(): Promise<void> {
+		status.value = 'loading'
+		try {
+			const res: PageResult<CollectionItem> = await getMyCollections('', 1, 500)
+			groups.value = res.list
+			status.value = 'done'
+		} catch (e) {
+			status.value = 'error'
+		}
+	}
+
+	onLoad((_) => { load() })
+</script>
+
+<style lang="scss">
+	.page { flex: 1; background-color: $color-bg-page; padding-bottom: 60rpx; }
+	.hero { align-items: center; padding: 40rpx 0 30rpx; background-image: linear-gradient(to bottom, $color-primary-light, $color-bg-page); }
+	.avatar { width: 140rpx; height: 140rpx; border-radius: 70rpx; border: 4rpx solid $color-white; }
+	.nickname { margin-top: 16rpx; font-size: $font-lg; font-weight: 700; color: $color-text; }
+	.dna-title { margin-top: 8rpx; font-size: $font-sm; color: $color-primary; }
+	.tags { flex-direction: row; flex-wrap: wrap; justify-content: center; margin-top: 16rpx; }
+	.tag { margin: 6rpx 8rpx; padding: 6rpx 20rpx; border-radius: $radius-pill; background-color: $color-white; font-size: 22rpx; color: $color-text-2; }
+	.stats { flex-direction: row; margin: 0 18rpx; padding: 24rpx 0; background-color: $color-bg; border-radius: $radius-lg; }
+	.stat { flex: 1; align-items: center; }
+	.stat-value { font-size: $font-xl; font-weight: 700; color: $color-text; }
+	.stat-label { margin-top: 4rpx; font-size: 22rpx; color: $color-text-3; }
+	.card { margin: 20rpx 18rpx 0; padding: 24rpx; background-color: $color-bg; border-radius: $radius-lg; }
+	.card-title { font-size: $font-md; font-weight: 700; color: $color-text; margin-bottom: 10rpx; }
+	.bar-row { flex-direction: row; align-items: center; height: 60rpx; }
+	.bar-name { width: 200rpx; font-size: $font-sm; color: $color-text-2; lines: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.bar-track { flex: 1; height: 20rpx; }
+	.bar { height: 20rpx; border-radius: 10rpx; background-color: $color-primary; }
+	.bar-count { width: 60rpx; text-align: right; font-size: $font-sm; color: $color-text; }
+	.btn { margin: 40rpx 30rpx 0; height: 96rpx; border-radius: $radius-pill; background-color: $color-text; align-items: center; justify-content: center; }
+	.btn-text { font-size: $font-md; color: $color-white; }
+</style>

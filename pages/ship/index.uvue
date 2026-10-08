@@ -1,0 +1,219 @@
+<template>
+	<!-- 寄回托管（docs/产品逻辑.md：先验证 → 生成寄回托管订单 → 上传图片 → 填写信息 → 寄回单号；无设计稿）
+	     一页分四步：① 验真（验真码）② 上传实物照片 ③ 填写寄件信息（联系人、电话、快递公司、单号、备注）④ 提交成功
+	     数据见 api/verify.uts（MOCK_VERIFY 切换）；参数 code（从验真结果页带入，自动验证）；入口：侧边栏 / 我的「寄回托管」 -->
+	<view class="page" :style="{ paddingBottom: (bottomPad + 120) + 'px' }">
+		<page-nav title="寄回托管">
+			<template v-slot:right>
+				<text class="nav-text" @click="toList">我的托管</text>
+			</template>
+		</page-nav>
+
+		<!-- 步骤条 -->
+		<view class="steps">
+			<view v-for="(s, i) in stepNames" :key="s" class="step">
+				<view :class="i <= step ? 'step-dot step-dot-on' : 'step-dot'"><text class="step-num">{{ i + 1 }}</text></view>
+				<text :class="i <= step ? 'step-name step-name-on' : 'step-name'">{{ s }}</text>
+			</view>
+		</view>
+
+		<!-- ① 验真 -->
+		<view class="card">
+			<text class="card-title">① 验证藏品</text>
+			<view v-if="verified == null" class="verify-line">
+				<input class="input input-flex" :value="code" placeholder="输入实物上的验真码" placeholder-class="placeholder" @input="onCode" />
+				<view class="mini-btn" @click="doVerify"><text class="mini-btn-text">{{ verifying ? '验证中' : '验证' }}</text></view>
+			</view>
+			<view v-else class="goods">
+				<image class="goods-img" :src="verified!.image" mode="aspectFill" />
+				<view class="goods-info">
+					<text class="goods-name">{{ verified!.name }}</text>
+					<text class="goods-sub">编号：{{ verified!.displaySerial }}</text>
+					<text class="goods-sub">验真码：{{ verified!.code }}</text>
+				</view>
+				<text class="change" @click="resetVerify">更换</text>
+			</view>
+		</view>
+
+		<!-- ② 上传照片 -->
+		<view v-if="step >= 1" class="card">
+			<text class="card-title">② 上传实物照片</text>
+			<text class="tip">请拍摄实物正面、背面及 NFC 标签处，最多 {{ MAX_IMAGES }} 张</text>
+			<view class="images">
+				<view v-for="(img, i) in images" :key="img" class="img-wrap">
+					<image class="img" :src="img" mode="aspectFill" />
+					<view class="img-del" @click="removeImage(i)"><text class="img-del-text">×</text></view>
+				</view>
+				<view v-if="images.length < MAX_IMAGES" class="img-add" @click="addImage"><text class="img-add-text">+</text></view>
+			</view>
+		</view>
+
+		<!-- ③ 寄件信息 -->
+		<view v-if="step >= 1" class="card">
+			<text class="card-title">③ 填写寄件信息</text>
+			<view class="field"><text class="label">联系人</text><input class="input-line" :value="form.senderName" placeholder="寄件人姓名" placeholder-class="placeholder" @input="onName" /></view>
+			<view class="field"><text class="label">电话</text><input class="input-line" type="number" maxlength="11" :value="form.senderPhone" placeholder="寄件人手机号" placeholder-class="placeholder" @input="onPhone" /></view>
+			<view class="field" @click="chooseCompany"><text class="label">快递公司</text><text :class="form.company != '' ? 'value' : 'value value-empty'">{{ form.company != '' ? form.company : '请选择' }}</text><text class="arrow">›</text></view>
+			<view class="field"><text class="label">寄回单号</text><input class="input-line" :value="form.trackingNo" placeholder="快递单号" placeholder-class="placeholder" @input="onTracking" /></view>
+			<view class="field"><text class="label">备注</text><input class="input-line" :value="form.remark" placeholder="选填" placeholder-class="placeholder" @input="onRemark" /></view>
+			<text class="tip">收件地址：花藏官方托管仓（地址以客服告知为准）</text>
+		</view>
+
+		<!-- ④ 成功 -->
+		<view v-if="step >= 3" class="card done">
+			<text class="done-icon">✓</text>
+			<text class="done-title">托管单已提交</text>
+			<text class="done-sub">托管单号 {{ shipId }}，入库后会通过消息通知你</text>
+		</view>
+
+		<view v-if="step < 3" class="bottom" :style="{ paddingBottom: bottomPad + 'px' }">
+			<view :class="step >= 1 ? 'btn' : 'btn btn-disabled'" @click="submit"><text class="btn-text">提交托管单</text></view>
+		</view>
+	</view>
+</template>
+
+<script setup lang="uts">
+	import { VerifyResult } from '@/types/index.uts'
+	import { verifyCode, createShipOrder, ShipForm } from '@/api/verify.uts'
+	import { uploadImage } from '@/api/user.uts'
+	import { checkPhone, errorMessage } from '@/utils/validate.uts'
+	import { SAFE_BOTTOM, rpx } from '@/utils/device.uts'
+
+	const MAX_IMAGES = 6
+	const COMPANIES = ['顺丰速运', '京东快递', '中国邮政 EMS', '圆通速递', '中通快递', '韵达快递']
+	const stepNames = ['验证', '上传', '填写', '完成']
+	const bottomPad = SAFE_BOTTOM + rpx(20)
+
+	// 当前步骤：0 待验证 / 1 已验证（上传 + 填写）/ 3 已提交
+	const step = ref(0)
+	const code = ref('')
+	const verifying = ref(false)
+	const verified = ref<VerifyResult | null>(null)
+	const images = ref<string[]>([])
+	const shipId = ref('')
+	const form = reactive<ShipForm>({ code: '', images: [] as string[], senderName: '', senderPhone: '', company: '', trackingNo: '', remark: '' } as ShipForm)
+	let submitting = false
+
+	// 输入
+	const onCode = (e: UniInputEvent) => { code.value = e.detail.value.replace(/\s/g, '').toUpperCase() }
+	const onName = (e: UniInputEvent) => { form.senderName = e.detail.value }
+	const onPhone = (e: UniInputEvent) => { form.senderPhone = e.detail.value }
+	const onTracking = (e: UniInputEvent) => { form.trackingNo = e.detail.value.trim() }
+	const onRemark = (e: UniInputEvent) => { form.remark = e.detail.value }
+
+	// 我的托管单
+	const toList = () => { uni.navigateTo({ url: '/pages/ship/list' }) }
+
+	// 验证验真码
+	async function runVerify(): Promise<void> {
+		const c = code.value.trim()
+		if (c == '') { uni.showToast({ title: '请输入验真码', icon: 'none' }); return }
+		verifying.value = true
+		try {
+			const r = await verifyCode(c)
+			if (!r.valid) uni.showToast({ title: '验真未通过，请核对验真码', icon: 'none' })
+			else { verified.value = r; form.code = c; step.value = 1 }
+		} catch (e) {
+			const msg = errorMessage(e)
+			uni.showToast({ title: msg != '' ? msg : '验证失败', icon: 'none' })
+		}
+		verifying.value = false
+	}
+	const doVerify = () => { if (!verifying.value) runVerify() }
+
+	// 更换藏品
+	const resetVerify = () => { verified.value = null; step.value = 0 }
+
+	// 图片
+	const addImage = () => {
+		uni.chooseImage({ count: MAX_IMAGES - images.value.length, success: (res) => { images.value = images.value.concat(res.tempFilePaths) } })
+	}
+	const removeImage = (i: number) => { images.value.splice(i, 1) }
+
+	// 快递公司
+	const chooseCompany = () => {
+		uni.showActionSheet({ itemList: COMPANIES, success: (res) => { form.company = COMPANIES[res.tapIndex] } })
+	}
+
+	// 上传图片 → 创建托管单
+	async function doSubmit(): Promise<void> {
+		const urls: string[] = []
+		for (let i = 0; i < images.value.length; i++) urls.push(await uploadImage(images.value[i]))
+		form.images = urls
+		shipId.value = await createShipOrder(form)
+	}
+	const submit = () => {
+		if (step.value < 1 || submitting) return
+		if (images.value.length == 0) { uni.showToast({ title: '请上传实物照片', icon: 'none' }); return }
+		if (form.senderName.trim() == '') { uni.showToast({ title: '请填写联系人', icon: 'none' }); return }
+		const phoneErr = checkPhone(form.senderPhone)
+		if (phoneErr != '') { uni.showToast({ title: phoneErr, icon: 'none' }); return }
+		if (form.company == '' || form.trackingNo == '') { uni.showToast({ title: '请填写快递公司和单号', icon: 'none' }); return }
+		submitting = true
+		uni.showLoading({ title: '提交中' })
+		doSubmit().then(() => {
+			uni.hideLoading()
+			submitting = false
+			step.value = 3
+		}).catch((e) => {
+			uni.hideLoading()
+			submitting = false
+			const msg = errorMessage(e)
+			uni.showToast({ title: msg != '' ? msg : '提交失败', icon: 'none' })
+		})
+	}
+
+	// 参数 code：从验真结果页进入时自动验证
+	onLoad((options: OnLoadOptions) => {
+		const c = decodeURIComponent(options['code'] ?? '')
+		if (c != '') { code.value = c; runVerify() }
+	})
+</script>
+
+<style lang="scss">
+	.page { background-color: $color-bg-page; }
+	.nav-text { font-size: $font-sm; color: $color-text; padding: 0 14rpx; }
+	.steps { flex-direction: row; justify-content: space-around; padding: 24rpx 18rpx; background-color: $color-bg; }
+	.step { align-items: center; }
+	.step-dot { width: 44rpx; height: 44rpx; border-radius: 22rpx; background-color: $color-bg-block; align-items: center; justify-content: center; }
+	.step-dot-on { background-color: $color-primary; }
+	.step-num { font-size: $font-sm; color: $color-white; }
+	.step-name { margin-top: 8rpx; font-size: 22rpx; color: $color-text-4; }
+	.step-name-on { color: $color-text; }
+	.card { margin: 20rpx 18rpx 0; padding: 24rpx; background-color: $color-bg; border-radius: $radius-lg; }
+	.card-title { font-size: $font-md; font-weight: 700; color: $color-text; margin-bottom: 16rpx; }
+	.verify-line { flex-direction: row; align-items: center; }
+	.input { height: 84rpx; padding: 0 20rpx; border-radius: $radius-md; background-color: $color-bg-block; font-size: $font-base; color: $color-text; }
+	.input-flex { flex: 1; }
+	.placeholder { color: $color-placeholder; }
+	.mini-btn { margin-left: 16rpx; height: 84rpx; padding: 0 30rpx; border-radius: $radius-md; background-color: $color-text; align-items: center; justify-content: center; }
+	.mini-btn-text { font-size: $font-base; color: $color-white; }
+	.goods { flex-direction: row; align-items: center; }
+	.goods-img { width: 130rpx; height: 130rpx; border-radius: $radius-md; }
+	.goods-info { flex: 1; margin-left: 18rpx; }
+	.goods-name { font-size: $font-md; color: $color-text; font-weight: 500; }
+	.goods-sub { margin-top: 6rpx; font-size: 22rpx; color: $color-text-3; }
+	.change { font-size: $font-sm; color: $color-primary; }
+	.tip { margin-top: 10rpx; font-size: 22rpx; color: $color-text-4; }
+	.images { flex-direction: row; flex-wrap: wrap; margin-top: 16rpx; }
+	.img-wrap { width: 150rpx; height: 150rpx; margin-right: 20rpx; margin-bottom: 16rpx; }
+	.img { width: 150rpx; height: 150rpx; border-radius: $radius-md; }
+	.img-del { position: absolute; right: 0; top: 0; width: 40rpx; height: 40rpx; border-top-right-radius: $radius-md; background-color: $color-text; align-items: center; justify-content: center; }
+	.img-del-text { font-size: $font-sm; color: $color-white; }
+	.img-add { width: 150rpx; height: 150rpx; border-radius: $radius-md; border: 2rpx solid $color-border; align-items: center; justify-content: center; }
+	.img-add-text { font-size: 60rpx; color: $color-text-3; }
+	.field { flex-direction: row; align-items: center; height: 88rpx; border-bottom: 1rpx solid $color-bg-block; }
+	.label { width: 160rpx; font-size: $font-base; color: $color-text; }
+	.input-line { flex: 1; height: 88rpx; font-size: $font-base; color: $color-text; }
+	.value { flex: 1; font-size: $font-base; color: $color-text; }
+	.value-empty { color: $color-placeholder; }
+	.arrow { font-size: $font-lg; color: $color-text-3; }
+	.done { align-items: center; padding: 50rpx 24rpx; }
+	.done-icon { width: 90rpx; height: 90rpx; line-height: 90rpx; text-align: center; border-radius: 45rpx; background-color: $color-tag-green-bg; font-size: $font-xl; color: $color-tag-green; }
+	.done-title { margin-top: 20rpx; font-size: $font-lg; font-weight: 700; color: $color-text; }
+	.done-sub { margin-top: 10rpx; font-size: $font-sm; color: $color-text-3; }
+	.bottom { position: fixed; left: 0; right: 0; bottom: 0; padding: 16rpx 30rpx 0; background-color: $color-bg-page; }
+	.btn { height: 96rpx; border-radius: $radius-pill; background-color: $color-text; align-items: center; justify-content: center; }
+	.btn-disabled { background-color: $color-disabled; }
+	.btn-text { font-size: $font-md; color: $color-white; }
+</style>

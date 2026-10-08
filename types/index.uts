@@ -732,3 +732,29 @@ export type LogisticsInfo = {
 	traces: LogisticsTrace[]
 	canCancel: boolean
 }
+
+// 验真结果（POST /api/verify/check，后端暂无）
+export type VerifyResult = {
+	valid: boolean
+	code: string // 验真码 / NFC 标签 ID
+	collectionId: string
+	itemId: string // 绑定的藏品编号 ID
+	name: string
+	image: string
+	displaySerial: string
+	ownerName: string
+	chainHash: string
+	records: string[] // 流转记录（时间 + 描述）
+}
+
+// 寄回托管单（后端暂无）
+export type ShipOrder = {
+	id: string
+	code: string // 验真码
+	name: string
+	image: string
+	displaySerial: string
+	status: string // 待寄回 / 已寄出 / 已入库 / 已驳回
+	trackingNo: string
+	createTime: string
+}

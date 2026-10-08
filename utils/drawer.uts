@@ -22,7 +22,7 @@ function drawerName(key: string): string {
 }
 
 // 需要登录才能进入的菜单
-const NEED_LOGIN_KEYS = ['task', 'handbook', 'ship', 'invite', 'address', 'coupon', 'settings', 'service']
+const NEED_LOGIN_KEYS = ['task', 'handbook', 'ship', 'dna', 'invite', 'address', 'coupon', 'settings', 'service']
 
 // 已有页面的菜单 → 页面路径
 function pageOf(key: string): string {
@@ -31,6 +31,9 @@ function pageOf(key: string): string {
 	if (key == 'task') return '/pages/task/index'
 	if (key == 'invite') return '/pages/invite/index'
 	if (key == 'settings') return '/pages/settings/index'
+	if (key == 'nfc') return '/pages/verify/index'
+	if (key == 'ship') return '/pages/ship/index'
+	if (key == 'dna') return '/pages/dna/index'
 	return ''
 }
 

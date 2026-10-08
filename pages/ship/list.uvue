@@ -1,0 +1,73 @@
+<template>
+	<!-- 我的托管单（无设计稿）：藏品、编号、状态、寄回单号（可复制）、提交时间
+	     数据见 api/verify.uts（MOCK_VERIFY 切换）；入口：寄回托管页右上角 -->
+	<view class="page">
+		<page-nav title="我的托管" />
+		<view v-for="o in list" :key="o.id" class="card">
+			<view class="head">
+				<text class="time">{{ o.createTime }}</text>
+				<text class="status">{{ o.status }}</text>
+			</view>
+			<view class="goods">
+				<image class="img" :src="o.image" mode="aspectFill" />
+				<view class="info">
+					<text class="name">{{ o.name }}</text>
+					<text class="sub">编号：{{ o.displaySerial }}</text>
+					<text class="sub" @click="copy(o.trackingNo)">寄回单号：{{ o.trackingNo }}  复制</text>
+				</view>
+			</view>
+		</view>
+		<list-status :status="listStatus" empty-text="暂无托管单" @retry="load(false)" />
+	</view>
+</template>
+
+<script setup lang="uts">
+	import { ShipOrder, PageResult } from '@/types/index.uts'
+	import { getShipOrders } from '@/api/verify.uts'
+
+	const PAGE_SIZE = 20
+	const list = ref<ShipOrder[]>([])
+	const listStatus = ref('more')
+	let page = 1
+
+	// 分页加载
+	async function load(reset: boolean): Promise<void> {
+		const s = listStatus.value
+		if (!reset && (s == 'loading' || s == 'noMore' || s == 'empty')) return
+		if (reset) page = 1
+		listStatus.value = 'loading'
+		try {
+			const res: PageResult<ShipOrder> = await getShipOrders(page, PAGE_SIZE)
+			list.value = reset ? res.list : list.value.concat(res.list)
+			page++
+			if (list.value.length == 0) listStatus.value = 'empty'
+			else listStatus.value = (list.value.length >= res.total || res.list.length == 0) ? 'noMore' : 'more'
+		} catch (e) {
+			listStatus.value = 'error'
+		}
+	}
+
+	// 复制单号
+	const copy = (v: string) => {
+		if (v != '') uni.setClipboardData({ data: v, success: (_) => { uni.showToast({ title: '已复制', icon: 'none' }) } })
+	}
+
+	onLoad((_) => { load(true) })
+	onPullDownRefresh(() => {
+		load(true).then(() => { uni.stopPullDownRefresh() })
+	})
+	onReachBottom(() => { load(false) })
+</script>
+
+<style lang="scss">
+	.page { background-color: $color-bg-page; padding-bottom: 40rpx; }
+	.card { margin: 20rpx 18rpx 0; padding: 22rpx; background-color: $color-bg; border-radius: $radius-lg; }
+	.head { flex-direction: row; justify-content: space-between; }
+	.time { font-size: 22rpx; color: $color-text-4; }
+	.status { font-size: $font-sm; color: $color-primary; }
+	.goods { flex-direction: row; margin-top: 14rpx; }
+	.img { width: 130rpx; height: 130rpx; border-radius: $radius-md; }
+	.info { flex: 1; margin-left: 18rpx; }
+	.name { font-size: $font-md; color: $color-text; font-weight: 500; }
+	.sub { margin-top: 6rpx; font-size: 22rpx; color: $color-text-3; }
+</style>

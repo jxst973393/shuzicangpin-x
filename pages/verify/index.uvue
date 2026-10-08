@@ -1,0 +1,50 @@
+<template>
+	<!-- NFC 验真（docs/产品逻辑.md「NFC 验真」，无设计稿；侧边栏 / 我的功能区入口）：
+	     提示「手机靠近藏品 NFC 标签」；直接读取 NFC 需要原生 UTS 插件（TODO：Android NfcAdapter / iOS CoreNFC / 鸿蒙 NFC），
+	     目前提供「输入验真码」验证（实物标签 / 证书上印有验真码），验证后进入验真结果页 -->
+	<view class="page">
+		<page-nav title="NFC 验真" />
+		<view class="nfc">
+			<view class="ring"><text class="ring-text">NFC</text></view>
+			<text class="nfc-tip">将手机背面靠近藏品上的 NFC 标签</text>
+			<text class="nfc-sub">当前版本暂不支持直接读取，请输入标签旁的验真码</text>
+		</view>
+		<view class="form">
+			<input class="input" :value="code" placeholder="请输入验真码" placeholder-class="placeholder" maxlength="32" @input="onInput" @confirm="submit" />
+			<view :class="code.length > 0 ? 'btn' : 'btn btn-disabled'" @click="submit"><text class="btn-text">立即验真</text></view>
+			<text class="link" @click="toShip">实物需要寄回托管？</text>
+		</view>
+	</view>
+</template>
+
+<script setup lang="uts">
+	const code = ref('')
+
+	// 输入验真码（去空格、转大写）
+	const onInput = (e: UniInputEvent) => { code.value = e.detail.value.replace(/\s/g, '').toUpperCase() }
+
+	// 进入验真结果页
+	const submit = () => {
+		if (code.value == '') { uni.showToast({ title: '请输入验真码', icon: 'none' }); return }
+		uni.navigateTo({ url: `/pages/verify/result?code=${encodeURIComponent(code.value)}` })
+	}
+
+	// 寄回托管
+	const toShip = () => { uni.navigateTo({ url: '/pages/ship/index' }) }
+</script>
+
+<style lang="scss">
+	.page { flex: 1; background-color: $color-bg; }
+	.nfc { align-items: center; padding: 80rpx 0 50rpx; }
+	.ring { width: 220rpx; height: 220rpx; border-radius: 110rpx; border: 10rpx solid $color-primary-light; background-color: $color-primary; align-items: center; justify-content: center; }
+	.ring-text { font-size: 44rpx; font-weight: 700; color: $color-white; }
+	.nfc-tip { margin-top: 40rpx; font-size: $font-md; color: $color-text; }
+	.nfc-sub { margin-top: 12rpx; font-size: $font-sm; color: $color-text-4; }
+	.form { padding: 0 40rpx; }
+	.input { height: 96rpx; padding: 0 24rpx; border-radius: $radius-md; background-color: $color-bg-block; font-size: $font-md; color: $color-text; }
+	.placeholder { color: $color-placeholder; }
+	.btn { margin-top: 30rpx; height: 96rpx; border-radius: $radius-pill; background-color: $color-text; align-items: center; justify-content: center; }
+	.btn-disabled { background-color: $color-disabled; }
+	.btn-text { font-size: $font-md; color: $color-white; }
+	.link { margin-top: 30rpx; text-align: center; font-size: $font-sm; color: $color-text-3; }
+</style>
