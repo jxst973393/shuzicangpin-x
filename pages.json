@@ -33,7 +33,9 @@
 		{ "path": "pages/community/publish", "style": { "navigationStyle": "custom" } },
 		{ "path": "pages/collection/items", "style": { "navigationStyle": "custom", "enablePullDownRefresh": true, "onReachBottomDistance": 100 } },
 		{ "path": "pages/collection/mine-detail", "style": { "navigationStyle": "custom" } },
-		{ "path": "pages/collection/transfer", "style": { "navigationStyle": "custom" } }
+		{ "path": "pages/collection/transfer", "style": { "navigationStyle": "custom" } },
+		{ "path": "pages/market/index", "style": { "navigationStyle": "custom", "enablePullDownRefresh": true } },
+		{ "path": "pages/market/detail", "style": { "navigationStyle": "custom", "enablePullDownRefresh": true, "onReachBottomDistance": 100 } }
 	],
 	"tabBar": {
 		"color": "#808080",

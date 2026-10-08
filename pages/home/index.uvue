@@ -40,11 +40,11 @@
 			<!-- 藏品集市 -->
 			<view class="market">
 				<view class="market-head">
-					<section-header title="藏品集市" subtitle="实时更新的热门藏品" :dark="true" @more="toast('藏品集市')" />
+					<section-header title="藏品集市" subtitle="实时更新的热门藏品" :dark="true" @more="toMarket" />
 				</view>
 				<scroll-view class="market-scroll" direction="horizontal" :show-scrollbar="false">
 					<view v-for="m in home!.market" :key="m.id" class="market-card">
-						<collection-card :item="m" />
+						<collection-card :item="m" @select="toMarket()" />
 					</view>
 				</scroll-view>
 			</view>
@@ -74,6 +74,7 @@
 </template>
 
 <script setup lang="uts">
+	import { openMarket } from '@/utils/market.uts'
 	import { handleDrawerSelect, openMessages } from '@/utils/drawer.uts'
 	import { authState } from '@/utils/auth.uts'
 	import { HomeData, Article, PageResult } from '@/types/index.uts'
@@ -112,6 +113,9 @@
 	const toast = (title: string) => {
 		uni.showToast({ title: `${title}（待开发）`, icon: 'none' })
 	}
+
+	// 藏品集市：「查看更多」和集市卡片都进入集市首页（受 FEATURE_MARKET 开关控制）
+	const toMarket = () => { openMarket() }
 
 	// 发售日历：「查看更多」和日历条目都进入发售日历页
 	const toCalendar = () => {

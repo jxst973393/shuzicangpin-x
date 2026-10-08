@@ -463,3 +463,58 @@ export type OwnedItemDetail = {
 	ownerNickname: string
 	ownerUserCode: string
 }
+
+/* ---------- 藏品集市（二级市场）---------- */
+// 集市分类（系列），GET /api/market/collectionCategory
+export type MarketCategory = {
+	id: string
+	name: string
+	image: string
+}
+
+// 集市藏品（GET /api/market/collectionByCategoryId）；price 为空表示已退市
+export type MarketGoods = {
+	id: string // 藏品 ID
+	name: string
+	image: string
+	price: string // 地板价（最低寄售价）
+	totalSupply: number
+	volume: string // 总成交量（后端暂无字段时为空）
+	change: string // 24h 涨跌幅（后端暂无字段时为空）
+}
+
+// 市场藏品详情（GET /api/market/getCollectionMarketInfo?id=），字段文档未写，见 api/market.uts
+export type MarketInfo = {
+	id: string
+	name: string
+	image: string
+	creatorName: string
+	creatorAvatar: string
+	totalSupply: number
+	circulation: number // 流通量
+	totalVolume: string // 总成交量
+	dayVolume: string // 24h 成交
+	dayChange: string // 24h 涨跌幅
+	highPrice: string // 最高价
+	lastDealPrice: string // 最近成交价
+	lastDealSerial: string
+	lastDealTime: string
+}
+
+// 寄售单（GET /api/market/itemConsignmentList?id=&condition=）
+export type Consignment = {
+	id: string // 寄售单 / 藏品编号 ID（购买接口传它）
+	itemName: string
+	displaySerial: string
+	image: string
+	price: string
+	walletName: string // 支持的收款钱包（如 智付钱包）
+}
+
+// 求购单（GET /api/market/itemPurchaseList?id=）
+export type WantOrder = {
+	id: string
+	price: string // 目标价
+	quantity: number // 求购数量
+	walletName: string
+}

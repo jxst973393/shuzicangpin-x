@@ -1,0 +1,19 @@
+/**
+ * 藏品集市入口（首页「藏品集市」、藏品详情「去集市看看」、我的藏品「寄售」等都调用这里）
+ * FEATURE_MARKET 为 false（合规未确认）时只提示「暂未开放」，不进入页面
+ */
+import { FEATURE_MARKET } from '@/config/env.uts'
+
+// 打开集市页面；url 默认集市首页
+export function openMarket(url: string = '/pages/market/index') {
+	if (!FEATURE_MARKET) {
+		uni.showToast({ title: '藏品集市暂未开放', icon: 'none' })
+		return
+	}
+	uni.navigateTo({ url: url })
+}
+
+// 打开某个藏品的市场详情
+export function openMarketDetail(collectionId: string) {
+	openMarket(`/pages/market/detail?id=${collectionId}`)
+}

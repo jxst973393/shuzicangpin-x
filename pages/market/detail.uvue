@@ -1,0 +1,319 @@
+<template>
+	<!-- 市场详情（design/市场详情-挂售.png、市场详情-求购.png；docs/产品逻辑.md 第 2 节）：
+	     藏品信息 + 卖同款、成交详情、当前寄售 / 当前求购；底部 批量购买 + 立即购买（寄售）/ 发布求购（求购）
+	     参数 id = 藏品 ID；入口：集市首页、首页藏品集市、藏品详情「去集市看看」 -->
+	<view class="page" :style="{ paddingBottom: (bottomPad + 140) + 'px' }">
+		<page-nav title="市场详情" />
+
+		<view v-if="info == null" class="state" @click="loadInfo">
+			<text class="state-text">{{ infoError ? '加载失败，点击重试' : '加载中…' }}</text>
+		</view>
+
+		<view v-else>
+			<!-- 藏品信息 -->
+			<view class="head">
+				<image class="head-img" :src="info!.image" mode="aspectFill" />
+				<view class="head-info">
+					<text class="head-name">{{ info!.name }}</text>
+					<view v-if="info!.creatorName != ''" class="head-creator">
+						<image class="head-avatar" :src="info!.creatorAvatar" mode="aspectFill" />
+						<text class="head-creator-name">{{ info!.creatorName }}</text>
+					</view>
+					<view class="head-tags">
+						<limit-tag :count="info!.totalSupply" />
+						<view class="tag-gap" />
+						<limit-tag label="流通" :count="info!.circulation" :plain="true" />
+					</view>
+					<view class="sell-same" @click="toast('卖同款')"><text class="sell-same-text">卖同款</text></view>
+				</view>
+			</view>
+
+			<!-- 成交详情 -->
+			<view class="deal">
+				<view class="deal-head">
+					<text class="deal-title">成交详情</text>
+					<text class="deal-more" @click="toast('成交记录')">查看更多 ›</text>
+				</view>
+				<view class="stats">
+					<view class="stat stat-1"><text class="stat-label">总成交量</text><text class="stat-value">{{ dash(info!.totalVolume) }}</text></view>
+					<view class="stat stat-2"><text class="stat-label">24H成交</text><text class="stat-value">{{ dash(info!.dayVolume) }}</text></view>
+					<view class="stat stat-3"><text class="stat-label">24H涨跌幅</text><text class="stat-value">{{ dash(info!.dayChange) }}</text></view>
+					<view class="stat stat-4"><text class="stat-label">最高价</text><text class="stat-value">{{ dash(info!.highPrice) }}</text></view>
+				</view>
+				<view v-if="info!.lastDealPrice != ''" class="last">
+					<view class="last-info">
+						<text class="last-name">{{ info!.name }} {{ info!.lastDealSerial }}</text>
+						<text class="last-time">{{ info!.lastDealTime }}</text>
+					</view>
+					<text class="last-price">¥{{ info!.lastDealPrice }}</text>
+				</view>
+			</view>
+
+			<!-- 当前寄售 / 当前求购 -->
+			<view class="tabs">
+				<view :class="tab == 'sell' ? 'tab tab-active' : 'tab'" @click="switchTab('sell')"><text :class="tab == 'sell' ? 'tab-text tab-text-active' : 'tab-text'">当前寄售</text></view>
+				<view :class="tab == 'want' ? 'tab tab-active' : 'tab'" @click="switchTab('want')"><text :class="tab == 'want' ? 'tab-text tab-text-active' : 'tab-text'">当前求购</text></view>
+			</view>
+
+			<view v-if="tab == 'sell'" class="panel">
+				<view class="panel-head">
+					<text class="panel-label">藏品</text>
+					<text class="panel-sort" @click="togglePriceSort">价格{{ condition == 1 ? '↑' : '↓' }}</text>
+				</view>
+				<view v-for="c in consignments" :key="c.id" class="sell-row" @click="onBuyOne(c)">
+					<image class="sell-img" :src="c.image != '' ? c.image : info!.image" mode="aspectFill" />
+					<view class="sell-info">
+						<text class="sell-name">{{ c.itemName != '' ? c.itemName : info!.name }}</text>
+						<text class="sell-serial">{{ c.displaySerial }}</text>
+					</view>
+					<text class="sell-wallet">{{ c.walletName }}</text>
+					<text class="sell-price">¥{{ c.price }}</text>
+					<text class="sell-arrow">›</text>
+				</view>
+				<view v-if="sellStatus != 'done' || consignments.length == 0" class="panel-state">
+					<text class="state-text" @click="loadConsignments">{{ sellStatus == 'loading' ? '加载中…' : (sellStatus == 'error' ? '加载失败，点击重试' : '暂无寄售') }}</text>
+				</view>
+			</view>
+
+			<view v-else class="panel">
+				<view class="panel-head">
+					<text class="panel-label">目标价</text>
+					<text class="panel-label">求购数量</text>
+				</view>
+				<view v-for="w in wants" :key="w.id" class="want-row">
+					<view class="want-info">
+						<text class="want-label">目标价</text>
+						<view class="want-line">
+							<text class="want-price">¥{{ w.price }}</text>
+							<text v-if="w.walletName != ''" class="want-wallet">{{ w.walletName }}</text>
+						</view>
+					</view>
+					<text class="want-qty">求购数量：{{ w.quantity }}</text>
+					<view class="want-btn" @click="toast('出售给求购')"><text class="want-btn-text">出售</text></view>
+				</view>
+				<list-status :status="wantStatus" empty-text="暂无求购" @retry="loadWants(false)" />
+			</view>
+		</view>
+
+		<!-- 底部操作 -->
+		<view v-if="info != null" class="bottom" :style="{ paddingBottom: bottomPad + 'px' }">
+			<template v-if="tab == 'sell'">
+				<view class="btn btn-dark" @click="toast('批量购买')"><text class="btn-text">批量购买</text></view>
+				<view :class="consignments.length > 0 ? 'btn btn-light' : 'btn btn-disabled'" @click="onBuyCheapest"><text class="btn-text btn-text-dark">立即购买</text></view>
+			</template>
+			<view v-else class="btn btn-dark btn-full" @click="toast('发布求购')"><text class="btn-text">发布求购</text></view>
+		</view>
+	</view>
+</template>
+
+<script setup lang="uts">
+	import { MarketInfo, Consignment, WantOrder, PageResult } from '@/types/index.uts'
+	import { getMarketInfo, getConsignments, getWantOrders, buyConsignment } from '@/api/market.uts'
+	import { requireLogin, requireRealName } from '@/utils/auth.uts'
+	import { handleOrderResult } from '@/utils/order-actions.uts'
+	import { errorMessage } from '@/utils/validate.uts'
+	import { SAFE_BOTTOM, rpx } from '@/utils/device.uts'
+
+	const bottomPad = SAFE_BOTTOM + rpx(16)
+	let collectionId = ''
+	const info = ref<MarketInfo | null>(null)
+	const infoError = ref(false)
+	const tab = ref('sell')
+
+	// 寄售列表（接口一次返回全部）；condition 1 价格低→高、2 价格高→低
+	const consignments = ref<Consignment[]>([])
+	const sellStatus = ref('loading')
+	const condition = ref(1)
+
+	// 求购列表（分页）
+	const wants = ref<WantOrder[]>([])
+	const wantStatus = ref('more')
+	let wantPage = 1
+	let wantLoaded = false
+	// 正在下单，防止重复点击
+	let buying = false
+
+	// 空值显示「--」
+	const dash = (v: string): string => v != '' ? v : '--'
+
+	// 未开发功能提示（第 2、3 轮实现）
+	const toast = (title: string) => { uni.showToast({ title: `${title}（开发中）`, icon: 'none' }) }
+
+	// 加载市场详情
+	async function loadInfo(): Promise<void> {
+		infoError.value = false
+		try {
+			info.value = await getMarketInfo(collectionId)
+		} catch (e) {
+			infoError.value = true
+		}
+	}
+
+	// 加载寄售列表
+	async function loadConsignments(): Promise<void> {
+		sellStatus.value = 'loading'
+		try {
+			consignments.value = await getConsignments(collectionId, condition.value)
+			sellStatus.value = 'done'
+		} catch (e) {
+			sellStatus.value = 'error'
+		}
+	}
+
+	// 加载求购列表：reset=true 重新加载第一页
+	async function loadWants(reset: boolean): Promise<void> {
+		const s = wantStatus.value
+		if (!reset && (s == 'loading' || s == 'noMore' || s == 'empty')) return
+		if (reset) wantPage = 1
+		wantStatus.value = 'loading'
+		try {
+			const res: PageResult<WantOrder> = await getWantOrders(collectionId, wantPage, 20)
+			wants.value = reset ? res.list : wants.value.concat(res.list)
+			wantPage++
+			if (wants.value.length == 0) wantStatus.value = 'empty'
+			else wantStatus.value = (wants.value.length >= res.total || res.list.length == 0) ? 'noMore' : 'more'
+		} catch (e) {
+			wantStatus.value = 'error'
+		}
+	}
+
+	// 切换 寄售 / 求购（求购首次切换时加载）
+	const switchTab = (t: string) => {
+		tab.value = t
+		if (t == 'want' && !wantLoaded) {
+			wantLoaded = true
+			loadWants(true)
+		}
+	}
+
+	// 寄售价格排序切换（低→高 / 高→低），重新请求
+	const togglePriceSort = () => {
+		condition.value = condition.value == 1 ? 2 : 1
+		loadConsignments()
+	}
+
+	// 下单：需要登录 + 实名；确认价格后调用购买接口，结果交给 handleOrderResult
+	function confirmBuy(c: Consignment) {
+		if (buying) return
+		if (!requireLogin() || !requireRealName()) return
+		const name = c.itemName != '' ? c.itemName : (info.value?.name ?? '')
+		uni.showModal({
+			title: '确认购买',
+			content: `以 ¥${c.price} 购买「${name}」${c.displaySerial}？`,
+			confirmText: '确认购买',
+			success: (res) => {
+				if (!res.confirm) return
+				buying = true
+				buyConsignment(c.id).then((data) => {
+					buying = false
+					handleOrderResult(data)
+				}).catch((e) => {
+					buying = false
+					const msg = errorMessage(e)
+					uni.showToast({ title: msg != '' ? msg : '购买失败，可能已被他人买走，请刷新', icon: 'none' })
+					loadConsignments()
+				})
+			}
+		})
+	}
+
+	// 点某一条寄售：购买这一份
+	const onBuyOne = (c: Consignment) => { confirmBuy(c) }
+
+	// 立即购买：买当前最低价的一份
+	const onBuyCheapest = () => {
+		if (consignments.value.length == 0) return
+		const cheapest = consignments.value.slice().sort((a: Consignment, b: Consignment): number => parseFloat(a.price) - parseFloat(b.price))[0]
+		confirmBuy(cheapest)
+	}
+
+	// 下拉刷新：详情 + 当前 Tab 列表
+	async function refresh(): Promise<void> {
+		await loadInfo()
+		if (tab.value == 'sell') await loadConsignments()
+		else await loadWants(true)
+		uni.stopPullDownRefresh()
+	}
+
+	// 参数 id：藏品 ID
+	onLoad((options: OnLoadOptions) => {
+		collectionId = options['id'] ?? ''
+		loadInfo()
+		loadConsignments()
+	})
+	onPullDownRefresh(() => { refresh() })
+	onReachBottom(() => { if (tab.value == 'want') loadWants(false) })
+</script>
+
+<style lang="scss">
+	.page { background-color: $color-bg; }
+	.state { padding: 120rpx 0; align-items: center; }
+	.state-text { font-size: $font-base; color: $color-text-4; }
+
+	.head { flex-direction: row; padding: 20rpx 18rpx; }
+	.head-img { width: 200rpx; height: 200rpx; border-radius: $radius-md; }
+	.head-info { flex: 1; margin-left: 20rpx; }
+	.head-name { font-size: $font-lg; font-weight: 700; color: $color-text; lines: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.head-creator { margin-top: 8rpx; flex-direction: row; align-items: center; }
+	.head-avatar { width: 28rpx; height: 28rpx; border-radius: 14rpx; }
+	.head-creator-name { margin-left: 8rpx; font-size: $font-sm; color: $color-text-2; }
+	.head-tags { margin-top: 12rpx; flex-direction: row; }
+	.tag-gap { width: 14rpx; }
+	.sell-same { margin-top: 16rpx; width: 214rpx; height: 54rpx; border-radius: $radius-sm; background-color: $color-remind; justify-content: center; align-items: center; }
+	.sell-same-text { font-size: $font-base; color: $color-white; }
+
+	.deal { margin: 0 18rpx; padding: 20rpx; border: 1rpx solid $color-border; border-radius: $radius-lg; }
+	.deal-head { flex-direction: row; justify-content: space-between; align-items: center; }
+	.deal-title { font-size: $font-base; font-weight: 700; color: $color-text; }
+	.deal-more { font-size: $font-sm; color: $color-text-3; }
+	.stats { margin-top: 16rpx; flex-direction: row; justify-content: space-between; }
+	.stat { width: 150rpx; height: 96rpx; border-radius: $radius-sm; align-items: center; justify-content: center; }
+	.stat-1 { background-color: $color-stat-1; }
+	.stat-2 { background-color: $color-stat-2; }
+	.stat-3 { background-color: $color-stat-3; }
+	.stat-4 { background-color: $color-stat-4; }
+	.stat-label { font-size: 22rpx; color: $color-text-3; }
+	.stat-value { margin-top: 6rpx; font-size: $font-base; color: $color-text; }
+	.last { margin-top: 18rpx; flex-direction: row; align-items: center; }
+	.last-info { flex: 1; }
+	.last-name { font-size: $font-base; color: $color-text; }
+	.last-time { margin-top: 4rpx; font-size: 22rpx; color: $color-text-4; }
+	.last-price { font-size: $font-md; color: $color-text; }
+
+	.tabs { margin: 24rpx 18rpx 0; flex-direction: row; height: 84rpx; background-color: $color-market-tab-bg; border-top-left-radius: $radius-lg; border-top-right-radius: $radius-lg; }
+	.tab { flex: 1; align-items: center; justify-content: center; border-top-left-radius: $radius-lg; border-top-right-radius: $radius-lg; }
+	.tab-active { background-color: $color-bg; }
+	.tab-text { font-size: $font-md; color: $color-text-3; }
+	.tab-text-active { color: $color-text; font-weight: 700; }
+	.panel { margin: 0 18rpx; padding: 0 16rpx 10rpx; border: 1rpx solid $color-border; border-top-width: 0; border-bottom-left-radius: $radius-lg; border-bottom-right-radius: $radius-lg; }
+	.panel-head { flex-direction: row; justify-content: space-between; padding: 18rpx 0 8rpx; }
+	.panel-label { font-size: 22rpx; color: $color-text-3; }
+	.panel-sort { font-size: 22rpx; color: $color-text-2; }
+	.panel-state { padding: 40rpx 0; align-items: center; }
+	.sell-row { flex-direction: row; align-items: center; padding: 16rpx 0; border-top: 1rpx solid $color-bg-block; }
+	.sell-img { width: 70rpx; height: 70rpx; border-radius: $radius-sm; }
+	.sell-info { flex: 1; margin-left: 14rpx; }
+	.sell-name { font-size: $font-base; color: $color-text; lines: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.sell-serial { margin-top: 4rpx; font-size: 20rpx; color: $color-text-4; }
+	.sell-wallet { margin-right: 20rpx; font-size: $font-sm; color: $color-limit-gold; white-space: nowrap; }
+	.sell-price { font-size: $font-base; color: $color-text; white-space: nowrap; }
+	.sell-arrow { margin-left: 8rpx; font-size: $font-md; color: $color-text-3; }
+	.want-row { flex-direction: row; align-items: center; padding: 18rpx 0; border-top: 1rpx solid $color-bg-block; }
+	.want-info { flex: 1; }
+	.want-label { font-size: 20rpx; color: $color-text-4; }
+	.want-line { flex-direction: row; align-items: center; margin-top: 4rpx; }
+	.want-price { font-size: $font-md; color: $color-text; }
+	.want-wallet { margin-left: 12rpx; font-size: $font-sm; color: $color-limit-gold; }
+	.want-qty { font-size: $font-sm; color: $color-text-2; white-space: nowrap; }
+	.want-btn { margin-left: 20rpx; height: 52rpx; padding: 0 26rpx; border-radius: $radius-pill; border: 1rpx solid $color-text-3; justify-content: center; }
+	.want-btn-text { font-size: $font-sm; color: $color-text; }
+
+	.bottom { position: fixed; left: 0; right: 0; bottom: 0; flex-direction: row; padding: 16rpx 20rpx 0; background-color: $color-bg; }
+	.btn { flex: 1; height: 88rpx; border-radius: $radius-pill; align-items: center; justify-content: center; }
+	.btn-dark { background-color: $color-text; margin-right: 16rpx; }
+	.btn-light { background-color: $color-bg-block; }
+	.btn-disabled { background-color: $color-bg-block; opacity: 0.5; }
+	.btn-full { margin-right: 0; }
+	.btn-text { font-size: $font-md; color: $color-white; }
+	.btn-text-dark { color: $color-text; }
+</style>

@@ -1,0 +1,208 @@
+<template>
+	<!-- 藏品集市首页（design/藏品集市.png 列表样式、藏品集市1.png 宫格样式；docs/产品逻辑.md 第 2 节）：
+	     系列分类、排序、列表 / 宫格切换；点藏品进入市场详情。成交量、24h 涨跌幅后端暂无字段时显示「--」 -->
+	<view class="page">
+		<page-nav title="藏品集市">
+			<template v-slot:right>
+				<text class="nav-icon" @click="grid = !grid">{{ grid ? '☰' : '▦' }}</text>
+				<text class="nav-icon" @click="toast('搜索')">⌕</text>
+			</template>
+		</page-nav>
+
+		<!-- 系列分类 -->
+		<scroll-view class="cats" direction="horizontal" :show-scrollbar="false">
+			<view v-for="c in categories" :key="c.id" :class="c.id == currentCat ? 'cat cat-active' : 'cat'" @click="selectCat(c.id)">
+				<image class="cat-img" :src="c.image" mode="aspectFill" />
+				<view class="cat-mask"><text class="cat-name">{{ c.name }}</text></view>
+			</view>
+		</scroll-view>
+
+		<!-- 排序 -->
+		<view class="sorts">
+			<view v-for="s in sorts" :key="s.value" :class="sort == s.value ? 'sort sort-active' : 'sort'" @click="sort = s.value">
+				<text :class="sort == s.value ? 'sort-text sort-text-active' : 'sort-text'">{{ s.label }}</text>
+			</view>
+		</view>
+
+		<view v-if="status == 'loading'" class="state"><text class="state-text">加载中…</text></view>
+		<view v-else-if="status == 'error'" class="state" @click="loadGoods"><text class="state-text">加载失败，点击重试</text></view>
+		<view v-else-if="sortedGoods.length == 0" class="state"><text class="state-text">该系列暂无藏品</text></view>
+
+		<!-- 列表样式 -->
+		<view v-else-if="!grid">
+			<view class="list-head">
+				<text class="lh lh-name">藏品</text>
+				<text class="lh lh-vol">成交数量</text>
+				<text class="lh lh-price">地板价</text>
+				<text class="lh lh-change">24H涨跌幅</text>
+			</view>
+			<view v-for="g in sortedGoods" :key="g.id" class="row" @click="openDetail(g)">
+				<image class="row-img" :src="g.image" mode="aspectFill" />
+				<view class="row-name">
+					<text class="row-title">{{ g.name }}</text>
+					<text v-if="g.totalSupply > 0" class="row-sub">限量 {{ g.totalSupply }}份</text>
+				</view>
+				<text class="row-vol">{{ g.volume != '' ? g.volume : '--' }}</text>
+				<text :class="g.price == '' ? 'row-price row-price-off' : 'row-price'">{{ g.price != '' ? `¥${g.price}` : '已退市' }}</text>
+				<text :class="changeClass(g.change)">{{ g.change != '' ? g.change : '--' }}</text>
+			</view>
+		</view>
+
+		<!-- 宫格样式 -->
+		<view v-else class="grid">
+			<view v-for="(g, i) in sortedGoods" :key="g.id" :class="i % 2 == 1 ? 'card card-right' : 'card'" @click="openDetail(g)">
+				<image class="card-img" :src="g.image" mode="aspectFill" />
+				<view v-if="g.totalSupply > 0" class="card-limit"><limit-tag :count="g.totalSupply" /></view>
+				<text class="card-name">{{ g.name }}</text>
+				<view class="card-bottom">
+					<text v-if="g.price == ''" class="card-off">已退市</text>
+					<view v-else class="card-space" />
+					<text class="card-price">{{ g.price != '' ? `¥${g.price}` : '' }}</text>
+				</view>
+			</view>
+		</view>
+	</view>
+</template>
+
+<script setup lang="uts">
+	import { MarketCategory, MarketGoods, TabOption } from '@/types/index.uts'
+	import { getMarketCategories, getMarketGoods } from '@/api/market.uts'
+	import { openMarketDetail } from '@/utils/market.uts'
+
+	const categories = ref<MarketCategory[]>([])
+	const currentCat = ref('')
+	const goods = ref<MarketGoods[]>([])
+	// 加载状态：loading | done | error
+	const status = ref('loading')
+	// 宫格样式（false 为列表样式）
+	const grid = ref(false)
+	let reqId = 0
+
+	// 排序（前端排序；接口一次返回全部）：默认 / 价格低→高 / 价格高→低
+	const sorts: TabOption[] = [
+		{ label: '全部', value: 'default' },
+		{ label: '价格↑', value: 'priceAsc' },
+		{ label: '价格↓', value: 'priceDesc' }
+	]
+	const sort = ref('default')
+
+	// 排序后的藏品（已退市的排在最后）
+	const sortedGoods = computed((): MarketGoods[] => {
+		const list = goods.value.slice()
+		if (sort.value == 'default') return list
+		const asc = sort.value == 'priceAsc'
+		list.sort((a: MarketGoods, b: MarketGoods): number => {
+			if (a.price == '') return 1
+			if (b.price == '') return -1
+			const d = parseFloat(a.price) - parseFloat(b.price)
+			return asc ? d : -d
+		})
+		return list
+	})
+
+	// 涨跌幅颜色：正数红、负数绿、空灰
+	const changeClass = (c: string): string => {
+		if (c.startsWith('+')) return 'row-change row-change-rise'
+		if (c.startsWith('-')) return 'row-change row-change-fall'
+		return 'row-change'
+	}
+
+	// 未开发功能提示
+	const toast = (title: string) => { uni.showToast({ title: `${title}（待开发）`, icon: 'none' }) }
+
+	// 进入市场详情
+	const openDetail = (g: MarketGoods) => { openMarketDetail(g.id) }
+
+	// 加载当前分类的藏品
+	async function loadGoods(): Promise<void> {
+		const id = ++reqId
+		status.value = 'loading'
+		try {
+			const list = await getMarketGoods(currentCat.value)
+			if (id != reqId) return
+			goods.value = list
+			status.value = 'done'
+		} catch (e) {
+			if (id == reqId) status.value = 'error'
+		}
+	}
+
+	// 切换系列
+	const selectCat = (id: string) => {
+		if (id == currentCat.value) return
+		currentCat.value = id
+		loadGoods()
+	}
+
+	// 加载分类，默认选第一个
+	async function loadCategories(): Promise<void> {
+		status.value = 'loading'
+		try {
+			categories.value = await getMarketCategories()
+			if (categories.value.length == 0) { goods.value = []; status.value = 'done'; return }
+			currentCat.value = categories.value[0].id
+			await loadGoods()
+		} catch (e) {
+			status.value = 'error'
+		}
+	}
+
+	// 下拉刷新
+	async function refresh(): Promise<void> {
+		if (currentCat.value == '') await loadCategories()
+		else await loadGoods()
+		uni.stopPullDownRefresh()
+	}
+
+	onLoad((_) => { loadCategories() })
+	onPullDownRefresh(() => { refresh() })
+</script>
+
+<style lang="scss">
+	.page { background-color: $color-bg; padding-bottom: 60rpx; }
+	.nav-icon { font-size: $font-xl; color: $color-text; padding: 0 14rpx; }
+	.cats { width: 100%; height: 150rpx; flex-direction: row; padding: 10rpx 14rpx 0; }
+	.cat { width: 140rpx; height: 120rpx; margin: 10rpx 8rpx 0; border-radius: $radius-md; }
+	.cat-active { width: 160rpx; height: 136rpx; margin-top: 0; border: 3rpx solid $color-detail-phase-active; }
+	.cat-img { width: 100%; height: 100%; }
+	.cat-mask { position: absolute; left: 0; right: 0; bottom: 0; height: 44rpx; background-color: $color-mask; justify-content: center; }
+	.cat-name { text-align: center; font-size: 22rpx; color: $color-white; white-space: nowrap; }
+	.sorts { flex-direction: row; justify-content: space-around; padding: 20rpx 20rpx 10rpx; border-top-left-radius: $radius-xl; border-top-right-radius: $radius-xl; }
+	.sort { height: 52rpx; padding: 0 36rpx; border-radius: $radius-sm; background-color: $color-bg-block; justify-content: center; }
+	.sort-active { background-color: $color-verified-bg; }
+	.sort-text { font-size: $font-sm; color: $color-text-2; }
+	.sort-text-active { color: $color-primary; }
+	.state { padding: 120rpx 0; align-items: center; }
+	.state-text { font-size: $font-base; color: $color-text-4; }
+
+	/* 列表 */
+	.list-head { flex-direction: row; padding: 16rpx 16rpx; }
+	.lh { font-size: 22rpx; color: $color-text-3; }
+	.lh-name { flex: 1; }
+	.lh-vol { width: 150rpx; }
+	.lh-price { width: 140rpx; text-align: right; }
+	.lh-change { width: 150rpx; text-align: right; }
+	.row { flex-direction: row; align-items: center; padding: 14rpx 16rpx; }
+	.row-img { width: 76rpx; height: 76rpx; border-radius: $radius-sm; }
+	.row-name { flex: 1; margin-left: 12rpx; }
+	.row-title { font-size: $font-base; color: $color-text; font-weight: 500; lines: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.row-sub { margin-top: 4rpx; font-size: 20rpx; color: $color-text-4; }
+	.row-vol { width: 150rpx; font-size: 22rpx; color: $color-text-3; }
+	.row-price { width: 140rpx; text-align: right; font-size: $font-base; color: $color-text; white-space: nowrap; }
+	.row-price-off { color: $color-primary; font-size: $font-sm; }
+	.row-change { width: 150rpx; text-align: right; font-size: $font-sm; color: $color-text-4; white-space: nowrap; }
+	.row-change-rise { color: $color-rise; }
+	.row-change-fall { color: $color-fall; }
+
+	/* 宫格 */
+	.grid { flex-direction: row; flex-wrap: wrap; padding: 10rpx 18rpx 0; }
+	.card { width: 348rpx; margin-bottom: 20rpx; background-color: $color-bg; border-radius: $radius-lg; box-shadow: $shadow-card; }
+	.card-right { margin-left: 18rpx; }
+	.card-img { width: 348rpx; height: 330rpx; border-top-left-radius: $radius-lg; border-top-right-radius: $radius-lg; }
+	.card-limit { position: absolute; right: 12rpx; top: 12rpx; }
+	.card-name { margin: 14rpx 16rpx 0; font-size: $font-md; color: $color-text; font-weight: 500; lines: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.card-bottom { flex-direction: row; align-items: center; padding: 10rpx 16rpx 20rpx; }
+	.card-off { flex: 1; font-size: $font-base; color: $color-primary; }
+	.card-space { flex: 1; }
+	.card-price { font-size: $font-md; color: $color-text; }
+</style>

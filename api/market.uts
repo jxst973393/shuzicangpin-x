@@ -1,0 +1,150 @@
+/**
+ * 藏品集市（二级市场）接口，docs/api/openapi.json「dream/用户端/藏品市场」
+ *  - 分类        GET  /api/market/collectionCategory
+ *  - 分类下藏品  GET  /api/market/collectionByCategoryId?categoryId=（字段 id、name、image、price；price 为 null 表示已退市）
+ *  - 市场详情    GET  /api/market/getCollectionMarketInfo?id=（字段文档未写）
+ *  - 寄售列表    GET  /api/market/itemConsignmentList?id=&condition=（condition：1 价格低→高 2 价格高→低 3 编号低→高 4 编号高→低）
+ *  - 求购列表    GET  /api/market/itemPurchaseList?id=&current=&size=
+ *  - 购买寄售    POST /api/market/buySecondaryMarket { id }
+ * 除分类下藏品外，返回字段文档都未写，按常见命名兼容；TODO 真机拿到返回后核对
+ * 入口受 FEATURE_MARKET 控制（合规未确认前可关闭）
+ */
+import { MarketCategory, MarketGoods, MarketInfo, Consignment, WantOrder, PageResult } from '@/types/index.uts'
+import { MOCK_MARKET } from '@/config/env.uts'
+import { get, post } from '@/utils/request.uts'
+import { asObj, jStr, jNum, jStrAny, jNumAny, rawPage } from '@/utils/json.uts'
+import { providerName } from '@/api/wallet.uts'
+import { delay } from '@/mock/common.uts'
+
+const MOCK_IMG = '/static/images/calendar/sale-bronze.png'
+
+// 涨跌幅格式化：数字转「+3.2%」，已带 % 的原样返回
+function formatChange(v: string): string {
+	if (v == '' || v.endsWith('%')) return v
+	const n = parseFloat(v)
+	if (isNaN(n)) return v
+	return `${n > 0 ? '+' : ''}${n.toFixed(2)}%`
+}
+
+// 收款钱包名：有 walletName 用它，否则按 provider 编号转换
+function walletOf(o: UTSJSONObject | null): string {
+	const name = jStrAny(o, ['walletName', 'providerName', 'payWayName'])
+	if (name != '') return name
+	const p = jNumAny(o, ['provider', 'walletProvider', 'payType'], 0)
+	return p > 0 ? providerName(p) : ''
+}
+
+// 后端分类 → MarketCategory
+function toCategory(item: any): MarketCategory {
+	const o = asObj(item)
+	return {
+		id: jStrAny(o, ['id', 'categoryId']),
+		name: jStrAny(o, ['name', 'categoryName', 'title']),
+		image: jStrAny(o, ['image', 'icon', 'coverUrl', 'imageUrl'])
+	} as MarketCategory
+}
+
+// 后端集市藏品 → MarketGoods
+function toGoods(item: any): MarketGoods {
+	const o = asObj(item)
+	return {
+		id: jStr(o, 'id'),
+		name: jStr(o, 'name'),
+		image: jStrAny(o, ['image', 'coverUrl']),
+		price: jStr(o, 'price'),
+		totalSupply: jNumAny(o, ['totalSupply', 'limitNum'], 0),
+		volume: jStrAny(o, ['totalVolume', 'dealCount', 'volume']),
+		change: formatChange(jStrAny(o, ['dayChange', 'change24h', 'riseRate']))
+	} as MarketGoods
+}
+
+// 集市分类列表
+export async function getMarketCategories(): Promise<MarketCategory[]> {
+	if (MOCK_MARKET) return await delay<MarketCategory[]>([{ id: '1', name: '青铜系列', image: MOCK_IMG }, { id: '2', name: '青瓷系列', image: MOCK_IMG }] as MarketCategory[])
+	return rawPage(await get('/api/market/collectionCategory', null)).items.map((x: any): MarketCategory => toCategory(x))
+}
+
+// 某分类下的集市藏品（接口一次返回全部）
+export async function getMarketGoods(categoryId: string): Promise<MarketGoods[]> {
+	if (MOCK_MARKET) {
+		const list: MarketGoods[] = []
+		for (let i = 0; i < 8; i++) list.push({ id: `${i + 1}`, name: `青铜器${i + 1}号`, image: MOCK_IMG, price: i == 3 ? '' : '199.00', totalSupply: 2000, volume: '234525', change: i % 2 == 0 ? '+3.20%' : '-3.20%' } as MarketGoods)
+		return await delay<MarketGoods[]>(list)
+	}
+	return rawPage(await get(`/api/market/collectionByCategoryId?categoryId=${categoryId}`, null)).items.map((x: any): MarketGoods => toGoods(x))
+}
+
+// 市场藏品详情
+export async function getMarketInfo(collectionId: string): Promise<MarketInfo> {
+	if (MOCK_MARKET) {
+		return await delay<MarketInfo>({ id: collectionId, name: '西汉青铜器', image: MOCK_IMG, creatorName: '小红设计师', creatorAvatar: '/static/images/common/avatar-xiaohong.png', totalSupply: 20034, circulation: 20034, totalVolume: '23', dayVolume: '23', dayChange: '+2.3%', highPrice: '230.00', lastDealPrice: '199.00', lastDealSerial: '#13143', lastDealTime: '2026-09-12 12:12:32' } as MarketInfo)
+	}
+	const o = asObj(await get(`/api/market/getCollectionMarketInfo?id=${collectionId}`, null))
+	return {
+		id: jStrAny(o, ['id', 'collectionId'], collectionId),
+		name: jStrAny(o, ['name', 'collectionName']),
+		image: jStrAny(o, ['image', 'coverUrl', 'collectionImage']),
+		creatorName: jStr(o, 'creatorName'),
+		creatorAvatar: jStr(o, 'creatorAvatar'),
+		totalSupply: jNum(o, 'totalSupply'),
+		circulation: jNumAny(o, ['circulation', 'circulateNum', 'flowNum'], 0),
+		totalVolume: jStrAny(o, ['totalVolume', 'totalDealCount', 'dealCount']),
+		dayVolume: jStrAny(o, ['dayVolume', 'dealCount24h', 'volume24h']),
+		dayChange: formatChange(jStrAny(o, ['dayChange', 'change24h', 'riseRate'])),
+		highPrice: jStrAny(o, ['highPrice', 'maxPrice']),
+		lastDealPrice: jStrAny(o, ['lastDealPrice', 'latestPrice', 'lastPrice']),
+		lastDealSerial: jStrAny(o, ['lastDealSerial', 'displaySerial']),
+		lastDealTime: jStrAny(o, ['lastDealTime', 'dealTime'])
+	} as MarketInfo
+}
+
+// 后端寄售单 → Consignment
+function toConsignment(item: any): Consignment {
+	const o = asObj(item)
+	return {
+		id: jStrAny(o, ['id', 'consignmentId', 'collectionItemId']),
+		itemName: jStrAny(o, ['itemName', 'name', 'collectionName']),
+		displaySerial: jStrAny(o, ['displaySerial', 'serialNo']),
+		image: jStrAny(o, ['image', 'coverUrl', 'collectionImage']),
+		price: jStrAny(o, ['price', 'mailingPrice', 'sellPrice']),
+		walletName: walletOf(o)
+	} as Consignment
+}
+
+// 寄售列表；condition：1 价格低→高 2 价格高→低 3 编号低→高 4 编号高→低
+export async function getConsignments(collectionId: string, condition: number): Promise<Consignment[]> {
+	if (MOCK_MARKET) {
+		const list: Consignment[] = []
+		for (let i = 0; i < 6; i++) list.push({ id: `${100 + i}`, itemName: '猩猩1号', displaySerial: `AC2343#00${i}/900`, image: MOCK_IMG, price: '188.00', walletName: '智付钱包' } as Consignment)
+		return await delay<Consignment[]>(list)
+	}
+	return rawPage(await get(`/api/market/itemConsignmentList?id=${collectionId}&condition=${condition}`, null)).items.map((x: any): Consignment => toConsignment(x))
+}
+
+// 后端求购单 → WantOrder
+function toWant(item: any): WantOrder {
+	const o = asObj(item)
+	return {
+		id: jStr(o, 'id'),
+		price: jStrAny(o, ['price', 'wantPrice', 'targetPrice']),
+		quantity: jNumAny(o, ['quantity', 'num', 'wantNum', 'surplusNum'], 0),
+		walletName: walletOf(o)
+	} as WantOrder
+}
+
+// 求购列表（分页）
+export async function getWantOrders(collectionId: string, page: number, pageSize: number): Promise<PageResult<WantOrder>> {
+	if (MOCK_MARKET) {
+		const list: WantOrder[] = []
+		for (let i = 0; i < 5; i++) list.push({ id: `${200 + i}`, price: '188.00', quantity: 99, walletName: i == 0 ? '智付钱包' : '' } as WantOrder)
+		return await delay<PageResult<WantOrder>>({ list: list, total: list.length, page: page, pageSize: pageSize } as PageResult<WantOrder>)
+	}
+	const raw = rawPage(await get(`/api/market/itemPurchaseList?id=${collectionId}&current=${page}&size=${pageSize}`, null))
+	return { list: raw.items.map((x: any): WantOrder => toWant(x)), total: raw.total, page: page, pageSize: pageSize } as PageResult<WantOrder>
+}
+
+// 购买寄售中的藏品，返回下单结果（交给 utils/order-actions.uts 的 handleOrderResult）
+export async function buyConsignment(consignmentId: string): Promise<any | null> {
+	if (MOCK_MARKET) return await delay<any | null>(null, 400)
+	return await post('/api/market/buySecondaryMarket', { id: consignmentId } as UTSJSONObject)
+}

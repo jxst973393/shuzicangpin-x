@@ -1,10 +1,11 @@
 /**
- * 订单操作（订单列表、订单详情共用）：取消订单、去支付、再买一单
+ * 订单操作（订单列表、订单详情共用）：取消订单、去支付、再买一单；下单结果处理（藏品详情、藏品集市共用）
  * 「继续操作订单」接口的 type 取值未确认前（api/order.uts 的 ORDER_ACTION_CONFIRMED 为 false），只提示不调接口
  */
 import { CollectionOrder } from '@/types/index.uts'
 import { keepOrder, ORDER_ACTION_CONFIRMED, ORDER_ACTION_PAY, ORDER_ACTION_CANCEL } from '@/api/order.uts'
 import { toast, errorMessage } from '@/utils/validate.uts'
+import { asObj, jStrAny } from '@/utils/json.uts'
 
 // 取消订单：二次确认 → 调接口 → 成功回调（页面刷新列表 / 详情）
 export function cancelOrder(order: CollectionOrder, onDone: () => void) {
@@ -46,4 +47,32 @@ export function payOrder(order: CollectionOrder) {
 // 再买一单：进入藏品详情（数字藏品详情页待开发）
 export function rebuyOrder(order: CollectionOrder) {
 	toast(`${order.collectionName}详情（待开发）`)
+}
+
+/**
+ * 下单结果处理（首发购买、二级市场购买共用；下单接口返回结构文档未写）：
+ *  - 字符串 http 链接 / 对象里有 payUrl、url → web-view 打开支付页
+ *  - 对象里有订单 id → 订单详情
+ *  - 其他 → 订单列表「待付款」
+ */
+export function handleOrderResult(data: any | null) {
+	let url = ''
+	let orderId = ''
+	if (data != null && typeof data == 'string') {
+		const s = data as string
+		if (s.startsWith('http')) url = s
+		else orderId = s
+	} else {
+		const o = asObj(data)
+		url = jStrAny(o, ['payUrl', 'url', 'cashierUrl'])
+		orderId = jStrAny(o, ['orderId', 'id'])
+	}
+	if (url != '') {
+		uni.navigateTo({ url: `/pages/common/webview?title=${encodeURIComponent('支付')}&url=${encodeURIComponent(url)}` })
+	} else if (orderId != '') {
+		uni.navigateTo({ url: `/pages/order/detail?id=${orderId}` })
+	} else {
+		uni.showToast({ title: '下单成功，请在订单中完成支付', icon: 'none' })
+		setTimeout(() => { uni.navigateTo({ url: '/pages/order/list?status=0' }) }, 800)
+	}
 }

@@ -68,8 +68,8 @@
 				</view>
 			</view>
 
-			<!-- 去集市（二级市场暂未开发） -->
-			<view class="block block-row" @click="toast('藏品集市')">
+			<!-- 去集市：进入该藏品的市场详情（受 FEATURE_MARKET 开关控制） -->
+			<view class="block block-row" @click="toMarket">
 				<text class="row-title">藏品没货？去集市看看</text>
 				<text class="row-arrow">›</text>
 			</view>
@@ -156,12 +156,13 @@
 </template>
 
 <script setup lang="uts">
+	import { openMarketDetail } from '@/utils/market.uts'
 	import { LaunchDetail, SalePhase } from '@/types/index.uts'
 	import { getLaunchDetail, purchaseLaunch, BTN_BUY } from '@/api/collection.uts'
 	import { requireLogin, requireRealName } from '@/utils/auth.uts'
 	import { formatCountdown, formatMonthDayTime } from '@/utils/time.uts'
 	import { errorMessage } from '@/utils/validate.uts'
-	import { asObj, jStrAny } from '@/utils/json.uts'
+	import { handleOrderResult } from '@/utils/order-actions.uts'
 	import { STATUS_BAR_HEIGHT, SAFE_BOTTOM, rpx } from '@/utils/device.uts'
 
 	const statusBarHeight = STATUS_BAR_HEIGHT
@@ -261,6 +262,9 @@
 	// 阻止点击弹窗内容时关闭
 	const noop = () => {}
 
+	// 去集市看看：该藏品的市场详情
+	const toMarket = () => { if (detail.value != null) openMarketDetail(detail.value!.id) }
+
 	// 返回上一页
 	const back = () => { uni.navigateBack({}) }
 
@@ -325,34 +329,6 @@
 		if (!requireLogin() || !requireRealName()) return
 		if (currentPhase.value == null) { uni.showToast({ title: '暂无可购买的发售阶段', icon: 'none' }); return }
 		showSheet.value = true
-	}
-
-	/**
-	 * 下单结果处理（返回结构文档未写）：
-	 *  - 字符串 http 链接 / 对象里有 payUrl、url → web-view 打开支付页
-	 *  - 对象里有订单 id → 订单详情
-	 *  - 其他 → 订单列表「待付款」
-	 */
-	function handleOrderResult(data: any | null) {
-		let url = ''
-		let orderId = ''
-		if (data != null && typeof data == 'string') {
-			const s = data as string
-			if (s.startsWith('http')) url = s
-			else orderId = s
-		} else {
-			const o = asObj(data)
-			url = jStrAny(o, ['payUrl', 'url', 'cashierUrl'])
-			orderId = jStrAny(o, ['orderId', 'id'])
-		}
-		if (url != '') {
-			uni.navigateTo({ url: `/pages/common/webview?title=${encodeURIComponent('支付')}&url=${encodeURIComponent(url)}` })
-		} else if (orderId != '') {
-			uni.navigateTo({ url: `/pages/order/detail?id=${orderId}` })
-		} else {
-			uni.showToast({ title: '下单成功，请在订单中完成支付', icon: 'none' })
-			setTimeout(() => { uni.navigateTo({ url: '/pages/order/list?status=0' }) }, 800)
-		}
 	}
 
 	// 确认购买：调用一级购买接口

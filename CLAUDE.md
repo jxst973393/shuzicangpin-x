@@ -144,5 +144,6 @@
   - 首页发售日历模块取最近 2 个首发；公告列表 / 详情接真实接口（正文 HTML）
 - [x] 社区接真实接口（`MOCK_COMMUNITY`，待真机核对）：列表（全部 / 热门）、帖子详情 `pages/community/detail`（评论 / 回复 / 删除、收藏、分享、删除自己的帖子）、发布 `pages/community/publish`（多图上传）；点赞 / 收藏统一在 `utils/post-actions.uts`，详情改动通过 `post:changed / post:deleted / post:published` 事件同步列表。后端 Long ID 一律以字符串传参
 - [x] 阶段 1 我的藏品：编号列表 `pages/collection/items`、我的藏品详情 `mine-detail`、转赠 `transfer`、支付密码弹窗组件 `pay-password`（转赠 / 寄售 / 购买共用）、藏品详情的发售历程弹窗。整体计划见 `docs/开发计划.md`
+- [x] 阶段 2 第 1 轮 藏品集市：集市首页 `pages/market/index`、市场详情 `pages/market/detail`、购买寄售；入口统一走 `utils/market.uts`（受 `FEATURE_MARKET` 控制）；下单结果处理统一为 `utils/order-actions.uts` 的 handleOrderResult
 - [ ] 设置页及侧边栏其余菜单页面
 - 鸿蒙：`manifest.json` 的 `app-harmony.distribute.bundleName` 待填；`.hbuilderx/launch.json` 鸿蒙输出目录已设为工程内 `unpackage/dist/*/app-harmony`
