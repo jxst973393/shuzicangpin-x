@@ -291,7 +291,7 @@
 	.grid { flex-direction: row; flex-wrap: wrap; justify-content: space-between; padding: 20rpx 18rpx 0; }
 	.consign { width: 348rpx; margin-bottom: 18rpx; border-radius: $radius-md; overflow: hidden; background-color: $color-bg; box-shadow: $shadow-card; }
 	.consign-img { width: 348rpx; height: 300rpx; }
-	.consign-name { margin: 12rpx 16rpx 0; font-size: $font-base; color: $color-text; font-weight: 500; lines: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.consign-name { margin: 12rpx 16rpx 0; font-size: $font-base; color: $color-text; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 	.consign-line { flex-direction: row; align-items: center; justify-content: space-between; padding: 8rpx 16rpx 16rpx; }
 	.consign-sub { font-size: 20rpx; color: $color-verified; }
 	.consign-price { font-size: $font-md; color: $color-text; font-weight: 500; }
@@ -311,7 +311,7 @@
 	.profile-row { flex-direction: row; align-items: center; }
 	.avatar { width: 112rpx; height: 112rpx; border-radius: 56rpx; border: 2rpx solid $color-white-60; }
 	.profile-info { flex: 1; margin-left: 16rpx; }
-	.nickname { font-size: $font-xl; font-weight: 500; color: $color-white; lines: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 520rpx; }
+	.nickname { font-size: $font-xl; font-weight: 500; color: $color-white; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 520rpx; }
 	.verified { flex-direction: row; align-items: center; align-self: flex-start; margin-top: 6rpx; background-color: $color-verified-bg; border-radius: 6rpx; padding-right: 8rpx; }
 	.verified-icon { width: 34rpx; height: 34rpx; }
 	.verified-text { font-size: $font-xs; color: $color-verified; white-space: nowrap; }

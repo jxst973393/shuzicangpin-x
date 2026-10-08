@@ -159,7 +159,7 @@
 	.goods { flex-direction: row; padding: 20rpx; background-color: $color-settings-bg; border-radius: $radius-lg; }
 	.goods-img { width: 120rpx; height: 120rpx; border-radius: $radius-sm; }
 	.goods-info { flex: 1; margin-left: 20rpx; justify-content: center; }
-	.goods-name { font-size: $font-md; color: $color-text; font-weight: 500; lines: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.goods-name { font-size: $font-md; color: $color-text; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 	.goods-spec { margin-top: 12rpx; flex-direction: row; align-items: center; }
 	.goods-spec-label { font-size: $font-sm; color: $color-text-3; }
 	.goods-spec-tag { margin-left: 12rpx; padding: 0 10rpx; font-size: 22rpx; color: $color-tag-green; background-color: $color-tag-green-bg; border-radius: 6rpx; }

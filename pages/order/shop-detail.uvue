@@ -326,7 +326,7 @@
 	.img { width: 180rpx; height: 180rpx; border-radius: $radius-md; }
 	.goods-info { flex: 1; margin-left: 18rpx; }
 	.goods-line { flex-direction: row; justify-content: space-between; }
-	.name { flex: 1; font-size: $font-md; color: $color-text; font-weight: 500; lines: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.name { flex: 1; font-size: $font-md; color: $color-text; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 	.price { margin-left: 16rpx; font-size: $font-md; color: $color-text; }
 	.sub { margin-top: 6rpx; font-size: $font-sm; color: $color-text-4; }
 	.chips { flex-direction: row; justify-content: flex-end; margin-top: 6rpx; }

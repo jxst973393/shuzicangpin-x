@@ -97,7 +97,7 @@
 	.info { flex-direction: row; }
 	.img { width: 220rpx; height: 220rpx; border-radius: $radius-md; }
 	.info-right { flex: 1; margin-left: 22rpx; padding-top: 16rpx; }
-	.name { font-size: $font-lg; font-weight: 700; color: $color-text; lines: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.name { font-size: $font-lg; font-weight: 700; color: $color-text; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 	.serial { margin-top: 12rpx; font-size: $font-sm; color: $color-text-3; }
 	.floor { margin-top: 24rpx; height: 60rpx; padding: 0 20rpx; border-radius: $radius-sm; background-color: $color-primary-light; flex-direction: row; align-items: center; justify-content: space-between; }
 	.floor-label { font-size: 22rpx; color: $color-text-2; }

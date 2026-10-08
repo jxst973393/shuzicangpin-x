@@ -138,7 +138,7 @@
 	.row { flex-direction: row; align-items: center; height: 112rpx; margin: 0 18rpx; border-bottom: 1rpx solid $color-bg-block; }
 	.img { width: 72rpx; height: 72rpx; border-radius: $radius-sm; }
 	.info { flex: 1; margin-left: 16rpx; }
-	.name { font-size: $font-sm; color: $color-text; font-weight: 500; lines: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.name { font-size: $font-sm; color: $color-text; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 	.serial { margin-top: 6rpx; font-size: 22rpx; color: $color-verified; }
 	.btn { width: 132rpx; height: 58rpx; border-radius: $radius-pill; align-items: center; justify-content: center; }
 	.btn-red { background-color: $color-primary; }

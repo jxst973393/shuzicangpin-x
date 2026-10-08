@@ -272,7 +272,7 @@
 	.stock { margin-left: 12rpx; margin-bottom: 8rpx; font-size: 22rpx; color: $color-primary; }
 	.buyers { flex: 1; text-align: right; margin-bottom: 8rpx; font-size: 22rpx; color: $color-text-4; }
 	.name { margin-top: 10rpx; font-size: $font-lg; color: $color-text; }
-	.desc { margin-top: 10rpx; font-size: 22rpx; color: $color-text-3; lines: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.desc { margin-top: 10rpx; font-size: 22rpx; color: $color-text-3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 	.limit { margin-top: 20rpx; height: 80rpx; border-radius: $radius-sm; background-image: linear-gradient(to right, $color-bg-block, $color-limit-gold-bg); align-items: flex-end; justify-content: center; padding-right: 30rpx; }
 	.limit-text { font-size: $font-sm; color: $color-limit-gold; }
 

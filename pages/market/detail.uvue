@@ -382,7 +382,7 @@
 	.head { flex-direction: row; padding: 20rpx 18rpx; }
 	.head-img { width: 200rpx; height: 200rpx; border-radius: $radius-md; }
 	.head-info { flex: 1; margin-left: 20rpx; }
-	.head-name { font-size: $font-lg; font-weight: 700; color: $color-text; lines: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.head-name { font-size: $font-lg; font-weight: 700; color: $color-text; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 	.head-creator { margin-top: 8rpx; flex-direction: row; align-items: center; }
 	.head-avatar { width: 28rpx; height: 28rpx; border-radius: 14rpx; }
 	.head-creator-name { margin-left: 8rpx; font-size: $font-sm; color: $color-text-2; }
@@ -422,7 +422,7 @@
 	.sell-row { flex-direction: row; align-items: center; padding: 16rpx 0; border-top: 1rpx solid $color-bg-block; }
 	.sell-img { width: 70rpx; height: 70rpx; border-radius: $radius-sm; }
 	.sell-info { flex: 1; margin-left: 14rpx; }
-	.sell-name { font-size: $font-base; color: $color-text; lines: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.sell-name { font-size: $font-base; color: $color-text; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 	.sell-serial { margin-top: 4rpx; font-size: 20rpx; color: $color-text-4; }
 	.sell-wallet { margin-right: 20rpx; font-size: $font-sm; color: $color-limit-gold; white-space: nowrap; }
 	.sell-price { font-size: $font-base; color: $color-text; white-space: nowrap; }

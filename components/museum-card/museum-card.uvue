@@ -27,5 +27,5 @@
 	.info { position: absolute; left: 42rpx; top: 70rpx; }
 	.museum { font-size: $font-base; color: $color-white-60; }
 	.dynasty { font-size: $font-md; color: $color-museum-text; margin-top: 64rpx; font-weight: 500; }
-	.name { font-size: $font-md; color: $color-museum-text; margin-top: 16rpx; font-weight: 700; max-width: 400rpx; lines: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.name { font-size: $font-md; color: $color-museum-text; margin-top: 16rpx; font-weight: 700; max-width: 400rpx; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 </style>

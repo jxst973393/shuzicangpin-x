@@ -253,8 +253,8 @@
 	.activity-card { width: 554rpx; height: 470rpx; margin-right: 32rpx; border-radius: $radius-lg; background-color: $color-bg; box-shadow: $shadow-card; }
 	.activity-cover { width: 554rpx; height: 316rpx; border-top-left-radius: $radius-lg; border-top-right-radius: $radius-lg; }
 	.activity-info { padding: 36rpx 32rpx 32rpx; }
-	.activity-name { font-size: $font-md; color: $color-title-dark; font-weight: 500; lines: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-	.activity-desc { margin-top: 14rpx; font-size: 26rpx; color: $color-text-3; lines: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.activity-name { font-size: $font-md; color: $color-title-dark; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.activity-desc { margin-top: 14rpx; font-size: 26rpx; color: $color-text-3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 	/* 发布按钮 */
 	.publish { position: fixed; right: 22rpx; z-index: 95; width: 96rpx; height: 96rpx; border-radius: 48rpx; box-shadow: $shadow-float; }

@@ -95,7 +95,7 @@
 	.clock { width: 26rpx; height: 26rpx; }
 	.countdown-text { margin-left: 6rpx; font-size: 22rpx; color: $color-white; white-space: nowrap; }
 	.info { flex: 1; margin-left: 18rpx; }
-	.name { margin-top: 8rpx; font-size: $font-md; font-weight: 700; color: $color-text; lines: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.name { margin-top: 8rpx; font-size: $font-md; font-weight: 700; color: $color-text; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 	.tags { margin-top: 10rpx; flex-direction: row; }
 	.tag-gap { width: 14rpx; }
 	.ribbon { margin-top: 14rpx; flex-direction: row; align-items: center; height: 56rpx; }

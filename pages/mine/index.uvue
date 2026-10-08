@@ -591,12 +591,12 @@
 	.avatar { width: 102rpx; height: 102rpx; border-radius: 51rpx; }
 	.user-info { flex: 1; margin-left: 14rpx; }
 	.user-row { flex-direction: row; align-items: center; }
-	.nickname { font-size: $font-lg; color: $color-text; font-weight: 500; max-width: 260rpx; lines: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.nickname { font-size: $font-lg; color: $color-text; font-weight: 500; max-width: 260rpx; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 	.level { white-space: nowrap; margin-left: 20rpx; font-size: $font-lg; color: $color-text; font-weight: 500; }
 	.verified { flex-direction: row; align-items: center; margin-left: 16rpx; }
 	.verified-icon { width: 36rpx; height: 36rpx; }
 	.verified-text { white-space: nowrap; font-size: $font-xs; color: $color-verified; }
-	.meta { margin-top: 6rpx; font-size: $font-sm; color: $color-text-3; line-height: 36rpx; lines: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.meta { margin-top: 6rpx; font-size: $font-sm; color: $color-text-3; line-height: 36rpx; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 	.home-link { flex-direction: row; align-items: center; padding-top: 16rpx; height: 56rpx; }
 	.home-link-text { white-space: nowrap; font-size: $font-sm; color: $color-text-2; }
 	.home-link-arrow { margin-left: 6rpx; font-size: $font-md; color: $color-text-2; }

@@ -230,7 +230,7 @@
 	.row { flex-direction: row; align-items: center; margin: 0 18rpx; padding: 20rpx 0; border-bottom: 1rpx solid $color-bg-block; }
 	.row-img { width: 110rpx; height: 110rpx; border-radius: $radius-sm; }
 	.row-info { flex: 1; margin-left: 18rpx; }
-	.row-name { font-size: $font-base; color: $color-text; font-weight: 500; lines: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.row-name { font-size: $font-base; color: $color-text; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 	.row-sub { margin-top: 6rpx; font-size: 22rpx; color: $color-text-3; }
 	.row-price { font-size: $font-md; color: $color-text; font-weight: 700; }
 </style>

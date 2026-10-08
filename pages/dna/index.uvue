@@ -118,7 +118,7 @@
 	.card { margin: 20rpx 18rpx 0; padding: 24rpx; background-color: $color-bg; border-radius: $radius-lg; }
 	.card-title { font-size: $font-md; font-weight: 700; color: $color-text; margin-bottom: 10rpx; }
 	.bar-row { flex-direction: row; align-items: center; height: 60rpx; }
-	.bar-name { width: 200rpx; font-size: $font-sm; color: $color-text-2; lines: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.bar-name { width: 200rpx; font-size: $font-sm; color: $color-text-2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 	.bar-track { flex: 1; height: 20rpx; }
 	.bar { height: 20rpx; border-radius: 10rpx; background-color: $color-primary; }
 	.bar-count { width: 60rpx; text-align: right; font-size: $font-sm; color: $color-text; }

@@ -451,7 +451,7 @@
 	.price-unit { font-size: $font-md; color: $color-text; margin-bottom: 8rpx; }
 	.price { font-size: 64rpx; font-weight: 500; color: $color-text; }
 	.name-row { margin-top: 10rpx; flex-direction: row; align-items: center; }
-	.name { font-size: $font-lg; color: $color-text; margin-right: 16rpx; lines: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 480rpx; }
+	.name { font-size: $font-lg; color: $color-text; margin-right: 16rpx; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 480rpx; }
 	.price-space { flex: 1; }
 	.sold { margin-bottom: 12rpx; font-size: $font-sm; color: $color-text-4; }
 	.steps { margin-top: 20rpx; height: 84rpx; flex-direction: row; align-items: center; padding-left: 16rpx; border-radius: $radius-sm; background-image: linear-gradient(to right, $color-bg-block, $color-limit-gold-bg); }
@@ -460,7 +460,7 @@
 	.step-num { font-size: 22rpx; color: $color-text-4; }
 	.step-num-active { color: $color-white; }
 	.step-info { flex: 1; align-items: flex-end; padding-right: 16rpx; }
-	.step-title { font-size: 22rpx; color: $color-text-3; lines: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.step-title { font-size: 22rpx; color: $color-text-3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 	.step-sub { margin-top: 4rpx; font-size: 20rpx; color: $color-text-4; }
 	.step-tag { height: 84rpx; padding: 0 26rpx; border-top-right-radius: $radius-sm; border-bottom-right-radius: $radius-sm; background-color: $color-limit-gold-bg; justify-content: center; }
 	.step-tag-text { font-size: $font-sm; color: $color-limit-gold; font-weight: 700; }
@@ -469,7 +469,7 @@
 	.deal { margin-top: 18rpx; flex-direction: row; align-items: center; }
 	.deal-img { width: 72rpx; height: 72rpx; border-radius: $radius-sm; }
 	.deal-text { margin-left: 16rpx; padding: 6rpx 14rpx; border-left: 4rpx solid $color-text; background-color: $color-bg-block; font-size: 22rpx; color: $color-text-2; }
-	.brief { margin-top: 12rpx; font-size: $font-sm; color: $color-text-3; lines: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.brief { margin-top: 12rpx; font-size: $font-sm; color: $color-text-3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 	.features { flex-direction: row; justify-content: space-around; align-items: center; height: 72rpx; margin-top: 16rpx; background-color: $color-detail-feature; }
 	.feature { font-size: $font-sm; color: $color-text; }

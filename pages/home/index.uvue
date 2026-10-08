@@ -212,7 +212,7 @@
 	.banner-img { position: absolute; left: 0; top: 170rpx; width: 750rpx; height: 450rpx; }
 	.banner-card { position: absolute; left: 18rpx; right: 18rpx; top: 562rpx; height: 258rpx; border-radius: $radius-xl; padding: 86rpx 44rpx 0; background-image: linear-gradient(to bottom right, $color-bg, $color-card-warm); }
 	.banner-title { white-space: nowrap; font-size: $font-lg; color: $color-title-dark; font-weight: 700; line-height: 50rpx; }
-	.banner-subtitle { font-size: 26rpx; color: $color-text-4; margin-top: 16rpx; lines: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.banner-subtitle { font-size: 26rpx; color: $color-text-4; margin-top: 16rpx; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 	.indicator { position: absolute; left: 0; right: 0; top: 790rpx; flex-direction: row; justify-content: center; }
 	.indicator-dot { width: 20rpx; height: 4rpx; margin: 0 4rpx; background-color: $color-border; border-radius: 2rpx; }
 	.indicator-dot-active { width: 46rpx; background-color: $color-text-4; }

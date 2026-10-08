@@ -30,6 +30,6 @@
 	.line { flex: 1; width: 2rpx; background-color: $color-timeline-idle; }
 	.cover { width: 104rpx; height: 104rpx; border-radius: $radius-sm; }
 	.info { flex: 1; margin-left: 14rpx; justify-content: space-between; height: 104rpx; }
-	.name { font-size: $font-base; color: $color-text; line-height: 32rpx; lines: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.name { font-size: $font-base; color: $color-text; line-height: 32rpx; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 	.price { font-size: $font-base; color: $color-text; font-weight: 500; line-height: 30rpx; }
 </style>

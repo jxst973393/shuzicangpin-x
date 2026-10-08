@@ -68,7 +68,7 @@
 	.head { flex-direction: row; align-items: center; }
 	.avatar { width: 86rpx; height: 86rpx; border-radius: 43rpx; }
 	.author { flex: 1; margin-left: 16rpx; }
-	.name { font-size: $font-md; color: $color-text; lines: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.name { font-size: $font-md; color: $color-text; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 	.verified { flex-direction: row; align-items: center; align-self: flex-start; margin-top: 8rpx; background-color: $color-verified-bg; border-radius: 6rpx; padding-right: 8rpx; }
 	.verified-icon { width: 34rpx; height: 34rpx; }
 	.verified-text { white-space: nowrap; font-size: $font-xs; color: $color-verified; }

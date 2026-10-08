@@ -157,7 +157,7 @@
 	.img-tall { height: 440rpx; }
 	.body { padding: 14rpx 16rpx 18rpx; }
 	.name-line { flex-direction: row; align-items: center; }
-	.name { font-size: $font-base; font-weight: 700; color: $color-text; lines: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.name { font-size: $font-base; font-weight: 700; color: $color-text; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 	.tag { margin-left: 10rpx; padding: 2rpx 8rpx; font-size: 20rpx; color: $color-tag-green; background-color: $color-tag-green-bg; border-radius: 4rpx; }
 	.tag-off { color: $color-text-3; background-color: $color-bg-block; }
 	.limit { margin-top: 10rpx; flex-direction: row; }
@@ -169,7 +169,7 @@
 	.drawer-scroll { flex: 1; }
 	.group { margin-top: 20rpx; font-size: $font-md; color: $color-text; }
 	.chips { flex-direction: row; flex-wrap: wrap; justify-content: space-between; }
-	.chip { width: 244rpx; height: 72rpx; line-height: 72rpx; margin-top: 24rpx; text-align: center; border-radius: $radius-pill; background-color: $color-bg; font-size: $font-sm; color: $color-text-2; lines: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.chip { width: 244rpx; height: 72rpx; line-height: 72rpx; margin-top: 24rpx; text-align: center; border-radius: $radius-pill; background-color: $color-bg; font-size: $font-sm; color: $color-text-2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 	.chip-on { background-color: $color-primary; color: $color-white; }
 	.drawer-btns { flex-direction: row; justify-content: space-between; padding-top: 20rpx; }
 	.dbtn { width: 244rpx; height: 90rpx; border-radius: $radius-pill; background-color: $color-text; align-items: center; justify-content: center; }

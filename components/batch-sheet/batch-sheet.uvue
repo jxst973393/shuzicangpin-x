@@ -75,7 +75,7 @@
 	.info { flex-direction: row; }
 	.img { width: 220rpx; height: 220rpx; border-radius: $radius-md; }
 	.info-right { flex: 1; margin-left: 22rpx; padding-top: 20rpx; }
-	.name { font-size: $font-lg; font-weight: 700; color: $color-text; lines: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.name { font-size: $font-lg; font-weight: 700; color: $color-text; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 	.sub { margin-top: 14rpx; font-size: 22rpx; color: $color-text-3; }
 	.label-line { flex-direction: row; align-items: center; }
 	.label { margin-top: 30rpx; font-size: $font-md; color: $color-text; }

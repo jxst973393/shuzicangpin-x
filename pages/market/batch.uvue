@@ -138,7 +138,7 @@
 	.info { flex-direction: row; }
 	.img { width: 220rpx; height: 220rpx; border-radius: $radius-md; }
 	.info-right { flex: 1; margin-left: 22rpx; padding-top: 10rpx; }
-	.name { font-size: $font-lg; font-weight: 700; color: $color-text; margin-bottom: 14rpx; lines: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.name { font-size: $font-lg; font-weight: 700; color: $color-text; margin-bottom: 14rpx; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 	.row { flex-direction: row; justify-content: space-between; height: 42rpx; align-items: center; }
 	.row-label { font-size: 22rpx; color: $color-text-4; }
 	.row-value { font-size: 22rpx; color: $color-text-4; }

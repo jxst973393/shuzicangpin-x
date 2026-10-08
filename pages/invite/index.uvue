@@ -142,13 +142,13 @@
 	.codes { position: absolute; left: 160rpx; top: 420rpx; width: 470rpx; }
 	.code-row { flex-direction: row; align-items: center; height: 56rpx; }
 	.code-label { width: 160rpx; font-size: $font-base; color: $color-invite-text; white-space: nowrap; }
-	.code-value { flex: 1; font-size: $font-sm; color: $color-text-3; lines: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.code-value { flex: 1; font-size: $font-sm; color: $color-text-3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 	.code-copy { margin-left: 12rpx; padding-left: 12rpx; border-left: 1rpx solid $color-text-4; font-size: $font-sm; color: $color-text-3; }
 	.card { margin: 10rpx 18rpx 0; padding: 30rpx 34rpx 10rpx; background-color: $color-invite-card; border-radius: $radius-lg; border: 1rpx solid $color-invite-accent; }
 	.card-title { font-size: $font-md; color: $color-text; font-weight: 500; margin-bottom: 20rpx; }
 	.item { flex-direction: row; align-items: center; height: 80rpx; padding: 0 20rpx; margin-bottom: 12rpx; background-color: $color-invite-item; border-radius: $radius-md; }
 	.item-avatar { width: 44rpx; height: 44rpx; border-radius: 22rpx; }
-	.item-name { margin-left: 10rpx; font-size: $font-sm; color: $color-text; max-width: 180rpx; lines: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.item-name { margin-left: 10rpx; font-size: $font-sm; color: $color-text; max-width: 180rpx; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 	.item-mid { flex: 1; margin-left: 16rpx; font-size: 22rpx; color: $color-text-4; white-space: nowrap; }
 	.item-tag { margin-right: 12rpx; font-size: 22rpx; color: $color-text-3; white-space: nowrap; }
 	.item-right { font-size: $font-sm; color: $color-invite-accent; white-space: nowrap; }

@@ -327,11 +327,11 @@
 	.wenmai-cover { width: 146rpx; height: 144rpx; border-radius: $radius-md; }
 	.wenmai-author { flex-direction: row; align-items: center; margin-top: 12rpx; }
 	.wenmai-avatar { width: 28rpx; height: 28rpx; border-radius: 14rpx; }
-	.wenmai-name { flex: 1; margin-left: 6rpx; font-size: 22rpx; color: $color-text-2; lines: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.wenmai-name { flex: 1; margin-left: 6rpx; font-size: 22rpx; color: $color-text-2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 	.art-item { flex: 1; align-items: center; }
 	.art-item-divider { border-left: 1rpx solid $color-border; }
 	.art-cover { width: 100rpx; height: 144rpx; }
-	.art-name { max-width: 100%; margin-top: 12rpx; font-size: 22rpx; color: $color-text-2; lines: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.art-name { margin-top: 12rpx; font-size: 22rpx; color: $color-text-2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 	/* 花藏精选 */
 	.section-title { padding: 48rpx 30rpx 28rpx; font-size: $font-lg; font-weight: 700; color: $color-text; }
@@ -344,11 +344,11 @@
 	.featured-info { position: absolute; left: 14rpx; right: 14rpx; bottom: 22rpx; }
 	.featured-row { flex-direction: row; align-items: center; }
 	.featured-row-between { justify-content: space-between; margin-top: 20rpx; }
-	.featured-name { font-size: $font-md; font-weight: 700; color: $color-white; max-width: 190rpx; lines: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.featured-name { font-size: $font-md; font-weight: 700; color: $color-white; max-width: 190rpx; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 	.featured-type { white-space: nowrap; margin-left: 12rpx; padding: 0 10rpx; font-size: 22rpx; color: $color-featured-tag; background-color: $color-featured-tag-bg; border-radius: 6rpx; }
 	.featured-author { flex-direction: row; align-items: center; flex: 1; }
 	.featured-avatar { width: 28rpx; height: 28rpx; border-radius: 14rpx; }
-	.featured-author-name { flex: 1; margin-left: 6rpx; font-size: 22rpx; color: $color-white-60; lines: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.featured-author-name { flex: 1; margin-left: 6rpx; font-size: 22rpx; color: $color-white-60; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 	/* 分类 + 瀑布流 */
 	.tabs { background-color: $color-bg; padding: 0 20rpx; border-bottom: 1rpx solid $color-bg-block; margin-top: 10rpx; }

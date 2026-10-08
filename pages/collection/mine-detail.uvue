@@ -252,7 +252,7 @@
 	.nav-bar { flex-direction: row; align-items: center; height: 88rpx; }
 	.back { width: 88rpx; height: 88rpx; align-items: center; justify-content: center; }
 	.back-img { width: 30rpx; height: 42rpx; }
-	.nav-title { flex: 1; font-size: $font-lg; color: $color-white; font-weight: 500; lines: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-right: 30rpx; }
+	.nav-title { flex: 1; font-size: $font-lg; color: $color-white; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-right: 30rpx; }
 	.state { align-items: center; }
 	.state-text { font-size: $font-base; color: $color-stage-text-sub; }
 
@@ -278,7 +278,7 @@
 	.story-text { font-size: $font-base; line-height: 44rpx; color: $color-text-2; padding-bottom: 16rpx; }
 	.row { flex-direction: row; align-items: center; height: 72rpx; border-top: 1rpx solid $color-bg-block; }
 	.row-label { width: 160rpx; font-size: $font-sm; color: $color-text-3; }
-	.row-value { flex: 1; font-size: $font-sm; color: $color-text; text-align: right; lines: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.row-value { flex: 1; font-size: $font-sm; color: $color-text; text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 	.row-value-mono { font-family: monospace; }
 	.row-copy { margin-left: 16rpx; font-size: 22rpx; color: $color-text-3; }
 </style>

@@ -181,7 +181,7 @@
 	.goods-img { width: 160rpx; height: 160rpx; border-radius: $radius-md; }
 	.goods-info { flex: 1; margin-left: 14rpx; }
 	.goods-row { flex-direction: row; justify-content: space-between; align-items: center; }
-	.goods-name { flex: 1; font-size: $font-md; font-weight: 500; color: $color-text; lines: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.goods-name { flex: 1; font-size: $font-md; font-weight: 500; color: $color-text; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 	.goods-price { margin-left: 12rpx; font-size: $font-md; color: $color-text; white-space: nowrap; }
 	.goods-sub { margin-top: 10rpx; font-size: $font-sm; color: $color-text-4; }
 	.line { flex-direction: row; justify-content: space-between; align-items: center; height: 64rpx; }

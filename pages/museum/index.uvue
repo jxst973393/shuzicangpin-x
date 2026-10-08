@@ -184,7 +184,7 @@
 	.coin-icon { width: 46rpx; height: 46rpx; line-height: 46rpx; text-align: center; border-radius: 23rpx; background-color: $color-white-80; font-size: $font-sm; color: $color-hall-gold-dark; }
 	.coin-value { margin-left: 14rpx; font-size: $font-lg; font-weight: 700; color: $color-text; }
 	.board { flex: 1; margin-left: 40rpx; padding: 10rpx 16rpx; border-radius: $radius-sm; background-color: $color-hall-red; border: 2rpx solid $color-hall-gold; }
-	.board-text { font-size: 22rpx; color: $color-white; lines: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.board-text { font-size: 22rpx; color: $color-white; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 	.claim { width: 86rpx; height: 86rpx; margin-left: 12rpx; border-radius: $radius-md; background-image: linear-gradient(to bottom, $color-hall-red-light, $color-hall-red); border: 3rpx solid $color-hall-gold; align-items: center; justify-content: center; }
 	.claim-text { font-size: 24rpx; line-height: 30rpx; text-align: center; color: $color-hall-gold; font-weight: 700; }
 	.tools { flex-direction: row; justify-content: flex-end; padding: 24rpx 18rpx 0; }

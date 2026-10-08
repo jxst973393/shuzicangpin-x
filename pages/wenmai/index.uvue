@@ -119,7 +119,7 @@
 	.card { margin-bottom: 16rpx; background-color: $color-bg; border-radius: $radius-md; overflow: hidden; }
 	.card-img { width: 348rpx; height: 340rpx; }
 	.card-body { padding: 12rpx 16rpx 18rpx; }
-	.card-name { font-size: $font-base; font-weight: 700; color: $color-text; lines: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.card-name { font-size: $font-base; font-weight: 700; color: $color-text; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 	.card-tag { padding: 2rpx 8rpx; font-size: 20rpx; color: $color-tag-green; background-color: $color-tag-green-bg; border-radius: 4rpx; }
 	.card-limit { margin-top: 10rpx; flex-direction: row; }
 	.card-price { margin-top: 10rpx; text-align: right; font-size: $font-md; color: $color-text; }

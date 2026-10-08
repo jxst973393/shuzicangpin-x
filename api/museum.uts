@@ -94,5 +94,3 @@ export async function autoPlace(emptySlots: number): Promise<number> {
 	}
 	return placed
 }
-	await post('/api/museum/autoPlace', {} as UTSJSONObject)
-}

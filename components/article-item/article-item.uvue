@@ -23,7 +23,7 @@
 <style lang="scss">
 	.item { flex-direction: row; align-items: flex-start; padding-top: 22rpx; }
 	.info { flex: 1; height: 186rpx; margin-right: 26rpx; justify-content: flex-end; border-bottom: 1rpx solid $color-border; padding-bottom: 12rpx; }
-	.title { font-size: $font-md; color: $color-text; font-weight: 700; line-height: 44rpx; lines: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.title { font-size: $font-md; color: $color-text; font-weight: 700; line-height: 44rpx; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 	.author { font-size: $font-base; color: $color-text-3; margin-top: 10rpx; line-height: 40rpx; }
 	.time { margin-top: 18rpx; flex-direction: row; }
 	.time-text { white-space: nowrap; font-size: $font-sm; color: $color-text-4; }

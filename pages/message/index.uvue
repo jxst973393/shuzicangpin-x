@@ -67,5 +67,5 @@
 	.line { flex-direction: row; align-items: center; }
 	.title { flex: 1; font-size: $font-md; font-weight: 700; color: $color-text; }
 	.time { font-size: $font-sm; color: $color-text-4; }
-	.content { margin-top: 8rpx; font-size: $font-sm; color: $color-text-3; lines: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.content { margin-top: 8rpx; font-size: $font-sm; color: $color-text-3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 </style>
