@@ -8,6 +8,8 @@
 				<text class="back-icon">‹</text>
 			</view>
 			<image v-if="qrCode != ''" class="qr" :src="qrCode" mode="aspectFit" @click="previewQr" />
+			<!-- 后端没返回邀请二维码图片时，用邀请链接本地生成 -->
+			<view v-else-if="inviteLink != ''" class="qr"><qr-code :text="inviteLink" :size="120" /></view>
 			<view class="codes">
 				<view class="code-row">
 					<text class="code-label">我的邀请码</text>
@@ -44,6 +46,7 @@
 </template>
 
 <script setup lang="uts">
+	import { SHARE_H5_URL } from '@/config/env.uts'
 	import { Invitee, PageResult } from '@/types/index.uts'
 	import { getInvitees } from '@/api/invite.uts'
 	import { authState } from '@/utils/auth.uts'
@@ -57,7 +60,7 @@
 	const inviteCode = authState.user?.uid ?? ''
 	const qrCode = authState.user?.inviteQrCode ?? ''
 	// 邀请链接：后端暂无单独字段，按登录接口返回的邀请链接格式拼接（h5 邀请页 + inviteCode），待后端确认
-	const inviteLink = inviteCode != '' ? `https://h5.xingjitu.cc/#/pages/index/index?inviteCode=${inviteCode}` : ''
+	const inviteLink = inviteCode != '' ? `${SHARE_H5_URL}?inviteCode=${inviteCode}` : ''
 
 	// 邀请列表分页
 	const invitees = ref<Invitee[]>([])
@@ -135,7 +138,7 @@
 	.header-bg { position: absolute; left: 0; top: 0; width: 750rpx; height: 540rpx; }
 	.back { position: absolute; left: 0; width: 96rpx; height: 88rpx; align-items: center; justify-content: center; }
 	.back-icon { font-size: 56rpx; color: $color-invite-text; }
-	.qr { position: absolute; left: 534rpx; top: 276rpx; width: 120rpx; height: 120rpx; background-color: $color-white; border-radius: $radius-sm; }
+	.qr { position: absolute; left: 534rpx; top: 276rpx; width: 120rpx; height: 120rpx; background-color: $color-white; border-radius: $radius-sm; overflow: hidden; }
 	.codes { position: absolute; left: 160rpx; top: 420rpx; width: 470rpx; }
 	.code-row { flex-direction: row; align-items: center; height: 56rpx; }
 	.code-label { width: 160rpx; font-size: $font-base; color: $color-invite-text; white-space: nowrap; }

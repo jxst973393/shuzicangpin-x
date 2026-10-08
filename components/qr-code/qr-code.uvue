@@ -1,0 +1,29 @@
+<template>
+	<!-- 二维码（utils/qrcode.uts 生成矩阵，用 view 方块渲染，可被 takeSnapshot 截进海报）
+	     使用：<qr-code text="https://..." :size="120" />（size 单位 rpx，含 2 格白边）；内容过长无法生成时显示占位 -->
+	<view class="qr" :style="{ width: size + 'rpx', height: size + 'rpx', padding: (cell * 2) + 'rpx' }">
+		<view v-for="(row, y) in rows" :key="y" class="row">
+			<view v-for="(c, x) in row" :key="x" :class="c ? 'cell cell-dark' : 'cell'" :style="{ width: cell + 'rpx', height: cell + 'rpx' }" />
+		</view>
+		<text v-if="rows.length == 0" class="empty">二维码</text>
+	</view>
+</template>
+
+<script setup lang="uts">
+	import { makeQrMatrix } from '@/utils/qrcode.uts'
+
+	const props = withDefaults(defineProps<{ text: string, size?: number }>(), { size: 120 })
+
+	// 二维码矩阵（内容变化时重新生成）
+	const rows = computed((): boolean[][] => props.text != '' ? makeQrMatrix(props.text) : ([] as boolean[][]))
+	// 单格边长（rpx）：总尺寸 / (模块数 + 4 格白边)
+	const cell = computed((): number => rows.value.length > 0 ? props.size / (rows.value.length + 4) : 0)
+</script>
+
+<style lang="scss">
+	.qr { background-color: $color-white; }
+	.row { flex-direction: row; }
+	.cell { background-color: $color-white; }
+	.cell-dark { background-color: $color-text; }
+	.empty { font-size: 20rpx; color: $color-text-4; }
+</style>

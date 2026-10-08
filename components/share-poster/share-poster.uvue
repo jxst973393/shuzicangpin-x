@@ -2,7 +2,7 @@
 	<!-- 分享海报弹窗（design/分享.png、帖子详情分享.png）：海报卡（大图 + 标题 + 描述 + 花藏品牌 + 二维码）、右上角保存、
 	     底部 分享至动态 / 微信好友 / QQ 好友 + 取消
 	     海报用 takeSnapshot 截成图片：保存到相册 / 系统分享。微信、QQ 未接 SDK，统一走系统分享面板
-	     二维码暂为设计稿裁的占位图（TODO 下载页链接确定后生成真实二维码）
+	     二维码：SHARE_H5_URL（config/env.uts）+ 当前用户邀请码，utils/qrcode.uts 本地生成
 	     使用：<share-poster :show="x" :image="..." :title="..." desc="..." @close="x = false" /> -->
 	<view v-if="show" class="mask" @click="close">
 		<view class="poster-wrap" @click.stop="noop">
@@ -16,7 +16,7 @@
 							<text class="brand-name">花藏</text>
 							<text class="brand-tip">扫码打开花藏APP，探索有趣数字藏品</text>
 						</view>
-						<image class="qrcode" src="/static/images/share/temp-qrcode.png" mode="aspectFit" />
+						<qr-code :text="qrText" :size="120" />
 					</view>
 				</view>
 			</view>
@@ -44,7 +44,8 @@
 </template>
 
 <script setup lang="uts">
-	import { requireLogin } from '@/utils/auth.uts'
+	import { requireLogin, authState } from '@/utils/auth.uts'
+	import { SHARE_H5_URL } from '@/config/env.uts'
 	import { SAFE_BOTTOM, rpx } from '@/utils/device.uts'
 
 	const props = withDefaults(defineProps<{
@@ -60,6 +61,11 @@
 
 	const bottomPad = SAFE_BOTTOM + rpx(20)
 	const posterRef = ref<UniElement | null>(null)
+	// 二维码内容：H5 落地页，登录时带上邀请码
+	const qrText = computed((): string => {
+		const code = authState.user?.uid ?? ''
+		return code != '' ? `${SHARE_H5_URL}?inviteCode=${code}` : SHARE_H5_URL
+	})
 
 	// 阻止点击内容关闭
 	const noop = () => {}
@@ -121,7 +127,6 @@
 	.brand-info { flex: 1; }
 	.brand-name { font-size: 40rpx; font-weight: 700; color: $color-primary; }
 	.brand-tip { margin-top: 6rpx; font-size: 20rpx; color: $color-text-3; }
-	.qrcode { width: 120rpx; height: 120rpx; }
 	.save { position: absolute; right: 20rpx; top: 20rpx; width: 70rpx; height: 70rpx; border-radius: $radius-md; background-color: $color-mask; align-items: center; justify-content: center; }
 	.save-text { font-size: $font-xl; color: $color-white; }
 	.bottom { position: absolute; left: 0; right: 0; bottom: 0; padding: 0 30rpx; }
