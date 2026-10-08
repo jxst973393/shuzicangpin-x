@@ -176,6 +176,7 @@
 	import { handleDrawerSelect, openMessages } from '@/utils/drawer.uts'
 	import { openShop } from '@/utils/shop.uts'
 	import { fillUserStats } from '@/utils/user-stats.uts'
+	import { FEATURE_SHOP } from '@/config/env.uts'
 	import { openMarket } from '@/utils/market.uts'
 
 	type Stat = { label: string, value: string, action: string }
@@ -280,7 +281,18 @@
 	 * 订单入口：待付款 → 藏品订单「待付款」；待发货 / 待收货 / 退款售后 → 实物订单（受 FEATURE_SHOP 控制）；挂售 → 集市「我的交易」
 	 */
 	const onOrderEntry = (o: OrderEntry) => {
-		if (o.key == 'unpaid') { go('/pages/order/list?status=0'); return }
+		if (o.key == 'unpaid') {
+			// 待付款分藏品订单（真实接口）和实物订单（受 FEATURE_SHOP 控制）
+			if (!FEATURE_SHOP) { go('/pages/order/list?status=0'); return }
+			uni.showActionSheet({
+				itemList: ['藏品订单', '实物 / 兑换订单'],
+				success: (res) => {
+					if (res.tapIndex == 0) go('/pages/order/list?status=0')
+					else openShop('/pages/order/shop?status=unpaid')
+				}
+			})
+			return
+		}
 		if (o.key == 'listing') { openMarket('/pages/market/mine'); return }
 		const status = o.key == 'unshipped' ? 'unshipped' : (o.key == 'unreceived' ? 'unreceived' : 'aftersale')
 		openShop(`/pages/order/shop?status=${status}`)

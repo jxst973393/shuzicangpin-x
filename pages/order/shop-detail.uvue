@@ -1,0 +1,260 @@
+<template>
+	<!-- 实物订单详情（设计稿 订单详情*.png 的实物状态；无单独设计稿，样式同藏品订单详情）：
+	     状态头（待付款显示倒计时）、收货地址、商品卡、金额明细、订单信息；底部按状态显示操作：
+	     待付款 → 取消订单 / 去支付；待发货 / 待收货 → 查看物流（待收货可确认收货）；已完成 → 申请售后
+	     数据见 api/shop.uts（MOCK_SHOP 时为内存订单：支付为模拟支付，并提供「模拟发货」方便测试完整流程）
+	     参数 id；入口：实物购买 / 购物车结算 / 文脉兑换 / 藏品兑换实物下单后、实物订单列表 -->
+	<view class="page" :style="{ paddingBottom: (bottomPad + 120) + 'px' }">
+		<page-nav title="订单详情" />
+		<view v-if="order == null" class="state" @click="load"><text class="state-text">{{ loadError ? '加载失败，点击重试' : '加载中…' }}</text></view>
+		<view v-else>
+			<view class="status">
+				<text class="status-text">{{ order!.statusText }}</text>
+				<text v-if="order!.status == 'unpaid'" class="status-sub">{{ remainMs > 0 ? `请在 ${remainText} 内完成支付，超时订单将自动取消` : '订单已超时' }}</text>
+				<text v-else-if="order!.status == 'unshipped'" class="status-sub">商家正在备货，预计 1–3 天内发货</text>
+				<text v-else-if="order!.status == 'unreceived'" class="status-sub">商品已发出，请注意查收</text>
+				<text v-else-if="order!.status == 'cancelled'" class="status-sub">订单已取消</text>
+			</view>
+
+			<view v-if="order!.address != ''" class="card addr">
+				<view class="dot" />
+				<view class="addr-info">
+					<text class="addr-text">{{ order!.address }}</text>
+					<text class="addr-sub">{{ order!.receiver }}</text>
+				</view>
+			</view>
+
+			<view class="card">
+				<view class="goods">
+					<image class="img" :src="order!.image" mode="aspectFill" />
+					<view class="goods-info">
+						<text class="name">{{ order!.name }}</text>
+						<text class="sub">{{ order!.spec }}</text>
+					</view>
+					<view class="goods-right">
+						<text class="price">{{ unit }}{{ order!.price }}</text>
+						<text class="sub">× {{ order!.quantity }}</text>
+					</view>
+				</view>
+				<view class="row"><text class="label">{{ order!.kind == 'exchange' ? '获取方式' : '商品总价' }}</text><text class="value">{{ order!.kind == 'exchange' ? '藏品兑换' : `${unit}${goodsTotal}` }}</text></view>
+				<view class="row"><text class="label">运费</text><text class="value">¥{{ order!.freight }}</text></view>
+				<view class="row"><text class="label label-strong">{{ order!.status == 'unpaid' ? '应付' : '实付' }}</text><text class="value value-strong">{{ unit }}{{ order!.total }}</text></view>
+			</view>
+
+			<view class="card">
+				<view class="row"><text class="label">订单编号</text><text class="value">{{ order!.orderNo }}</text><text class="copy" @click="copyNo">复制</text></view>
+				<view class="row"><text class="label">下单时间</text><text class="value">{{ order!.createTime }}</text></view>
+				<view v-if="order!.payTime != ''" class="row"><text class="label">付款时间</text><text class="value">{{ order!.payTime }}</text></view>
+				<view class="row"><text class="label">订单类型</text><text class="value">{{ kindText }}</text></view>
+			</view>
+			<text v-if="isMock" class="mock-tip">当前为演示数据（MOCK_SHOP），支付与发货均为模拟</text>
+		</view>
+
+		<view v-if="order != null" class="bottom" :style="{ paddingBottom: bottomPad + 'px' }">
+			<template v-if="order!.status == 'unpaid'">
+				<view class="btn btn-gray" @click="onCancel"><text class="btn-text btn-text-gray">取消订单</text></view>
+				<view class="btn" @click="onPay"><text class="btn-text">去支付 {{ unit }}{{ order!.total }}</text></view>
+			</template>
+			<template v-else-if="order!.status == 'unshipped' || order!.status == 'unreceived'">
+				<view v-if="isMock && order!.status == 'unshipped'" class="btn btn-gray" @click="onMockShip"><text class="btn-text btn-text-gray">模拟发货</text></view>
+				<view class="btn btn-gray" @click="toLogistics"><text class="btn-text btn-text-gray">查看物流</text></view>
+				<view v-if="order!.status == 'unreceived'" class="btn" @click="onConfirm"><text class="btn-text">确认收货</text></view>
+			</template>
+			<template v-else-if="order!.status == 'done'">
+				<view class="btn btn-gray" @click="toAftersale"><text class="btn-text btn-text-gray">申请售后</text></view>
+			</template>
+		</view>
+	</view>
+</template>
+
+<script setup lang="uts">
+	import { ShopOrder } from '@/types/index.uts'
+	import { getShopOrder, payShopOrder, cancelShopOrder, confirmReceive, mockShip } from '@/api/shop.uts'
+	import { MOCK_SHOP } from '@/config/env.uts'
+	import { asObj, jStrAny } from '@/utils/json.uts'
+	import { formatCountdown } from '@/utils/time.uts'
+	import { errorMessage } from '@/utils/validate.uts'
+	import { SAFE_BOTTOM, rpx } from '@/utils/device.uts'
+
+	const bottomPad = SAFE_BOTTOM + rpx(20)
+	const isMock = MOCK_SHOP
+	let orderId = ''
+	const order = ref<ShopOrder | null>(null)
+	const loadError = ref(false)
+	const remainMs = ref(0)
+	let timer = 0
+	let paying = false
+
+	// 金额单位：文脉兑换为积分，其余为人民币
+	const unit = computed((): string => order.value?.kind == 'wenmai' ? '积分 ' : '¥')
+	// 商品总价 = 单价 × 数量
+	const goodsTotal = computed((): string => {
+		const o = order.value
+		if (o == null) return ''
+		const n = parseFloat(o.price) * o.quantity
+		return isNaN(n) ? o.price : (o.kind == 'wenmai' ? `${Math.round(n)}` : n.toFixed(2))
+	})
+	// 订单类型文字
+	const kindText = computed((): string => {
+		const k = order.value?.kind ?? ''
+		if (k == 'wenmai') return '文脉兑换'
+		if (k == 'exchange') return '藏品兑换实物'
+		return '实物购买'
+	})
+	// 倒计时文字
+	const remainText = computed((): string => formatCountdown(remainMs.value))
+
+	// 待付款倒计时（到点重新加载，订单会变为已取消）
+	function startCountdown() {
+		if (timer != 0) { clearInterval(timer); timer = 0 }
+		const o = order.value
+		if (o == null || o.status != 'unpaid' || o.expireTime <= 0) return
+		const tick = () => {
+			remainMs.value = Math.max(0, o.expireTime - Date.now())
+			if (remainMs.value <= 0 && timer != 0) { clearInterval(timer); timer = 0; load() }
+		}
+		tick()
+		timer = setInterval(tick, 1000)
+	}
+
+	// 加载订单
+	async function load(): Promise<void> {
+		loadError.value = false
+		try {
+			order.value = await getShopOrder(orderId)
+			startCountdown()
+		} catch (e) {
+			loadError.value = true
+		}
+	}
+
+	// 通知列表刷新
+	function changed() { uni.$emit('shopOrder:changed', null) }
+
+	// 去支付：假数据直接成功；真实接口返回收银台链接时打开支付页
+	const onPay = () => {
+		const o = order.value
+		if (o == null || paying) return
+		uni.showModal({
+			title: '确认支付',
+			content: isMock ? `模拟支付 ${unit.value}${o.total}（演示数据，不会真实扣款）` : `支付 ${unit.value}${o.total}`,
+			confirmText: '支付',
+			success: (res) => {
+				if (!res.confirm) return
+				paying = true
+				uni.showLoading({ title: '支付中' })
+				payShopOrder(o.id).then((data) => {
+					uni.hideLoading()
+					paying = false
+					const url = jStrAny(asObj(data), ['payUrl', 'url', 'cashierUrl'])
+					if (url != '') {
+						uni.navigateTo({ url: `/pages/common/webview?title=${encodeURIComponent('支付')}&url=${encodeURIComponent(url)}` })
+						return
+					}
+					uni.showToast({ title: '支付成功', icon: 'none' })
+					changed()
+					load()
+				}).catch((e) => {
+					uni.hideLoading()
+					paying = false
+					const msg = errorMessage(e)
+					uni.showToast({ title: msg != '' ? msg : '支付失败', icon: 'none' })
+				})
+			}
+		})
+	}
+
+	// 取消订单
+	const onCancel = () => {
+		uni.showModal({
+			title: '取消订单',
+			content: '确定取消该订单吗？',
+			success: (res) => {
+				if (!res.confirm) return
+				cancelShopOrder(orderId).then(() => {
+					uni.showToast({ title: '订单已取消', icon: 'none' })
+					changed()
+					load()
+				}).catch((e) => {
+					const msg = errorMessage(e)
+					uni.showToast({ title: msg != '' ? msg : '取消失败', icon: 'none' })
+				})
+			}
+		})
+	}
+
+	// 确认收货
+	const onConfirm = () => {
+		uni.showModal({
+			title: '确认收货',
+			content: '请确认已收到商品且完好无损',
+			success: (res) => {
+				if (!res.confirm) return
+				confirmReceive(orderId).then(() => {
+					uni.showToast({ title: '已确认收货', icon: 'none' })
+					changed()
+					load()
+				})
+			}
+		})
+	}
+
+	// 演示：模拟商家发货
+	const onMockShip = () => {
+		mockShip(orderId)
+		uni.showToast({ title: '已模拟发货', icon: 'none' })
+		changed()
+		load()
+	}
+
+	// 物流 / 售后 / 复制单号
+	const toLogistics = () => { uni.navigateTo({ url: `/pages/exchange/logistics?orderId=${orderId}` }) }
+	const toAftersale = () => { uni.navigateTo({ url: `/pages/aftersale/type?orderId=${orderId}` }) }
+	const copyNo = () => {
+		const o = order.value
+		if (o != null) uni.setClipboardData({ data: o.orderNo, success: (_) => { uni.showToast({ title: '已复制', icon: 'none' }) } })
+	}
+
+	// 参数 id
+	onLoad((options: OnLoadOptions) => {
+		orderId = options['id'] ?? ''
+		load()
+	})
+	// 从支付页返回时刷新状态
+	onShow(() => { if (order.value != null) load() })
+	onUnload(() => { if (timer != 0) clearInterval(timer) })
+</script>
+
+<style lang="scss">
+	.page { background-color: $color-bg-page; }
+	.state { padding: 160rpx 0; align-items: center; }
+	.state-text { font-size: $font-base; color: $color-text-4; }
+	.status { padding: 40rpx 30rpx; background-color: $color-text; }
+	.status-text { font-size: $font-xl; font-weight: 700; color: $color-white; }
+	.status-sub { margin-top: 10rpx; font-size: $font-sm; color: $color-white-80; }
+	.card { margin: 20rpx 18rpx 0; padding: 20rpx 24rpx; background-color: $color-bg; border-radius: $radius-lg; }
+	.addr { flex-direction: row; align-items: center; }
+	.dot { width: 16rpx; height: 16rpx; border-radius: 8rpx; background-color: $color-primary; }
+	.addr-info { flex: 1; margin-left: 18rpx; }
+	.addr-text { font-size: $font-md; color: $color-text; }
+	.addr-sub { margin-top: 6rpx; font-size: $font-sm; color: $color-text-3; }
+	.goods { flex-direction: row; align-items: center; padding-bottom: 16rpx; }
+	.img { width: 140rpx; height: 140rpx; border-radius: $radius-md; }
+	.goods-info { flex: 1; margin-left: 18rpx; }
+	.goods-right { align-items: flex-end; }
+	.name { font-size: $font-md; color: $color-text; font-weight: 500; }
+	.sub { margin-top: 6rpx; font-size: $font-sm; color: $color-text-3; }
+	.price { font-size: $font-base; color: $color-text; }
+	.row { flex-direction: row; align-items: center; height: 60rpx; }
+	.label { flex: 1; font-size: $font-sm; color: $color-text-3; }
+	.label-strong { color: $color-text; }
+	.value { font-size: $font-sm; color: $color-text-2; }
+	.value-strong { font-size: $font-lg; font-weight: 700; color: $color-primary; }
+	.copy { margin-left: 12rpx; padding-left: 12rpx; border-left: 1rpx solid $color-border; font-size: $font-sm; color: $color-text-3; }
+	.mock-tip { margin: 24rpx 0; text-align: center; font-size: 22rpx; color: $color-text-4; }
+	.bottom { position: fixed; left: 0; right: 0; bottom: 0; flex-direction: row; justify-content: flex-end; padding: 16rpx 24rpx 0; background-color: $color-bg; }
+	.btn { height: 80rpx; padding: 0 36rpx; margin-left: 16rpx; border-radius: $radius-pill; background-color: $color-text; align-items: center; justify-content: center; }
+	.btn-gray { background-color: $color-bg-block; }
+	.btn-text { font-size: $font-base; color: $color-white; white-space: nowrap; }
+	.btn-text-gray { color: $color-text; }
+</style>

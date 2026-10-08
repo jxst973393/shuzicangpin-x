@@ -58,16 +58,27 @@ export async function getShopGoods(id: string, kind: string): Promise<ShopGoodsD
 	return toGoodsDetail(await get(`${path}?id=${id}`, null), id, kind)
 }
 
-// 立即购买实物：POST /api/shop/order/create，返回下单结果（交给 utils/order-actions.uts 的 handleOrderResult）
-export async function createShopOrder(goodsId: string, quantity: number, addressId: string, couponId: string): Promise<any | null> {
-	if (MOCK_SHOP) return await delay<any | null>(null, 400)
-	return await post('/api/shop/order/create', { goodsId: goodsId, quantity: quantity, addressId: addressId, couponId: couponId } as UTSJSONObject)
+// 立即购买实物：POST /api/shop/order/create { goodsId, quantity, addressId, couponId }
+// 返回下单结果（{ orderId } 或支付链接），交给 utils/shop.uts 的 handleShopOrderResult
+export async function createShopOrder(goods: ShopGoodsDetail, quantity: number, address: Address, couponId: string): Promise<any | null> {
+	if (MOCK_SHOP) {
+		const o = mockAddOrder('shop', goods.name, goods.images.length > 0 ? goods.images[0] : '', '实体物品', goods.price, quantity, '0.00', address)
+		return await delay<any | null>({ orderId: o.id } as UTSJSONObject, 400)
+	}
+	return await post('/api/shop/order/create', { goodsId: goods.id, quantity: quantity, addressId: address.id, couponId: couponId } as UTSJSONObject)
 }
 
-// 文脉兑换：POST /api/wenmai/exchange
-export async function exchangeWenmai(goodsId: string, quantity: number): Promise<any | null> {
-	if (MOCK_SHOP) return await delay<any | null>(null, 400)
-	return await post('/api/wenmai/exchange', { goodsId: goodsId, quantity: quantity } as UTSJSONObject)
+// 文脉兑换：POST /api/wenmai/exchange { goodsId, quantity }（积分直接扣，无需付款，订单直接待发货）
+export async function exchangeWenmai(goods: ShopGoodsDetail, quantity: number): Promise<any | null> {
+	if (MOCK_SHOP) {
+		const o = mockAddOrder('wenmai', goods.name, goods.images.length > 0 ? goods.images[0] : '', '寄存', goods.price, quantity, '0.00', null)
+		o.status = 'unshipped'
+		o.statusText = shopStatusText('unshipped')
+		o.payTime = nowText()
+		o.expireTime = 0
+		return await delay<any | null>({ orderId: o.id } as UTSJSONObject, 400)
+	}
+	return await post('/api/wenmai/exchange', { goodsId: goods.id, quantity: quantity } as UTSJSONObject)
 }
 
 // ============ 购物车 ============
@@ -147,10 +158,21 @@ export async function addToCart(goodsId: string, name: string, image: string, sp
 	await post('/api/shop/cart/add', { goodsId: goodsId, spec: spec, quantity: 1 } as UTSJSONObject)
 }
 
-// 购物车结算：POST /api/shop/order/createFromCart { cartIds, addressId, couponId }
-export async function checkoutCart(cartIds: string[], addressId: string, couponId: string): Promise<any | null> {
-	if (MOCK_SHOP) return await delay<any | null>(null, 400)
-	return await post('/api/shop/order/createFromCart', { cartIds: cartIds, addressId: addressId, couponId: couponId } as UTSJSONObject)
+// 购物车结算：POST /api/shop/order/createFromCart { cartIds, addressId, couponId }；假数据模式生成一个合并订单并移出购物车
+export async function checkoutCart(items: CartItem[], address: Address, couponId: string): Promise<any | null> {
+	if (MOCK_SHOP) {
+		let qty = 0
+		let amount = 0
+		items.forEach((c: CartItem) => { qty += c.quantity; amount += parseFloat(c.price) * c.quantity })
+		const first = items[0]
+		const name = items.length > 1 ? `${first.name} 等 ${items.length} 件` : first.name
+		const o = mockAddOrder('shop', name, first.image, first.spec, first.price, qty, '0.00', address)
+		o.total = amount.toFixed(2)
+		const ids = items.map((c: CartItem): string => c.id)
+		cart = cart.filter((c: CartItem): boolean => !ids.includes(c.id))
+		return await delay<any | null>({ orderId: o.id } as UTSJSONObject, 400)
+	}
+	return await post('/api/shop/order/createFromCart', { cartIds: items.map((c: CartItem): string => c.id), addressId: address.id, couponId: couponId } as UTSJSONObject)
 }
 
 // ============ 优惠券 ============
@@ -277,39 +299,139 @@ export async function getWenmaiGoods(): Promise<WenmaiGoods[]> {
 }
 
 // ============ 实物 / 兑换订单 ============
+// 后端约定：列表 GET /api/shop/order/page?status=、详情 GET /api/shop/order/detail?id=、
+// 支付 POST /api/shop/order/pay { id } → 支付链接 payUrl（或 SDK 参数，待定）、取消 POST /api/shop/order/cancel { id }、确认收货 POST /api/shop/order/confirm { id }
+
+// 待付款有效期（与藏品订单一致按 15 分钟）
+const PAY_TIMEOUT = 15 * 60 * 1000
 
 // 状态 → 文字
-function shopStatusText(s: string): string {
+export function shopStatusText(s: string): string {
+	if (s == 'unpaid') return '待付款'
 	if (s == 'unshipped') return '待发货'
 	if (s == 'unreceived') return '待收货'
 	if (s == 'aftersale') return '退款售后'
+	if (s == 'cancelled') return '已取消'
 	return '已完成'
 }
 
-// 实物订单列表：GET /api/shop/order/page?status=（unshipped / unreceived / done / aftersale）&current=&size=
-export async function getShopOrders(status: string, page: number, pageSize: number): Promise<PageResult<ShopOrder>> {
-	if (MOCK_SHOP) {
-		const list: ShopOrder[] = []
-		if (page == 1) for (let i = 0; i < 2; i++) list.push({ id: `SO${status}${i}`, status: status, statusText: shopStatusText(status), name: '西汉青铜器', image: VASE, spec: '实体物品', price: '188.00', quantity: 1, createTime: '2026-09-12 09:12' } as ShopOrder)
-		return await delay<PageResult<ShopOrder>>({ list: list, total: list.length, page: page, pageSize: pageSize } as PageResult<ShopOrder>)
-	}
-	const raw = rawPage(await get(`/api/shop/order/page?status=${status}&current=${page}&size=${pageSize}`, null))
-	const list = raw.items.map((x: any): ShopOrder => {
-		const o = asObj(x)
-		const st = jStr(o, 'status', status)
-		return {
-			id: jStrAny(o, ['id', 'orderId']), status: st, statusText: jStr(o, 'statusText', shopStatusText(st)),
-			name: jStrAny(o, ['goodsName', 'name']), image: jStrAny(o, ['image', 'cover']), spec: jStr(o, 'spec'),
-			price: jStrAny(o, ['totalAmount', 'price']), quantity: jNumAny(o, ['quantity', 'num'], 1), createTime: jStr(o, 'createTime')
-		} as ShopOrder
-	})
-	return { list: list, total: raw.total, page: page, pageSize: pageSize } as PageResult<ShopOrder>
+// 当前时间文字 yyyy-MM-dd HH:mm
+function nowText(): string {
+	const d = new Date()
+	const p = (n: number): string => n < 10 ? `0${n}` : `${n}`
+	return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`
 }
 
-// 确认收货：POST /api/shop/order/confirm { id }
+// 内存里的订单（假数据模式：下单生成、支付 / 取消 / 收货修改状态，重启 App 清空）
+let orders: ShopOrder[] = []
+
+// 复制订单（避免页面直接改到内存数据）
+function copyOrder(o: ShopOrder): ShopOrder {
+	return {
+		id: o.id, orderNo: o.orderNo, kind: o.kind, status: o.status, statusText: o.statusText, name: o.name, image: o.image, spec: o.spec,
+		price: o.price, quantity: o.quantity, freight: o.freight, total: o.total, address: o.address, receiver: o.receiver,
+		createTime: o.createTime, payTime: o.payTime, expireTime: o.expireTime
+	} as ShopOrder
+}
+
+/**
+ * 假数据模式新增一个待付款订单（实物购买、购物车结算、藏品兑换运费共用；文脉兑换由调用方改为待发货）
+ * price 为单价，total = 单价 × 数量 + 运费
+ */
+export function mockAddOrder(kind: string, name: string, image: string, spec: string, price: string, quantity: number, freight: string, address: Address | null): ShopOrder {
+	const now = Date.now()
+	const unit = parseFloat(price)
+	const fee = parseFloat(freight)
+	const total = (isNaN(unit) ? 0 : unit) * quantity + (isNaN(fee) ? 0 : fee)
+	const o = {
+		id: `SO${now}`, orderNo: `HC${now}`, kind: kind, status: 'unpaid', statusText: shopStatusText('unpaid'),
+		name: name, image: image, spec: spec, price: price, quantity: quantity, freight: freight,
+		total: kind == 'wenmai' ? `${Math.round(total)}` : total.toFixed(2),
+		address: address != null ? `${address.region}${address.detail}` : '',
+		receiver: address != null ? `${address.name} ${address.phone}` : '',
+		createTime: nowText(), payTime: '', expireTime: now + PAY_TIMEOUT
+	} as ShopOrder
+	orders.unshift(o)
+	return o
+}
+
+// 假数据：超时未付款的订单自动取消
+function expireOrders() {
+	const now = Date.now()
+	orders.forEach((o: ShopOrder) => {
+		if (o.status == 'unpaid' && o.expireTime > 0 && now > o.expireTime) { o.status = 'cancelled'; o.statusText = shopStatusText('cancelled') }
+	})
+}
+
+// 后端订单 → ShopOrder
+function toShopOrder(x: any): ShopOrder {
+	const o = asObj(x)
+	const st = jStr(o, 'status', 'unpaid')
+	return {
+		id: jStrAny(o, ['id', 'orderId']), orderNo: jStr(o, 'orderNo'), kind: jStr(o, 'kind', 'shop'), status: st, statusText: jStr(o, 'statusText', shopStatusText(st)),
+		name: jStrAny(o, ['goodsName', 'name']), image: jStrAny(o, ['image', 'cover']), spec: jStr(o, 'spec'),
+		price: jStr(o, 'price'), quantity: jNumAny(o, ['quantity', 'num'], 1), freight: jStr(o, 'freight', '0.00'), total: jStrAny(o, ['totalAmount', 'total']),
+		address: jStr(o, 'address'), receiver: jStr(o, 'receiver'), createTime: jStr(o, 'createTime'), payTime: jStr(o, 'payTime'),
+		expireTime: jNumAny(o, ['expireTimestamp'], 0)
+	} as ShopOrder
+}
+
+// 订单列表：status 为空表示全部
+export async function getShopOrders(status: string, page: number, pageSize: number): Promise<PageResult<ShopOrder>> {
+	if (MOCK_SHOP) {
+		expireOrders()
+		const list = orders.filter((o: ShopOrder): boolean => status == '' || o.status == status).map((o: ShopOrder): ShopOrder => copyOrder(o))
+		const start = (page - 1) * pageSize
+		return await delay<PageResult<ShopOrder>>({ list: list.slice(start, start + pageSize), total: list.length, page: page, pageSize: pageSize } as PageResult<ShopOrder>)
+	}
+	const raw = rawPage(await get(`/api/shop/order/page?status=${status}&current=${page}&size=${pageSize}`, null))
+	return { list: raw.items.map((x: any): ShopOrder => toShopOrder(x)), total: raw.total, page: page, pageSize: pageSize } as PageResult<ShopOrder>
+}
+
+// 订单详情
+export async function getShopOrder(id: string): Promise<ShopOrder> {
+	if (MOCK_SHOP) {
+		expireOrders()
+		const o = orders.find((x: ShopOrder): boolean => x.id == id)
+		if (o == null) throw new Error('订单不存在')
+		return await delay<ShopOrder>(copyOrder(o), 200)
+	}
+	return toShopOrder(await get(`/api/shop/order/detail?id=${id}`, null))
+}
+
+// 修改假数据订单状态
+function mockSetStatus(id: string, status: string) {
+	const o = orders.find((x: ShopOrder): boolean => x.id == id)
+	if (o == null) return
+	o.status = status
+	o.statusText = shopStatusText(status)
+	if (status == 'unshipped') o.payTime = nowText()
+}
+
+/**
+ * 支付订单：真实接口返回支付链接 / 参数（交给 handleOrderResult 打开收银台）；
+ * 假数据模式直接标记为已支付（待发货），返回 null
+ */
+export async function payShopOrder(id: string): Promise<any | null> {
+	if (MOCK_SHOP) { mockSetStatus(id, 'unshipped'); return await delay<any | null>(null, 600) }
+	return await post('/api/shop/order/pay', { id: id } as UTSJSONObject)
+}
+
+// 取消订单（待付款）
+export async function cancelShopOrder(id: string): Promise<void> {
+	if (MOCK_SHOP) { mockSetStatus(id, 'cancelled'); await delay<boolean>(true, 300); return }
+	await post('/api/shop/order/cancel', { id: id } as UTSJSONObject)
+}
+
+// 确认收货
 export async function confirmReceive(id: string): Promise<void> {
-	if (MOCK_SHOP) { await delay<boolean>(true, 300); return }
+	if (MOCK_SHOP) { mockSetStatus(id, 'done'); await delay<boolean>(true, 300); return }
 	await post('/api/shop/order/confirm', { id: id } as UTSJSONObject)
+}
+
+// 假数据模式：模拟商家发货（订单详情页「模拟发货」按钮，仅 MOCK_SHOP 时显示）
+export function mockShip(id: string) {
+	mockSetStatus(id, 'unreceived')
 }
 
 // ============ 文脉积分明细 ============

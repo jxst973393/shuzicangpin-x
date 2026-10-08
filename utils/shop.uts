@@ -4,6 +4,7 @@
  */
 import { FEATURE_SHOP } from '@/config/env.uts'
 import { requireLogin } from '@/utils/auth.uts'
+import { asObj, jStrAny } from '@/utils/json.uts'
 
 // 打开实物商城相关页面；needLogin 为 true 时先检查登录
 export function openShop(url: string, needLogin: boolean = false) {
@@ -13,4 +14,31 @@ export function openShop(url: string, needLogin: boolean = false) {
 	}
 	if (needLogin && !requireLogin()) return
 	uni.navigateTo({ url: url })
+}
+
+/**
+ * 实物下单结果处理（实物购买、购物车结算、文脉兑换、藏品兑换运费共用）：
+ *  - 返回支付链接 payUrl / url → 内置网页打开收银台
+ *  - 返回订单号 orderId / id → 实物订单详情（可付款、看状态）
+ *  - 其他 → 实物订单列表「待付款」
+ * redirect 为 true 时用 redirectTo（下单页不保留在返回栈里）
+ */
+export function handleShopOrderResult(data: any | null, redirect: boolean = false) {
+	const o = asObj(data)
+	const payUrl = jStrAny(o, ['payUrl', 'url', 'cashierUrl'])
+	let orderId = jStrAny(o, ['orderId', 'id'])
+	if (data != null && typeof data == 'string') {
+		const s = data as string
+		if (s.startsWith('http')) { openPay(s); return }
+		orderId = s
+	}
+	if (payUrl != '') { openPay(payUrl); return }
+	const url = orderId != '' ? `/pages/order/shop-detail?id=${orderId}` : '/pages/order/shop?status=unpaid'
+	if (redirect) uni.redirectTo({ url: url })
+	else uni.navigateTo({ url: url })
+}
+
+// 打开收银台网页
+function openPay(url: string) {
+	uni.navigateTo({ url: `/pages/common/webview?title=${encodeURIComponent('支付')}&url=${encodeURIComponent(url)}` })
 }

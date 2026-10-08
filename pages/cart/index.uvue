@@ -40,7 +40,7 @@
 <script setup lang="uts">
 	import { CartItem, Address } from '@/types/index.uts'
 	import { getCart, updateCartQuantity, removeCartItems, getAddresses, checkoutCart } from '@/api/shop.uts'
-	import { handleOrderResult } from '@/utils/order-actions.uts'
+	import { handleShopOrderResult } from '@/utils/shop.uts'
 	import { errorMessage } from '@/utils/validate.uts'
 	import { SAFE_BOTTOM, rpx } from '@/utils/device.uts'
 
@@ -100,7 +100,7 @@
 
 	// 删除勾选的条目
 	const removeChecked = () => {
-		const ids = items.value.filter((c: CartItem): boolean => c.checked).map((c: CartItem): string => c.id)
+		const picked = items.value.filter((c: CartItem): boolean => c.checked)
 		if (ids.length == 0) { uni.showToast({ title: '请先勾选', icon: 'none' }); return }
 		uni.showModal({
 			title: '删除',
@@ -117,9 +117,9 @@
 	// 商品详情
 	const toGoods = (c: CartItem) => { uni.navigateTo({ url: `/pages/goods/detail?id=${c.goodsId}&kind=physical` }) }
 
-	// 结算：取默认地址（没有就去添加）→ 确认 → 下单，结果交给 handleOrderResult
+	// 结算：取默认地址（没有就去添加）→ 确认 → 下单，结果交给 handleShopOrderResult（进入实物订单详情付款）
 	async function doCheckout(): Promise<void> {
-		const ids = items.value.filter((c: CartItem): boolean => c.checked).map((c: CartItem): string => c.id)
+		const picked = items.value.filter((c: CartItem): boolean => c.checked)
 		let addr: Address | null = null
 		try {
 			const list = await getAddresses()
@@ -133,11 +133,11 @@
 		const a = addr!
 		uni.showModal({
 			title: '确认结算',
-			content: `共 ${ids.length} 件，合计 ¥${totalText.value}，寄送到 ${a.region}${a.detail}`,
+			content: `共 ${picked.length} 件，合计 ¥${totalText.value}，寄送到 ${a.region}${a.detail}`,
 			success: (res) => {
 				if (!res.confirm) return
-				checkoutCart(ids, a.id, '').then((data) => {
-					handleOrderResult(data)
+				checkoutCart(picked, a, '').then((data) => {
+					handleShopOrderResult(data)
 				}).catch((e) => {
 					const msg = errorMessage(e)
 					uni.showToast({ title: msg != '' ? msg : '结算失败', icon: 'none' })

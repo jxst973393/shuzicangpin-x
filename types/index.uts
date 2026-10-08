@@ -780,14 +780,22 @@ export type TaskItem = {
 // 实物 / 兑换订单（GET /api/shop/order/page，后端暂无）
 export type ShopOrder = {
 	id: string
-	status: string // unshipped 待发货 / unreceived 待收货 / done 已完成 / aftersale 退款售后
+	orderNo: string
+	kind: string // shop 实物购买 / wenmai 文脉兑换 / exchange 藏品兑换实物（运费）
+	status: string // unpaid 待付款 / unshipped 待发货 / unreceived 待收货 / done 已完成 / aftersale 退款售后 / cancelled 已取消
 	statusText: string
-	name: string
+	name: string // 多件时为「第一件名称 等 N 件」
 	image: string
 	spec: string
-	price: string
+	price: string // 单价（文脉为积分）
 	quantity: number
+	freight: string
+	total: string // 应付合计（文脉为积分）
+	address: string
+	receiver: string // 收件人 + 电话
 	createTime: string
+	payTime: string
+	expireTime: number // 待付款截止时间戳（毫秒），0 表示无
 }
 
 // 文脉积分明细

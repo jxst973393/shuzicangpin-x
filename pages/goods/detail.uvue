@@ -1,7 +1,7 @@
 <template>
 	<!-- 实物 / 文脉商品详情（design/实物藏品详情.png、文脉藏品详情.png）：同一页面按 kind 区分
 	     physical：人民币价格、配送地址、创作者、链上信息、「立即购买」；wenmai：文脉积分价格、寄存说明、「立即兑换」
-	     数据来自 api/shop.uts（MOCK_SHOP 切换假数据 / 真实接口）；购买 / 兑换结果交给 handleOrderResult
+	     数据来自 api/shop.uts（MOCK_SHOP 切换假数据 / 真实接口）；购买 / 兑换结果交给 handleShopOrderResult（进入实物订单详情）
 	     参数 id = 商品 ID，kind = physical | wenmai；入口：文脉专区、商城实体藏品 -->
 	<view class="page" :style="{ paddingBottom: (bottomPad + 110) + 'px' }">
 		<view v-if="detail == null" class="state" :style="{ paddingTop: (statusBarHeight + 200) + 'px' }">
@@ -112,7 +112,7 @@
 <script setup lang="uts">
 	import { ShopGoodsDetail, Address } from '@/types/index.uts'
 	import { getShopGoods, addToCart, getAddresses, createShopOrder, exchangeWenmai } from '@/api/shop.uts'
-	import { handleOrderResult } from '@/utils/order-actions.uts'
+	import { handleShopOrderResult } from '@/utils/shop.uts'
 	import { errorMessage } from '@/utils/validate.uts'
 	import { requireLogin } from '@/utils/auth.uts'
 	import { STATUS_BAR_HEIGHT, SAFE_BOTTOM, rpx } from '@/utils/device.uts'
@@ -126,8 +126,8 @@
 	const swiperIndex = ref(0)
 	const favorite = ref(false)
 	const addressText = ref('请选择收货地址')
-	// 当前收货地址 ID（实物下单用）
-	let addressId = ''
+	// 当前收货地址（实物下单用）
+	let address: Address | null = null
 	// 正在下单，防重复点击
 	let buying = false
 
@@ -183,29 +183,30 @@
 	const onAddCart = () => {
 		const d = detail.value
 		if (d == null || !requireLogin()) return
-		addToCart(d.id, d.name, d.images.length > 0 ? d.images[0] : '', '实体', `${d.price}.00`).then(() => {
+		addToCart(d.id, d.name, d.images.length > 0 ? d.images[0] : '', '实体', parseFloat(d.price).toFixed(2)).then(() => {
 			uni.showToast({ title: '已加入购物车', icon: 'none' })
 		})
 	}
 
 	/**
-	 * 立即购买（实物，需要收货地址）/ 立即兑换（文脉）：确认后调用接口，结果交给 handleOrderResult
-	 * 假数据模式下接口返回 null，会提示「下单成功」并进入订单列表
+	 * 立即购买（实物，需要收货地址）/ 立即兑换（文脉）：确认后下单，结果交给 handleShopOrderResult
+	 * 进入实物订单详情（待付款可付款；假数据模式为模拟支付）
 	 */
 	const onBuy = () => {
 		const d = detail.value
 		if (d == null || buying || !requireLogin()) return
-		if (!isWenmai.value && addressId == '') { toAddress(); return }
+		const addr = address
+		if (!isWenmai.value && addr == null) { toAddress(); return }
 		uni.showModal({
 			title: isWenmai.value ? '确认兑换' : '确认购买',
 			content: isWenmai.value ? `使用 ${d.price} 文脉积分兑换「${d.name}」？` : `以 ¥${d.price} 购买「${d.name}」，寄送到 ${addressText.value}？`,
 			success: (res) => {
 				if (!res.confirm) return
 				buying = true
-				const task = isWenmai.value ? exchangeWenmai(d.id, 1) : createShopOrder(d.id, 1, addressId, '')
+				const task = isWenmai.value ? exchangeWenmai(d, 1) : createShopOrder(d, 1, addr!, '')
 				task.then((data) => {
 					buying = false
-					handleOrderResult(data)
+					handleShopOrderResult(data)
 				}).catch((e) => {
 					buying = false
 					const msg = errorMessage(e)
@@ -220,8 +221,8 @@
 		try {
 			const list = await getAddresses()
 			const def = list.find((a: Address): boolean => a.isDefault)
-			if (def != null && addressId == '') {
-				addressId = def.id
+			if (def != null && address == null) {
+				address = def
 				addressText.value = `${def.region}${def.detail}`
 			}
 		} catch (e) {}
@@ -245,7 +246,7 @@
 		// 地址页选择后回传
 		uni.$on('address:selected', (a: any | null) => {
 			const o = a as Address
-			addressId = o.id
+			address = o
 			addressText.value = `${o.region}${o.detail}`
 		})
 	})

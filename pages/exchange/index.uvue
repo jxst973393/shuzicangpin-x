@@ -56,9 +56,8 @@
 	import { ExchangeInfo, Address } from '@/types/index.uts'
 	import { getExchangeInfo, createExchange } from '@/api/exchange.uts'
 	import { getAddresses } from '@/api/shop.uts'
-	import { handleOrderResult } from '@/utils/order-actions.uts'
+	import { handleShopOrderResult } from '@/utils/shop.uts'
 	import { requireRealName } from '@/utils/auth.uts'
-	import { asObj, jStrAny } from '@/utils/json.uts'
 	import { errorMessage } from '@/utils/validate.uts'
 	import { STATUS_BAR_HEIGHT, SAFE_BOTTOM, rpx } from '@/utils/device.uts'
 
@@ -105,7 +104,7 @@
 		uni.showActionSheet({ itemList: i.specs, success: (res) => { spec.value = i.specs[res.tapIndex] } })
 	}
 
-	// 提交兑换：需要实名、地址、规格、勾选协议；返回订单号进物流详情，否则交给 handleOrderResult（运费支付页等）
+	// 提交兑换：需要实名、地址、规格、勾选协议；结果交给 handleShopOrderResult（进入实物订单详情付运费）
 	const submit = () => {
 		if (submitting) return
 		if (!requireRealName()) return
@@ -118,10 +117,8 @@
 			uni.hideLoading()
 			submitting = false
 			uni.$emit('collection:changed', null)
-			const orderId = jStrAny(asObj(data), ['orderId'])
-			const payUrl = jStrAny(asObj(data), ['payUrl', 'url'])
-			if (orderId != '' && payUrl == '') uni.redirectTo({ url: `/pages/exchange/logistics?orderId=${orderId}` })
-			else handleOrderResult(data)
+			// 进入实物订单详情付运费（或打开支付页）
+			handleShopOrderResult(data, true)
 		}).catch((e) => {
 			uni.hideLoading()
 			submitting = false
