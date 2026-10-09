@@ -6,6 +6,7 @@
  * 列表项结构与首页文章相同（复用 article-item），作者显示为「花藏官方」
  *  - 文章正文  GET /api/article/detail/{id}（后端暂无，MOCK_ARTICLE 控制；字段同公告）
  */
+import { fillList, fillPage, orDemo } from '@/utils/demo.uts'
 import { Article, NoticeDetail, PageResult } from '@/types/index.uts'
 import { MOCK_ARTICLE, MOCK_MALL } from '@/config/env.uts'
 import { get } from '@/utils/request.uts'
@@ -32,13 +33,18 @@ function toArticle(item: any): Article {
 export async function getNoticeList(page: number, pageSize: number): Promise<PageResult<Article>> {
 	if (MOCK_NOTICE) return await delay<PageResult<Article>>(paginate<Article>(mockAllNotices(), page, pageSize))
 	const raw = rawPage(await get(`/api/announcement/page?current=${page}&size=${pageSize}`, null))
-	return { list: raw.items.map((x: any): Article => toArticle(x)), total: raw.total, page: page, pageSize: pageSize } as PageResult<Article>
+	return fillPage<Article>({ list: raw.items.map((x: any): Article => toArticle(x)), total: raw.total, page: page, pageSize: pageSize } as PageResult<Article>, (): PageResult<Article> => paginate<Article>(mockAllNotices(), page, pageSize))
 }
 
 // 公告 / 文章正文：kind = notice 公告（真实接口）/ article 首页文章（MOCK_ARTICLE 切换）
 export async function getNoticeDetail(id: string, kind: string = 'notice'): Promise<NoticeDetail> {
 	const isArticle = kind == 'article'
 	if (MOCK_NOTICE || (isArticle && MOCK_ARTICLE)) return await delay<NoticeDetail>(mockNoticeDetail(id))
+	return await orDemo<NoticeDetail>(async (): Promise<NoticeDetail> => await fetchNoticeDetail(id, isArticle), (v: NoticeDetail): boolean => v.title == '', (): NoticeDetail => mockNoticeDetail(id))
+}
+
+// 真实接口：公告 / 文章正文
+async function fetchNoticeDetail(id: string, isArticle: boolean): Promise<NoticeDetail> {
 	const o = asObj(await get(isArticle ? `/api/article/detail/${id}` : `/api/announcement/detail/${id}`, null))
 	return {
 		id: id,

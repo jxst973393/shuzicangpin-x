@@ -4,6 +4,7 @@
  *  - 开售提醒：本机记录 + POST /api/calendar/remind { collectionId, remind }（后端待补，MOCK_PENDING 时只存本机）
  * MOCK_MALL 为 true 时使用 mock/calendar.uts
  */
+import { fillList, fillPage, orDemo } from '@/utils/demo.uts'
 import { SaleItem, LaunchItem, PageResult } from '@/types/index.uts'
 import { MOCK_MALL, MOCK_PENDING } from '@/config/env.uts'
 import { post } from '@/utils/request.uts'
@@ -65,6 +66,8 @@ export async function getSaleCalendar(page: number, pageSize: number): Promise<P
 		const list = (await getLaunchList()).filter((it: LaunchItem): boolean => it.buyTime > 0 && it.buyTime >= start)
 		list.sort((a: LaunchItem, b: LaunchItem): number => a.buyTime - b.buyTime)
 		calendarCache = list.map((it: LaunchItem): SaleItem => launchToSale(it, reminders))
+		// 演示补位：没有带开售时间的首发时用演示日历
+		calendarCache = fillList<SaleItem>(calendarCache, (): SaleItem[] => getMockSales())
 	}
 	return paginate<SaleItem>(calendarCache, page, pageSize)
 }

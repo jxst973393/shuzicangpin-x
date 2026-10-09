@@ -4,6 +4,7 @@
  *  - 绑定上级          POST /api/user/bindInvite { inviteCode }（填写他人邀请码，页面暂未使用）
  * 我的邀请码 / 二维码 / 海报来自用户信息（userCode、qrCode、invitePoster）
  */
+import { fillList, fillPage, orDemo } from '@/utils/demo.uts'
 import { Invitee, PageResult } from '@/types/index.uts'
 import { MOCK_MINE } from '@/config/env.uts'
 import { get, post } from '@/utils/request.uts'
@@ -27,12 +28,17 @@ function toInvitee(item: any): Invitee {
 
 // 我的邀请列表（分页）
 export async function getInvitees(page: number, pageSize: number): Promise<PageResult<Invitee>> {
-	if (MOCK_MINE) {
-		const list: Invitee[] = [{ id: '1', nickname: '小红设计师', avatar: AVATAR, userCode: '159***812', verified: true, walletOpened: true, reward: '10', createTime: '2026-10-12 12:20:00' } as Invitee]
-		return await delay<PageResult<Invitee>>({ list: list, total: 1, page: page, pageSize: pageSize } as PageResult<Invitee>)
+	const demo = (): PageResult<Invitee> => {
+		const list: Invitee[] = [
+			{ id: '1', nickname: '小红设计师', avatar: AVATAR, userCode: '159***812', verified: true, walletOpened: true, reward: '10', createTime: '2026-10-02 12:20:00' } as Invitee,
+			{ id: '2', nickname: '小蓝', avatar: AVATAR, userCode: '138***026', verified: true, walletOpened: false, reward: '5', createTime: '2026-10-05 09:10:00' } as Invitee,
+			{ id: '3', nickname: '花藏用户', avatar: AVATAR, userCode: '186***337', verified: false, walletOpened: false, reward: '0', createTime: '2026-10-07 20:45:00' } as Invitee
+		]
+		return { list: list, total: list.length, page: page, pageSize: pageSize } as PageResult<Invitee>
 	}
+	if (MOCK_MINE) return await delay<PageResult<Invitee>>(demo())
 	const raw = rawPage(await get(`/api/user/getUserOneInvitePage?current=${page}&size=${pageSize}`, null))
-	return { list: raw.items.map((x: any): Invitee => toInvitee(x)), total: raw.total, page: page, pageSize: pageSize } as PageResult<Invitee>
+	return fillPage<Invitee>({ list: raw.items.map((x: any): Invitee => toInvitee(x)), total: raw.total, page: page, pageSize: pageSize } as PageResult<Invitee>, demo)
 }
 
 // 绑定上级（填写邀请人的邀请码）

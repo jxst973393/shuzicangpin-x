@@ -10,6 +10,7 @@
  *  - 放置藏品  POST /api/controller/placeCollection { collectionItemId }（现有接口，已接）
  *  - 一键放置  POST /api/museum/autoPlace
  */
+import { fillList, fillPage, orDemo, demoEnabled } from '@/utils/demo.uts'
 import { MuseumSummary, HallItem, PageResult, CollectionItem, OwnedItem } from '@/types/index.uts'
 import { getMyCollections } from '@/api/user.uts'
 import { getOwnedItems } from '@/api/collection.uts'
@@ -32,6 +33,13 @@ function fmt(v: string): string {
 
 // 藏馆汇总
 export async function getMuseumSummary(): Promise<MuseumSummary> {
+	return await orDemo<MuseumSummary>(async (): Promise<MuseumSummary> => await fetchMuseumSummary(), (v: MuseumSummary): boolean => v.tokenName == '' && v.runningCount == 0, (): MuseumSummary => {
+		return { pendingAmount: '1200.34', dailyOutput: '0.6', totalOutput: '36.8', tokenName: '文脉', runningCount: 2 } as MuseumSummary
+	})
+}
+
+// 真实接口：藏馆汇总
+async function fetchMuseumSummary(): Promise<MuseumSummary> {
 	const o = asObj(await get(`/api/miner/reward/info?minerTypeId=${MUSEUM_MINER_TYPE_ID}`, null))
 	return {
 		pendingAmount: fmt(jStr(o, 'pendingAmount')),
@@ -56,7 +64,14 @@ export async function getMuseumItems(page: number, pageSize: number): Promise<Pa
 			dailyOutput: jStrAny(o, ['dailyOutput', 'speedMultiplier'])
 		} as HallItem
 	})
-	return { list: list, total: raw.total, page: page, pageSize: pageSize } as PageResult<HallItem>
+	return fillPage<HallItem>({ list: list, total: raw.total, page: page, pageSize: pageSize } as PageResult<HallItem>, (): PageResult<HallItem> => {
+		// 演示：两件已上架藏品
+		const demo: HallItem[] = [
+			{ id: 'demo1', name: '素雅青花瓶', image: '/static/images/goods/temp-vase.png', displaySerial: '#12/2340', status: 2, dailyOutput: '0.3' } as HallItem,
+			{ id: 'demo2', name: '西汉青铜器', image: '/static/images/calendar/sale-bronze.png', displaySerial: '#28/2340', status: 2, dailyOutput: '0.3' } as HallItem
+		]
+		return { list: demo, total: demo.length, page: page, pageSize: pageSize } as PageResult<HallItem>
+	})
 }
 
 // 一键收取

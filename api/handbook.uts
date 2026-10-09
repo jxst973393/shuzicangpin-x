@@ -4,6 +4,7 @@
  *  - 分类下的藏品      GET /api/controller/handbook/collections?categoryId=
  * 文档未写返回字段，按常见命名兼容；TODO 用 scripts/api_probe.py 拿到真实返回后核对
  */
+import { fillList, fillPage, orDemo } from '@/utils/demo.uts'
 import { HandbookCategory, HandbookItem } from '@/types/index.uts'
 import { MOCK_MINE } from '@/config/env.uts'
 import { get } from '@/utils/request.uts'
@@ -34,12 +35,21 @@ function toItem(item: any): HandbookItem {
 
 // 图鉴分类列表（系列）
 export async function getHandbookCategories(): Promise<HandbookCategory[]> {
-	if (MOCK_MINE) return await delay<HandbookCategory[]>([{ id: '1', name: '青铜器系列' }, { id: '2', name: '青花瓷系列' }] as HandbookCategory[])
-	return rawPage(await get('/api/controller/handbook/categories', null)).items.map((x: any): HandbookCategory => toCategory(x))
+	const demo = (): HandbookCategory[] => [{ id: 'demo1', name: '青铜器系列' }, { id: 'demo2', name: '青花瓷系列' }, { id: 'demo3', name: '玉器系列' }] as HandbookCategory[]
+	if (MOCK_MINE) return await delay<HandbookCategory[]>(demo())
+	return fillList<HandbookCategory>(rawPage(await get('/api/controller/handbook/categories', null)).items.map((x: any): HandbookCategory => toCategory(x)), demo)
 }
 
 // 某个系列下的图鉴藏品
 export async function getHandbookItems(categoryId: string): Promise<HandbookItem[]> {
-	if (MOCK_MINE) return await delay<HandbookItem[]>([{ id: '1', name: '九鼎', image: '/static/images/handbook/item-ding.png', owned: true, ownCount: 1 }] as HandbookItem[])
-	return rawPage(await get(`/api/controller/handbook/collections?categoryId=${categoryId}`, null)).items.map((x: any): HandbookItem => toItem(x))
+	const demo = (): HandbookItem[] => [
+		{ id: '1', name: '九鼎', image: '/static/images/handbook/item-ding.png', owned: true, ownCount: 1 },
+		{ id: '2', name: '方彝', image: '/static/images/handbook/item-ding.png', owned: false, ownCount: 0 },
+		{ id: '3', name: '牛尊', image: '/static/images/handbook/item-ding.png', owned: true, ownCount: 2 },
+		{ id: '4', name: '青铜爵', image: '/static/images/handbook/item-ding.png', owned: false, ownCount: 0 }
+	] as HandbookItem[]
+	if (MOCK_MINE) return await delay<HandbookItem[]>(demo())
+	// 演示分类（id 以 demo 开头）直接用演示藏品，不请求接口
+	if (categoryId.startsWith('demo')) return fillList<HandbookItem>([] as HandbookItem[], demo)
+	return fillList<HandbookItem>(rawPage(await get(`/api/controller/handbook/collections?categoryId=${categoryId}`, null)).items.map((x: any): HandbookItem => toItem(x)), demo)
 }

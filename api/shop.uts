@@ -5,6 +5,7 @@
  * 后端按清单出接口后，把 config/env.uts 的 MOCK_SHOP 改为 false 即可切换，页面不用改。
  * 若后端实际字段名不同，只需改本文件里的 toXxx 转换函数
  */
+import { fillList, fillPage, orDemo, demoEnabled } from '@/utils/demo.uts'
 import { ShopGoodsDetail, CartItem, Coupon, Address, WenmaiGoods, ShopOrder, PointRecord, PageResult } from '@/types/index.uts'
 import { MOCK_SHOP } from '@/config/env.uts'
 import { get, post } from '@/utils/request.uts'
@@ -287,7 +288,9 @@ async function getWenmaiToken(): Promise<UTSJSONObject | null> {
  */
 export async function getWenmaiPoints(): Promise<number> {
 	const t = await getWenmaiToken()
-	return t == null ? 0 : jNumAny(t, ['balance', 'amount', 'num', 'available', 'tokenBalance'], 0)
+	// 演示补位：后端还没有「文脉」代币时显示演示积分
+	if (t == null) return demoEnabled() ? 1000 : 0
+	return jNumAny(t, ['balance', 'amount', 'num', 'available', 'tokenBalance'], 0)
 }
 
 // 后端文脉商品 → WenmaiGoods
@@ -500,7 +503,17 @@ export function mockShip(id: string) {
 export async function getPointRecords(page: number, pageSize: number): Promise<PageResult<PointRecord>> {
 	const t = await getWenmaiToken()
 	const tokenId = t == null ? '' : jStrAny(t, ['tokenId', 'id'])
-	if (tokenId == '') return { list: [] as PointRecord[], total: 0, page: page, pageSize: pageSize } as PageResult<PointRecord>
+	// 演示：积分明细
+	const demo = (): PageResult<PointRecord> => {
+		const list: PointRecord[] = page == 1 ? [
+			{ id: 'p1', title: '每日签到', amount: 3, time: '2026-10-08 09:12' } as PointRecord,
+			{ id: 'p2', title: '兑换「西汉青铜器」', amount: -188, time: '2026-10-06 20:00' } as PointRecord,
+			{ id: 'p3', title: '藏馆收益', amount: 12, time: '2026-10-05 08:00' } as PointRecord,
+			{ id: 'p4', title: '完成任务「发布动态」', amount: 5, time: '2026-10-03 18:30' } as PointRecord
+		] : [] as PointRecord[]
+		return { list: list, total: 4, page: page, pageSize: pageSize } as PageResult<PointRecord>
+	}
+	if (tokenId == '') return fillPage<PointRecord>({ list: [] as PointRecord[], total: 0, page: page, pageSize: pageSize } as PageResult<PointRecord>, demo)
 	const raw = rawPage(await get(`/api/user/getUserTokenLog?current=${page}&size=${pageSize}&tokenId=${tokenId}`, null))
 	const list = raw.items.map((x: any): PointRecord => {
 		const o = asObj(x)
@@ -509,5 +522,17 @@ export async function getPointRecords(page: number, pageSize: number): Promise<P
 		if (jNumAny(o, ['type'], 1) == 2 && amount > 0) amount = -amount
 		return { id: jStr(o, 'id'), title: jStrAny(o, ['remark', 'bizName', 'title', 'description'], '积分变动'), amount: amount, time: jStr(o, 'createTime') } as PointRecord
 	})
-	return { list: list, total: raw.total, page: page, pageSize: pageSize } as PageResult<PointRecord>
+	return fillPage<PointRecord>({ list: list, total: raw.total, page: page, pageSize: pageSize } as PageResult<PointRecord>, demo)
+}
+
+// 某商户在售商品（个人主页「商城」Tab）：GET /api/shop/goods/byUser?userId=（后端暂无，MOCK_SHOP 时假数据）
+export async function getUserShopGoods(userId: string): Promise<WenmaiGoods[]> {
+	const demo = (): WenmaiGoods[] => {
+		const list: WenmaiGoods[] = []
+		const tags = ['数字凭证', '传家宝', '实物产品', '数字凭证']
+		for (let i = 0; i < 4; i++) list.push({ id: `demo${i + 1}`, name: '西汉青铜器', image: i % 2 == 0 ? BRONZE : VASE, tag: tags[i], limitTotal: 20034, price: '188.00', creatorName: '小红设计师' } as WenmaiGoods)
+		return list
+	}
+	if (MOCK_SHOP) return await delay<WenmaiGoods[]>(demo())
+	return fillList<WenmaiGoods>(rawPage(await get(`/api/shop/goods/byUser?userId=${userId}`, null)).items.map((x: any): WenmaiGoods => toWenmai(x)), demo)
 }

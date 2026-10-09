@@ -12,6 +12,7 @@
  * 后端待补（MOCK_PENDING / MOCK_TOPIC 切换）：「关注」Tab GET /api/post/follow-list、热门活动 GET /api/activity/list、话题
  * MOCK_COMMUNITY 为 true 时全部使用 mock/community.uts
  */
+import { fillList, fillPage, orDemo } from '@/utils/demo.uts'
 import { Post, Author, Activity, PostComment, PageResult } from '@/types/index.uts'
 import { MOCK_COMMUNITY, MOCK_TOPIC, MOCK_PENDING } from '@/config/env.uts'
 import { get, post, del } from '@/utils/request.uts'
@@ -54,24 +55,26 @@ export function toPost(item: any): Post {
  * 帖子列表（分页）。tab：all 全部（按时间）| hot 热门（按热度）| follow 关注（后端暂无接口，返回空）
  */
 export async function getPostList(tab: string, page: number, pageSize: number): Promise<PageResult<Post>> {
-	if (MOCK_COMMUNITY) {
+	// 演示帖子（关注 Tab 用全部演示帖子展示样式）
+	const demo = (): PageResult<Post> => {
 		allPosts.forEach((p: Post) => { p.author.followed = followedAuthors.includes(p.author.id) })
 		const list = allPosts.filter((p: Post): boolean => {
-			if (tab == 'follow') return p.author.followed
+			if (tab == 'follow' && MOCK_COMMUNITY) return p.author.followed
 			if (tab == 'hot') return p.hot
 			return true
 		})
-		return await delay<PageResult<Post>>(paginate<Post>(list, page, pageSize))
+		return paginate<Post>(list, page, pageSize)
 	}
+	if (MOCK_COMMUNITY) return await delay<PageResult<Post>>(demo())
 	if (tab == 'follow') {
-		// 关注的人的帖子：GET /api/post/follow-list（后端待补；MOCK_PENDING 时返回空）
-		if (MOCK_PENDING) return paginate<Post>([] as Post[], page, pageSize)
+		// 关注的人的帖子：GET /api/post/follow-list（后端待补；MOCK_PENDING 时为空，演示补位时显示演示帖子）
+		if (MOCK_PENDING) return fillPage<Post>(paginate<Post>([] as Post[], page, pageSize), demo)
 		const fr = rawPage(await get(`/api/post/follow-list?pageNum=${page}&pageSize=${pageSize}`, null))
-		return { list: fr.items.map((x: any): Post => toPost(x)), total: fr.total, page: page, pageSize: pageSize } as PageResult<Post>
+		return fillPage<Post>({ list: fr.items.map((x: any): Post => toPost(x)), total: fr.total, page: page, pageSize: pageSize } as PageResult<Post>, demo)
 	}
 	const sortBy = tab == 'hot' ? 2 : 1
 	const raw = rawPage(await get(`/api/post/list?keyword=&sortBy=${sortBy}&pageNum=${page}&pageSize=${pageSize}`, null))
-	return { list: raw.items.map((x: any): Post => toPost(x)), total: raw.total, page: page, pageSize: pageSize } as PageResult<Post>
+	return fillPage<Post>({ list: raw.items.map((x: any): Post => toPost(x)), total: raw.total, page: page, pageSize: pageSize } as PageResult<Post>, demo)
 }
 
 // 搜索帖子（标题关键词，按时间）：GET /api/post/list?keyword=
@@ -83,25 +86,28 @@ export async function searchPosts(keyword: string, page: number, pageSize: numbe
 
 // 某用户发布的帖子（他人主页「动态」Tab）：GET /api/post/user-posts?userId=&pageNum=&pageSize=（后端待补，MOCK_PENDING 时返回空）
 export async function getUserPosts(userId: string, page: number, pageSize: number): Promise<PageResult<Post>> {
-	if (MOCK_PENDING) return paginate<Post>([] as Post[], page, pageSize)
+	const demo = (): PageResult<Post> => paginate<Post>(allPosts.slice(0, 3), page, pageSize)
+	if (MOCK_PENDING) return fillPage<Post>(paginate<Post>([] as Post[], page, pageSize), demo)
 	const raw = rawPage(await get(`/api/post/user-posts?userId=${userId}&pageNum=${page}&pageSize=${pageSize}`, null))
-	return { list: raw.items.map((x: any): Post => toPost(x)), total: raw.total, page: page, pageSize: pageSize } as PageResult<Post>
+	return fillPage<Post>({ list: raw.items.map((x: any): Post => toPost(x)), total: raw.total, page: page, pageSize: pageSize } as PageResult<Post>, demo)
 }
 
 // 我收藏的帖子（分页）：GET /api/post/my-favorites?pageNum=&pageSize=
 export async function getMyFavoritePosts(page: number, pageSize: number): Promise<PageResult<Post>> {
+	const demo = (): PageResult<Post> => paginate<Post>(allPosts.slice(0, 2), page, pageSize)
 	if (MOCK_COMMUNITY) return await delay<PageResult<Post>>(paginate<Post>(allPosts.filter((p: Post): boolean => p.favorited), page, pageSize))
 	const raw = rawPage(await get(`/api/post/my-favorites?pageNum=${page}&pageSize=${pageSize}`, null))
-	return { list: raw.items.map((x: any): Post => toPost(x)), total: raw.total, page: page, pageSize: pageSize } as PageResult<Post>
+	return fillPage<Post>({ list: raw.items.map((x: any): Post => toPost(x)), total: raw.total, page: page, pageSize: pageSize } as PageResult<Post>, demo)
 }
 
 // 帖子详情
 export async function getPostDetail(postId: string): Promise<Post> {
-	if (MOCK_COMMUNITY) {
+	const demo = (): Post => {
 		const p = allPosts.find((x: Post): boolean => x.id == postId)
-		return await delay<Post>(p ?? allPosts[0])
+		return p ?? allPosts[0]
 	}
-	return toPost(await get(`/api/post/detail/${postId}`, null))
+	if (MOCK_COMMUNITY) return await delay<Post>(demo())
+	return await orDemo<Post>(async (): Promise<Post> => toPost(await get(`/api/post/detail/${postId}`, null)), (v: Post): boolean => v.id == '' && v.content == '', demo)
 }
 
 // 热门活动：GET /api/activity/list（后端待补，MOCK_PENDING 时用假数据）

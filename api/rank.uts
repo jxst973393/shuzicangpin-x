@@ -5,6 +5,7 @@
  * 字段按常见命名兼容（见 toRankItem）；TODO 真机拿到返回后核对
  * 其余榜单（invite 邀请 / consume 日消费 / hot 藏品热度 / author 作者）：GET /api/rank/list?type=（后端待补，MOCK_PENDING 切换）
  */
+import { fillList, fillPage, orDemo } from '@/utils/demo.uts'
 import { RankItem } from '@/types/index.uts'
 import { MOCK_MINE, MOCK_PENDING } from '@/config/env.uts'
 import { get } from '@/utils/request.uts'
@@ -43,13 +44,15 @@ export async function getRankList(type: string = 'collection'): Promise<RankItem
 		const raw = rawPage(await get(`/api/rank/list?type=${type}`, null))
 		return raw.items.map((x: any): RankItem => toRankItem(x))
 	}
-	if (MOCK_MINE) {
+	const demo = (): RankItem[] => {
+		const names = ['西汉青铜器', '青花缠枝瓶', '九鼎', '牛尊', '方彝', '素雅青花', '金石印痕', '传家文玺']
 		const list: RankItem[] = []
-		for (let i = 0; i < 8; i++) list.push({ id: `${i}`, kind: 'collection', name: '青铜器', image: '/static/images/mine/collection-zun.png', heat: '23.9W', volume: '24万' } as RankItem)
-		return await delay<RankItem[]>(list)
+		for (let i = 0; i < 8; i++) list.push({ id: `${i + 1}`, kind: 'collection', name: names[i], image: '/static/images/mine/collection-zun.png', heat: `${(24 - i * 2.3).toFixed(1)}W`, volume: `${30 - i * 3}万` } as RankItem)
+		return list
 	}
+	if (MOCK_MINE) return await delay<RankItem[]>(demo())
 	const data = await get('/api/user/getBang', null)
 	let items = rawPage(data).items
 	if (items.length == 0) items = jArrAny(asObj(data), ['bang', 'rankList', 'data'])
-	return items.map((x: any): RankItem => toRankItem(x))
+	return fillList<RankItem>(items.map((x: any): RankItem => toRankItem(x)), demo)
 }

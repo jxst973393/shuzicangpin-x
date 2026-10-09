@@ -62,8 +62,20 @@
 				<post-item v-for="(p, i) in posts" :key="p.id" :item="p" :show-time-in-head="true" @open="openPost" @like="onLike" @comment="openPost" />
 				<list-status :status="listStatus" :empty-text="isSelf ? '还没有发布过动态' : '暂无动态'" @retry="loadPosts(false)" />
 			</view>
-			<!-- 商城：认证商户的一级售卖商品，后端暂无接口 -->
-			<list-status v-else-if="tab == 'shop'" status="empty" empty-text="暂无在售商品" />
+			<!-- 商城：认证商户的在售商品（api/shop.uts getUserShopGoods，后端暂无接口，MOCK_SHOP 假数据） -->
+			<view v-else-if="tab == 'shop'">
+				<view class="grid">
+					<view v-for="g in shopGoods" :key="g.id" class="consign" @click="openGoods(g)">
+						<image class="consign-img" :src="g.image" mode="aspectFill" />
+						<text class="consign-name">{{ g.name }}</text>
+						<view class="consign-line">
+							<text class="consign-sub">{{ g.tag }}</text>
+							<text class="consign-price">¥{{ g.price }}</text>
+						</view>
+					</view>
+				</view>
+				<list-status :status="shopStatus" empty-text="暂无在售商品" @retry="loadShop" />
+			</view>
 			<!-- 藏品：寄售中的数字凭证；本人走「我的挂售 - 寄售中」，他人走 getUserConsignments（后端待补） -->
 			<view v-else>
 				<view class="grid">
@@ -89,6 +101,9 @@
 	import { getMyListings, getUserConsignments } from '@/api/market.uts'
 	import { MyListing, Consignment } from '@/types/index.uts'
 	import { openMarketDetail } from '@/utils/market.uts'
+	import { openShop } from '@/utils/shop.uts'
+	import { getUserShopGoods } from '@/api/shop.uts'
+	import { WenmaiGoods } from '@/types/index.uts'
 	import { authState, requireLogin } from '@/utils/auth.uts'
 	import { togglePostLike } from '@/utils/post-actions.uts'
 	import { STATUS_BAR_HEIGHT } from '@/utils/device.uts'
@@ -131,10 +146,10 @@
 		try {
 			if (isSelf.value) {
 				const res: PageResult<MyListing> = await getMyListings(1, 1, 50)
-				consigns.value = res.list.map((l: MyListing): ConsignRow => ({ id: l.id, collectionId: l.collectionId, name: l.itemName != '' ? l.itemName : l.collectionName, serial: l.displaySerial, image: l.image, price: l.price } as ConsignRow))
+				consigns.value = res.list.map((l: MyListing): ConsignRow => { return { id: l.id, collectionId: l.collectionId, name: l.itemName != '' ? l.itemName : l.collectionName, serial: l.displaySerial, image: l.image, price: l.price } as ConsignRow })
 			} else {
 				const list: Consignment[] = await getUserConsignments(userId)
-				consigns.value = list.map((c: Consignment): ConsignRow => ({ id: c.id, collectionId: '', name: c.itemName, serial: c.displaySerial, image: c.image, price: c.price } as ConsignRow))
+				consigns.value = list.map((c: Consignment): ConsignRow => { return { id: c.id, collectionId: '', name: c.itemName, serial: c.displaySerial, image: c.image, price: c.price } as ConsignRow })
 			}
 			consignStatus.value = consigns.value.length == 0 ? 'empty' : 'noMore'
 		} catch (e) {
@@ -145,10 +160,27 @@
 	// 点寄售藏品：有藏品 ID 时进入市场详情
 	const openConsign = (c: ConsignRow) => { if (c.collectionId != '') openMarketDetail(c.collectionId) }
 
-	// 切到「藏品」Tab 时加载一次
+	// 商城 Tab：在售商品
+	const shopGoods = ref<WenmaiGoods[]>([])
+	const shopStatus = ref('loading')
+	async function loadShop(): Promise<void> {
+		shopStatus.value = 'loading'
+		try {
+			shopGoods.value = await getUserShopGoods(isSelf.value ? (authState.user?.id ?? '') : userId)
+			shopStatus.value = shopGoods.value.length == 0 ? 'empty' : 'noMore'
+		} catch (e) {
+			shopStatus.value = 'error'
+		}
+	}
+	// 点商品：实物商品详情（受 FEATURE_SHOP 控制）
+	const openGoods = (g: WenmaiGoods) => { openShop(`/pages/goods/detail?id=${g.id}&kind=physical`) }
+
+	// 切到「发布藏品」/「商城」Tab 时各加载一次
 	let consignLoaded = false
+	let shopLoaded = false
 	watch(tab, (v: string) => {
 		if (v == 'collections' && !consignLoaded) { consignLoaded = true; loadConsigns() }
+		if (v == 'shop' && !shopLoaded) { shopLoaded = true; loadShop() }
 	})
 
 	// 进入帖子详情

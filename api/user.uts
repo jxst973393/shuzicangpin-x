@@ -1,4 +1,5 @@
 // 用户 / 我的 接口
+import { fillList, fillPage, orDemo } from '@/utils/demo.uts'
 import { UserInfo, UserAssets, OrderCounts, Moment, CollectionItem, FollowUser, PageResult } from '@/types/index.uts'
 import { MOCK_AUTH, MOCK_MINE, MOCK_PENDING, API_LOG, BASE_URL, TOKEN_PREFIX } from '@/config/env.uts'
 import { get, del, post, getToken } from '@/utils/request.uts'
@@ -115,7 +116,7 @@ export async function getMyMoments(page: number, pageSize: number): Promise<Page
 	if (MOCK_MINE) return await delay<PageResult<Moment>>(paginate<Moment>(allMoments, page, pageSize))
 	const data = await get(`/api/post/my-posts?keyword=&sortBy=1&pageNum=${page}&pageSize=${pageSize}`, null)
 	const raw = rawPage(data)
-	return { list: raw.items.map((x: any): Moment => toMoment(x)), total: raw.total, page: page, pageSize: pageSize } as PageResult<Moment>
+	return fillPage<Moment>({ list: raw.items.map((x: any): Moment => toMoment(x)), total: raw.total, page: page, pageSize: pageSize } as PageResult<Moment>, (): PageResult<Moment> => paginate<Moment>(allMoments, page, pageSize))
 }
 
 /**
@@ -160,7 +161,8 @@ export async function getMyCollections(keyword: string, page: number, pageSize: 
 		return await delay<PageResult<CollectionItem>>(paginate<CollectionItem>(list, page, pageSize))
 	}
 	const data = await get(`/api/controller/getCollectionByGroup?collectionName=${encodeURIComponent(keyword)}`, null)
-	const all = rawPage(data).items.map((x: any): CollectionItem => toCollection(x))
+	// 演示补位：没有藏品时（且不是搜索）显示演示藏品
+	const all = fillList<CollectionItem>(rawPage(data).items.map((x: any): CollectionItem => toCollection(x)), (): CollectionItem[] => keyword == '' ? mockAllCollections() : ([] as CollectionItem[]))
 	return paginate<CollectionItem>(all, page, pageSize)
 }
 
@@ -171,12 +173,15 @@ export async function getMyCollections(keyword: string, page: number, pageSize: 
  * 接口：GET /api/user/getOtherUserInfo/{userId}（返回字段文档未写，按用户信息字段解析，是否已关注取 isFollowed）
  */
 export async function getOtherUserInfo(userId: string): Promise<UserInfo> {
-	if (MOCK_MINE) {
+	const demo = (): UserInfo => {
 		const u = mockUserInfo()
 		u.id = userId
-		return await delay<UserInfo>(u)
+		return u
 	}
-	return toUserInfo(await get(`/api/user/getOtherUserInfo/${userId}`, null))
+	if (MOCK_MINE) return await delay<UserInfo>(demo())
+	// 演示补位：演示用户（id 以 demo 开头）或查询失败时显示演示主页
+	if (userId.startsWith('demo')) return await orDemo<UserInfo>(async (): Promise<UserInfo> => { throw new Error('demo') }, (_: UserInfo): boolean => true, demo)
+	return await orDemo<UserInfo>(async (): Promise<UserInfo> => toUserInfo(await get(`/api/user/getOtherUserInfo/${userId}`, null)), (v: UserInfo): boolean => v.id == '', demo)
 }
 
 /**
@@ -319,12 +324,13 @@ function toFollowUser(item: any, defFollowed: boolean): FollowUser {
  * type：follows 关注 / followers 粉丝
  */
 export async function getFollowList(type: string, page: number, pageSize: number): Promise<PageResult<FollowUser>> {
-	if (MOCK_MINE) {
+	const demo = (): PageResult<FollowUser> => {
 		const list: FollowUser[] = []
-		if (page == 1) for (let i = 0; i < 5; i++) list.push({ id: `${i + 1}`, nickname: `花藏用户${i + 1}`, avatar: AVATAR, verified: i % 2 == 0, level: 1, followerCount: 10 * i, followed: type == 'follows' || i % 2 == 0 } as FollowUser)
-		return await delay<PageResult<FollowUser>>({ list: list, total: list.length, page: page, pageSize: pageSize } as PageResult<FollowUser>)
+		if (page == 1) for (let i = 0; i < 5; i++) list.push({ id: `demo${i + 1}`, nickname: `花藏用户${i + 1}`, avatar: AVATAR, verified: i % 2 == 0, level: 1, followerCount: 10 * i, followed: type == 'follows' || i % 2 == 0 } as FollowUser)
+		return { list: list, total: list.length, page: page, pageSize: pageSize } as PageResult<FollowUser>
 	}
+	if (MOCK_MINE) return await delay<PageResult<FollowUser>>(demo())
 	const path = type == 'follows' ? '/api/user/follow/my-follows' : '/api/user/follow/my-followers'
 	const raw = rawPage(await get(`${path}?pageNum=${page}&pageSize=${pageSize}`, null))
-	return { list: raw.items.map((x: any): FollowUser => toFollowUser(x, type == 'follows')), total: raw.total, page: page, pageSize: pageSize } as PageResult<FollowUser>
+	return fillPage<FollowUser>({ list: raw.items.map((x: any): FollowUser => toFollowUser(x, type == 'follows')), total: raw.total, page: page, pageSize: pageSize } as PageResult<FollowUser>, demo)
 }

@@ -22,6 +22,7 @@
  * 除分类下藏品外，返回字段文档都未写，按常见命名兼容；TODO 真机拿到返回后核对
  * 入口受 FEATURE_MARKET 控制（合规未确认前可关闭）
  */
+import { fillList, fillPage, orDemo } from '@/utils/demo.uts'
 import { MarketCategory, MarketGoods, MarketInfo, Consignment, WantOrder, MyListing, MyWant, PreLockItem, DealRecord, PageResult } from '@/types/index.uts'
 import { MOCK_MARKET, MOCK_DEALS, MOCK_PENDING } from '@/config/env.uts'
 import { get, post } from '@/utils/request.uts'
@@ -73,25 +74,35 @@ function toGoods(item: any): MarketGoods {
 
 // 集市分类列表
 export async function getMarketCategories(): Promise<MarketCategory[]> {
-	if (MOCK_MARKET) return await delay<MarketCategory[]>([{ id: '1', name: '青铜系列', image: MOCK_IMG }, { id: '2', name: '青瓷系列', image: MOCK_IMG }] as MarketCategory[])
-	return rawPage(await get('/api/market/collectionCategory', null)).items.map((x: any): MarketCategory => toCategory(x))
+	const demo = (): MarketCategory[] => [{ id: 'demo1', name: '青铜系列', image: MOCK_IMG }, { id: 'demo2', name: '青瓷系列', image: MOCK_IMG }] as MarketCategory[]
+	if (MOCK_MARKET) return await delay<MarketCategory[]>(demo())
+	return fillList<MarketCategory>(rawPage(await get('/api/market/collectionCategory', null)).items.map((x: any): MarketCategory => toCategory(x)), demo)
 }
 
 // 某分类下的集市藏品（接口一次返回全部）
 export async function getMarketGoods(categoryId: string): Promise<MarketGoods[]> {
-	if (MOCK_MARKET) {
+	const demo = (): MarketGoods[] => {
 		const list: MarketGoods[] = []
-		for (let i = 0; i < 8; i++) list.push({ id: `${i + 1}`, name: `青铜器${i + 1}号`, image: MOCK_IMG, price: i == 3 ? '' : '199.00', totalSupply: 2000, volume: '234525', change: i % 2 == 0 ? '+3.20%' : '-3.20%' } as MarketGoods)
-		return await delay<MarketGoods[]>(list)
+		for (let i = 0; i < 8; i++) list.push({ id: `demo${i + 1}`, name: `青铜器${i + 1}号`, image: MOCK_IMG, price: i == 3 ? '' : '199.00', totalSupply: 2000, volume: '234525', change: i % 2 == 0 ? '+3.20%' : '-3.20%' } as MarketGoods)
+		return list
 	}
-	return rawPage(await get(`/api/market/collectionByCategoryId?categoryId=${categoryId}`, null)).items.map((x: any): MarketGoods => toGoods(x))
+	if (MOCK_MARKET) return await delay<MarketGoods[]>(demo())
+	// 演示分类直接用演示藏品，不请求接口
+	if (categoryId.startsWith('demo')) return fillList<MarketGoods>([] as MarketGoods[], demo)
+	return fillList<MarketGoods>(rawPage(await get(`/api/market/collectionByCategoryId?categoryId=${categoryId}`, null)).items.map((x: any): MarketGoods => toGoods(x)), demo)
 }
 
 // 市场藏品详情
 export async function getMarketInfo(collectionId: string): Promise<MarketInfo> {
-	if (MOCK_MARKET) {
-		return await delay<MarketInfo>({ id: collectionId, name: '西汉青铜器', image: MOCK_IMG, creatorName: '小红设计师', creatorAvatar: '/static/images/common/avatar-xiaohong.png', totalSupply: 20034, circulation: 20034, totalVolume: '23', dayVolume: '23', dayChange: '+2.3%', highPrice: '230.00', lowPrice: '150.00', consignCount: 6, wantCount: 5, lastDealPrice: '199.00', lastDealSerial: '#13143', lastDealTime: '2026-09-12 12:12:32' } as MarketInfo)
+	const demo = (): MarketInfo => {
+		return { id: collectionId, name: '西汉青铜器', image: MOCK_IMG, creatorName: '小红设计师', creatorAvatar: '/static/images/common/avatar-xiaohong.png', totalSupply: 20034, circulation: 20034, totalVolume: '23', dayVolume: '23', dayChange: '+2.3%', highPrice: '230.00', lowPrice: '150.00', consignCount: 6, wantCount: 5, lastDealPrice: '199.00', lastDealSerial: '#13143', lastDealTime: '2026-09-12 12:12:32' } as MarketInfo
 	}
+	if (MOCK_MARKET) return await delay<MarketInfo>(demo())
+	return await orDemo<MarketInfo>(async (): Promise<MarketInfo> => await fetchMarketInfo(collectionId), (v: MarketInfo): boolean => v.name == '', demo)
+}
+
+// 真实接口：市场藏品详情
+async function fetchMarketInfo(collectionId: string): Promise<MarketInfo> {
 	const o = asObj(await get(`/api/market/getCollectionMarketInfo?id=${collectionId}`, null))
 	return {
 		id: jStrAny(o, ['id', 'collectionId'], collectionId),
@@ -129,12 +140,14 @@ function toConsignment(item: any): Consignment {
 
 // 寄售列表；condition：1 价格低→高 2 价格高→低 3 编号低→高 4 编号高→低
 export async function getConsignments(collectionId: string, condition: number): Promise<Consignment[]> {
-	if (MOCK_MARKET) {
+	const demo = (): Consignment[] => {
 		const list: Consignment[] = []
-		for (let i = 0; i < 6; i++) list.push({ id: `${100 + i}`, itemName: '猩猩1号', displaySerial: `AC2343#00${i}/900`, image: MOCK_IMG, price: '188.00', walletName: '智付钱包' } as Consignment)
-		return await delay<Consignment[]>(list)
+		for (let i = 0; i < 6; i++) list.push({ id: `demo${100 + i}`, itemName: '西汉青铜器', displaySerial: `AC2343#00${i + 1}/900`, image: MOCK_IMG, price: `${188 + i * 6}.00`, walletName: '汇付钱包' } as Consignment)
+		if (condition == 2) list.reverse()
+		return list
 	}
-	return rawPage(await get(`/api/market/itemConsignmentList?id=${collectionId}&condition=${condition}`, null)).items.map((x: any): Consignment => toConsignment(x))
+	if (MOCK_MARKET) return await delay<Consignment[]>(demo())
+	return fillList<Consignment>(rawPage(await get(`/api/market/itemConsignmentList?id=${collectionId}&condition=${condition}`, null)).items.map((x: any): Consignment => toConsignment(x)), demo)
 }
 
 // 后端求购单 → WantOrder
@@ -150,13 +163,14 @@ function toWant(item: any): WantOrder {
 
 // 求购列表（分页）
 export async function getWantOrders(collectionId: string, page: number, pageSize: number): Promise<PageResult<WantOrder>> {
-	if (MOCK_MARKET) {
+	const demo = (): PageResult<WantOrder> => {
 		const list: WantOrder[] = []
-		for (let i = 0; i < 5; i++) list.push({ id: `${200 + i}`, price: '188.00', quantity: 99, walletName: i == 0 ? '智付钱包' : '' } as WantOrder)
-		return await delay<PageResult<WantOrder>>({ list: list, total: list.length, page: page, pageSize: pageSize } as PageResult<WantOrder>)
+		for (let i = 0; i < 5; i++) list.push({ id: `demo${200 + i}`, price: `${180 - i * 5}.00`, quantity: 10 - i, walletName: '汇付钱包' } as WantOrder)
+		return { list: list, total: list.length, page: page, pageSize: pageSize } as PageResult<WantOrder>
 	}
+	if (MOCK_MARKET) return await delay<PageResult<WantOrder>>(demo())
 	const raw = rawPage(await get(`/api/market/itemPurchaseList?id=${collectionId}&current=${page}&size=${pageSize}`, null))
-	return { list: raw.items.map((x: any): WantOrder => toWant(x)), total: raw.total, page: page, pageSize: pageSize } as PageResult<WantOrder>
+	return fillPage<WantOrder>({ list: raw.items.map((x: any): WantOrder => toWant(x)), total: raw.total, page: page, pageSize: pageSize } as PageResult<WantOrder>, demo)
 }
 
 // 购买寄售中的藏品，返回下单结果（交给 utils/order-actions.uts 的 handleOrderResult）
@@ -201,13 +215,14 @@ function toListing(item: any): MyListing {
 
 // 我的挂售：type 1 寄售中 2 已出售
 export async function getMyListings(type: number, page: number, pageSize: number): Promise<PageResult<MyListing>> {
-	if (MOCK_MARKET) {
+	const demo = (): PageResult<MyListing> => {
 		const list: MyListing[] = []
-		for (let i = 0; i < 3; i++) list.push({ id: `${300 + i}`, collectionId: '1', collectionName: '西汉青铜器', itemName: '西汉青铜器', displaySerial: `#2${i}/2340`, image: MOCK_IMG, price: '199.00', listTime: '2026-09-12 09:12', sellTime: type == 2 ? '2026-09-13 10:00' : '' } as MyListing)
-		return await delay<PageResult<MyListing>>({ list: list, total: list.length, page: page, pageSize: pageSize } as PageResult<MyListing>)
+		for (let i = 0; i < 3; i++) list.push({ id: `demo${300 + i}`, collectionId: 'demo1', collectionName: '西汉青铜器', itemName: '西汉青铜器', displaySerial: `#2${i}/2340`, image: MOCK_IMG, price: '199.00', listTime: '2026-09-12 09:12', sellTime: type == 2 ? '2026-09-13 10:00' : '' } as MyListing)
+		return { list: list, total: list.length, page: page, pageSize: pageSize } as PageResult<MyListing>
 	}
+	if (MOCK_MARKET) return await delay<PageResult<MyListing>>(demo())
 	const raw = rawPage(await get(`/api/controller/getCollectionPage?current=${page}&size=${pageSize}&type=${type}`, null))
-	return { list: raw.items.map((x: any): MyListing => toListing(x)), total: raw.total, page: page, pageSize: pageSize } as PageResult<MyListing>
+	return fillPage<MyListing>({ list: raw.items.map((x: any): MyListing => toListing(x)), total: raw.total, page: page, pageSize: pageSize } as PageResult<MyListing>, demo)
 }
 
 // 发布求购：price 目标单价，num 数量（接口不要求支付密码）
@@ -239,12 +254,13 @@ function toMyWant(item: any): MyWant {
 
 // 我的求购：status 2 求购中 3 已完成
 export async function getMyWants(status: number, page: number, pageSize: number): Promise<PageResult<MyWant>> {
-	if (MOCK_MARKET) {
-		const list: MyWant[] = [{ id: '400', collectionId: '1', collectionName: '西汉青铜器', image: MOCK_IMG, price: '150.00', quantity: 5, dealQuantity: status == 3 ? 5 : 1, createTime: '2026-09-12 09:12' } as MyWant]
-		return await delay<PageResult<MyWant>>({ list: list, total: 1, page: page, pageSize: pageSize } as PageResult<MyWant>)
+	const demo = (): PageResult<MyWant> => {
+		const list: MyWant[] = [{ id: 'demo400', collectionId: 'demo1', collectionName: '西汉青铜器', image: MOCK_IMG, price: '150.00', quantity: 5, dealQuantity: status == 3 ? 5 : 1, createTime: '2026-09-12 09:12' } as MyWant]
+		return { list: list, total: 1, page: page, pageSize: pageSize } as PageResult<MyWant>
 	}
+	if (MOCK_MARKET) return await delay<PageResult<MyWant>>(demo())
 	const raw = rawPage(await get(`/api/controller/getPurchasePage?current=${page}&size=${pageSize}&markeStatus=${status}`, null))
-	return { list: raw.items.map((x: any): MyWant => toMyWant(x)), total: raw.total, page: page, pageSize: pageSize } as PageResult<MyWant>
+	return fillPage<MyWant>({ list: raw.items.map((x: any): MyWant => toMyWant(x)), total: raw.total, page: page, pageSize: pageSize } as PageResult<MyWant>, demo)
 }
 
 // 取消求购
@@ -322,6 +338,10 @@ export async function getDealRecords(collectionId: string, name: string): Promis
 
 // 某用户寄售中的藏品（他人主页「藏品」Tab）：GET /api/market/userConsignments?userId=（后端待补，MOCK_PENDING 时返回空）
 export async function getUserConsignments(userId: string): Promise<Consignment[]> {
-	if (MOCK_PENDING) return await delay<Consignment[]>([] as Consignment[])
-	return rawPage(await get(`/api/market/userConsignments?userId=${userId}`, null)).items.map((x: any): Consignment => toConsignment(x))
+	const demo = (): Consignment[] => [
+		{ id: 'demo501', itemName: '西汉青铜器', displaySerial: 'AC#12/2340', image: MOCK_IMG, price: '199.00', walletName: '汇付钱包' } as Consignment,
+		{ id: 'demo502', itemName: '青花缠枝瓶', displaySerial: 'AC#33/1000', image: MOCK_IMG, price: '288.00', walletName: '汇付钱包' } as Consignment
+	]
+	if (MOCK_PENDING) return await delay<Consignment[]>(fillList<Consignment>([] as Consignment[], demo))
+	return fillList<Consignment>(rawPage(await get(`/api/market/userConsignments?userId=${userId}`, null)).items.map((x: any): Consignment => toConsignment(x)), demo)
 }
