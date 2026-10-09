@@ -16,7 +16,8 @@ import json, os, re, sys, urllib.parse, urllib.request
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DOC = os.path.join(ROOT, 'docs/api/openapi.json')
 OUT = os.path.join(ROOT, 'docs/api/samples')
-BASE = os.environ.get('API_BASE', 'http://115.159.226.64/prod-api')
+# 默认用后端 2026-10-09 提供的测试地址；原环境 http://115.159.226.64/prod-api 可用 API_BASE 指定
+BASE = os.environ.get('API_BASE', 'http://10.239.158.40:8099')
 TOKEN = os.environ.get('API_TOKEN', '').strip()
 
 SKIP_PREFIX = ('/api/miner', '/api/token', '/api/cardDraw', '/api/group', '/api/synthesis', '/test', '/api/game', '/api/wx')
