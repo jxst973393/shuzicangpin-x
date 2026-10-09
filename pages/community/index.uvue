@@ -16,7 +16,7 @@
 			<view v-if="tab == 'all' && i == ACTIVITY_AFTER - 1 && activities.length > 0" class="activity">
 				<text class="activity-title">热门活动</text>
 				<scroll-view class="activity-scroll" direction="horizontal" :show-scrollbar="false">
-					<view v-for="a in activities" :key="a.id" class="activity-card" @click="openActivity(a)">
+					<view v-for="a in activities" :key="a.id" class="activity-card" @click="onActivity(a)">
 						<image class="activity-cover" :src="a.cover" mode="aspectFill" />
 						<view class="activity-info">
 							<text class="activity-name">{{ a.title }}</text>
@@ -52,6 +52,7 @@
 <script setup lang="uts">
 	import { handleDrawerSelect, openMessages } from '@/utils/drawer.uts'
 	import { Post, Activity, Author, PageResult, TabOption } from '@/types/index.uts'
+	import { openActivity } from '@/utils/link.uts'
 	import { getPostList, getActivities, followUser } from '@/api/community.uts'
 	import { togglePostLike } from '@/utils/post-actions.uts'
 	import { STATUS_BAR_HEIGHT, TABBAR_SPACE, rpx } from '@/utils/device.uts'
@@ -161,12 +162,9 @@
 	// 点击点赞：统一由 utils/post-actions.uts 处理（需要登录）
 	const onLike = (post: Post) => { togglePostLike(post) }
 
-	// 活动：http 链接用内置网页打开，App 内路径直接跳转，没有链接提示
-	const openActivity = (a: Activity) => {
-		if (a.link.startsWith('http')) uni.navigateTo({ url: `/pages/common/webview?title=${encodeURIComponent(a.title)}&url=${encodeURIComponent(a.link)}` })
-		else if (a.link.startsWith('/pages/')) uni.navigateTo({ url: a.link })
-		else uni.showToast({ title: `${a.title}（敬请期待）`, icon: 'none' })
-	}
+	// 活动：后台配置的活动板块，有链接按链接跳转，没有链接进活动详情（utils/link.uts）
+	const onActivity = (a: Activity) => { openActivity(a.id, a.title, a.link) }
+
 
 	// 进入话题详情
 	const openTopic = (post: Post) => {

@@ -1,0 +1,57 @@
+/**
+ * 活动板块（后台配置）：首页专区（如 文脉藏馆、西京印迹）、社区热门活动
+ * 后端暂无接口：MOCK_PENDING = true 用演示数据，后端出接口后改为 false（约定见 docs/缺失接口清单.md）
+ *  - 活动列表  GET /api/activity/list?position=（home_zone 首页专区 / community 社区热门）→ [ id, title, desc, cover, link ]
+ *  - 活动详情  GET /api/activity/detail?id= → { id, title, cover, startTime, endTime, content（HTML）, buttonText, buttonLink }
+ * 点击规则（utils/link.uts openActivity）：link 有值按链接跳转（http 网页 / App 内页面）；没有链接进活动详情页
+ */
+import { Activity, ActivityDetail } from '@/types/index.uts'
+import { MOCK_PENDING } from '@/config/env.uts'
+import { get } from '@/utils/request.uts'
+import { asObj, jStr, jStrAny, rawPage } from '@/utils/json.uts'
+import { fillList, orDemo } from '@/utils/demo.uts'
+import { delay } from '@/mock/common.uts'
+import { mockActivities } from '@/mock/community.uts'
+
+// 演示：首页专区
+function mockZones(): Activity[] {
+	return [
+		{ id: 'demo-zone1', title: '文脉藏馆', desc: '每持有一份传家文玺解锁一个展位', cover: '/static/images/home/zone-wenmai-cangguan.png', link: '/pages/museum/index' } as Activity,
+		{ id: 'demo-zone2', title: '西京印迹', desc: '西京印迹主题活动', cover: '/static/images/home/zone-xijing-yinji.png', link: '' } as Activity
+	] as Activity[]
+}
+
+// 后端活动 → Activity
+function toActivity(x: any): Activity {
+	const o = asObj(x)
+	return { id: jStr(o, 'id'), title: jStrAny(o, ['title', 'name']), desc: jStrAny(o, ['desc', 'subTitle']), cover: jStrAny(o, ['cover', 'image', 'coverUrl']), link: jStrAny(o, ['link', 'url']) } as Activity
+}
+
+// 活动列表：position = home_zone 首页专区 / community 社区热门
+export async function getActivityList(position: string): Promise<Activity[]> {
+	const demo = (): Activity[] => position == 'home_zone' ? mockZones() : mockActivities()
+	if (MOCK_PENDING) return await delay<Activity[]>(demo())
+	return fillList<Activity>(rawPage(await get(`/api/activity/list?position=${position}`, null)).items.map((x: any): Activity => toActivity(x)), demo)
+}
+
+// 演示：活动详情
+function mockDetail(id: string, title: string): ActivityDetail {
+	return {
+		id: id, title: title != '' ? title : '西京印迹 · 主题活动', cover: '/static/images/home/zone-xijing-yinji.png',
+		startTime: '2026-10-01 00:00', endTime: '2026-10-31 23:59',
+		content: '<p>活动期间，持有指定系列藏品即可参与西京印迹主题活动，领取限定纪念徽章。</p><p>具体规则以活动页面公告为准。</p>',
+		buttonText: '去商城看看', buttonLink: '/pages/mall/index'
+	} as ActivityDetail
+}
+
+// 活动详情
+export async function getActivityDetail(id: string, title: string): Promise<ActivityDetail> {
+	if (MOCK_PENDING) return await delay<ActivityDetail>(mockDetail(id, title))
+	return await orDemo<ActivityDetail>(async (): Promise<ActivityDetail> => {
+		const o = asObj(await get(`/api/activity/detail?id=${id}`, null))
+		return {
+			id: id, title: jStr(o, 'title'), cover: jStrAny(o, ['cover', 'image', 'coverUrl']), startTime: jStr(o, 'startTime'), endTime: jStr(o, 'endTime'),
+			content: jStrAny(o, ['content', 'contentHtml']), buttonText: jStr(o, 'buttonText'), buttonLink: jStr(o, 'buttonLink')
+		} as ActivityDetail
+	}, (v: ActivityDetail): boolean => v.title == '', (): ActivityDetail => mockDetail(id, title))
+}

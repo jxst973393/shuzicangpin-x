@@ -39,7 +39,7 @@ export type CalendarItem = {
 }
 
 export type Zone = {
-	id: number
+	id: string
 	name: string
 	image: string
 	link: string
@@ -152,7 +152,7 @@ export type PostComment = {
 }
 
 export type Activity = {
-	id: number
+	id: string
 	title: string
 	desc: string
 	cover: string
@@ -833,4 +833,16 @@ export type GroupInfo = {
 	number: string // 群号
 	qrCode: string // 群二维码图片
 	url: string // 加群链接
+}
+
+// 活动详情（后台配置的活动板块：首页专区、社区热门活动），GET /api/activity/detail?id=（后端待补）
+export type ActivityDetail = {
+	id: string
+	title: string
+	cover: string
+	startTime: string
+	endTime: string
+	content: string // 富文本 HTML
+	buttonText: string // 底部按钮文字，空则不显示
+	buttonLink: string // 按钮跳转（http 网页 / App 内页面路径）
 }

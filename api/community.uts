@@ -18,6 +18,7 @@ import { MOCK_COMMUNITY, MOCK_TOPIC, MOCK_PENDING } from '@/config/env.uts'
 import { get, post, del } from '@/utils/request.uts'
 import { asObj, jStr, jNum, jStrAny, jNumAny, jBoolAny, rawPage, parseImages } from '@/utils/json.uts'
 import { toggleFollow } from '@/api/user.uts'
+import { getActivityList } from '@/api/activity.uts'
 import { authState } from '@/utils/auth.uts'
 import { delay, paginate, AVATAR } from '@/mock/common.uts'
 import { allPosts, followedAuthors, mockActivities } from '@/mock/community.uts'
@@ -110,13 +111,10 @@ export async function getPostDetail(postId: string): Promise<Post> {
 	return await orDemo<Post>(async (): Promise<Post> => toPost(await get(`/api/post/detail/${postId}`, null)), (v: Post): boolean => v.id == '' && v.content == '', demo)
 }
 
-// 热门活动：GET /api/activity/list（后端待补，MOCK_PENDING 时用假数据）
+// 热门活动：后台配置的活动板块（api/activity.uts，position = community）
 export async function getActivities(): Promise<Activity[]> {
-	if (MOCK_COMMUNITY || MOCK_PENDING) return await delay<Activity[]>(mockActivities())
-	return rawPage(await get('/api/activity/list', null)).items.map((x: any): Activity => {
-		const o = asObj(x)
-		return { id: jNum(o, 'id'), title: jStr(o, 'title'), desc: jStrAny(o, ['desc', 'subTitle']), cover: jStrAny(o, ['cover', 'image', 'coverUrl']), link: jStr(o, 'link') } as Activity
-	})
+	if (MOCK_COMMUNITY) return await delay<Activity[]>(mockActivities())
+	return await getActivityList('community')
 }
 
 // 关注 / 取消关注作者（后端为切换式接口；follow 参数仅 mock 使用）

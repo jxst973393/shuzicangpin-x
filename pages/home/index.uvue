@@ -33,7 +33,7 @@
 					</view>
 				</view>
 				<view class="zones">
-					<image v-for="z in home!.zones" :key="z.id" class="zone" :src="z.image" mode="aspectFill" @click="onZone(z.name)" />
+					<image v-for="z in home!.zones" :key="z.id" class="zone" :src="z.image" mode="aspectFill" @click="onZone(z)" />
 				</view>
 			</view>
 
@@ -76,9 +76,10 @@
 <script setup lang="uts">
 	import { openMarket } from '@/utils/market.uts'
 	import { openShop } from '@/utils/shop.uts'
+	import { openActivity } from '@/utils/link.uts'
 	import { handleDrawerSelect, openMessages } from '@/utils/drawer.uts'
 	import { authState, requireLogin } from '@/utils/auth.uts'
-	import { HomeData, Article, PageResult } from '@/types/index.uts'
+	import { HomeData, Article, PageResult, Zone } from '@/types/index.uts'
 	import { getHomeData, getArticleList } from '@/api/home.uts'
 	import { STATUS_BAR_HEIGHT, TABBAR_SPACE, rpx } from '@/utils/device.uts'
 
@@ -110,11 +111,10 @@
 	// 侧边栏菜单点击：统一由 utils/drawer.uts 处理
 	const onDrawerSelect = (key: string) => { handleDrawerSelect(key, () => {}) }
 
-	// 专区：文脉藏馆 → 藏馆（需登录），文脉专区 → 文脉专区页，其他待开发
-	const onZone = (name: string) => {
-		if (name.includes('藏馆')) { if (requireLogin()) uni.navigateTo({ url: '/pages/museum/index' }) }
-		else if (name.includes('文脉')) openShop('/pages/wenmai/index')
-		else uni.showToast({ title: `${name}（敬请期待）`, icon: 'none' })
+	// 专区：后台配置的活动板块。有链接按链接跳转，没有链接进活动详情（utils/link.uts）
+	const onZone = (z: Zone) => {
+		if (z.link == '/pages/museum/index' && !requireLogin()) return
+		openActivity(z.id, z.name, z.link)
 	}
 
 	// 藏品集市：「查看更多」和集市卡片都进入集市首页（受 FEATURE_MARKET 开关控制）

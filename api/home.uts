@@ -5,13 +5,14 @@
  * MOCK_MALL 为 true 时发售日历也用 mock
  * 文章流：MOCK_ARTICLE 切换，真实接口 GET /api/article/page?current=&size=（后端暂无，字段约定同公告）
  */
-import { HomeData, Article, CalendarItem, LaunchItem, PageResult } from '@/types/index.uts'
+import { HomeData, Article, CalendarItem, LaunchItem, PageResult, Activity, Zone } from '@/types/index.uts'
 import { MOCK_MALL, MOCK_ARTICLE } from '@/config/env.uts'
 import { get } from '@/utils/request.uts'
 import { asObj, jStr, rawPage } from '@/utils/json.uts'
 import { delay, paginate } from '@/mock/common.uts'
 import { mockHome, mockAllArticles } from '@/mock/home.uts'
 import { getLaunchList } from '@/api/collection.uts'
+import { getActivityList } from '@/api/activity.uts'
 
 // 首发藏品 → 首页发售日历条目（第一个标为当前）
 function launchToCalendar(it: LaunchItem, index: number): CalendarItem {
@@ -41,6 +42,11 @@ export async function getHomeData(): Promise<HomeData> {
 	} catch (e) {
 		home.calendar = []
 	}
+	// 首页专区：后台配置的活动板块（api/activity.uts，position = home_zone）
+	try {
+		const zones = await getActivityList('home_zone')
+		if (zones.length > 0) home.zones = zones.map((a: Activity): Zone => { return { id: a.id, name: a.title, image: a.cover, link: a.link } as Zone })
+	} catch (e) {}
 	return home
 }
 

@@ -27,8 +27,8 @@ export function mockHome(): HomeData {
 			{ id: '102', name: '蓬莱仙境 人间烟火', cover: img('calendar-thumb-2.png'), limitTotal: 20034, price: '188.00', saleTime: '2026-10-02 10:00:00', isCurrent: false }
 		],
 		zones: [
-			{ id: 1, name: '文脉藏馆', image: img('zone-wenmai-cangguan.png'), link: '' },
-			{ id: 2, name: '西京印迹', image: img('zone-xijing-yinji.png'), link: '' }
+			{ id: 'demo-zone1', name: '文脉藏馆', image: img('zone-wenmai-cangguan.png'), link: '' },
+			{ id: 'demo-zone2', name: '西京印迹', image: img('zone-xijing-yinji.png'), link: '' }
 		],
 		market: [
 			{ id: 201, name: '西汉青铜器', desc: '实时更新藏品发售日期', cover: img('market-bronze-1.png') },

@@ -1,0 +1,28 @@
+/**
+ * 后台配置链接的统一跳转（活动板块、轮播图、消息等）
+ *  - http(s) 开头：内置网页打开
+ *  - /pages/ 开头：App 内页面（Tab 页用 switchTab）
+ *  - 空：返回 false，由调用方决定（如进入活动详情）
+ */
+const TAB_PAGES = ['/pages/home/index', '/pages/mall/index', '/pages/community/index', '/pages/mine/index']
+
+// 打开链接，成功返回 true
+export function openLink(link: string, title: string): boolean {
+	if (link.startsWith('http')) {
+		uni.navigateTo({ url: `/pages/common/webview?title=${encodeURIComponent(title)}&url=${encodeURIComponent(link)}` })
+		return true
+	}
+	if (link.startsWith('/pages/')) {
+		const path = link.split('?')[0]
+		if (TAB_PAGES.includes(path)) uni.switchTab({ url: path })
+		else uni.navigateTo({ url: link })
+		return true
+	}
+	return false
+}
+
+// 打开活动：有链接按链接，没有进入活动详情页
+export function openActivity(id: string, title: string, link: string) {
+	if (openLink(link, title)) return
+	uni.navigateTo({ url: `/pages/activity/detail?id=${id}&title=${encodeURIComponent(title)}` })
+}
