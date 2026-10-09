@@ -7,7 +7,9 @@
 		<view v-else class="card">
 			<text class="name">{{ info!.name != '' ? info!.name : '花藏官方社群' }}</text>
 			<text class="tip">加入官方社群，第一时间获取发售与活动消息</text>
-			<image v-if="info!.qrCode != ''" class="qr" :src="info!.qrCode" mode="aspectFit" @click="previewQr" />
+			<image v-if="info!.qrCode != '' && !qrFailed" class="qr" :src="info!.qrCode" mode="aspectFit" @click="previewQr" @error="qrFailed = true" />
+			<!-- 二维码图片加载失败（如图片域名证书过期）时提示，仍可用群号 / 一键加群 -->
+			<view v-else-if="qrFailed" class="qr qr-fail"><text class="qr-fail-text">二维码加载失败{{ '\n' }}请使用群号或一键加群</text></view>
 			<view v-if="info!.number != ''" class="row" @click="copyNumber">
 				<text class="label">群号</text>
 				<text class="value">{{ info!.number }}</text>
@@ -25,6 +27,8 @@
 
 	const info = ref<GroupInfo | null>(null)
 	const loadError = ref(false)
+	// 二维码图片是否加载失败
+	const qrFailed = ref(false)
 
 	// 加载社群信息
 	async function load(): Promise<void> {
@@ -65,6 +69,8 @@
 	.name { font-size: $font-lg; font-weight: 700; color: $color-text; }
 	.tip { margin-top: 10rpx; font-size: $font-sm; color: $color-text-3; }
 	.qr { margin-top: 30rpx; width: 400rpx; height: 400rpx; }
+	.qr-fail { background-color: $color-bg-block; border-radius: $radius-md; align-items: center; justify-content: center; }
+	.qr-fail-text { font-size: $font-sm; line-height: 40rpx; text-align: center; color: $color-text-3; }
 	.row { margin-top: 30rpx; flex-direction: row; align-items: center; }
 	.label { font-size: $font-base; color: $color-text-3; }
 	.value { margin-left: 16rpx; font-size: $font-md; color: $color-text; }

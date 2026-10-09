@@ -20,7 +20,8 @@
 			<text class="state-text">加载失败，点击重试</text>
 		</view>
 
-		<view v-if="info != null">
+		<!-- 内容整体上移压在头图上：负边距放在这一层（子元素超出父容器会被裁切，所以不能放在签到卡片上） -->
+		<view v-if="info != null" class="content">
 			<!-- 签到卡片 -->
 			<view class="sign-card">
 				<view class="sign-title">
@@ -192,7 +193,8 @@
 	.state-text { font-size: $font-base; color: $color-text-3; }
 
 	/* 签到卡片 */
-	.sign-card { margin: -290rpx 30rpx 0; padding: 40rpx 24rpx 30rpx; background-color: $color-bg; border-radius: $radius-xl; }
+	.content { margin-top: -290rpx; z-index: 2; overflow: visible; }
+	.sign-card { margin: 0 30rpx 0; padding: 40rpx 24rpx 30rpx; background-color: $color-bg; border-radius: $radius-xl; }
 	.sign-title { flex-direction: row; align-items: center; padding-left: 14rpx; }
 	.sign-title-text { font-size: $font-lg; font-weight: 700; color: $color-text; }
 	.sign-title-num { font-size: $font-lg; font-weight: 700; color: $color-primary; }

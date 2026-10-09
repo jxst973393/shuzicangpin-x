@@ -6,6 +6,7 @@ import { requireLogin } from '@/utils/auth.uts'
 import { logout } from '@/api/auth.uts'
 import { getContact } from '@/api/app.uts'
 import { openShop } from '@/utils/shop.uts'
+import { errorMessage } from '@/utils/validate.uts'
 
 // 菜单 key 对应的名称（用于「待开发」提示）
 function drawerName(key: string): string {
@@ -97,8 +98,16 @@ export function openService() {
 				if (res.confirm) uni.setClipboardData({ data: c.value, success: (_) => { uni.showToast({ title: '已复制', icon: 'none' }) } })
 			}
 		})
-	}).catch((_) => {
+	}).catch((e) => {
 		uni.hideLoading()
-		uni.showToast({ title: '获取客服信息失败，请稍后重试', icon: 'none' })
+		// 显示后端返回的具体原因（便于定位），并提供官方社群作为备用联系方式
+		const msg = errorMessage(e)
+		console.log('[客服] 获取失败', msg)
+		uni.showModal({
+			title: '暂时无法获取客服信息',
+			content: `${msg != '' ? msg + '。' : ''}可以先加入官方社群联系我们`,
+			confirmText: '去社群',
+			success: (res) => { if (res.confirm) uni.navigateTo({ url: '/pages/mine/group' }) }
+		})
 	})
 }
