@@ -1,6 +1,6 @@
 /**
  * 演示数据补位（开关 config/env.uts 的 DEMO_FILL）
- *  - fillList / fillPage：真实列表为空时返回演示数据（分页只在第 1 页补位）
+ *  - fillList / fillPage：真实列表为空时返回演示数据（分页按真实总数为 0 判断，各页来源一致）
  *  - orDemo：详情请求失败或返回空数据时返回演示数据（点进演示条目不会落到错误页）
  * 演示数据只用于展示；DEMO_FILL = false 后完全走真实接口
  */
@@ -12,9 +12,10 @@ export function fillList<T>(real: T[], demo: () => T[]): T[] {
 	return DEMO_FILL && real.length == 0 ? demo() : real
 }
 
-// 分页列表补位（第 1 页为空时用演示数据）
+// 分页列表补位：真实数据整体为空（total 为 0）时，每一页都用演示数据，保证同一次分页的数据来源一致
+// （只判断第 1 页会导致第 1 页演示、第 2 页起变回空的真实数据，演示总数与可加载条数不一致）
 export function fillPage<T>(real: PageResult<T>, demo: () => PageResult<T>): PageResult<T> {
-	return DEMO_FILL && real.page <= 1 && real.list.length == 0 ? demo() : real
+	return DEMO_FILL && real.total == 0 && real.list.length == 0 ? demo() : real
 }
 
 // 详情兜底：请求失败或 isEmpty 判定为空时用演示数据；DEMO_FILL 关闭时原样抛错
