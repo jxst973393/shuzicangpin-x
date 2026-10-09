@@ -3,10 +3,10 @@
  *  - 联系客服  GET  /api/user/contactCustomer（返回结构未写：URL → 网页客服；文本 → 微信号 / 电话）
  *  - 检查更新  POST /api/app/update/check { platform, versionCode, patchVersion? }（platform 取值待确认，暂定 1 iOS / 2 Android / 3 鸿蒙）
  */
-import { ContactInfo, UpdateInfo } from '@/types/index.uts'
+import { ContactInfo, UpdateInfo, GroupInfo } from '@/types/index.uts'
 import { MOCK_MINE } from '@/config/env.uts'
 import { get, post } from '@/utils/request.uts'
-import { asObj, jStrAny, jBoolAny } from '@/utils/json.uts'
+import { asObj, jStr, jStrAny, jBoolAny } from '@/utils/json.uts'
 import { delay } from '@/mock/common.uts'
 
 // 获取客服联系方式
@@ -40,4 +40,10 @@ export async function checkUpdate(): Promise<UpdateInfo> {
 		downloadUrl: url,
 		force: jBoolAny(o, ['force', 'isForce', 'forceUpdate'])
 	} as UpdateInfo
+}
+
+// 官方社群（我的「我的社群」）：GET /api/configPolicy/getHomeGroupInfo → { name, number, qrCode, url }（真实接口，无需登录）
+export async function getGroupInfo(): Promise<GroupInfo> {
+	const o = asObj(await get('/api/configPolicy/getHomeGroupInfo', null))
+	return { name: jStr(o, 'name'), number: jStr(o, 'number'), qrCode: jStr(o, 'qrCode'), url: jStr(o, 'url') } as GroupInfo
 }

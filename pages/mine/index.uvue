@@ -219,7 +219,8 @@
 		{ key: 'invite', label: '邀请好友', icon: 'invite' },
 		{ key: 'nfc', label: 'NFC验真', icon: 'nfc' },
 		{ key: 'ship', label: '寄回托管', icon: 'ship' },
-		{ key: 'coupon', label: '卡券', icon: 'coupon' }
+		{ key: 'coupon', label: '卡券', icon: 'coupon' },
+		{ key: 'group', label: '我的社群', icon: 'group' }
 	]
 	// 功能区点击：与侧边栏菜单同一套处理
 	const onFunc = (key: string) => { handleDrawerSelect(key, () => {}) }

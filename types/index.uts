@@ -826,3 +826,11 @@ export type FollowUser = {
 	followerCount: number
 	followed: boolean // 我是否已关注对方
 }
+
+// 官方社群（GET /api/configPolicy/getHomeGroupInfo）
+export type GroupInfo = {
+	name: string
+	number: string // 群号
+	qrCode: string // 群二维码图片
+	url: string // 加群链接
+}

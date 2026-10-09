@@ -34,6 +34,7 @@ function pageOf(key: string): string {
 	if (key == 'nfc') return '/pages/verify/index'
 	if (key == 'ship') return '/pages/ship/index'
 	if (key == 'dna') return '/pages/dna/index'
+	if (key == 'group') return '/pages/mine/group'
 	return ''
 }
 
