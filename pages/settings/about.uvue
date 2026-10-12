@@ -9,19 +9,24 @@
 		<view class="group">
 			<setting-cell title="检查更新" :value="checking ? '检查中…' : ''" @select="onCheck" />
 			<setting-cell title="服务条款" @select="go('/pages/common/agreement?type=terms')" />
-			<setting-cell title="隐私政策" :last="true" @select="go('/pages/common/agreement?type=privacy')" />
+			<setting-cell title="隐私政策" :last="!showApiCheck" @select="go('/pages/common/agreement?type=privacy')" />
+			<!-- 开发联调用：检查缺失接口（正式包不显示） -->
+			<setting-cell v-if="showApiCheck" title="接口检查" value="开发用" :last="true" @select="go('/pages/settings/api-check')" />
 		</view>
 	</view>
 </template>
 
 <script setup lang="uts">
 	import { checkUpdate } from '@/api/app.uts'
+	import { API_LOG } from '@/config/env.uts'
 	import { promptUpdate } from '@/utils/app-update.uts'
 	import { errorMessage } from '@/utils/validate.uts'
 
 	// 当前版本号（manifest.json 的 versionName）
 	const versionName = uni.getAppBaseInfo().appVersion ?? ''
 	const checking = ref(false)
+	// 接口检查入口只在开发环境显示
+	const showApiCheck = API_LOG
 
 	// 进入子页面
 	const go = (url: string) => { uni.navigateTo({ url: url }) }

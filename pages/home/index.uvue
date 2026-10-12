@@ -47,7 +47,7 @@
 			</view>
 
 			<!-- 藏品集市 -->
-			<view class="market">
+			<view v-if="home!.market.length > 0" class="market">
 				<view class="market-head">
 					<section-header title="藏品集市" subtitle="实时更新的热门藏品" :dark="true" @more="toMarket" />
 				</view>

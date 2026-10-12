@@ -1,0 +1,127 @@
+<template>
+	<!-- 接口检查（开发联调用，无设计稿）：
+	     ① 使用过程中遇到的缺失接口（后端返回 404，utils/request.uts 记录）；② 一键检测项目所有只读接口是否存在
+	     结果：正常 / 存在但需登录或参数（显示后端提示）/ 不存在（404）。入口：设置 → 关于花藏 → 接口检查 -->
+	<view class="page">
+		<page-nav title="接口检查" />
+		<text class="base">当前接口地址：{{ baseUrl }}</text>
+
+		<view class="card">
+			<view class="head">
+				<text class="title">使用中遇到的缺失接口（{{ missing.length }}）</text>
+				<text class="op" @click="refreshMissing">刷新</text>
+			</view>
+			<text v-for="m in missing" :key="m" class="missing">{{ m }}</text>
+			<text v-if="missing.length == 0" class="empty">暂无（点各页面时遇到 404 会记录在这里）</text>
+		</view>
+
+		<view class="card">
+			<view class="head">
+				<text class="title">只读接口检测（{{ catalog.length }} 个）</text>
+				<text class="op" @click="runAll">{{ running ? `检测中 ${done}/${catalog.length}` : '一键检测' }}</text>
+			</view>
+			<text v-if="results.length > 0" class="summary">不存在 {{ missCount }} 个 · 正常 {{ okCount }} 个 · 存在但需登录 / 参数 {{ otherCount }} 个</text>
+			<view v-for="r in sortedResults" :key="r.path" class="row">
+				<view :class="r.state == 'missing' ? 'dot dot-red' : (r.state == 'ok' ? 'dot dot-green' : 'dot dot-gray')" />
+				<view class="row-info">
+					<text class="row-name">{{ r.name }}</text>
+					<text class="row-path">{{ r.path }}</text>
+				</view>
+				<text :class="r.state == 'missing' ? 'row-state row-state-red' : 'row-state'">{{ r.msg }}</text>
+			</view>
+		</view>
+		<view class="btn" @click="copyReport"><text class="btn-text">复制缺失接口清单</text></view>
+	</view>
+</template>
+
+<script setup lang="uts">
+	import { API_CATALOG, ApiProbe } from '@/utils/api-catalog.uts'
+	import { request, getMissingApis } from '@/utils/request.uts'
+	import { BASE_URL } from '@/config/env.uts'
+	import { errorMessage } from '@/utils/validate.uts'
+
+	// 检测结果：ok 正常 / exist 存在（需登录或参数）/ missing 不存在
+	type ProbeResult = { name: string, path: string, state: string, msg: string }
+
+	const baseUrl = BASE_URL
+	const catalog: ApiProbe[] = API_CATALOG
+	const missing = ref<string[]>([])
+	const results = ref<ProbeResult[]>([])
+	const running = ref(false)
+	const done = ref(0)
+
+	// 统计
+	const missCount = computed((): number => results.value.filter((r: ProbeResult): boolean => r.state == 'missing').length)
+	const okCount = computed((): number => results.value.filter((r: ProbeResult): boolean => r.state == 'ok').length)
+	const otherCount = computed((): number => results.value.length - missCount.value - okCount.value)
+	// 不存在的排前面
+	const sortedResults = computed((): ProbeResult[] => {
+		const order = (s: string): number => s == 'missing' ? 0 : (s == 'exist' ? 1 : 2)
+		return results.value.slice().sort((a: ProbeResult, b: ProbeResult): number => order(a.state) - order(b.state))
+	})
+
+	// 刷新「使用中遇到的缺失接口」
+	const refreshMissing = () => { missing.value = getMissingApis() }
+
+	// 检测一个接口（401 不跳登录页）
+	async function probe(p: ApiProbe): Promise<ProbeResult> {
+		try {
+			await request(p.path, 'GET', null, true)
+			return { name: p.name, path: p.path, state: 'ok', msg: '正常' } as ProbeResult
+		} catch (e) {
+			const msg = errorMessage(e)
+			if (msg.startsWith('接口不存在')) return { name: p.name, path: p.path, state: 'missing', msg: '不存在' } as ProbeResult
+			return { name: p.name, path: p.path, state: 'exist', msg: msg != '' ? msg : '存在' } as ProbeResult
+		}
+	}
+
+	// 逐个检测（避免并发过多）
+	async function doRunAll(): Promise<void> {
+		running.value = true
+		done.value = 0
+		results.value = []
+		for (let i = 0; i < catalog.length; i++) {
+			const r = await probe(catalog[i])
+			results.value = results.value.concat([r])
+			done.value = i + 1
+		}
+		running.value = false
+		refreshMissing()
+	}
+	const runAll = () => { if (!running.value) doRunAll() }
+
+	// 复制缺失接口清单（检测结果 + 使用中记录），发给后端
+	const copyReport = () => {
+		const lines: string[] = []
+		results.value.filter((r: ProbeResult): boolean => r.state == 'missing').forEach((r: ProbeResult) => { lines.push(`${r.name}  GET ${r.path.split('?')[0]}`) })
+		missing.value.forEach((m: string) => { if (!lines.some((l: string): boolean => l.includes(m.split(' ')[1]))) lines.push(m) })
+		if (lines.length == 0) { uni.showToast({ title: '没有缺失接口，先点「一键检测」', icon: 'none' }); return }
+		uni.setClipboardData({ data: `接口地址：${baseUrl}\n缺失接口（${lines.length}）：\n${lines.join('\n')}`, success: (_) => { uni.showToast({ title: '已复制', icon: 'none' }) } })
+	}
+
+	onShow(() => { refreshMissing() })
+</script>
+
+<style lang="scss">
+	.page { background-color: $color-bg-page; padding-bottom: 60rpx; }
+	.base { margin: 20rpx 24rpx 0; font-size: $font-sm; color: $color-text-3; }
+	.card { margin: 20rpx 18rpx 0; padding: 20rpx 24rpx; background-color: $color-bg; border-radius: $radius-lg; }
+	.head { flex-direction: row; align-items: center; justify-content: space-between; margin-bottom: 10rpx; }
+	.title { font-size: $font-md; font-weight: 700; color: $color-text; }
+	.op { font-size: $font-sm; color: $color-primary; }
+	.missing { margin-top: 8rpx; font-size: $font-sm; color: $color-primary; }
+	.empty { font-size: $font-sm; color: $color-text-4; }
+	.summary { margin-bottom: 10rpx; font-size: $font-sm; color: $color-text-2; }
+	.row { flex-direction: row; align-items: center; padding: 14rpx 0; border-bottom: 1rpx solid $color-bg-block; }
+	.dot { width: 14rpx; height: 14rpx; border-radius: 7rpx; margin-right: 14rpx; }
+	.dot-red { background-color: $color-primary; }
+	.dot-green { background-color: $color-tag-green; }
+	.dot-gray { background-color: $color-text-4; }
+	.row-info { flex: 1; }
+	.row-name { font-size: $font-sm; color: $color-text; }
+	.row-path { margin-top: 4rpx; font-size: 20rpx; color: $color-text-4; }
+	.row-state { margin-left: 12rpx; max-width: 240rpx; font-size: 22rpx; color: $color-text-3; text-align: right; }
+	.row-state-red { color: $color-primary; }
+	.btn { margin: 30rpx 30rpx 0; height: 90rpx; border-radius: $radius-pill; background-color: $color-text; align-items: center; justify-content: center; }
+	.btn-text { font-size: $font-md; color: $color-white; }
+</style>

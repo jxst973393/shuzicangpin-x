@@ -1,11 +1,12 @@
 /**
  * 首页接口
  *  - 发售日历模块：藏品首发列表（api/collection.uts），取最近要开售 / 正在售的 2 个
- *  - 头图轮播、专区入口、藏品集市、博物馆卡片、文章流：后端暂无对应接口（轮播接口 position=home 目前无数据，头图卡片为图文样式），仍为 mock
+ *  - 头图轮播（carousel position=home）、最新公告、专区（活动板块）、藏品集市（集市分类第一个分类的藏品）：真实接口
+ *  - 博物馆卡片 GET /api/home/museums、文章流 GET /api/article/page：后端待补
  * MOCK_MALL 为 true 时发售日历也用 mock
  * 文章流：MOCK_ARTICLE 切换，真实接口 GET /api/article/page?current=&size=（后端暂无，字段约定同公告）
  */
-import { HomeData, Article, CalendarItem, LaunchItem, PageResult, Activity, Zone, CarouselItem, Banner } from '@/types/index.uts'
+import { HomeData, Article, CalendarItem, LaunchItem, PageResult, Activity, Zone, CarouselItem, Banner, MarketItem, MarketGoods, MuseumItem } from '@/types/index.uts'
 import { MOCK_MALL, MOCK_ARTICLE } from '@/config/env.uts'
 import { get } from '@/utils/request.uts'
 import { asObj, jStr, rawPage } from '@/utils/json.uts'
@@ -15,6 +16,7 @@ import { getLaunchList, getCarousels } from '@/api/collection.uts'
 import { getNoticeList } from '@/api/notice.uts'
 import { demoEnabled } from '@/utils/demo.uts'
 import { getActivityList } from '@/api/activity.uts'
+import { getMarketCategories, getMarketGoods } from '@/api/market.uts'
 
 // 首发藏品 → 首页发售日历条目（第一个标为当前）
 function launchToCalendar(it: LaunchItem, index: number): CalendarItem {
@@ -60,11 +62,30 @@ export async function getHomeData(): Promise<HomeData> {
 			home.noticeTime = n.publishTime
 		}
 	} catch (e) {}
+	// 藏品集市卡片：第一个集市分类下的藏品（真实接口）；没有数据时不显示该模块（演示补位开启时保留默认）
+	try {
+		const cats = await getMarketCategories()
+		const goods = cats.length > 0 ? await getMarketGoods(cats[0].id) : ([] as MarketGoods[])
+		if (goods.length > 0) home.market = goods.slice(0, 6).map((g: MarketGoods): MarketItem => { return { id: parseInt(g.id), name: g.name, desc: g.price != '' ? `地板价 ¥${g.price}` : '已退市', cover: g.image } as MarketItem })
+		else if (!demoEnabled()) home.market = [] as MarketItem[]
+	} catch (e) {
+		if (!demoEnabled()) home.market = [] as MarketItem[]
+	}
+	// 博物馆卡片：GET /api/home/museums（后端待补）；失败 / 为空时不显示
+	try {
+		home.museums = await getHomeMuseums()
+	} catch (e) {
+		if (!demoEnabled()) home.museums = [] as MuseumItem[]
+	}
 	// 首页专区：后台配置的活动板块（api/activity.uts，position = home_zone）
 	try {
 		const zones = await getActivityList('home_zone')
 		if (zones.length > 0) home.zones = zones.map((a: Activity): Zone => { return { id: a.id, name: a.title, image: a.cover, link: a.link } as Zone })
-	} catch (e) {}
+		else if (!demoEnabled()) home.zones = [] as Zone[]
+	} catch (e) {
+		// 活动接口不存在 / 失败：关闭演示补位时不显示专区
+		if (!demoEnabled()) home.zones = [] as Zone[]
+	}
 	return home
 }
 
@@ -85,4 +106,13 @@ export async function getArticleList(page: number, pageSize: number): Promise<Pa
 	if (MOCK_ARTICLE) return await delay<PageResult<Article>>(paginate<Article>(mockAllArticles(), page, pageSize))
 	const raw = rawPage(await get(`/api/article/page?current=${page}&size=${pageSize}`, null))
 	return { list: raw.items.map((x: any): Article => toArticle(x)), total: raw.total, page: page, pageSize: pageSize } as PageResult<Article>
+}
+
+// 首页博物馆卡片：GET /api/home/museums → [ id, museum（馆名）, dynasty, name, cover, theme（green / brown） ]（后端待补）
+export async function getHomeMuseums(): Promise<MuseumItem[]> {
+	return rawPage(await get('/api/home/museums', null)).items.map((x: any): MuseumItem => {
+		const o = asObj(x)
+		const theme = jStr(o, 'theme', 'green')
+		return { id: parseInt(jStr(o, 'id', '0')), museum: jStr(o, 'museum'), dynasty: jStr(o, 'dynasty'), name: jStr(o, 'name'), cover: jStr(o, 'cover'), theme: theme == 'brown' ? 'brown' : 'green' } as MuseumItem
+	})
 }

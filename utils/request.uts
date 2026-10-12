@@ -26,6 +26,30 @@ export function setToken(t: string) { uni.setStorageSync(TOKEN_KEY, t) }
 // 删除 token
 export function clearToken() { uni.removeStorageSync(TOKEN_KEY) }
 
+/**
+ * 缺失接口记录：后端返回 HTTP 404（或 body 里 data.status 为 404）时记下「方法 + 路径」，
+ * 设置 → 关于花藏 →「接口检查」页面可查看，方便整理给后端
+ */
+const missingApis: string[] = []
+// 当前已遇到的缺失接口（去重）
+export function getMissingApis(): string[] {
+	return missingApis.slice()
+}
+// 清空记录
+export function clearMissingApis() {
+	missingApis.splice(0, missingApis.length)
+}
+// 是否为「接口不存在」：HTTP 404，或网关把 404 包在 data.status 里（如 {code:"200", data:{status:404, error:"Not Found"}}）
+function isNotFound(statusCode: number, body: UTSJSONObject | null): boolean {
+	if (statusCode == 404) return true
+	const d = body?.get('data')
+	if (d != null && d instanceof UTSJSONObject) {
+		const st = (d as UTSJSONObject).get('status')
+		if (st != null && `${st}` == '404') return true
+	}
+	return false
+}
+
 // 401 时的回调，由 utils/auth.uts 注册（避免两个模块循环引用）
 let onUnauthorized: () => void = () => { clearToken() }
 // 注册 401 回调（utils/auth.uts 的 initAuth 中调用）
@@ -83,6 +107,13 @@ export function request(url: string, method: RequestMethod, data: UTSJSONObject 
 				const code = codeOf(body)
 				if (API_LOG) console.log(`[API] ${method} ${url}`, data, `[token ${maskToken(token)}]`, '→', res.statusCode, body)
 
+				if (isNotFound(res.statusCode, body)) {
+					const key = `${method} ${url.split('?')[0]}`
+					if (!missingApis.includes(key)) missingApis.push(key)
+					console.log(`[缺失接口] ${key}`)
+					reject(new Error(`接口不存在：${url.split('?')[0]}`))
+					return
+				}
 				if (res.statusCode == 401 || code == UNAUTHORIZED_CODE) {
 					if (!silent401) handleUnauthorized()
 					reject(new Error(body?.getString('msg') ?? '登录已失效，请重新登录'))

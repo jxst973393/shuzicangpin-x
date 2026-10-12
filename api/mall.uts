@@ -5,7 +5,8 @@
  *  - 文脉专区、原创艺术、购物车数量：后端暂无接口，仍为 mock
  * MOCK_MALL 为 true 时整页使用 mock
  */
-import { MallHome, Goods, Banner, Author, LaunchItem, CarouselItem, PageResult } from '@/types/index.uts'
+import { MallHome, Goods, Banner, Author, LaunchItem, CarouselItem, PageResult, WenmaiGoods, WenmaiZoneItem, ArtZoneItem } from '@/types/index.uts'
+import { getWenmaiGoods, getCart, getArtGoods } from '@/api/shop.uts'
 import { MOCK_MALL } from '@/config/env.uts'
 import { delay, paginate } from '@/mock/common.uts'
 import { mockMallHome, mockAllGoods } from '@/mock/mall.uts'
@@ -35,7 +36,7 @@ function carouselToBanner(c: CarouselItem): Banner {
 }
 
 /**
- * 商城首页聚合数据：轮播（真实）、花藏精选（首发列表前 3 个）；文脉专区、原创艺术、购物车数量仍为 mock
+ * 商城首页聚合数据：轮播（真实）、花藏精选（首发列表前 3 个）、文脉专区 / 原创艺术 / 购物车数量（走对应接口，后端待补，失败为空）
  * 轮播为空时返回空数组，页面不显示轮播区
  */
 export async function getMallHome(): Promise<MallHome> {
@@ -45,7 +46,25 @@ export async function getMallHome(): Promise<MallHome> {
 	const launches = await getLaunchList()
 	home.banners = banners
 	home.featured = launches.slice(0, 3).map((it: LaunchItem): Goods => launchToGoods(it))
-	home.cartCount = 0 // 购物车后端暂无接口
+	// 文脉专区：文脉商品前 2 个（GET /api/wenmai/goods/list，后端待补）；失败时为空
+	try {
+		const w = await getWenmaiGoods()
+		home.wenmaiZone = w.slice(0, 2).map((g: WenmaiGoods): WenmaiZoneItem => { return { id: parseInt(g.id), cover: g.image, author: { id: '', name: g.creatorName, avatar: '', verified: false, followed: false } as Author } as WenmaiZoneItem })
+	} catch (e) {
+		home.wenmaiZone = [] as WenmaiZoneItem[]
+	}
+	// 原创艺术：GET /api/shop/goods/list?zone=art（后端待补）；失败时为空
+	try {
+		home.artZone = await getArtGoods()
+	} catch (e) {
+		home.artZone = [] as ArtZoneItem[]
+	}
+	// 购物车数量：购物车接口（后端待补）；失败为 0
+	try {
+		home.cartCount = (await getCart()).length
+	} catch (e) {
+		home.cartCount = 0
+	}
 	return home
 }
 

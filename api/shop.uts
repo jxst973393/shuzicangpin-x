@@ -6,7 +6,7 @@
  * 若后端实际字段名不同，只需改本文件里的 toXxx 转换函数
  */
 import { fillList, fillPage, orDemo, demoEnabled } from '@/utils/demo.uts'
-import { ShopGoodsDetail, CartItem, Coupon, Address, WenmaiGoods, ShopOrder, PointRecord, PageResult } from '@/types/index.uts'
+import { ShopGoodsDetail, CartItem, Coupon, Address, WenmaiGoods, ShopOrder, PointRecord, PageResult, ArtZoneItem } from '@/types/index.uts'
 import { MOCK_SHOP } from '@/config/env.uts'
 import { get, post } from '@/utils/request.uts'
 import { asObj, jStr, jStrAny, jNumAny, jBoolAny, rawPage, parseImages } from '@/utils/json.uts'
@@ -535,4 +535,18 @@ export async function getUserShopGoods(userId: string): Promise<WenmaiGoods[]> {
 	}
 	if (MOCK_SHOP) return await delay<WenmaiGoods[]>(demo())
 	return fillList<WenmaiGoods>(rawPage(await get(`/api/shop/goods/byUser?userId=${userId}`, null)).items.map((x: any): WenmaiGoods => toWenmai(x)), demo)
+}
+
+// 商城「原创艺术」专区商品：GET /api/shop/goods/list?zone=art → [ id, name, cover ]（后端待补；MOCK_SHOP 时假数据）
+export async function getArtGoods(): Promise<ArtZoneItem[]> {
+	if (MOCK_SHOP) {
+		return await delay<ArtZoneItem[]>([
+			{ id: 21, name: '唐代青花瓷', cover: '/static/images/mall/zone-art-vase-1.png' } as ArtZoneItem,
+			{ id: 22, name: '青花瓷', cover: '/static/images/mall/zone-art-vase-2.png' } as ArtZoneItem
+		] as ArtZoneItem[])
+	}
+	return rawPage(await get('/api/shop/goods/list?zone=art', null)).items.map((x: any): ArtZoneItem => {
+		const o = asObj(x)
+		return { id: parseInt(jStr(o, 'id', '0')), name: jStrAny(o, ['name', 'goodsName']), cover: jStrAny(o, ['cover', 'image']) } as ArtZoneItem
+	})
 }

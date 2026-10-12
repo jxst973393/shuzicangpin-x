@@ -73,7 +73,8 @@
 		{ "path": "pages/user/follows", "style": { "navigationStyle": "custom", "enablePullDownRefresh": true } },
 		{ "path": "pages/community/favorites", "style": { "navigationStyle": "custom", "enablePullDownRefresh": true } },
 		{ "path": "pages/mine/group", "style": { "navigationStyle": "custom" } },
-		{ "path": "pages/activity/detail", "style": { "navigationStyle": "custom" } }
+		{ "path": "pages/activity/detail", "style": { "navigationStyle": "custom" } },
+		{ "path": "pages/settings/api-check", "style": { "navigationStyle": "custom" } }
 	],
 	"tabBar": {
 		"color": "#808080",
