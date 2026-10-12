@@ -15,6 +15,8 @@ import { BASE_URL, TOKEN_PREFIX, API_LOG } from '@/config/env.uts'
 const TOKEN_KEY = 'token'
 const SUCCESS_CODES = ['200', '0']
 const UNAUTHORIZED_CODE = '401'
+// 请求超时（毫秒）：后端无响应时及时失败，避免页面一直等待
+const REQUEST_TIMEOUT = 15000
 
 // 读取本地 token，没有返回空字符串
 export function getToken(): string {
@@ -102,7 +104,10 @@ export function request(url: string, method: RequestMethod, data: UTSJSONObject 
 			method: method,
 			data: data,
 			header: header,
+			timeout: REQUEST_TIMEOUT,
 			success: (res) => {
+				// 回调内任何异常都要 reject，否则 Promise 永远不结束（页面一直转圈）
+				try {
 				const body = res.data
 				const code = codeOf(body)
 				if (API_LOG) console.log(`[API] ${method} ${url}`, data, `[token ${maskToken(token)}]`, '→', res.statusCode, body)
@@ -125,6 +130,10 @@ export function request(url: string, method: RequestMethod, data: UTSJSONObject 
 				}
 				const msg = body?.getString('msg') ?? body?.getString('message') ?? `请求失败（${res.statusCode}）`
 				reject(new Error(msg))
+				} catch (e) {
+					console.log(`[API] ${method} ${url} 响应解析失败`, e)
+					reject(new Error(`响应格式错误（${res.statusCode}）`))
+				}
 			},
 			fail: (err) => {
 				if (API_LOG) console.log(`[API] ${method} ${url} 网络失败`, err)
