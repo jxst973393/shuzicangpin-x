@@ -31,61 +31,68 @@ function launchToCalendar(it: LaunchItem, index: number): CalendarItem {
 	} as CalendarItem
 }
 
-// 获取首页聚合数据：发售日历用真实首发数据（取不到时保留 mock），其余模块为 mock
-export async function getHomeData(): Promise<HomeData> {
+/**
+ * 首页数据（分模块加载）：页面先用 baseHome() 立即渲染框架，再分别调用下面各函数填充各模块，
+ * 某个接口失败 / 超时只影响自己的模块，不会让整个首页空白
+ */
+
+// 首页初始数据：演示补位开启时用演示数据，否则各模块为空
+export function baseHome(): HomeData {
 	const home = mockHome()
+	if (MOCK_MALL || demoEnabled()) return home
+	home.banners = [] as Banner[]
+	home.calendar = [] as CalendarItem[]
+	home.zones = [] as Zone[]
+	home.market = [] as MarketItem[]
+	home.museums = [] as MuseumItem[]
+	return home
+}
+
+// 发售日历模块：优先取未来开售的（按时间升序），不足 2 个时用最近开售的补齐
+export async function loadHomeCalendar(): Promise<CalendarItem[]> {
+	const now = Date.now()
+	const list = await getLaunchList()
+	const upcoming = list.filter((it: LaunchItem): boolean => it.buyTime > now).sort((a: LaunchItem, b: LaunchItem): number => a.buyTime - b.buyTime)
+	const recent = list.filter((it: LaunchItem): boolean => it.buyTime <= now).sort((a: LaunchItem, b: LaunchItem): number => b.buyTime - a.buyTime)
+	return upcoming.concat(recent).slice(0, 2).map((it: LaunchItem, i: number): CalendarItem => launchToCalendar(it, i))
+}
+
+// 头图轮播：后台配置的轮播图（position = home）
+export async function loadHomeBanners(): Promise<Banner[]> {
+	const carousels = await getCarousels('home')
+	return carousels.map((c: CarouselItem): Banner => { return { id: parseInt(c.id), image: c.image, title: c.title, subtitle: c.description, link: c.link } as Banner })
+}
+
+// 最新一条公告（头图下方文字卡片），没有返回 null
+export async function loadLatestNotice(): Promise<Article | null> {
+	const notices = await getNoticeList(1, 1)
+	return notices.list.length > 0 ? notices.list[0] : null
+}
+
+// 藏品集市卡片：第一个集市分类下的藏品
+export async function loadHomeMarket(): Promise<MarketItem[]> {
+	const cats = await getMarketCategories()
+	if (cats.length == 0) return [] as MarketItem[]
+	const goods = await getMarketGoods(cats[0].id)
+	return goods.slice(0, 6).map((g: MarketGoods): MarketItem => { return { id: parseInt(g.id), name: g.name, desc: g.price != '' ? `地板价 ¥${g.price}` : '已退市', cover: g.image } as MarketItem })
+}
+
+// 首页专区：后台配置的活动板块（api/activity.uts，position = home_zone）
+export async function loadHomeZones(): Promise<Zone[]> {
+	const zones = await getActivityList('home_zone')
+	return zones.map((a: Activity): Zone => { return { id: a.id, name: a.title, image: a.cover, link: a.link } as Zone })
+}
+
+// 兼容旧调用：一次取完整首页数据（MOCK_MALL 时直接返回假数据）
+export async function getHomeData(): Promise<HomeData> {
+	const home = baseHome()
 	if (MOCK_MALL) return await delay<HomeData>(home)
-	try {
-		const now = Date.now()
-		const list = await getLaunchList()
-		// 优先取未来开售的（按时间升序），不足 2 个时用最近开售的补齐
-		const upcoming = list.filter((it: LaunchItem): boolean => it.buyTime > now).sort((a: LaunchItem, b: LaunchItem): number => a.buyTime - b.buyTime)
-		const recent = list.filter((it: LaunchItem): boolean => it.buyTime <= now).sort((a: LaunchItem, b: LaunchItem): number => b.buyTime - a.buyTime)
-		const picked = upcoming.concat(recent).slice(0, 2)
-		home.calendar = picked.map((it: LaunchItem, i: number): CalendarItem => launchToCalendar(it, i))
-	} catch (e) {
-		home.calendar = []
-	}
-	// 头图轮播：后台配置的轮播图（position = home）；没有配置时演示补位开启才保留默认头图，否则不显示轮播
-	try {
-		const carousels = await getCarousels('home')
-		if (carousels.length > 0) home.banners = carousels.map((c: CarouselItem): Banner => { return { id: parseInt(c.id), image: c.image, title: c.title, subtitle: c.description, link: c.link } as Banner })
-		else if (!demoEnabled()) home.banners = [] as Banner[]
-	} catch (e) {}
-	// 最新公告：显示在头图下方文字卡片，点击进入公告详情
-	try {
-		const notices = await getNoticeList(1, 1)
-		if (notices.list.length > 0) {
-			const n = notices.list[0]
-			home.noticeId = n.id
-			home.noticeTitle = n.title
-			home.noticeTime = n.publishTime
-		}
-	} catch (e) {}
-	// 藏品集市卡片：第一个集市分类下的藏品（真实接口）；没有数据时不显示该模块（演示补位开启时保留默认）
-	try {
-		const cats = await getMarketCategories()
-		const goods = cats.length > 0 ? await getMarketGoods(cats[0].id) : ([] as MarketGoods[])
-		if (goods.length > 0) home.market = goods.slice(0, 6).map((g: MarketGoods): MarketItem => { return { id: parseInt(g.id), name: g.name, desc: g.price != '' ? `地板价 ¥${g.price}` : '已退市', cover: g.image } as MarketItem })
-		else if (!demoEnabled()) home.market = [] as MarketItem[]
-	} catch (e) {
-		if (!demoEnabled()) home.market = [] as MarketItem[]
-	}
-	// 博物馆卡片：GET /api/home/museums（后端待补）；失败 / 为空时不显示
-	try {
-		home.museums = await getHomeMuseums()
-	} catch (e) {
-		if (!demoEnabled()) home.museums = [] as MuseumItem[]
-	}
-	// 首页专区：后台配置的活动板块（api/activity.uts，position = home_zone）
-	try {
-		const zones = await getActivityList('home_zone')
-		if (zones.length > 0) home.zones = zones.map((a: Activity): Zone => { return { id: a.id, name: a.title, image: a.cover, link: a.link } as Zone })
-		else if (!demoEnabled()) home.zones = [] as Zone[]
-	} catch (e) {
-		// 活动接口不存在 / 失败：关闭演示补位时不显示专区
-		if (!demoEnabled()) home.zones = [] as Zone[]
-	}
+	try { home.calendar = await loadHomeCalendar() } catch (e) {}
+	try { const b = await loadHomeBanners(); if (b.length > 0) home.banners = b } catch (e) {}
+	try { const n = await loadLatestNotice(); if (n != null) { home.noticeId = n.id; home.noticeTitle = n.title; home.noticeTime = n.publishTime } } catch (e) {}
+	try { const m = await loadHomeMarket(); if (m.length > 0) home.market = m } catch (e) {}
+	try { home.museums = await getHomeMuseums() } catch (e) {}
+	try { const z = await loadHomeZones(); if (z.length > 0) home.zones = z } catch (e) {}
 	return home
 }
 

@@ -88,8 +88,9 @@
 	import { openActivity, openLink } from '@/utils/link.uts'
 	import { handleDrawerSelect, openMessages } from '@/utils/drawer.uts'
 	import { authState, requireLogin } from '@/utils/auth.uts'
-	import { HomeData, Article, PageResult, Zone, Banner } from '@/types/index.uts'
-	import { getHomeData, getArticleList } from '@/api/home.uts'
+	import { HomeData, Article, PageResult, Zone, Banner, CalendarItem, MarketItem, MuseumItem } from '@/types/index.uts'
+	import { baseHome, loadHomeCalendar, loadHomeBanners, loadLatestNotice, loadHomeMarket, getHomeMuseums, loadHomeZones, getArticleList } from '@/api/home.uts'
+	import { errorMessage } from '@/utils/validate.uts'
 	import { STATUS_BAR_HEIGHT, TABBAR_SPACE, rpx } from '@/utils/device.uts'
 
 	const MUSEUM_AFTER = 3
@@ -162,14 +163,22 @@
 		bannerIndex.value = e.detail.current
 	}
 
-	// 加载首页聚合数据，失败且没有旧数据时显示重试
-	async function loadHome(): Promise<void> {
+	/**
+	 * 加载首页：先用初始数据立即渲染页面框架，各模块再分别请求填充；
+	 * 某个接口失败只影响自己的模块（控制台打印 [首页] 日志），不会整页空白
+	 */
+	function loadHome() {
 		loadError.value = false
-		try {
-			home.value = await getHomeData()
-		} catch (e) {
-			loadError.value = true
-		}
+		if (home.value == null) home.value = baseHome()
+		loadHomeCalendar().then((v: CalendarItem[]) => { const h = home.value; if (h != null) h.calendar = v }).catch((e) => { console.log('[首页] 发售日历失败', errorMessage(e)) })
+		loadHomeBanners().then((v: Banner[]) => { const h = home.value; if (h != null && v.length > 0) h.banners = v }).catch((e) => { console.log('[首页] 轮播失败', errorMessage(e)) })
+		loadLatestNotice().then((n: Article | null) => {
+			const h = home.value
+			if (h != null && n != null) { h.noticeId = n.id; h.noticeTitle = n.title; h.noticeTime = n.publishTime }
+		}).catch((e) => { console.log('[首页] 公告失败', errorMessage(e)) })
+		loadHomeMarket().then((v: MarketItem[]) => { const h = home.value; if (h != null && v.length > 0) h.market = v }).catch((e) => { console.log('[首页] 集市失败', errorMessage(e)) })
+		getHomeMuseums().then((v: MuseumItem[]) => { const h = home.value; if (h != null) h.museums = v }).catch((e) => { console.log('[首页] 博物馆卡片失败', errorMessage(e)) })
+		loadHomeZones().then((v: Zone[]) => { const h = home.value; if (h != null && v.length > 0) h.zones = v }).catch((e) => { console.log('[首页] 专区失败', errorMessage(e)) })
 	}
 
 	// 加载文章列表：reset=true 重新加载第一页，false 加载下一页；reqId 用于丢弃过期请求结果
@@ -198,7 +207,7 @@
 
 	// 下拉刷新：重新加载首页数据和文章第一页
 	async function refreshAll(): Promise<void> {
-		await loadHome()
+		loadHome()
 		await loadArticles(true)
 		uni.stopPullDownRefresh()
 	}
