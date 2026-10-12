@@ -9,7 +9,7 @@
 			<!-- 头图 -->
 			<view class="header">
 				<!-- 轮播：后台配置的首页轮播图；图片点击按轮播链接跳转。文字卡片优先显示最新公告，点击进入公告 -->
-				<swiper v-if="home!.banners.length > 0" class="banner-swiper" :circular="true" :autoplay="true" :interval="4000" @change="onBannerChange">
+				<swiper v-if="home!.banners.length > 0" :key="bannerKey" class="banner-swiper" :circular="true" :autoplay="true" :interval="4000" @change="onBannerChange">
 					<swiper-item v-for="b in home!.banners" :key="b.id">
 						<view class="banner">
 							<image class="banner-img" :src="b.image" mode="aspectFill" @click="onBanner(b)" />
@@ -102,6 +102,8 @@
 	const home = ref<HomeData | null>(null)
 	const loadError = ref(false)
 	const bannerIndex = ref(0)
+	// 轮播重建用的 key（轮播数据到达后加 1）
+	const bannerKey = ref(0)
 	const navSolid = ref(false)
 
 	// 文章分页
@@ -171,7 +173,11 @@
 		loadError.value = false
 		if (home.value == null) home.value = baseHome()
 		loadHomeCalendar().then((v: CalendarItem[]) => { const h = home.value; if (h != null) h.calendar = v }).catch((e) => { console.log('[首页] 发售日历失败', errorMessage(e)) })
-		loadHomeBanners().then((v: Banner[]) => { const h = home.value; if (h != null && v.length > 0) h.banners = v }).catch((e) => { console.log('[首页] 轮播失败', errorMessage(e)) })
+		loadHomeBanners().then((v: Banner[]) => {
+			const h = home.value
+			// swiper 创建后再增减条目不会刷新，换 key 重建
+			if (h != null && v.length > 0) { h.banners = v; bannerIndex.value = 0; bannerKey.value++ }
+		}).catch((e) => { console.log('[首页] 轮播失败', errorMessage(e)) })
 		loadLatestNotice().then((n: Article | null) => {
 			const h = home.value
 			if (h != null && n != null) { h.noticeId = n.id; h.noticeTitle = n.title; h.noticeTime = n.publishTime }

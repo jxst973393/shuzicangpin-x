@@ -9,7 +9,7 @@
 			<!-- 轮播 -->
 			<!-- 轮播：后端无数据时不显示 -->
 			<view v-if="mall!.banners.length > 0" class="banner">
-				<swiper class="banner-swiper" :circular="true" :autoplay="true" :interval="4000" @change="onBannerChange">
+				<swiper :key="bannerKey" class="banner-swiper" :circular="true" :autoplay="true" :interval="4000" @change="onBannerChange">
 					<swiper-item v-for="b in mall!.banners" :key="b.id">
 						<image class="banner-img" :src="b.image" mode="aspectFill" />
 					</swiper-item>
@@ -55,7 +55,7 @@
 
 			<!-- 花藏精选：中间卡片放大，两侧露边 -->
 			<text class="section-title">花藏精选</text>
-			<swiper class="featured" :circular="true" previous-margin="204rpx" next-margin="204rpx" :current="featuredIndex" @change="onFeaturedChange">
+			<swiper :key="featuredKey" class="featured" :circular="true" previous-margin="204rpx" next-margin="204rpx" :current="featuredIndex" @change="onFeaturedChange">
 				<swiper-item v-for="(f, i) in mall!.featured" :key="f.id">
 					<view :class="i == featuredIndex ? 'featured-card featured-card-current' : 'featured-card'" @click="openDetail(f)">
 						<image class="featured-img" :src="f.cover" mode="aspectFill" />
@@ -139,6 +139,10 @@
 	const mall = ref<MallHome | null>(null)
 	const loadError = ref(false)
 	const bannerIndex = ref(0)
+	// 轮播重建用的 key（轮播数据到达后加 1）
+	const bannerKey = ref(0)
+	// 花藏精选 swiper 重建用的 key
+	const featuredKey = ref(0)
 	const featuredIndex = ref(0)
 	// 购物车角标数量（0 时不显示）
 	const cartCount = computed((): number => mall.value?.cartCount ?? 0)
@@ -233,8 +237,12 @@
 			mall.value = baseMall()
 			measureTabs()
 		}
-		loadMallBanners().then((v: Banner[]) => { const m = mall.value; if (m != null) { m.banners = v; measureTabs() } }).catch((e) => { console.log('[商城] 轮播失败', errorMessage(e)) })
-		loadMallFeatured().then((v: Goods[]) => { const m = mall.value; if (m != null) m.featured = v }).catch((e) => { console.log('[商城] 花藏精选失败', errorMessage(e)) })
+		loadMallBanners().then((v: Banner[]) => {
+			const m = mall.value
+			// swiper 创建后再增减条目不会刷新，换 key 重建
+			if (m != null) { m.banners = v; bannerIndex.value = 0; bannerKey.value++; measureTabs() }
+		}).catch((e) => { console.log('[商城] 轮播失败', errorMessage(e)) })
+		loadMallFeatured().then((v: Goods[]) => { const m = mall.value; if (m != null) { m.featured = v; featuredIndex.value = 0; featuredKey.value++ } }).catch((e) => { console.log('[商城] 花藏精选失败', errorMessage(e)) })
 		loadMallWenmai().then((v: WenmaiZoneItem[]) => { const m = mall.value; if (m != null) m.wenmaiZone = v }).catch((e) => { console.log('[商城] 文脉专区失败', errorMessage(e)) })
 		loadMallArt().then((v: ArtZoneItem[]) => { const m = mall.value; if (m != null) m.artZone = v }).catch((e) => { console.log('[商城] 原创艺术失败', errorMessage(e)) })
 		loadCartCount().then((v: number) => { const m = mall.value; if (m != null) m.cartCount = v }).catch((e) => { console.log('[商城] 购物车数量失败', errorMessage(e)) })

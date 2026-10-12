@@ -23,7 +23,7 @@
 
 		<view v-else>
 			<!-- 图鉴卡片：一屏一张，两侧露出相邻卡片 -->
-			<swiper class="cards" previous-margin="110rpx" next-margin="110rpx" :current="itemIndex" @change="onItemChange">
+			<swiper :key="`${currentId}-${items.length}`" class="cards" previous-margin="110rpx" next-margin="110rpx" :current="itemIndex" @change="onItemChange">
 				<swiper-item v-for="it in items" :key="it.id">
 					<view class="card">
 						<view class="card-inner">
