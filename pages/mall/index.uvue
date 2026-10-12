@@ -244,19 +244,24 @@
 		}
 		loadMallBanners().then((v: Banner[]) => {
 			// 数据到齐后再创建 swiper，刷新时换 key 重建
+			// 先销毁旧 swiper，稍后再用新数据创建（同一帧内 false→true 不会真正重建）
 			bannersReady.value = false
-			banners.value = v
-			bannerIndex.value = 0
-			bannerKey.value++
-			bannersReady.value = true
-			measureTabs()
+			setTimeout(() => {
+				banners.value = v
+				bannerIndex.value = 0
+				bannerKey.value++
+				bannersReady.value = true
+				measureTabs()
+			}, 50)
 		}).catch((e) => { console.log('[商城] 轮播失败', errorMessage(e)) })
 		loadMallFeatured().then((v: Goods[]) => {
 			featuredReady.value = false
-			featured.value = v
-			featuredIndex.value = 0
-			featuredKey.value++
-			featuredReady.value = true
+			setTimeout(() => {
+				featured.value = v
+				featuredIndex.value = 0
+				featuredKey.value++
+				featuredReady.value = true
+			}, 50)
 		}).catch((e) => { console.log('[商城] 花藏精选失败', errorMessage(e)) })
 		loadMallWenmai().then((v: WenmaiZoneItem[]) => { const m = mall.value; if (m != null) m.wenmaiZone = v }).catch((e) => { console.log('[商城] 文脉专区失败', errorMessage(e)) })
 		loadMallArt().then((v: ArtZoneItem[]) => { const m = mall.value; if (m != null) m.artZone = v }).catch((e) => { console.log('[商城] 原创艺术失败', errorMessage(e)) })

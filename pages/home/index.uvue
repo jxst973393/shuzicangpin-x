@@ -183,11 +183,15 @@
 		loadHomeCalendar().then((v: CalendarItem[]) => { const h = home.value; if (h != null) h.calendar = v }).catch((e) => { console.log('[首页] 发售日历失败', errorMessage(e)) })
 		loadHomeBanners().then((v: Banner[]) => {
 			// 数据到齐后再创建 swiper（bannersReady），刷新时换 key 重建
+			// 先销毁旧 swiper，稍后再用新数据创建（同一帧内 false→true 不会真正重建，下拉刷新后会空白）
+			const list = v.length > 0 ? v : (demoEnabled() ? (home.value?.banners ?? ([] as Banner[])) : ([] as Banner[]))
 			bannersReady.value = false
-			banners.value = v.length > 0 ? v : (demoEnabled() ? (home.value?.banners ?? ([] as Banner[])) : ([] as Banner[]))
-			bannerIndex.value = 0
-			bannerKey.value++
-			bannersReady.value = true
+			setTimeout(() => {
+				banners.value = list
+				bannerIndex.value = 0
+				bannerKey.value++
+				bannersReady.value = true
+			}, 50)
 		}).catch((e) => {
 			console.log('[首页] 轮播失败', errorMessage(e))
 			banners.value = [] as Banner[]
