@@ -9,27 +9,28 @@
 			<!-- 头图 -->
 			<view class="header">
 				<!-- 轮播：后台配置的首页轮播图；图片点击按轮播链接跳转。文字卡片优先显示最新公告，点击进入公告 -->
-				<swiper v-if="home!.banners.length > 0" :key="bannerKey" class="banner-swiper" :circular="true" :autoplay="true" :interval="4000" @change="onBannerChange">
-					<swiper-item v-for="b in home!.banners" :key="b.id">
+				<!-- 轮播数据单独存放（banners），加载完成后才创建 swiper，保证 swiper 首次创建时就带全部条目（uvue 的 swiper 不响应创建后的条目变化） -->
+				<swiper v-if="bannersReady && banners.length > 0" :key="bannerKey" class="banner-swiper" :circular="true" :autoplay="true" :interval="4000" @change="onBannerChange">
+					<swiper-item v-for="b in banners" :key="b.id">
 						<view class="banner">
 							<image class="banner-img" :src="b.image" mode="aspectFill" @click="onBanner(b)" />
 							<view class="banner-card" @click="toNotices">
-								<text class="banner-title">{{ home!.noticeTitle != '' ? home!.noticeTitle : b.title }}</text>
-								<text class="banner-subtitle">{{ home!.noticeTitle != '' ? `公告 · ${home!.noticeTime.substring(0, 10)}` : b.subtitle }}</text>
+								<text class="banner-title">{{ noticeTitle != '' ? noticeTitle : b.title }}</text>
+								<text class="banner-subtitle">{{ noticeTitle != '' ? `公告 · ${noticeTime}` : b.subtitle }}</text>
 							</view>
 						</view>
 					</swiper-item>
 				</swiper>
-				<!-- 没有配置轮播时：默认头图（装饰）+ 公告卡片 -->
+				<!-- 轮播加载中 / 没有配置轮播：默认头图（装饰）+ 公告卡片 -->
 				<view v-else class="banner">
 					<image class="banner-img" src="/static/images/home/banner-jade-seal-bg.png" mode="aspectFill" />
 					<view class="banner-card" @click="toNotices">
-						<text class="banner-title">{{ home!.noticeTitle != '' ? home!.noticeTitle : '花藏公告' }}</text>
-						<text class="banner-subtitle">{{ home!.noticeTitle != '' ? `公告 · ${home!.noticeTime.substring(0, 10)}` : '查看平台最新公告与活动' }}</text>
+						<text class="banner-title">{{ noticeTitle != '' ? noticeTitle : '花藏公告' }}</text>
+						<text class="banner-subtitle">{{ noticeTitle != '' ? `公告 · ${noticeTime}` : '查看平台最新公告与活动' }}</text>
 					</view>
 				</view>
-				<view class="indicator">
-					<view v-for="(b, i) in home!.banners" :key="b.id" :class="i == bannerIndex ? 'indicator-dot indicator-dot-active' : 'indicator-dot'" />
+				<view v-if="bannersReady && banners.length > 1" class="indicator">
+					<view v-for="(b, i) in banners" :key="b.id" :class="i == bannerIndex ? 'indicator-dot indicator-dot-active' : 'indicator-dot'" />
 				</view>
 			</view>
 
@@ -91,6 +92,7 @@
 	import { HomeData, Article, PageResult, Zone, Banner, CalendarItem, MarketItem, MuseumItem } from '@/types/index.uts'
 	import { baseHome, loadHomeCalendar, loadHomeBanners, loadLatestNotice, loadHomeMarket, getHomeMuseums, loadHomeZones, getArticleList } from '@/api/home.uts'
 	import { errorMessage } from '@/utils/validate.uts'
+	import { demoEnabled } from '@/utils/demo.uts'
 	import { STATUS_BAR_HEIGHT, TABBAR_SPACE, rpx } from '@/utils/device.uts'
 
 	const MUSEUM_AFTER = 3
@@ -104,6 +106,13 @@
 	const bannerIndex = ref(0)
 	// 轮播重建用的 key（轮播数据到达后加 1）
 	const bannerKey = ref(0)
+	// 轮播数据（单独存放，不放在 home 对象里）及是否已加载完成
+	const banners = ref<Banner[]>([])
+	const bannersReady = ref(false)
+	// 最新公告（头图下方文字卡片）
+	const noticeId = ref('')
+	const noticeTitle = ref('')
+	const noticeTime = ref('')
 	const navSolid = ref(false)
 
 	// 文章分页
@@ -145,8 +154,7 @@
 
 	// 头图下方文字卡片：有最新公告进入该公告详情，否则进公告列表
 	const toNotices = () => {
-		const h = home.value
-		if (h != null && h.noticeId != '') uni.navigateTo({ url: `/pages/notice/detail?id=${h.noticeId}` })
+		if (noticeId.value != '') uni.navigateTo({ url: `/pages/notice/detail?id=${noticeId.value}` })
 		else uni.navigateTo({ url: '/pages/notice/list' })
 	}
 
@@ -174,13 +182,23 @@
 		if (home.value == null) home.value = baseHome()
 		loadHomeCalendar().then((v: CalendarItem[]) => { const h = home.value; if (h != null) h.calendar = v }).catch((e) => { console.log('[首页] 发售日历失败', errorMessage(e)) })
 		loadHomeBanners().then((v: Banner[]) => {
-			const h = home.value
-			// swiper 创建后再增减条目不会刷新，换 key 重建
-			if (h != null && v.length > 0) { h.banners = v; bannerIndex.value = 0; bannerKey.value++ }
-		}).catch((e) => { console.log('[首页] 轮播失败', errorMessage(e)) })
+			// 数据到齐后再创建 swiper（bannersReady），刷新时换 key 重建
+			bannersReady.value = false
+			banners.value = v.length > 0 ? v : (demoEnabled() ? (home.value?.banners ?? ([] as Banner[])) : ([] as Banner[]))
+			bannerIndex.value = 0
+			bannerKey.value++
+			bannersReady.value = true
+		}).catch((e) => {
+			console.log('[首页] 轮播失败', errorMessage(e))
+			banners.value = [] as Banner[]
+			bannersReady.value = true
+		})
 		loadLatestNotice().then((n: Article | null) => {
-			const h = home.value
-			if (h != null && n != null) { h.noticeId = n.id; h.noticeTitle = n.title; h.noticeTime = n.publishTime }
+			if (n != null) {
+				noticeId.value = n.id
+				noticeTitle.value = n.title
+				noticeTime.value = n.publishTime.substring(0, 10)
+			}
 		}).catch((e) => { console.log('[首页] 公告失败', errorMessage(e)) })
 		loadHomeMarket().then((v: MarketItem[]) => { const h = home.value; if (h != null && v.length > 0) h.market = v }).catch((e) => { console.log('[首页] 集市失败', errorMessage(e)) })
 		getHomeMuseums().then((v: MuseumItem[]) => { const h = home.value; if (h != null) h.museums = v }).catch((e) => { console.log('[首页] 博物馆卡片失败', errorMessage(e)) })
@@ -240,7 +258,7 @@
 	.header { height: 820rpx; background-image: linear-gradient(to bottom, $color-header-top, $color-bg); }
 	.banner-swiper { height: 820rpx; }
 	.banner { height: 820rpx; }
-	.banner-img { position: absolute; left: 0; top: 170rpx; width: 750rpx; height: 450rpx; }
+	.banner-img { position: absolute; left: 0; top: 0; width: 750rpx; height: 620rpx; }
 	.banner-card { position: absolute; left: 18rpx; right: 18rpx; top: 562rpx; height: 258rpx; border-radius: $radius-xl; padding: 86rpx 44rpx 0; background-image: linear-gradient(to bottom right, $color-bg, $color-card-warm); }
 	.banner-title { white-space: nowrap; font-size: $font-lg; color: $color-title-dark; font-weight: 700; line-height: 50rpx; }
 	.banner-subtitle { font-size: 26rpx; color: $color-text-4; margin-top: 16rpx; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
