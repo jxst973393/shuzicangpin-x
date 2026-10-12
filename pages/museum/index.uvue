@@ -77,16 +77,18 @@
 	const back = () => { uni.navigateBack({}) }
 
 	// 加载汇总、展位、已上架（逐个请求）
+	// 加载：展位、收益汇总、已上架藏品各自请求，某个失败只影响自己（展位失败按默认 12 个、未解锁显示）
 	async function load(): Promise<void> {
 		loadError.value = false
+		let failed = 0
+		try { slots.value = await getMuseumSlots() } catch (e) { failed++; console.log('[藏馆] 展位失败', errorMessage(e)) }
+		try { summary.value = await getMuseumSummary() } catch (e) { failed++; console.log('[藏馆] 收益汇总失败', errorMessage(e)) }
 		try {
-			slots.value = await getMuseumSlots()
-			summary.value = await getMuseumSummary()
 			const res: PageResult<HallItem> = await getMuseumItems(1, 50)
 			items.value = res.list
-		} catch (e) {
-			loadError.value = true
-		}
+		} catch (e) { failed++; console.log('[藏馆] 已上架藏品失败', errorMessage(e)) }
+		// 全部失败才提示加载失败
+		loadError.value = failed >= 3
 	}
 
 	// 一键收取

@@ -124,9 +124,10 @@
 
 <script setup lang="uts">
 	import { handleDrawerSelect, openMessages } from '@/utils/drawer.uts'
-	import { MallHome, Goods, PageResult, TabOption } from '@/types/index.uts'
+	import { MallHome, Goods, PageResult, TabOption, Banner, WenmaiZoneItem, ArtZoneItem } from '@/types/index.uts'
 	import { openShop } from '@/utils/shop.uts'
-	import { getMallHome, getGoodsList } from '@/api/mall.uts'
+	import { errorMessage } from '@/utils/validate.uts'
+	import { baseMall, loadMallBanners, loadMallFeatured, loadMallWenmai, loadMallArt, loadCartCount, getGoodsList } from '@/api/mall.uts'
 	import { STATUS_BAR_HEIGHT, TABBAR_SPACE, rpx } from '@/utils/device.uts'
 	import { authState } from '@/utils/auth.uts'
 
@@ -222,15 +223,23 @@
 	const onFeaturedChange = (e: UniSwiperChangeEvent) => { featuredIndex.value = e.detail.current }
 
 	// 加载商城首页聚合数据，成功后重新测量分类栏位置
-	async function loadMall(): Promise<void> {
+	/**
+	 * 加载商城首页：先用初始数据立即渲染，各模块再分别请求填充；
+	 * 某个接口失败只影响自己的模块（控制台打印 [商城] 日志），不会整页空白
+	 */
+	function loadMall() {
 		loadError.value = false
-		try {
-			mall.value = await getMallHome()
+		if (mall.value == null) {
+			mall.value = baseMall()
 			measureTabs()
-		} catch (e) {
-			loadError.value = true
 		}
+		loadMallBanners().then((v: Banner[]) => { const m = mall.value; if (m != null) { m.banners = v; measureTabs() } }).catch((e) => { console.log('[商城] 轮播失败', errorMessage(e)) })
+		loadMallFeatured().then((v: Goods[]) => { const m = mall.value; if (m != null) m.featured = v }).catch((e) => { console.log('[商城] 花藏精选失败', errorMessage(e)) })
+		loadMallWenmai().then((v: WenmaiZoneItem[]) => { const m = mall.value; if (m != null) m.wenmaiZone = v }).catch((e) => { console.log('[商城] 文脉专区失败', errorMessage(e)) })
+		loadMallArt().then((v: ArtZoneItem[]) => { const m = mall.value; if (m != null) m.artZone = v }).catch((e) => { console.log('[商城] 原创艺术失败', errorMessage(e)) })
+		loadCartCount().then((v: number) => { const m = mall.value; if (m != null) m.cartCount = v }).catch((e) => { console.log('[商城] 购物车数量失败', errorMessage(e)) })
 	}
+
 
 	// 加载商品列表：reset=true 重新加载第一页（切分类、下拉刷新），false 加载下一页；reqId 用于丢弃过期请求结果
 	async function loadGoods(reset: boolean): Promise<void> {
@@ -268,7 +277,7 @@
 
 	// 下拉刷新：重新加载商城数据和当前分类商品第一页
 	async function refreshAll(): Promise<void> {
-		await loadMall()
+		loadMall()
 		await loadGoods(true)
 		uni.stopPullDownRefresh()
 	}

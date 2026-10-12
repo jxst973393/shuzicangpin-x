@@ -38,6 +38,7 @@
 <script setup lang="uts">
 	import { MarketInfo, DealRecord } from '@/types/index.uts'
 	import { getMarketInfo, getDealRecords } from '@/api/market.uts'
+	import { errorMessage } from '@/utils/validate.uts'
 
 	// 走势柱
 	type Bar = { id: string, height: number }
@@ -86,9 +87,14 @@
 	// 加载统计和记录
 	async function load(): Promise<void> {
 		listStatus.value = 'loading'
+		// 统计（市场详情）和成交记录分别请求，统计失败不影响记录
 		try {
 			info.value = await getMarketInfo(collectionId)
 			if (name == '') name = info.value!.name
+		} catch (e) {
+			console.log('[成交详情] 统计失败', errorMessage(e))
+		}
+		try {
 			records.value = await getDealRecords(collectionId, name)
 			listStatus.value = records.value.length == 0 ? 'empty' : 'noMore'
 		} catch (e) {

@@ -106,10 +106,15 @@
 			const list: WikiGoods[] = []
 			for (let i = 0; i < categories.value.length; i++) {
 				const c = categories.value[i]
-				const goods = await getMarketGoods(c.id)
-				goods.forEach((g: MarketGoods) => {
-					list.push({ id: `${c.id}-${g.id}`, catId: c.id, goods: g, tall: list.length % 4 == 1 || list.length % 4 == 2 } as WikiGoods)
-				})
+				// 单个分类失败跳过，不影响其他分类
+				try {
+					const goods = await getMarketGoods(c.id)
+					goods.forEach((g: MarketGoods) => {
+						list.push({ id: `${c.id}-${g.id}`, catId: c.id, goods: g, tall: list.length % 4 == 1 || list.length % 4 == 2 } as WikiGoods)
+					})
+				} catch (e) {
+					console.log('[藏品百科] 分类加载失败', c.name)
+				}
 			}
 			all.value = list
 			status.value = list.length == 0 ? 'empty' : 'noMore'
