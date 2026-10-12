@@ -75,6 +75,9 @@ export type HomeData = {
 	zones: Zone[]
 	market: MarketItem[]
 	museums: MuseumItem[]
+	noticeId: string // 最新公告（头图下方文字卡片显示），没有为空
+	noticeTitle: string
+	noticeTime: string
 }
 
 /* ---------- 商城 ---------- */
@@ -427,6 +430,7 @@ export type CarouselItem = {
 	id: string
 	image: string
 	title: string
+	description: string
 	link: string // 跳转地址：http 开头为网页，/pages 开头为 App 内页面
 }
 

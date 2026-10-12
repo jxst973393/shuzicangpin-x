@@ -141,6 +141,7 @@ function toCarousel(item: any): CarouselItem {
 		id: jStr(o, 'id'),
 		image: jStrAny(o, ['imageUrl', 'image', 'imgUrl', 'url', 'coverUrl']),
 		title: jStrAny(o, ['title', 'name']),
+		description: jStrAny(o, ['description', 'subTitle', 'remark']),
 		link: jStrAny(o, ['linkUrl', 'link', 'jumpUrl', 'targetUrl'])
 	} as CarouselItem
 }
@@ -156,8 +157,8 @@ export async function getCarousels(position: string): Promise<CarouselItem[]> {
 function mockCarousels(position: string): CarouselItem[] {
 	const img = position == 'mall' ? '/static/images/mall/banner-diguo-nanjiang.png' : '/static/images/mall/banner-diguo-nanjiang.png'
 	return [
-		{ id: 'demo1', image: img, title: '帝国南疆 · 限量首发', link: '' } as CarouselItem,
-		{ id: 'demo2', image: '/static/images/mall/featured-bronze.png', title: '花藏精选 · 青铜器系列', link: '' } as CarouselItem
+		{ id: 'demo1', image: img, title: '帝国南疆 · 限量首发', description: '', link: '' } as CarouselItem,
+		{ id: 'demo2', image: '/static/images/mall/featured-bronze.png', title: '花藏精选 · 青铜器系列', description: '', link: '' } as CarouselItem
 	] as CarouselItem[]
 }
 

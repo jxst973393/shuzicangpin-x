@@ -8,17 +8,26 @@
 		<view v-if="home != null">
 			<!-- 头图 -->
 			<view class="header">
-				<swiper class="banner-swiper" :circular="true" :autoplay="true" :interval="4000" @change="onBannerChange">
+				<!-- 轮播：后台配置的首页轮播图；图片点击按轮播链接跳转。文字卡片优先显示最新公告，点击进入公告 -->
+				<swiper v-if="home!.banners.length > 0" class="banner-swiper" :circular="true" :autoplay="true" :interval="4000" @change="onBannerChange">
 					<swiper-item v-for="b in home!.banners" :key="b.id">
 						<view class="banner">
-							<image class="banner-img" :src="b.image" mode="aspectFill" />
+							<image class="banner-img" :src="b.image" mode="aspectFill" @click="onBanner(b)" />
 							<view class="banner-card" @click="toNotices">
-								<text class="banner-title">{{ b.title }}</text>
-								<text class="banner-subtitle">{{ b.subtitle }}</text>
+								<text class="banner-title">{{ home!.noticeTitle != '' ? home!.noticeTitle : b.title }}</text>
+								<text class="banner-subtitle">{{ home!.noticeTitle != '' ? `公告 · ${home!.noticeTime.substring(0, 10)}` : b.subtitle }}</text>
 							</view>
 						</view>
 					</swiper-item>
 				</swiper>
+				<!-- 没有配置轮播时：默认头图（装饰）+ 公告卡片 -->
+				<view v-else class="banner">
+					<image class="banner-img" src="/static/images/home/banner-jade-seal-bg.png" mode="aspectFill" />
+					<view class="banner-card" @click="toNotices">
+						<text class="banner-title">{{ home!.noticeTitle != '' ? home!.noticeTitle : '花藏公告' }}</text>
+						<text class="banner-subtitle">{{ home!.noticeTitle != '' ? `公告 · ${home!.noticeTime.substring(0, 10)}` : '查看平台最新公告与活动' }}</text>
+					</view>
+				</view>
 				<view class="indicator">
 					<view v-for="(b, i) in home!.banners" :key="b.id" :class="i == bannerIndex ? 'indicator-dot indicator-dot-active' : 'indicator-dot'" />
 				</view>
@@ -76,10 +85,10 @@
 <script setup lang="uts">
 	import { openMarket } from '@/utils/market.uts'
 	import { openShop } from '@/utils/shop.uts'
-	import { openActivity } from '@/utils/link.uts'
+	import { openActivity, openLink } from '@/utils/link.uts'
 	import { handleDrawerSelect, openMessages } from '@/utils/drawer.uts'
 	import { authState, requireLogin } from '@/utils/auth.uts'
-	import { HomeData, Article, PageResult, Zone } from '@/types/index.uts'
+	import { HomeData, Article, PageResult, Zone, Banner } from '@/types/index.uts'
 	import { getHomeData, getArticleList } from '@/api/home.uts'
 	import { STATUS_BAR_HEIGHT, TABBAR_SPACE, rpx } from '@/utils/device.uts'
 
@@ -131,9 +140,16 @@
 		uni.navigateTo({ url: '/pages/calendar/index' })
 	}
 
-	// 头图下方文字卡片：进入公告列表
+	// 头图下方文字卡片：有最新公告进入该公告详情，否则进公告列表
 	const toNotices = () => {
-		uni.navigateTo({ url: '/pages/notice/list' })
+		const h = home.value
+		if (h != null && h.noticeId != '') uni.navigateTo({ url: `/pages/notice/detail?id=${h.noticeId}` })
+		else uni.navigateTo({ url: '/pages/notice/list' })
+	}
+
+	// 轮播图片：按后台配置的链接跳转（http 网页 / App 内页面），没有链接进公告列表
+	const onBanner = (b: Banner) => {
+		if (!openLink(b.link, b.title)) uni.navigateTo({ url: '/pages/notice/list' })
 	}
 
 	// 文章：进入正文页（与公告共用详情页）
