@@ -53,14 +53,14 @@
 				</view>
 			</view>
 
-			<!-- 花藏精选：中间卡片放大，两侧露边 -->
-			<text class="section-title">花藏精选</text>
-			<swiper v-if="featuredReady && featured.length > 0" :key="featuredKey" class="featured" :circular="true" previous-margin="204rpx" next-margin="204rpx" :current="featuredIndex" @change="onFeaturedChange">
-				<swiper-item v-for="(f, i) in featured" :key="f.id">
-					<view :class="i == featuredIndex ? 'featured-card featured-card-current' : 'featured-card'" @click="openDetail(f)">
+			<!-- 花藏精选：横向滚动卡片（uvue swiper 的 previous/next-margin 在只有 1~2 条时会错位、显示不全，改用 scroll-view） -->
+			<text v-if="featuredReady && featured.length > 0" class="section-title">花藏精选</text>
+			<scroll-view v-if="featuredReady && featured.length > 0" class="featured" direction="horizontal" :show-scrollbar="false">
+				<view class="featured-track">
+					<view v-for="f in featured" :key="f.id" class="featured-card" @click="openDetail(f)">
 						<image class="featured-img" :src="f.cover" mode="aspectFill" />
 						<view class="featured-mask" />
-						<view v-if="f.limitTotal > 0 && i == featuredIndex" class="featured-limit">
+						<view v-if="f.limitTotal > 0" class="featured-limit">
 							<limit-tag :count="f.limitTotal" />
 						</view>
 						<view class="featured-info">
@@ -70,15 +70,15 @@
 							</view>
 							<view class="featured-row featured-row-between">
 								<view class="featured-author">
-									<image class="featured-avatar" :src="f.author.avatar" mode="aspectFill" />
+									<image v-if="f.author.avatar != ''" class="featured-avatar" :src="f.author.avatar" mode="aspectFill" />
 									<text class="featured-author-name">{{ f.author.name }}</text>
 								</view>
 								<price-text :price="f.price" :price-type="f.priceType" :light="true" />
 							</view>
 						</view>
 					</view>
-				</swiper-item>
-			</swiper>
+				</view>
+			</scroll-view>
 
 			<!-- 分类（滚动经过后由下方固定副本接替，模拟吸顶） -->
 			<view ref="tabsRef" class="tabs">
@@ -229,7 +229,6 @@
 	// 轮播切换时同步自定义指示条
 	const onBannerChange = (e: UniSwiperChangeEvent) => { bannerIndex.value = e.detail.current }
 	// 花藏精选切换时记录当前卡片（当前卡片放大并显示限量标签）
-	const onFeaturedChange = (e: UniSwiperChangeEvent) => { featuredIndex.value = e.detail.current }
 
 	// 加载商城首页聚合数据，成功后重新测量分类栏位置
 	/**
@@ -372,16 +371,16 @@
 
 	/* 花藏精选 */
 	.section-title { padding: 48rpx 30rpx 28rpx; font-size: $font-lg; font-weight: 700; color: $color-text; }
-	.featured { height: 334rpx; }
-	.featured-card { margin: 14rpx 10rpx 0; height: 306rpx; border-radius: $radius-lg; background-color: $color-featured-bg; }
-	.featured-card-current { margin-top: 0; height: 334rpx; }
-	.featured-img { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+	.featured { width: 750rpx; height: 400rpx; }
+	.featured-track { flex-direction: row; padding: 0 26rpx; }
+	.featured-card { width: 300rpx; height: 400rpx; margin-right: 20rpx; border-radius: $radius-lg; background-color: $color-featured-bg; overflow: hidden; }
+	.featured-img { position: absolute; left: 0; top: 0; width: 300rpx; height: 400rpx; }
 	.featured-mask { position: absolute; left: 0; right: 0; bottom: 0; height: 60%; background-image: linear-gradient(to bottom, $color-featured-bg-0, $color-featured-bg); }
 	.featured-limit { position: absolute; left: 18rpx; top: 20rpx; }
 	.featured-info { position: absolute; left: 14rpx; right: 14rpx; bottom: 22rpx; }
 	.featured-row { flex-direction: row; align-items: center; }
 	.featured-row-between { justify-content: space-between; margin-top: 20rpx; }
-	.featured-name { font-size: $font-md; font-weight: 700; color: $color-white; max-width: 190rpx; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.featured-name { font-size: $font-md; font-weight: 700; color: $color-white; flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 	.featured-type { white-space: nowrap; margin-left: 12rpx; padding: 0 10rpx; font-size: 22rpx; color: $color-featured-tag; background-color: $color-featured-tag-bg; border-radius: 6rpx; }
 	.featured-author { flex-direction: row; align-items: center; flex: 1; }
 	.featured-avatar { width: 28rpx; height: 28rpx; border-radius: 14rpx; }
