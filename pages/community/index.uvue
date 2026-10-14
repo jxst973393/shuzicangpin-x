@@ -100,7 +100,10 @@
 			if (posts.value.length == 0) listStatus.value = 'empty'
 			else listStatus.value = (posts.value.length >= res.total || res.list.length == 0) ? 'noMore' : 'more'
 		} catch (e) {
-			if (id == reqId) listStatus.value = 'error'
+			if (id != reqId) return
+			// 切换 Tab 重新加载失败时清空旧列表，避免显示上一个 Tab 的帖子
+			if (reset) posts.value = [] as Post[]
+			listStatus.value = 'error'
 		}
 	}
 

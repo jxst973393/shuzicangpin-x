@@ -13,11 +13,11 @@
  * MOCK_COMMUNITY 为 true 时全部使用 mock/community.uts
  */
 import { fillList, fillPage, orDemo } from '@/utils/demo.uts'
-import { Post, Author, Activity, PostComment, PageResult } from '@/types/index.uts'
+import { Post, Author, Activity, PostComment, PageResult, FollowUser } from '@/types/index.uts'
 import { MOCK_COMMUNITY, MOCK_TOPIC, MOCK_PENDING } from '@/config/env.uts'
 import { get, post, del } from '@/utils/request.uts'
 import { asObj, jStr, jNum, jStrAny, jNumAny, jBoolAny, rawPage, parseImages } from '@/utils/json.uts'
-import { toggleFollow } from '@/api/user.uts'
+import { toggleFollow, getFollowList } from '@/api/user.uts'
 import { getActivityList } from '@/api/activity.uts'
 import { authState } from '@/utils/auth.uts'
 import { delay, paginate, AVATAR } from '@/mock/common.uts'
@@ -55,6 +55,21 @@ export function toPost(item: any): Post {
 /**
  * 帖子列表（分页）。tab：all 全部（按时间）| hot 热门（按热度）| follow 关注（后端暂无接口，返回空）
  */
+/**
+ * 关注 Tab 兜底（/api/post/follow-list 缺失时）：
+ * 1. GET /api/user/follow/my-follows 取关注的用户 id；没关注任何人直接返回空（显示空状态，不报错）
+ * 2. GET /api/post/list 取最近 200 条帖子，筛出作者在关注列表里的，前端分页
+ */
+async function followPostsFallback(page: number, pageSize: number): Promise<PageResult<Post>> {
+	const follows = await getFollowList('follows', 1, 200)
+	const ids = follows.list.map((u: FollowUser): string => u.id)
+	if (ids.length == 0) return { list: [] as Post[], total: 0, page: page, pageSize: pageSize } as PageResult<Post>
+	const raw = rawPage(await get('/api/post/list?keyword=&sortBy=1&pageNum=1&pageSize=200', null))
+	const list = raw.items.map((x: any): Post => toPost(x)).filter((p: Post): boolean => ids.includes(p.author.id))
+	list.forEach((p: Post) => { p.author.followed = true })
+	return paginate<Post>(list, page, pageSize)
+}
+
 export async function getPostList(tab: string, page: number, pageSize: number): Promise<PageResult<Post>> {
 	// 演示帖子（关注 Tab 用全部演示帖子展示样式）
 	const demo = (): PageResult<Post> => {
@@ -70,8 +85,15 @@ export async function getPostList(tab: string, page: number, pageSize: number): 
 	if (tab == 'follow') {
 		// 关注的人的帖子：GET /api/post/follow-list（后端待补；MOCK_PENDING 时为空，演示补位时显示演示帖子）
 		if (MOCK_PENDING) return fillPage<Post>(paginate<Post>([] as Post[], page, pageSize), demo)
-		const fr = rawPage(await get(`/api/post/follow-list?pageNum=${page}&pageSize=${pageSize}`, null))
-		return fillPage<Post>({ list: fr.items.map((x: any): Post => toPost(x)), total: fr.total, page: page, pageSize: pageSize } as PageResult<Post>, demo)
+		try {
+			const fr = rawPage(await get(`/api/post/follow-list?pageNum=${page}&pageSize=${pageSize}`, null))
+			return fillPage<Post>({ list: fr.items.map((x: any): Post => toPost(x)), total: fr.total, page: page, pageSize: pageSize } as PageResult<Post>, demo)
+		} catch (e) {
+			// 后端还没有 follow-list 时的兜底：取「我的关注」用户，再从帖子列表里筛出他们的帖子（最近 200 条内）
+			const msg = (e as Error).message
+			if (!msg.startsWith('接口不存在')) throw e
+			return await followPostsFallback(page, pageSize)
+		}
 	}
 	const sortBy = tab == 'hot' ? 2 : 1
 	const raw = rawPage(await get(`/api/post/list?keyword=&sortBy=${sortBy}&pageNum=${page}&pageSize=${pageSize}`, null))
