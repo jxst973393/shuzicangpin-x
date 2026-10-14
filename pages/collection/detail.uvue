@@ -119,6 +119,10 @@
 			<view class="block">
 				<text class="section-title">藏品详情</text>
 				<rich-text v-if="isHtml" class="desc-html" :nodes="detail!.description"></rich-text>
+				<!-- 后台把详情配成图片链接时显示图片 -->
+				<view v-else-if="descImgs.length > 0">
+					<fit-image v-for="(u, i) in descImgs" :key="i" :src="u" :width="706" />
+				</view>
 				<text v-else-if="detail!.description != ''" class="desc">{{ detail!.description }}</text>
 				<view class="desc-img"><fit-image :src="detail!.cover" :width="706" /></view>
 			</view>
@@ -193,6 +197,7 @@
 	import { errorMessage } from '@/utils/validate.uts'
 	import { handleOrderResult } from '@/utils/order-actions.uts'
 	import { STATUS_BAR_HEIGHT, SAFE_BOTTOM, rpx } from '@/utils/device.uts'
+	import { descImages } from '@/utils/json.uts'
 
 	const statusBarHeight = STATUS_BAR_HEIGHT
 	const bottomPad = SAFE_BOTTOM + rpx(16)
@@ -259,6 +264,8 @@
 		return text.length > 60 ? `${text.substring(0, 60)}…` : text
 	})
 	// 描述是否为 HTML
+	// 详情为图片链接时的图片列表（否则为空，按文字显示）
+	const descImgs = computed((): string[] => descImages(detail.value?.description ?? ''))
 	const isHtml = computed((): boolean => (detail.value?.description ?? '').includes('<'))
 
 	// 主按钮是否可点：后端状态码 4（立即购买）

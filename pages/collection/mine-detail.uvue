@@ -52,6 +52,10 @@
 			<view class="block">
 				<text class="block-title">藏品故事</text>
 				<rich-text v-if="detail!.description.includes('<')" class="story" :nodes="detail!.description"></rich-text>
+				<!-- 后台把故事配成图片链接时显示图片 -->
+				<view v-else-if="storyImages.length > 0" class="story">
+					<fit-image v-for="(u, i) in storyImages" :key="i" :src="u" :width="666" />
+				</view>
 				<text v-else class="story-text">{{ detail!.description != '' ? detail!.description : '暂无藏品故事' }}</text>
 			</view>
 
@@ -88,6 +92,7 @@
 	import { OwnedItemDetail } from '@/types/index.uts'
 	import { getOwnedItemDetail, openOwnedCollection, itemStatusText, obtainTypeText } from '@/api/collection.uts'
 	import { requireRealName } from '@/utils/auth.uts'
+	import { descImages } from '@/utils/json.uts'
 	import { consignItem } from '@/api/market.uts'
 	import { openShop } from '@/utils/shop.uts'
 	import { FEATURE_MARKET } from '@/config/env.uts'
@@ -103,6 +108,8 @@
 	const loadError = ref(false)
 
 	// 持仓状态文字
+	// 藏品故事为图片链接时的图片列表（否则为空，按文字显示）
+	const storyImages = computed((): string[] => descImages(detail.value?.description ?? ''))
 	const statusText = computed((): string => itemStatusText(detail.value?.status ?? 1))
 	// 获取方式文字
 	const obtainText = computed((): string => obtainTypeText(detail.value?.obtainType ?? 0))

@@ -138,3 +138,20 @@ export function jArrAny(obj: UTSJSONObject | null, keys: string[]): any[] {
 	}
 	return []
 }
+
+/**
+ * 藏品描述是否为图片地址（后台把「藏品故事 / 详情」配成一张或多张图片链接时）
+ * 全部片段都是 http 开头的图片地址才返回图片列表，否则返回空数组（按文字显示）
+ */
+export function descImages(desc: string): string[] {
+	const s = desc.trim()
+	if (s == '' || s.includes('<')) return [] as string[]
+	const list = parseImages(s).map((x: string): string => x.trim()).filter((x: string): boolean => x != '')
+	if (list.length == 0) return [] as string[]
+	for (let i = 0; i < list.length; i++) {
+		const u = list[i].toLowerCase().split('?')[0]
+		const isImg = u.startsWith('http') && (u.endsWith('.png') || u.endsWith('.jpg') || u.endsWith('.jpeg') || u.endsWith('.webp') || u.endsWith('.gif'))
+		if (!isImg) return [] as string[]
+	}
+	return list
+}
