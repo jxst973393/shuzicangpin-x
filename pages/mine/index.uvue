@@ -142,7 +142,7 @@
 					<!-- 藏品卡片：封面 + 名称 + 持有数量，一行 3 个 -->
 					<view v-for="(c, i) in collections" :key="c.id" :class="i % 3 == 2 ? 'grid-item grid-item-last' : 'grid-item'" @click="openCollection(c)">
 						<view class="grid-cover-box">
-							<image class="grid-cover" :src="c.cover" mode="aspectFill" />
+							<image class="grid-cover" :src="c.cover" mode="aspectFit" />
 							<!-- 持有数量角标 -->
 							<view v-if="c.count > 1" class="grid-badge"><text class="grid-badge-text">×{{ c.count }}</text></view>
 						</view>
@@ -681,12 +681,12 @@
 	.search-clear { font-size: $font-lg; color: $color-text-4; padding-left: 16rpx; }
 	.filter { width: 36rpx; height: 36rpx; margin-left: 28rpx; }
 	.grid { flex-direction: row; flex-wrap: wrap; padding: 28rpx 26rpx 0; }
-	.grid-item { width: 222rpx; margin: 0 16rpx 20rpx 0; border-radius: $radius-lg; background-color: $color-bg; border: 1rpx solid $color-card-border; box-shadow: $shadow-card; overflow: hidden; }
-	.grid-cover-box { width: 222rpx; height: 222rpx; background-color: $color-bg-page; }
-	.grid-cover { width: 222rpx; height: 222rpx; }
-	.grid-badge { position: absolute; right: 10rpx; top: 10rpx; height: 34rpx; padding: 0 12rpx; border-radius: $radius-pill; background-color: $color-badge-dark; justify-content: center; }
+	.grid-item { width: 222rpx; margin: 0 16rpx 20rpx 0; padding: 12rpx; border-radius: $radius-lg; background-color: $color-bg-block; }
+	.grid-cover-box { width: 198rpx; height: 198rpx; border-radius: $radius-md; background-color: $color-bg; overflow: hidden; align-items: center; justify-content: center; }
+	.grid-cover { width: 174rpx; height: 174rpx; }
+	.grid-badge { position: absolute; right: 8rpx; top: 8rpx; height: 34rpx; padding: 0 12rpx; border-radius: $radius-pill; background-color: $color-badge-dark; justify-content: center; }
 	.grid-badge-text { font-size: $font-xs; color: $color-bg; font-weight: 700; }
-	.grid-info { padding: 14rpx 16rpx 18rpx; }
+	.grid-info { padding: 14rpx 4rpx 4rpx; }
 	.grid-name { font-size: 26rpx; color: $color-text; font-weight: 700; line-height: 36rpx; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 	.grid-meta { flex-direction: row; align-items: center; margin-top: 8rpx; }
 	.grid-dot { width: 10rpx; height: 10rpx; border-radius: 5rpx; background-color: $color-primary; margin-right: 8rpx; }
