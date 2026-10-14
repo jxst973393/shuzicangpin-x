@@ -143,10 +143,11 @@ export async function deleteMoment(id: string): Promise<boolean> {
 function toCollection(item: any): CollectionItem {
 	const o = asObj(item)
 	return {
-		id: jStrAny(o, ['collectionId', 'id']),
+		// 后端实际返回 collectionName / collectionCount / collectionCoverUrl；没有 id 时用名称兜底（列表 key 和进详情用）
+		id: jStrAny(o, ['collectionId', 'id', 'collectionName']),
 		name: jStrAny(o, ['collectionName', 'name', 'itemName']),
-		cover: jStrAny(o, ['collectionImage', 'coverUrl', 'image', 'cover']),
-		count: jNum(o, 'count', jNum(o, 'num', 1)),
+		cover: jStrAny(o, ['collectionCoverUrl', 'collectionImage', 'coverUrl', 'image', 'cover']),
+		count: jNum(o, 'collectionCount', jNum(o, 'count', jNum(o, 'num', 1))),
 		serialNo: jStr(o, 'displaySerial')
 	} as CollectionItem
 }
@@ -161,6 +162,9 @@ export async function getMyCollections(keyword: string, page: number, pageSize: 
 		return await delay<PageResult<CollectionItem>>(paginate<CollectionItem>(list, page, pageSize))
 	}
 	const data = await get(`/api/controller/getCollectionByGroup?collectionName=${encodeURIComponent(keyword)}`, null)
+	// 打印第一条完整字段，方便核对藏品 id 字段名（日志里返回体会被截断）
+	const items0 = rawPage(data).items
+	if (items0.length > 0) console.log('[我的藏品] 第一条字段', JSON.stringify(items0[0]))
 	// 演示补位：没有藏品时（且不是搜索）显示演示藏品
 	const all = fillList<CollectionItem>(rawPage(data).items.map((x: any): CollectionItem => toCollection(x)), (): CollectionItem[] => keyword == '' ? mockAllCollections() : ([] as CollectionItem[]))
 	return paginate<CollectionItem>(all, page, pageSize)
