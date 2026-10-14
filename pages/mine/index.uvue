@@ -139,7 +139,14 @@
 					<image class="filter" src="/static/images/mine/icon-filter.png" mode="aspectFit" @click="onFilter" />
 				</view>
 				<view class="grid">
-					<image v-for="(c, i) in collections" :key="c.id" :class="i % 4 == 3 ? 'grid-item grid-item-last' : 'grid-item'" :src="c.cover" mode="aspectFill" @click="openCollection(c)" />
+					<!-- 藏品卡片：封面 + 名称 + 持有数量，一行 3 个 -->
+					<view v-for="(c, i) in collections" :key="c.id" :class="i % 3 == 2 ? 'grid-item grid-item-last' : 'grid-item'" @click="openCollection(c)">
+						<image class="grid-cover" :src="c.cover" mode="aspectFill" />
+						<view class="grid-info">
+							<text class="grid-name">{{ c.name }}</text>
+							<text class="grid-count">持有 {{ c.count }} 份</text>
+						</view>
+					</view>
 				</view>
 				<list-status :status="collectionStatus" :empty-text="keyword != '' ? '没有找到相关藏品' : '还没有藏品'" @retry="loadCollections(false)" />
 			</view>
@@ -667,6 +674,10 @@
 	.search-clear { font-size: $font-lg; color: $color-text-4; padding-left: 16rpx; }
 	.filter { width: 36rpx; height: 36rpx; margin-left: 40rpx; }
 	.grid { flex-direction: row; flex-wrap: wrap; padding: 22rpx 26rpx 0; }
-	.grid-item { width: 162rpx; height: 162rpx; border-radius: $radius-md; margin: 0 16rpx 16rpx 0; }
+	.grid-item { width: 216rpx; margin: 0 16rpx 20rpx 0; border-radius: $radius-md; background-color: $color-bg-block; overflow: hidden; }
+	.grid-cover { width: 216rpx; height: 216rpx; background-color: $color-bg-page; }
+	.grid-info { padding: 12rpx 14rpx 14rpx; }
+	.grid-name { font-size: $font-sm; color: $color-text; font-weight: 700; line-height: 34rpx; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.grid-count { font-size: $font-xs; color: $color-text-3; line-height: 30rpx; margin-top: 4rpx; }
 	.grid-item-last { margin-right: 0; }
 </style>
