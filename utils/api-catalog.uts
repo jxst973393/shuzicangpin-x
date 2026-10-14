@@ -15,7 +15,7 @@ export const API_CATALOG: ApiProbe[] = [
 	{ name: '用户信息', path: '/api/user/getUserInfo' },
 	{ name: '他人主页', path: '/api/user/getOtherUserInfo/0' },
 	{ name: '钱包列表', path: '/api/user/getUserWalletList' },
-	{ name: '客服', path: '/api/user/contactCustomer' },
+	{ name: '客服', path: '/api/user/contactCustomer?type=1' },
 	{ name: '邀请列表', path: '/api/user/getUserOneInvitePage?current=1&size=1' },
 	{ name: '藏品榜', path: '/api/user/getBang' },
 	{ name: '代币余额（文脉积分）', path: '/api/user/getUserTokenList' },
