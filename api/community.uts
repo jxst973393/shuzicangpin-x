@@ -24,6 +24,23 @@ import { delay, paginate, AVATAR } from '@/mock/common.uts'
 import { allPosts, followedAuthors, mockActivities } from '@/mock/community.uts'
 
 // 后端帖子 → Post（字段见 /api/post/list 说明：userId、userNickname、userAvatar、userAuthState、title、content、mediaList…）
+/**
+ * 我关注的用户 id 缓存（帖子接口不返回关注状态，靠它显示「已关注」）
+ * 列表第一页加载时刷新；关注 / 取关成功后同步更新
+ */
+let followIds: string[] = []
+
+// 刷新关注缓存（未登录或接口失败时保持原值，不影响列表加载）
+async function refreshFollowIds(): Promise<void> {
+	if (MOCK_COMMUNITY || authState.user == null) return
+	try {
+		const r = await getFollowList('follows', 1, 500)
+		followIds = r.list.map((u: FollowUser): string => u.id)
+	} catch (e) {
+		console.log('[社区] 关注列表获取失败', (e as Error).message)
+	}
+}
+
 export function toPost(item: any): Post {
 	const o = asObj(item)
 	const userId = jStr(o, 'userId')
@@ -35,7 +52,8 @@ export function toPost(item: any): Post {
 			name: jStr(o, 'userNickname', '花藏用户'),
 			avatar: jStr(o, 'userAvatar', AVATAR),
 			verified: jNum(o, 'userAuthState') == 1,
-			followed: jBoolAny(o, ['isFollowed', 'followed'])
+			// 帖子接口不返回关注状态时，用「我的关注」缓存判断
+			followed: jBoolAny(o, ['isFollowed', 'followed', 'isFollow', 'follow']) || followIds.includes(userId)
 		} as Author,
 		title: jStr(o, 'title'),
 		content: jStr(o, 'content'),
@@ -82,6 +100,7 @@ export async function getPostList(tab: string, page: number, pageSize: number): 
 		return paginate<Post>(list, page, pageSize)
 	}
 	if (MOCK_COMMUNITY) return await delay<PageResult<Post>>(demo())
+	if (page == 1) await refreshFollowIds()
 	if (tab == 'follow') {
 		// 关注的人的帖子：GET /api/post/follow-list（后端待补；MOCK_PENDING 时为空，演示补位时显示演示帖子）
 		if (MOCK_PENDING) return fillPage<Post>(paginate<Post>([] as Post[], page, pageSize), demo)
@@ -130,6 +149,7 @@ export async function getPostDetail(postId: string): Promise<Post> {
 		return p ?? allPosts[0]
 	}
 	if (MOCK_COMMUNITY) return await delay<Post>(demo())
+	await refreshFollowIds()
 	return await orDemo<Post>(async (): Promise<Post> => toPost(await get(`/api/post/detail/${postId}`, null)), (v: Post): boolean => v.id == '' && v.content == '', demo)
 }
 
@@ -147,7 +167,12 @@ export async function followUser(userId: string, follow: boolean): Promise<boole
 		if (!follow && i >= 0) followedAuthors.splice(i, 1)
 		return await delay<boolean>(true, 150)
 	}
-	return await toggleFollow(userId)
+	await toggleFollow(userId)
+	// 同步关注缓存，切换页面 / 刷新后仍显示正确状态
+	const i = followIds.indexOf(userId)
+	if (follow && i < 0) followIds.push(userId)
+	if (!follow && i >= 0) followIds.splice(i, 1)
+	return true
 }
 
 // 点赞 / 收藏接口的返回：最新的点赞、收藏状态和数量
