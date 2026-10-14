@@ -1,21 +1,38 @@
 /**
  * App 通用接口：客服、版本更新
- *  - 联系客服  GET  /api/user/contactCustomer（返回结构未写：URL → 网页客服；文本 → 微信号 / 电话）
+ *  - 联系客服  GET  /api/user/contactCustomer（返回列表 type 1 客服链接 / type 2 Q 群链接，取 type 1：URL → 网页客服；文本 → 微信号 / 电话）
  *  - 检查更新  POST /api/app/update/check { platform, versionCode, patchVersion? }（platform 取值待确认，暂定 1 iOS / 2 Android / 3 鸿蒙）
  */
 import { ContactInfo, UpdateInfo, GroupInfo } from '@/types/index.uts'
 import { MOCK_MINE } from '@/config/env.uts'
 import { get, post } from '@/utils/request.uts'
-import { asObj, jStr, jStrAny, jBoolAny } from '@/utils/json.uts'
+import { asObj, jStr, jNum, jStrAny, jBoolAny } from '@/utils/json.uts'
 import { delay } from '@/mock/common.uts'
 
-// 获取客服联系方式
+// 从客服配置对象里取链接 / 文本
+function contactValue(o: UTSJSONObject | null): string {
+	return jStrAny(o, ['url', 'link', 'customerUrl', 'value', 'content', 'wechat', 'wx', 'phone'])
+}
+
+// 获取客服联系方式（只取 type 1 客服链接，type 2 Q 群链接不在这里用）
 export async function getContact(): Promise<ContactInfo> {
 	if (MOCK_MINE) return await delay<ContactInfo>({ type: 'text', value: '客服微信：huacang_service' } as ContactInfo)
 	const data = await get('/api/user/contactCustomer', null)
 	let value = ''
 	if (data != null && typeof data == 'string') value = data as string
-	else value = jStrAny(asObj(data), ['url', 'link', 'customerUrl', 'wechat', 'wx', 'phone', 'content', 'value'])
+	else if (data != null && Array.isArray(data)) {
+		// 后端返回列表：type 1 = 客服链接，type 2 = Q 群链接；这里只取客服（type 1）
+		const list = data as any[]
+		for (let i = 0; i < list.length; i++) {
+			const o = asObj(list[i])
+			if (jNum(o, 'type') == 1) { value = contactValue(o); break }
+		}
+	} else {
+		const o = asObj(data)
+		// 单个对象带 type 时同样只认 type 1
+		if (o != null && o.get('type') != null && jNum(o, 'type') != 1) value = ''
+		else value = contactValue(o)
+	}
 	return { type: value.startsWith('http') ? 'url' : 'text', value: value } as ContactInfo
 }
 
