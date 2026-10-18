@@ -4,7 +4,7 @@
  * 后端出接口后把 MOCK_TOPIC 改为 false（路径见 docs/缺失接口清单.md）：
  *  - 话题列表  GET /api/topic/list
  *  - 话题详情  GET /api/topic/detail?id=
- *  - 话题帖子  GET /api/topic/posts?topicId=&sortBy=&pageNum=&pageSize=
+ *  - 话题帖子  GET /api/topic/posts?topicId=&sortBy=&current=&size=
  */
 import { TopicInfo, Post, PageResult } from '@/types/index.uts'
 import { MOCK_TOPIC } from '@/config/env.uts'
@@ -53,7 +53,7 @@ export async function getTopic(id: string, name: string): Promise<TopicInfo> {
 export async function getTopicPosts(t: TopicInfo, sort: string, page: number, pageSize: number): Promise<PageResult<Post>> {
 	const sortBy = sort == 'latest' ? 1 : 2
 	const raw = MOCK_TOPIC
-		? rawPage(await get(`/api/post/list?keyword=${encodeURIComponent(t.name)}&sortBy=${sortBy}&pageNum=${page}&pageSize=${pageSize}`, null))
-		: rawPage(await get(`/api/topic/posts?topicId=${t.id}&sortBy=${sortBy}&pageNum=${page}&pageSize=${pageSize}`, null))
+		? rawPage(await get(`/api/post/list?keyword=${encodeURIComponent(t.name)}&sortBy=${sortBy}&current=${page}&size=${pageSize}`, null))
+		: rawPage(await get(`/api/topic/posts?topicId=${t.id}&sortBy=${sortBy}&current=${page}&size=${pageSize}`, null))
 	return { list: raw.items.map((x: any): Post => toPost(x)), total: raw.total, page: page, pageSize: pageSize } as PageResult<Post>
 }

@@ -1,6 +1,6 @@
 /**
  * 社区接口（docs/api/openapi.json「dream/用户端/社区」）
- *  - 帖子列表    GET    /api/post/list?keyword=&sortBy=&pageNum=&pageSize=（sortBy：1 时间 2 热度）
+ *  - 帖子列表    GET    /api/post/list?keyword=&sortBy=&current=&size=（sortBy：1 时间 2 热度）
  *  - 帖子详情    GET    /api/post/detail/{postId}
  *  - 点赞 / 收藏 POST   /api/post/like、/api/post/favorite { postId } → { isLiked, isFavorited, likeCount, favoriteCount }（切换式）
  *  - 发布        POST   /api/post/push { title, content, mediaList: string[], topicId?（话题接口出来后传） }
@@ -8,7 +8,7 @@
  *  - 评论        GET    /api/comment/list?postId=&page=&size=；POST /api/comment/add { postId, content, rootId?, parentId? }；
  *               DELETE /api/comment/delete/{commentId}；POST /api/comment/like/{commentId}
  *  - 关注        POST   /api/user/follow/toggle（api/user.uts 的 toggleFollow）
- *  - 我的收藏    GET    /api/post/my-favorites?pageNum=&pageSize=
+ *  - 我的收藏    GET    /api/post/my-favorites?current=&size=
  * 后端待补（MOCK_PENDING / MOCK_TOPIC 切换）：「关注」Tab GET /api/post/follow-list、热门活动 GET /api/activity/list、话题
  * MOCK_COMMUNITY 为 true 时全部使用 mock/community.uts
  */
@@ -82,7 +82,7 @@ async function followPostsFallback(page: number, pageSize: number): Promise<Page
 	const follows = await getFollowList('follows', 1, 200)
 	const ids = follows.list.map((u: FollowUser): string => u.id)
 	if (ids.length == 0) return { list: [] as Post[], total: 0, page: page, pageSize: pageSize } as PageResult<Post>
-	const raw = rawPage(await get('/api/post/list?keyword=&sortBy=1&pageNum=1&pageSize=200', null))
+	const raw = rawPage(await get('/api/post/list?keyword=&sortBy=1&current=1&size=200', null))
 	const list = raw.items.map((x: any): Post => toPost(x)).filter((p: Post): boolean => ids.includes(p.author.id))
 	list.forEach((p: Post) => { p.author.followed = true })
 	return paginate<Post>(list, page, pageSize)
@@ -105,7 +105,7 @@ export async function getPostList(tab: string, page: number, pageSize: number): 
 		// 关注的人的帖子：GET /api/post/follow-list（后端待补；MOCK_PENDING 时为空，演示补位时显示演示帖子）
 		if (MOCK_PENDING) return fillPage<Post>(paginate<Post>([] as Post[], page, pageSize), demo)
 		try {
-			const fr = rawPage(await get(`/api/post/follow-list?pageNum=${page}&pageSize=${pageSize}`, null))
+			const fr = rawPage(await get(`/api/post/follow-list?current=${page}&size=${pageSize}`, null))
 			return fillPage<Post>({ list: fr.items.map((x: any): Post => toPost(x)), total: fr.total, page: page, pageSize: pageSize } as PageResult<Post>, demo)
 		} catch (e) {
 			// 后端还没有 follow-list 时的兜底：取「我的关注」用户，再从帖子列表里筛出他们的帖子（最近 200 条内）
@@ -115,30 +115,30 @@ export async function getPostList(tab: string, page: number, pageSize: number): 
 		}
 	}
 	const sortBy = tab == 'hot' ? 2 : 1
-	const raw = rawPage(await get(`/api/post/list?keyword=&sortBy=${sortBy}&pageNum=${page}&pageSize=${pageSize}`, null))
+	const raw = rawPage(await get(`/api/post/list?keyword=&sortBy=${sortBy}&current=${page}&size=${pageSize}`, null))
 	return fillPage<Post>({ list: raw.items.map((x: any): Post => toPost(x)), total: raw.total, page: page, pageSize: pageSize } as PageResult<Post>, demo)
 }
 
 // 搜索帖子（标题关键词，按时间）：GET /api/post/list?keyword=
 export async function searchPosts(keyword: string, page: number, pageSize: number): Promise<PageResult<Post>> {
 	if (MOCK_COMMUNITY) return await delay<PageResult<Post>>(paginate<Post>(allPosts.filter((p: Post): boolean => p.title.includes(keyword) || p.content.includes(keyword)), page, pageSize))
-	const raw = rawPage(await get(`/api/post/list?keyword=${encodeURIComponent(keyword)}&sortBy=1&pageNum=${page}&pageSize=${pageSize}`, null))
+	const raw = rawPage(await get(`/api/post/list?keyword=${encodeURIComponent(keyword)}&sortBy=1&current=${page}&size=${pageSize}`, null))
 	return { list: raw.items.map((x: any): Post => toPost(x)), total: raw.total, page: page, pageSize: pageSize } as PageResult<Post>
 }
 
-// 某用户发布的帖子（他人主页「动态」Tab）：GET /api/post/user-posts?userId=&pageNum=&pageSize=（后端待补，MOCK_PENDING 时返回空）
+// 某用户发布的帖子（他人主页「动态」Tab）：GET /api/post/user-posts?userId=&current=&size=（后端待补，MOCK_PENDING 时返回空）
 export async function getUserPosts(userId: string, page: number, pageSize: number): Promise<PageResult<Post>> {
 	const demo = (): PageResult<Post> => paginate<Post>(allPosts.slice(0, 3), page, pageSize)
 	if (MOCK_PENDING) return fillPage<Post>(paginate<Post>([] as Post[], page, pageSize), demo)
-	const raw = rawPage(await get(`/api/post/user-posts?userId=${userId}&pageNum=${page}&pageSize=${pageSize}`, null))
+	const raw = rawPage(await get(`/api/post/user-posts?userId=${userId}&current=${page}&size=${pageSize}`, null))
 	return fillPage<Post>({ list: raw.items.map((x: any): Post => toPost(x)), total: raw.total, page: page, pageSize: pageSize } as PageResult<Post>, demo)
 }
 
-// 我收藏的帖子（分页）：GET /api/post/my-favorites?pageNum=&pageSize=
+// 我收藏的帖子（分页）：GET /api/post/my-favorites?current=&size=
 export async function getMyFavoritePosts(page: number, pageSize: number): Promise<PageResult<Post>> {
 	const demo = (): PageResult<Post> => paginate<Post>(allPosts.slice(0, 2), page, pageSize)
 	if (MOCK_COMMUNITY) return await delay<PageResult<Post>>(paginate<Post>(allPosts.filter((p: Post): boolean => p.favorited), page, pageSize))
-	const raw = rawPage(await get(`/api/post/my-favorites?pageNum=${page}&pageSize=${pageSize}`, null))
+	const raw = rawPage(await get(`/api/post/my-favorites?current=${page}&size=${pageSize}`, null))
 	return fillPage<Post>({ list: raw.items.map((x: any): Post => toPost(x)), total: raw.total, page: page, pageSize: pageSize } as PageResult<Post>, demo)
 }
 
@@ -257,7 +257,7 @@ function mockComments(): PostComment[] {
  */
 export async function getComments(postId: string, page: number, pageSize: number): Promise<PageResult<PostComment>> {
 	if (MOCK_COMMUNITY) return await delay<PageResult<PostComment>>(paginate<PostComment>(mockComments(), page, pageSize))
-	const raw = rawPage(await get(`/api/comment/list?postId=${postId}&page=${page}&size=${pageSize}`, null))
+	const raw = rawPage(await get(`/api/comment/list?postId=${postId}&current=${page}&page=${page}&size=${pageSize}`, null))
 	const list: PostComment[] = []
 	raw.items.forEach((x: any) => {
 		list.push(toComment(x))

@@ -110,11 +110,11 @@ function toMoment(item: any): Moment {
 
 /**
  * 「我的-动态」列表（分页，按时间倒序）
- * 接口：GET /api/post/my-posts?keyword=&sortBy=1&pageNum=&pageSize=（sortBy：1 时间 2 热度；keyword 必传，传空）
+ * 接口：GET /api/post/my-posts?keyword=&sortBy=1&current=&size=（sortBy：1 时间 2 热度；keyword 必传，传空）
  */
 export async function getMyMoments(page: number, pageSize: number): Promise<PageResult<Moment>> {
 	if (MOCK_MINE) return await delay<PageResult<Moment>>(paginate<Moment>(allMoments, page, pageSize))
-	const data = await get(`/api/post/my-posts?keyword=&sortBy=1&pageNum=${page}&pageSize=${pageSize}`, null)
+	const data = await get(`/api/post/my-posts?keyword=&sortBy=1&current=${page}&size=${pageSize}`, null)
 	const raw = rawPage(data)
 	return fillPage<Moment>({ list: raw.items.map((x: any): Moment => toMoment(x)), total: raw.total, page: page, pageSize: pageSize } as PageResult<Moment>, (): PageResult<Moment> => paginate<Moment>(allMoments, page, pageSize))
 }
@@ -324,7 +324,7 @@ function toFollowUser(item: any, defFollowed: boolean): FollowUser {
 
 /**
  * 我的关注 / 我的粉丝（分页）
- * 接口：GET /api/user/follow/my-follows、/api/user/follow/my-followers?pageNum=&pageSize=
+ * 接口：GET /api/user/follow/my-follows、/api/user/follow/my-followers?current=&size=
  * type：follows 关注 / followers 粉丝
  */
 export async function getFollowList(type: string, page: number, pageSize: number): Promise<PageResult<FollowUser>> {
@@ -335,6 +335,6 @@ export async function getFollowList(type: string, page: number, pageSize: number
 	}
 	if (MOCK_MINE) return await delay<PageResult<FollowUser>>(demo())
 	const path = type == 'follows' ? '/api/user/follow/my-follows' : '/api/user/follow/my-followers'
-	const raw = rawPage(await get(`${path}?pageNum=${page}&pageSize=${pageSize}`, null))
+	const raw = rawPage(await get(`${path}?current=${page}&size=${pageSize}`, null))
 	return fillPage<FollowUser>({ list: raw.items.map((x: any): FollowUser => toFollowUser(x, type == 'follows')), total: raw.total, page: page, pageSize: pageSize } as PageResult<FollowUser>, demo)
 }
