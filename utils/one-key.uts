@@ -4,6 +4,9 @@
  *  1. DCloud 开发者中心开通「一键登录」服务并充值，关联本应用
  *  2. manifest.json → App 模块配置勾选「一键登录（uni-verify）」，打自定义基座
  *  3. 后端提供 POST /api/user/loginOneKey { accessToken, openId }，用 DCloud 服务端接口换取手机号后登录
+ *  4. 把本文件里的条件编译 `#ifdef ONE_KEY` / `#ifndef ONE_KEY` 改回 `APP`
+ *     （ONE_KEY 不是平台名，永远不成立：调用 uni.getUniverifyManager 的代码不会被编译，
+ *      打包时就不会带上 uni-verify 模块，避免「一键登录未开通 → 打包结束」）
  * 未启用或预取号失败时 preLoginOneKey 返回不可用，登录页自动降级到账号登录
  * 授权页（显示脱敏手机号、运营商协议）由 SDK 自带，App 内不显示手机号
  */
@@ -20,14 +23,14 @@ export function preLoginOneKey(): Promise<OneKeyPreLogin> {
 			resolve({ available: false, maskedPhone: '', operator: '' } as OneKeyPreLogin)
 			return
 		}
-		// #ifdef APP
+		// #ifdef ONE_KEY
 		const manager = uni.getUniverifyManager()
 		manager.preLogin({
 			success: (_) => { resolve({ available: true, maskedPhone: '', operator: '本机号码' } as OneKeyPreLogin) },
 			fail: (_) => { resolve({ available: false, maskedPhone: '', operator: '' } as OneKeyPreLogin) }
 		})
 		// #endif
-		// #ifndef APP
+		// #ifndef ONE_KEY
 		resolve({ available: false, maskedPhone: '', operator: '' } as OneKeyPreLogin)
 		// #endif
 	})
@@ -40,7 +43,7 @@ export function getOneKeyCredential(): Promise<OneKeyCredential> {
 			reject(new Error('一键登录暂不可用，请使用其他方式登录'))
 			return
 		}
-		// #ifdef APP
+		// #ifdef ONE_KEY
 		const manager = uni.getUniverifyManager()
 		manager.login({
 			univerifyStyle: { fullScreen: true },
@@ -54,7 +57,7 @@ export function getOneKeyCredential(): Promise<OneKeyCredential> {
 			}
 		})
 		// #endif
-		// #ifndef APP
+		// #ifndef ONE_KEY
 		reject(new Error('当前平台不支持一键登录'))
 		// #endif
 	})
