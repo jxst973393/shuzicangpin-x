@@ -91,3 +91,21 @@ export async function getPayWallets(): Promise<Wallet[]> {
 	const all = await getWallets()
 	return all.filter((w: Wallet): boolean => w.provider != PLATFORM_PROVIDER)
 }
+
+/**
+ * 一级购买（藏品首发）可选的支付方式：汇付 + 积分支付（平台钱包 provider=5，后端确认支持）
+ * 平台钱包不在钱包列表里时补一个「积分支付」选项（平台钱包默认开通）
+ */
+export async function getPurchaseWallets(): Promise<Wallet[]> {
+	const all = await getWallets()
+	const list = all.filter((w: Wallet): boolean => w.provider != PLATFORM_PROVIDER)
+	const platform = all.find((w: Wallet): boolean => w.provider == PLATFORM_PROVIDER)
+	list.push({
+		id: platform?.id ?? '',
+		provider: PLATFORM_PROVIDER,
+		name: '积分支付',
+		logo: platform?.logo ?? '',
+		accountStatus: platform?.accountStatus ?? 1
+	} as Wallet)
+	return list
+}
