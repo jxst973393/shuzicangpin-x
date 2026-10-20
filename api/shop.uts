@@ -393,12 +393,12 @@ export async function getWenmaiGoods(): Promise<WenmaiGoods[]> {
 // ============ 实物 / 兑换订单 ============
 // 后端接口（2026-10-20）：列表 GET /api/product/order/page?current=&size=&status=、详情 GET /api/product/order/{orderNo}、
 // 支付 POST /api/product/order/pay { orderNo, payPassword }、取消 POST /api/product/order/cancel（表单 orderNo）、确认收货 POST /api/product/order/confirm（表单 orderNo）
-// 订单状态数字（待后端确认）：0 待付款 1 待发货 2 待收货 3 已完成 4 已取消 5 售后，见 SHOP_STATUS_CODES
+// 订单状态数字（后端已确认 2026-10-20）：0 待支付 1 待发货 2 待收货 3 已完成 4 已取消；售后后端暂无状态，见 SHOP_STATUS_CODES
 // 旧约定：列表 GET /api/shop/order/page?status=、详情 GET /api/shop/order/detail?id=、
 // 支付 POST /api/shop/order/pay { id } → 支付链接 payUrl（或 SDK 参数，待定）、取消 POST /api/shop/order/cancel { id }、确认收货 POST /api/shop/order/confirm { id }
 
-// 订单状态：页面用的字符串 ↔ 后端数字（下标即数字，待后端确认）
-const SHOP_STATUS_CODES: string[] = ['unpaid', 'unshipped', 'unreceived', 'done', 'cancelled', 'aftersale']
+// 订单状态：页面用的字符串 ↔ 后端数字（下标即数字，后端已确认）
+const SHOP_STATUS_CODES: string[] = ['unpaid', 'unshipped', 'unreceived', 'done', 'cancelled']
 
 // 后端状态（数字或字符串）→ 页面状态
 function shopStatusOf(v: string): string {
@@ -501,6 +501,8 @@ export async function getShopOrders(status: string, page: number, pageSize: numb
 		const start = (page - 1) * pageSize
 		return await delay<PageResult<ShopOrder>>({ list: list.slice(start, start + pageSize), total: list.length, page: page, pageSize: pageSize } as PageResult<ShopOrder>)
 	}
+	// 售后后端暂无对应状态，直接返回空列表
+	if (status == 'aftersale') return { list: [] as ShopOrder[], total: 0, page: page, pageSize: pageSize } as PageResult<ShopOrder>
 	const code = status == '' ? '' : `${SHOP_STATUS_CODES.indexOf(status)}`
 	const raw = rawPage(await get(`/api/product/order/page?current=${page}&size=${pageSize}&status=${code}`, null))
 	return { list: raw.items.map((x: any): ShopOrder => toShopOrder(x)), total: raw.total, page: page, pageSize: pageSize } as PageResult<ShopOrder>
