@@ -668,7 +668,7 @@
 	.moment-head { flex-direction: row; align-items: center; justify-content: space-between; }
 	.moment-time { font-size: $font-lg; font-weight: 700; color: $color-text; }
 	.moment-delete { white-space: nowrap; font-size: $font-sm; color: $color-text-3; padding: 8rpx 0 8rpx 20rpx; }
-	.moment-content { margin-top: 10rpx; font-size: $font-base; line-height: 40rpx; color: $color-text-2; lines: 4; max-height: 160rpx; overflow: hidden; text-overflow: ellipsis; }
+	.moment-content { margin-top: 10rpx; font-size: $font-base; line-height: 40rpx; color: $color-text-2; max-height: 160rpx; overflow: hidden; text-overflow: ellipsis; }
 	.moment-images { flex-direction: row; justify-content: space-between; margin-top: 20rpx; }
 	.moment-img { width: 308rpx; height: 294rpx; border-radius: $radius-md; }
 
