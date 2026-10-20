@@ -6,7 +6,7 @@
  * 若后端实际字段名不同，只需改本文件里的 toXxx 转换函数
  */
 import { fillList, fillPage, orDemo, demoEnabled } from '@/utils/demo.uts'
-import { ShopGoodsDetail, CartItem, Coupon, Address, WenmaiGoods, ShopOrder, PointRecord, PageResult, ArtZoneItem } from '@/types/index.uts'
+import { ProductCategory, ProductItem, ShopGoodsDetail, CartItem, Coupon, Address, WenmaiGoods, ShopOrder, PointRecord, PageResult, ArtZoneItem } from '@/types/index.uts'
 import { MOCK_SHOP } from '@/config/env.uts'
 import { get, post, postText } from '@/utils/request.uts'
 import { asObj, jStr, jNum, jStrAny, jNumAny, jBoolAny, jArrAny, rawPage, parseImages } from '@/utils/json.uts'
@@ -651,4 +651,38 @@ export async function getArtGoods(): Promise<ArtZoneItem[]> {
 		const imgs = productImages(o)
 		return { id: parseInt(jStr(o, 'id', '0')), name: jStrAny(o, ['name', 'productName', 'goodsName']), cover: imgs.length > 0 ? imgs[0] : '' } as ArtZoneItem
 	})
+}
+
+// ============ 实物商品列表 ============
+
+// 实物商品分类：GET /api/product/category/list（前端在最前面加「全部」）
+export async function getProductCategories(): Promise<ProductCategory[]> {
+	const list: ProductCategory[] = [{ id: '', name: '全部' } as ProductCategory]
+	if (MOCK_SHOP) return list
+	rawPage(await get('/api/product/category/list', null)).items.forEach((x: any) => {
+		const o = asObj(x)
+		list.push({ id: jStrAny(o, ['id', 'categoryId']), name: jStrAny(o, ['name', 'categoryName', 'title']) } as ProductCategory)
+	})
+	return list
+}
+
+// 后端商品 → ProductItem
+function toProductItem(x: any): ProductItem {
+	const o = asObj(x)
+	const imgs = productImages(o)
+	return {
+		id: jStrAny(o, ['id', 'productId']),
+		name: jStrAny(o, ['name', 'productName', 'title']),
+		cover: imgs.length > 0 ? imgs[0] : '',
+		price: jStrAny(o, ['price', 'salePrice']),
+		stock: jNumAny(o, ['stock', 'inventory', 'stockNum'], 0),
+		sales: jStrAny(o, ['sales', 'salesNum', 'saleCount', 'soldNum'])
+	} as ProductItem
+}
+
+// 实物商品分页：GET /api/product/page?current=&size=&categoryId=&keyword=（categoryId 空为全部）
+export async function getProducts(categoryId: string, keyword: string, page: number, pageSize: number): Promise<PageResult<ProductItem>> {
+	if (MOCK_SHOP) return { list: [] as ProductItem[], total: 0, page: page, pageSize: pageSize } as PageResult<ProductItem>
+	const raw = rawPage(await get(`/api/product/page?current=${page}&size=${pageSize}&categoryId=${categoryId}&keyword=${encodeURIComponent(keyword)}`, null))
+	return { list: raw.items.map((x: any): ProductItem => toProductItem(x)), total: raw.total, page: page, pageSize: pageSize } as PageResult<ProductItem>
 }

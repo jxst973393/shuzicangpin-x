@@ -59,6 +59,11 @@
 				</scroll-view>
 			</view>
 
+			<!-- 文章分类（后台配置了分类才显示，第一个为「全部」） -->
+			<scroll-view v-if="articleTabs.length > 1" class="article-tabs" direction="horizontal" :show-scrollbar="false">
+				<tab-switch :tabs="articleTabs" v-model="articleCategory" @change="onArticleTab" />
+			</scroll-view>
+
 			<!-- 文章列表（第 MUSEUM_AFTER 条后插入博物馆卡） -->
 			<view class="articles">
 				<article-item v-for="a in articlesHead" :key="a.id" :item="a" @select="toArticle" />
@@ -89,8 +94,8 @@
 	import { openActivity, openLink } from '@/utils/link.uts'
 	import { handleDrawerSelect, openMessages } from '@/utils/drawer.uts'
 	import { authState, requireLogin } from '@/utils/auth.uts'
-	import { HomeData, Article, PageResult, Zone, Banner, CalendarItem, MarketItem, MuseumItem } from '@/types/index.uts'
-	import { baseHome, loadHomeCalendar, loadHomeBanners, loadLatestNotice, loadHomeMarket, getHomeMuseums, loadHomeZones, getArticleList } from '@/api/home.uts'
+	import { TabOption, ArticleCategory, HomeData, Article, PageResult, Zone, Banner, CalendarItem, MarketItem, MuseumItem } from '@/types/index.uts'
+	import { baseHome, loadHomeCalendar, loadHomeBanners, loadLatestNotice, loadHomeMarket, getHomeMuseums, loadHomeZones, getArticleList, getArticleCategories } from '@/api/home.uts'
 	import { errorMessage } from '@/utils/validate.uts'
 	import { demoEnabled } from '@/utils/demo.uts'
 	import { STATUS_BAR_HEIGHT, TABBAR_SPACE, rpx } from '@/utils/device.uts'
@@ -117,6 +122,9 @@
 
 	// 文章分页
 	const articles = ref<Article[]>([])
+	// 文章分类 Tab 与当前分类 id（空为全部）
+	const articleTabs = ref<TabOption[]>([])
+	const articleCategory = ref('')
 	const listStatus = ref('more')
 	let page = 1
 	let reqId = 0
@@ -217,7 +225,7 @@
 		const id = ++reqId
 		listStatus.value = 'loading'
 		try {
-			const res: PageResult<Article> = await getArticleList(page, PAGE_SIZE)
+			const res: PageResult<Article> = await getArticleList(page, PAGE_SIZE, articleCategory.value)
 			if (id != reqId) return
 			articles.value = reset ? res.list : articles.value.concat(res.list)
 			page++
@@ -228,14 +236,29 @@
 		}
 	}
 
+	// 加载文章分类（失败时不显示分类栏）
+	function loadArticleTabs() {
+		getArticleCategories().then((cs: ArticleCategory[]) => {
+			articleTabs.value = cs.map((c: ArticleCategory): TabOption => ({ label: c.name, value: c.id } as TabOption))
+		}).catch((e) => { console.log('[首页] 文章分类失败', errorMessage(e)) })
+	}
+
+	// 切换文章分类
+	const onArticleTab = (_: string) => {
+		articles.value = [] as Article[]
+		loadArticles(true)
+	}
+
 	onLoad((_) => {
 		loadHome()
+		loadArticleTabs()
 		loadArticles(true)
 	})
 
 	// 下拉刷新：重新加载首页数据和文章第一页
 	async function refreshAll(): Promise<void> {
 		loadHome()
+		loadArticleTabs()
 		await loadArticles(true)
 		uni.stopPullDownRefresh()
 	}
@@ -285,6 +308,7 @@
 
 	/* 文章 */
 	.articles { padding: 0 44rpx 0 20rpx; }
+	.article-tabs { width: 750rpx; height: 88rpx; padding: 0 26rpx; }
 	.museum-scroll { margin-top: 32rpx; width: 100%; height: 330rpx; flex-direction: row; padding-left: 30rpx; }
 	.museum-item { margin-right: 30rpx; }
 </style>

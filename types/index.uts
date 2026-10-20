@@ -854,3 +854,25 @@ export type ActivityDetail = {
 	buttonText: string // 底部按钮文字，空则不显示
 	buttonLink: string // 按钮跳转（http 网页 / App 内页面路径）
 }
+
+// 实物商品分类（GET /api/product/category/list）
+export type ProductCategory = {
+	id: string
+	name: string
+}
+
+// 实物商品列表项（GET /api/product/page）
+export type ProductItem = {
+	id: string
+	name: string
+	cover: string
+	price: string
+	stock: number
+	sales: string
+}
+
+// 文章分类（GET /api/article/category/list）
+export type ArticleCategory = {
+	id: string
+	name: string
+}

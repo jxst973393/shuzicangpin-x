@@ -295,12 +295,8 @@
 		loadGoods(true)
 	}
 
-	// 原创艺术：原创艺术专区后端暂无独立接口，切到商品流「全部」
-	const toArt = () => {
-		category.value = 'all'
-		onCategoryChange('all')
-		if (tabsTop > 0) uni.pageScrollTo({ scrollTop: tabsTop - navHeight, duration: 300 })
-	}
+	// 原创艺术：进入实物商品列表（分类 + 搜索）
+	const toArt = () => { uni.navigateTo({ url: '/pages/product/list' }) }
 
 	// 下拉刷新：重新加载商城数据和当前分类商品第一页
 	async function refreshAll(): Promise<void> {

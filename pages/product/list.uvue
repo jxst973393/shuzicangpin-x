@@ -1,0 +1,123 @@
+<template>
+	<!-- 实物商品列表（设计稿暂无，样式参照商城列表）：搜索框 + 分类 Tab（横向滚动）+ 两列商品卡
+	     数据：分类 GET /api/product/category/list、列表 GET /api/product/page（api/shop.uts）
+	     参数 title 导航标题（默认「原创艺术」）；入口：商城「原创艺术」；点商品进实物商品详情 -->
+	<view class="page">
+		<page-nav :title="title" />
+		<view class="search-row">
+			<view class="search">
+				<image class="search-icon" src="/static/images/home/icon-search.png" mode="aspectFit" />
+				<input class="search-input" :value="keyword" placeholder="搜索商品名称" placeholder-class="placeholder" confirm-type="search" @input="onKeyword" @confirm="onSearch" />
+				<text v-if="keyword != ''" class="search-clear" @click="clearKeyword">×</text>
+			</view>
+		</view>
+		<scroll-view v-if="tabs.length > 1" class="tabs" direction="horizontal" :show-scrollbar="false">
+			<tab-switch :tabs="tabs" v-model="categoryId" @change="onTab" />
+		</scroll-view>
+
+		<view class="grid">
+			<view v-for="(g, i) in list" :key="g.id" :class="i % 2 == 1 ? 'card card-right' : 'card'" @click="toDetail(g)">
+				<image class="cover" :src="g.cover" mode="aspectFill" />
+				<view class="info">
+					<text class="name">{{ g.name }}</text>
+					<view class="row">
+						<text class="price">¥{{ g.price }}</text>
+						<text v-if="g.sales != ''" class="sales">已售 {{ g.sales }}</text>
+					</view>
+				</view>
+			</view>
+		</view>
+		<list-status :status="listStatus" :empty-text="keyword != '' ? '没有找到相关商品' : '暂无商品'" @retry="load(false)" />
+	</view>
+</template>
+
+<script setup lang="uts">
+	import { TabOption, ProductCategory, ProductItem, PageResult } from '@/types/index.uts'
+	import { getProductCategories, getProducts } from '@/api/shop.uts'
+	import { errorMessage } from '@/utils/validate.uts'
+
+	const PAGE_SIZE = 20
+	const title = ref('原创艺术')
+	const tabs = ref<TabOption[]>([])
+	const categoryId = ref('')
+	const keyword = ref('')
+	const list = ref<ProductItem[]>([])
+	const listStatus = ref('more')
+	let page = 1
+	let reqId = 0
+
+	// 加载分类（失败时只显示「全部」，不影响列表）
+	async function loadCategories(): Promise<void> {
+		try {
+			const cs = await getProductCategories()
+			tabs.value = cs.map((c: ProductCategory): TabOption => ({ label: c.name, value: c.id } as TabOption))
+		} catch (e) {
+			console.log('[实物商品] 分类加载失败', errorMessage(e))
+		}
+	}
+
+	// 分页加载当前分类 + 关键词
+	async function load(reset: boolean): Promise<void> {
+		const s = listStatus.value
+		if (!reset && (s == 'loading' || s == 'noMore' || s == 'empty')) return
+		if (reset) page = 1
+		const id = ++reqId
+		listStatus.value = 'loading'
+		try {
+			const res: PageResult<ProductItem> = await getProducts(categoryId.value, keyword.value.trim(), page, PAGE_SIZE)
+			if (id != reqId) return
+			list.value = reset ? res.list : list.value.concat(res.list)
+			page++
+			if (list.value.length == 0) listStatus.value = 'empty'
+			else listStatus.value = (list.value.length >= res.total || res.list.length == 0) ? 'noMore' : 'more'
+		} catch (e) {
+			if (id != reqId) return
+			if (reset) list.value = [] as ProductItem[]
+			listStatus.value = 'error'
+		}
+	}
+
+	// 输入关键词
+	const onKeyword = (e: UniInputEvent) => { keyword.value = e.detail.value }
+	// 搜索
+	const onSearch = (_: UniInputConfirmEvent) => { load(true) }
+	// 清空关键词并重新加载
+	const clearKeyword = () => { keyword.value = ''; load(true) }
+	// 切换分类
+	const onTab = (_: string) => { list.value = []; load(true) }
+	// 商品详情
+	const toDetail = (g: ProductItem) => { uni.navigateTo({ url: `/pages/goods/detail?id=${g.id}&kind=physical` }) }
+
+	// 参数 title：导航标题
+	onLoad((options: OnLoadOptions) => {
+		const t = options['title'] ?? ''
+		if (t != '') title.value = decodeURIComponent(t)
+		loadCategories()
+		load(true)
+	})
+	onPullDownRefresh(() => {
+		loadCategories()
+		load(true).then(() => { uni.stopPullDownRefresh() })
+	})
+	onReachBottom(() => { load(false) })
+</script>
+
+<style lang="scss">
+	.page { background-color: $color-bg-page; min-height: 100%; }
+	.search-row { padding: 16rpx 26rpx; background-color: $color-bg; }
+	.search { height: 68rpx; border-radius: $radius-pill; background-color: $color-bg-block; flex-direction: row; align-items: center; padding: 0 24rpx; }
+	.search-icon { width: 32rpx; height: 32rpx; }
+	.search-input { flex: 1; margin-left: 16rpx; font-size: $font-base; color: $color-text; }
+	.placeholder { color: $color-text-4; }
+	.search-clear { font-size: $font-lg; color: $color-text-4; padding-left: 16rpx; }
+	.tabs { width: 750rpx; height: 88rpx; padding: 0 26rpx; background-color: $color-bg; }
+	.grid { flex-direction: row; flex-wrap: wrap; padding: 20rpx 20rpx 0; }
+	.card { width: 345rpx; margin-bottom: 20rpx; border-radius: $radius-lg; background-color: $color-bg; overflow: hidden; }
+	.card-right { margin-left: 20rpx; }
+	.cover { width: 345rpx; height: 345rpx; background-color: $color-bg-block; }
+	.info { padding: 16rpx 18rpx 20rpx; }
+	.name { font-size: $font-base; color: $color-text; font-weight: 700; line-height: 40rpx; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.row { flex-direction: row; align-items: center; justify-content: space-between; margin-top: 10rpx; }
+	.price { font-size: $font-md; color: $color-primary; font-weight: 700; }
+	.sales { font-size: $font-xs; color: $color-text-4; }
+</style>

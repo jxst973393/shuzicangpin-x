@@ -6,10 +6,10 @@
  * MOCK_MALL 为 true 时发售日历也用 mock
  * 文章流：MOCK_ARTICLE 切换，真实接口 GET /api/article/page?current=&size=（后端暂无，字段约定同公告）
  */
-import { HomeData, Article, CalendarItem, LaunchItem, PageResult, Activity, Zone, CarouselItem, Banner, MarketItem, MarketGoods, MuseumItem } from '@/types/index.uts'
+import { HomeData, Article, CalendarItem, LaunchItem, PageResult, Activity, Zone, CarouselItem, Banner, MarketItem, MarketGoods, MuseumItem, ArticleCategory } from '@/types/index.uts'
 import { MOCK_MALL, MOCK_ARTICLE } from '@/config/env.uts'
 import { get } from '@/utils/request.uts'
-import { asObj, jStr, rawPage } from '@/utils/json.uts'
+import { asObj, jStr, rawPage, jStrAny } from '@/utils/json.uts'
 import { delay, paginate } from '@/mock/common.uts'
 import { mockHome, mockAllArticles } from '@/mock/home.uts'
 import { getLaunchList, getCarousels } from '@/api/collection.uts'
@@ -108,10 +108,21 @@ function toArticle(item: any): Article {
 	} as Article
 }
 
-// 首页文章列表（分页）：MOCK_ARTICLE 为 true 用假数据，否则 GET /api/article/page
-export async function getArticleList(page: number, pageSize: number): Promise<PageResult<Article>> {
+// 文章分类：GET /api/article/category/list（前端在最前面加「全部」，id 为空）
+export async function getArticleCategories(): Promise<ArticleCategory[]> {
+	const list: ArticleCategory[] = [{ id: '', name: '全部' } as ArticleCategory]
+	if (MOCK_ARTICLE) return list
+	rawPage(await get('/api/article/category/list', null)).items.forEach((x: any) => {
+		const o = asObj(x)
+		list.push({ id: jStrAny(o, ['id', 'categoryId']), name: jStrAny(o, ['name', 'categoryName', 'title']) } as ArticleCategory)
+	})
+	return list
+}
+
+// 首页文章列表（分页）：MOCK_ARTICLE 为 true 用假数据，否则 GET /api/article/page；categoryId 空为全部
+export async function getArticleList(page: number, pageSize: number, categoryId: string = ''): Promise<PageResult<Article>> {
 	if (MOCK_ARTICLE) return await delay<PageResult<Article>>(paginate<Article>(mockAllArticles(), page, pageSize))
-	const raw = rawPage(await get(`/api/article/page?current=${page}&size=${pageSize}&categoryId=&keyword=`, null))
+	const raw = rawPage(await get(`/api/article/page?current=${page}&size=${pageSize}&categoryId=${categoryId}&keyword=`, null))
 	return { list: raw.items.map((x: any): Article => toArticle(x)), total: raw.total, page: page, pageSize: pageSize } as PageResult<Article>
 }
 
