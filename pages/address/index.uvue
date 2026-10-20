@@ -12,7 +12,11 @@
 			</view>
 			<view class="field">
 				<text class="label">所在地区</text>
-				<input class="input input-strong" :value="form.areaText" placeholder="省 市 区，如：浙江省 杭州市 西湖区" placeholder-class="placeholder" @input="onArea" />
+				<!-- 点击弹出省市区三级选择器 -->
+				<view class="area" @click="showArea = true">
+					<text :class="form.province != '' ? 'area-text' : 'area-text area-placeholder'">{{ form.province != '' ? areaLabel : '请选择省 / 市 / 区' }}</text>
+					<text class="area-arrow">›</text>
+				</view>
 			</view>
 			<view class="field">
 				<text class="label">地址</text>
@@ -32,6 +36,8 @@
 			</view>
 			<view class="btn" @click="save"><text class="btn-text">保存并使用</text></view>
 		</view>
+
+		<region-picker :show="showArea" :province="form.province" :city="form.city" :district="form.district" @close="showArea = false" @confirm="onAreaConfirm" />
 
 		<view v-if="list.length > 0" class="list">
 			<view v-for="a in list" :key="a.id" class="row" @click="pick(a)" @longpress="remove(a)">
@@ -53,10 +59,18 @@
 
 	const selectMode = ref(false)
 	const list = ref<Address[]>([])
-	// 表单：areaText 为「省 市 区」输入框文本（空格分隔），保存时拆成 province / city / district
-	type AddressForm = { id: string, areaText: string, region: string, detail: string, name: string, phone: string, tag: string }
-	const form = reactive<AddressForm>({ id: '', areaText: '', region: '', detail: '', name: '', phone: '', tag: '' } as AddressForm)
-	const onArea = (e: UniInputEvent) => { form.areaText = e.detail.value }
+	// 表单（省市区由三级选择器填写）
+	type AddressForm = { id: string, province: string, city: string, district: string, region: string, detail: string, name: string, phone: string, tag: string }
+	const form = reactive<AddressForm>({ id: '', province: '', city: '', district: '', region: '', detail: '', name: '', phone: '', tag: '' } as AddressForm)
+	// 省市区选择器是否显示
+	const showArea = ref(false)
+	// 已选省市区文字（直辖市省、市同名时只显示一次）
+	const areaLabel = computed((): string => form.province == form.city ? `${form.province} ${form.district}` : `${form.province} ${form.city} ${form.district}`)
+	// 选择器确定
+	const onAreaConfirm = (v: string[]) => {
+		form.province = v[0]; form.city = v[1]; form.district = v[2]
+		showArea.value = false
+	}
 
 	// 拆「省 市 区」：先按空格 / 逗号 / 横线拆；没有分隔符时按「省 / 自治区 / 市 / 区 / 县」关键字拆
 	function splitArea(text: string): string[] {
@@ -97,7 +111,7 @@
 				form.region = res.name != '' ? res.name : res.address
 				// 从详细地址里识别省市区
 				const parts = splitArea(res.address)
-				if (parts.length >= 3) form.areaText = `${parts[0]} ${parts[1]} ${parts[2]}`
+				if (parts.length >= 3) { form.province = parts[0]; form.city = parts[1]; form.district = parts[2] }
 			},
 			fail: (_) => { uni.showToast({ title: '地图暂不可用，请手动输入', icon: 'none' }) }
 		})
@@ -106,7 +120,7 @@
 	// 编辑：把条目填入上方表单
 	const edit = (a: Address) => {
 		form.id = a.id; form.region = a.region; form.detail = a.detail; form.name = a.name; form.phone = a.phone; form.tag = a.tag
-		form.areaText = a.province != '' ? `${a.province} ${a.city} ${a.district}` : ''
+		form.province = a.province; form.city = a.city; form.district = a.district
 		uni.pageScrollTo({ scrollTop: 0, duration: 200 })
 	}
 
@@ -136,13 +150,12 @@
 
 	// 保存并使用：校验 → 保存（设为默认）→ 选择模式回传
 	const save = () => {
-		const area = splitArea(form.areaText)
-		if (area.length < 3) { uni.showToast({ title: '请填写省 市 区，用空格隔开', icon: 'none' }); return }
+		if (form.province == '' || form.district == '') { uni.showToast({ title: '请选择所在地区', icon: 'none' }); return }
 		if (form.region.trim() == '') { uni.showToast({ title: '请填写地址', icon: 'none' }); return }
 		if (form.name.trim() == '') { uni.showToast({ title: '请填写联系人', icon: 'none' }); return }
 		const phoneErr = checkPhone(form.phone)
 		if (phoneErr != '') { uni.showToast({ title: phoneErr, icon: 'none' }); return }
-		const a = { id: form.id, province: area[0], city: area[1], district: area[2], region: form.region.trim(), detail: form.detail.trim(), name: form.name.trim(), phone: form.phone, tag: form.tag, isDefault: true } as Address
+		const a = { id: form.id, province: form.province, city: form.city, district: form.district, region: form.region.trim(), detail: form.detail.trim(), name: form.name.trim(), phone: form.phone, tag: form.tag, isDefault: true } as Address
 		saveAddress(a).then(async () => {
 			if (selectMode.value) {
 				// 新增地址需要后端生成的 id 才能下单：重新拉列表，取刚保存的默认地址回传
@@ -152,7 +165,7 @@
 				return
 			}
 			uni.showToast({ title: '已保存', icon: 'none' })
-			form.id = ''; form.areaText = ''; form.region = ''; form.detail = ''; form.name = ''; form.phone = ''; form.tag = ''
+			form.id = ''; form.province = ''; form.city = ''; form.district = ''; form.region = ''; form.detail = ''; form.name = ''; form.phone = ''; form.tag = ''
 			load()
 		}).catch((e) => { uni.showToast({ title: errorMessage(e), icon: 'none' }) })
 	}
@@ -173,6 +186,10 @@
 	.field { flex-direction: row; align-items: center; height: 92rpx; padding: 0 22rpx; }
 	.label { width: 140rpx; font-size: $font-md; color: $color-text; }
 	.input { flex: 1; height: 92rpx; font-size: $font-sm; color: $color-text; }
+	.area { flex: 1; flex-direction: row; align-items: center; }
+	.area-text { flex: 1; font-size: $font-base; color: $color-text; font-weight: 700; }
+	.area-placeholder { color: $color-text-4; font-weight: 400; }
+	.area-arrow { font-size: $font-lg; color: $color-text-4; }
 	.input-strong { font-size: $font-md; font-weight: 700; }
 	.placeholder { color: $color-placeholder; }
 	.btn { margin: 10rpx 22rpx 0; height: 80rpx; border-radius: $radius-pill; background-color: $color-text; align-items: center; justify-content: center; }

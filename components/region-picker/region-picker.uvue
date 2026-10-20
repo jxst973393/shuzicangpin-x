@@ -1,0 +1,90 @@
+<template>
+	<!-- 省市区三级选择器（底部弹出，picker-view 三列联动）
+	     props：show 是否显示；province / city / district 打开时回显的值
+	     emit('confirm', [省, 市, 区])、emit('close') -->
+	<view v-if="show" class="mask" @click="close">
+		<view class="sheet" :style="{ paddingBottom: bottomPad + 'px' }" @click.stop="noop">
+			<view class="head">
+				<text class="head-btn" @click="close">取消</text>
+				<text class="title">选择所在地区</text>
+				<text class="head-btn head-btn-ok" @click="confirm">确定</text>
+			</view>
+			<picker-view class="picker" :value="current" indicator-class="indicator" @change="onChange">
+				<picker-view-column>
+					<view v-for="p in provinces" :key="p.name" class="item"><text class="item-text">{{ p.name }}</text></view>
+				</picker-view-column>
+				<picker-view-column>
+					<view v-for="c in cities" :key="c.name" class="item"><text class="item-text">{{ c.name }}</text></view>
+				</picker-view-column>
+				<picker-view-column>
+					<view v-for="d in districts" :key="d" class="item"><text class="item-text">{{ d }}</text></view>
+				</picker-view-column>
+			</picker-view>
+		</view>
+	</view>
+</template>
+
+<script setup lang="uts">
+	import { getRegions, findRegionIndex, RegionProvince, RegionCity } from '@/utils/region.uts'
+	import { SAFE_BOTTOM, rpx } from '@/utils/device.uts'
+
+	const props = defineProps<{ show: boolean, province: string, city: string, district: string }>()
+	const emit = defineEmits<{
+		(e: 'close'): void
+		(e: 'confirm', value: string[]): void
+	}>()
+
+	const bottomPad = SAFE_BOTTOM + rpx(20)
+	const provinces: RegionProvince[] = getRegions()
+	// 当前选中下标 [省, 市, 区]
+	const current = ref<number[]>([0, 0, 0])
+
+	// 当前省份下的城市
+	const cities = computed((): RegionCity[] => provinces[current.value[0]].cities)
+	// 当前城市下的区县
+	const districts = computed((): string[] => {
+		const cs = cities.value
+		return cs[Math.min(current.value[1], cs.length - 1)].districts
+	})
+
+	// 阻止点击面板关闭
+	const noop = () => {}
+	// 关闭
+	const close = () => { emit('close') }
+
+	// 滚动联动：省变了市、区归零；市变了区归零
+	const onChange = (e: UniPickerViewChangeEvent) => {
+		const v = e.detail.value
+		const old = current.value
+		const p = v[0]
+		const c = p != old[0] ? 0 : v[1]
+		const d = (p != old[0] || c != old[1]) ? 0 : v[2]
+		current.value = [p, c, d]
+	}
+
+	// 确定：回传 [省, 市, 区]
+	const confirm = () => {
+		const p = provinces[current.value[0]]
+		const c = p.cities[Math.min(current.value[1], p.cities.length - 1)]
+		const d = c.districts[Math.min(current.value[2], c.districts.length - 1)]
+		emit('confirm', [p.name, c.name, d])
+	}
+
+	// 打开时回显已选
+	watch((): boolean => props.show, (v: boolean) => {
+		if (v) current.value = findRegionIndex(props.province, props.city, props.district)
+	})
+</script>
+
+<style lang="scss">
+	.mask { position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 300; background-color: $color-sheet-mask; justify-content: flex-end; }
+	.sheet { background-color: $color-bg; border-top-left-radius: $radius-xl; border-top-right-radius: $radius-xl; }
+	.head { flex-direction: row; align-items: center; justify-content: space-between; height: 100rpx; padding: 0 36rpx; border-bottom: 1rpx solid $color-bg-block; }
+	.title { font-size: $font-md; font-weight: 700; color: $color-text; }
+	.head-btn { font-size: $font-base; color: $color-text-3; }
+	.head-btn-ok { color: $color-primary; font-weight: 700; }
+	.picker { width: 750rpx; height: 480rpx; }
+	.indicator { height: 80rpx; }
+	.item { height: 80rpx; align-items: center; justify-content: center; padding: 0 10rpx; }
+	.item-text { font-size: $font-base; color: $color-text; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+</style>

@@ -1,0 +1,38 @@
+/**
+ * 省市区数据解析（数据见 utils/region-data.uts），首次使用时解析并缓存
+ */
+import { REGION_RAW } from '@/utils/region-data.uts'
+
+export type RegionCity = { name: string, districts: string[] }
+export type RegionProvince = { name: string, cities: RegionCity[] }
+
+let cache: RegionProvince[] = []
+
+// 获取全部省份（含城市、区县）
+export function getRegions(): RegionProvince[] {
+	if (cache.length > 0) return cache
+	const list: RegionProvince[] = []
+	REGION_RAW.split('#').forEach((p: string) => {
+		const pi = p.indexOf('|')
+		const cities: RegionCity[] = []
+		p.substring(pi + 1).split(';').forEach((c: string) => {
+			const ci = c.indexOf(':')
+			cities.push({ name: c.substring(0, ci), districts: c.substring(ci + 1).split(',') } as RegionCity)
+		})
+		list.push({ name: p.substring(0, pi), cities: cities } as RegionProvince)
+	})
+	cache = list
+	return cache
+}
+
+// 按名称查下标 [省, 市, 区]，找不到的层级为 0
+export function findRegionIndex(province: string, city: string, district: string): number[] {
+	const ps = getRegions()
+	let pi = ps.findIndex((p: RegionProvince): boolean => p.name == province)
+	if (pi < 0) pi = 0
+	let ci = ps[pi].cities.findIndex((c: RegionCity): boolean => c.name == city)
+	if (ci < 0) ci = 0
+	let di = ps[pi].cities[ci].districts.indexOf(district)
+	if (di < 0) di = 0
+	return [pi, ci, di]
+}
