@@ -39,7 +39,7 @@
 
 <script setup lang="uts">
 	import { CartItem, Address } from '@/types/index.uts'
-	import { getCart, updateCartQuantity, removeCartItems, getAddresses, checkoutCart, addressText } from '@/api/shop.uts'
+	import { getCart, updateCartQuantity, removeCartItems, setCartChecked, getAddresses, checkoutCart, addressText } from '@/api/shop.uts'
 	import { handleShopOrderResult } from '@/utils/shop.uts'
 	import { errorMessage } from '@/utils/validate.uts'
 	import { SAFE_BOTTOM, rpx } from '@/utils/device.uts'
@@ -88,7 +88,11 @@
 	}
 
 	// 勾选 / 取消
-	const toggle = (c: CartItem) => { c.checked = !c.checked }
+	const toggle = (c: CartItem) => {
+		c.checked = !c.checked
+		// 同步勾选状态到后端（失败不影响本地勾选）
+		setCartChecked(c.id, c.checked).catch((e) => { console.log('[购物车] 勾选同步失败', e) })
+	}
 
 	// 数量加减（1 ~ MAX_QTY），同步到接口
 	const changeQty = (c: CartItem, d: number) => {

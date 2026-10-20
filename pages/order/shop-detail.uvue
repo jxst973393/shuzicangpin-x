@@ -101,6 +101,7 @@
 				<view v-if="order!.status == 'done'" class="btn btn-main" @click="contact"><text class="btn-text">联系商家</text></view>
 			</template>
 		</view>
+		<pay-password :show="showPayPwd" title="确认支付" :desc="`支付 ${unit}${order?.total ?? ''}`" @close="showPayPwd = false" @confirm="onPayPwd" />
 	</view>
 </template>
 
@@ -187,6 +188,9 @@
 		uni.showToast({ title: msg != '' ? msg : def, icon: 'none' })
 	}
 
+	// 支付密码框（真实接口支付需要交易密码）
+	const showPayPwd = ref(false)
+
 	// 去支付：演示数据直接成功；真实接口返回收银台链接时打开支付页
 	const onPay = () => {
 		const o = order.value
@@ -197,24 +201,39 @@
 			confirmText: '支付',
 			success: (res) => {
 				if (!res.confirm) return
-				paying = true
-				uni.showLoading({ title: '支付中' })
-				payShopOrder(o.id).then((data) => {
-					uni.hideLoading()
-					paying = false
-					const url = jStrAny(asObj(data), ['payUrl', 'url', 'cashierUrl'])
-					if (url != '') {
-						uni.navigateTo({ url: `/pages/common/webview?title=${encodeURIComponent('支付')}&url=${encodeURIComponent(url)}` })
-						return
-					}
-					uni.showToast({ title: '支付成功', icon: 'none' })
-					changed()
-				}).catch((e) => {
-					uni.hideLoading()
-					paying = false
-					fail(e, '支付失败')
-				})
+				// 真实接口需要交易密码：弹出密码框，输入后再支付
+				if (!isMock) { showPayPwd.value = true; return }
+				doPay('')
 			}
+		})
+	}
+
+	// 输入交易密码后支付
+	const onPayPwd = (pwd: string) => {
+		showPayPwd.value = false
+		doPay(pwd)
+	}
+
+	// 调用支付接口：返回收银台链接时打开支付页，否则视为支付成功
+	function doPay(pwd: string) {
+		const o = order.value
+		if (o == null || paying) return
+		paying = true
+		uni.showLoading({ title: '支付中' })
+		payShopOrder(o.id, pwd).then((data) => {
+			uni.hideLoading()
+			paying = false
+			const url = jStrAny(asObj(data), ['payUrl', 'url', 'cashierUrl'])
+			if (url != '') {
+				uni.navigateTo({ url: `/pages/common/webview?title=${encodeURIComponent('支付')}&url=${encodeURIComponent(url)}` })
+				return
+			}
+			uni.showToast({ title: '支付成功', icon: 'none' })
+			changed()
+		}).catch((e) => {
+			uni.hideLoading()
+			paying = false
+			fail(e, '支付失败')
 		})
 	}
 

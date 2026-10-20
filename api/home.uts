@@ -2,7 +2,7 @@
  * 首页接口
  *  - 发售日历模块：藏品首发列表（api/collection.uts），取最近要开售 / 正在售的 2 个
  *  - 头图轮播（carousel position=home）、最新公告、专区（活动板块）、藏品集市（集市分类第一个分类的藏品）：真实接口
- *  - 博物馆卡片 GET /api/home/museums、文章流 GET /api/article/page：后端待补
+ *  - 博物馆卡片 GET /api/home/museums、文章流 GET /api/article/page?current=&size=&categoryId=&keyword=（categoryId 空为全部，分类见 /api/article/category/list）
  * MOCK_MALL 为 true 时发售日历也用 mock
  * 文章流：MOCK_ARTICLE 切换，真实接口 GET /api/article/page?current=&size=（后端暂无，字段约定同公告）
  */
@@ -111,7 +111,7 @@ function toArticle(item: any): Article {
 // 首页文章列表（分页）：MOCK_ARTICLE 为 true 用假数据，否则 GET /api/article/page
 export async function getArticleList(page: number, pageSize: number): Promise<PageResult<Article>> {
 	if (MOCK_ARTICLE) return await delay<PageResult<Article>>(paginate<Article>(mockAllArticles(), page, pageSize))
-	const raw = rawPage(await get(`/api/article/page?current=${page}&size=${pageSize}`, null))
+	const raw = rawPage(await get(`/api/article/page?current=${page}&size=${pageSize}&categoryId=&keyword=`, null))
 	return { list: raw.items.map((x: any): Article => toArticle(x)), total: raw.total, page: page, pageSize: pageSize } as PageResult<Article>
 }
 

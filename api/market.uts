@@ -18,7 +18,7 @@
  *  - 预锁单筛选  POST /api/market/selectPreLockSecondaryMarket { collectionId, selectedItemIds }
  *  - 取消预锁单  POST /api/market/cancelPreLockSecondaryMarket { collectionId }
  *  - 批量购买    POST /api/market/batchBuySecondaryMarket { collectionId }
- *  - 成交记录    GET  /api/market/dealRecords?collectionId=&current=&size=（后端暂无，MOCK_DEALS 切换）
+ *  - 成交记录    GET  /api/market/tradeRecordList?collectionId=&current=&size=（MOCK_DEALS 切换）
  * 除分类下藏品外，返回字段文档都未写，按常见命名兼容；TODO 真机拿到返回后核对
  * 入口受 FEATURE_MARKET 控制（合规未确认前可关闭）
  */
@@ -321,19 +321,19 @@ function toDeal(item: any, name: string): DealRecord {
 		id: jStrAny(o, ['id', 'orderId']),
 		name: jStrAny(o, ['collectionName', 'itemName'], name),
 		displaySerial: jStr(o, 'displaySerial'),
-		price: jStrAny(o, ['price', 'dealPrice']),
-		time: jStrAny(o, ['dealTime', 'createTime'])
+		price: jStrAny(o, ['price', 'dealPrice', 'tradePrice', 'amount', 'payAmount']),
+		time: jStrAny(o, ['dealTime', 'tradeTime', 'payTime', 'createTime'])
 	} as DealRecord
 }
 
-// 成交记录（最近 50 条）：MOCK_DEALS 为 true 用假数据，否则 GET /api/market/dealRecords
+// 成交记录（最近 50 条）：MOCK_DEALS 为 true 用假数据，否则 GET /api/market/tradeRecordList
 export async function getDealRecords(collectionId: string, name: string): Promise<DealRecord[]> {
 	if (MOCK_DEALS) {
 		const list: DealRecord[] = []
 		for (let i = 0; i < 6; i++) list.push({ id: `${collectionId}-${i}`, name: name, displaySerial: `#1314${i}`, price: '199.00', time: '2026-09-12 12:12:32' } as DealRecord)
 		return await delay<DealRecord[]>(list)
 	}
-	return rawPage(await get(`/api/market/dealRecords?collectionId=${collectionId}&current=1&size=50`, null)).items.map((x: any): DealRecord => toDeal(x, name))
+	return rawPage(await get(`/api/market/tradeRecordList?collectionId=${collectionId}&current=1&size=50`, null)).items.map((x: any): DealRecord => toDeal(x, name))
 }
 
 // 某用户寄售中的藏品（他人主页「藏品」Tab）：GET /api/market/userConsignments?userId=（后端待补，MOCK_PENDING 时返回空）

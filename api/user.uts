@@ -293,10 +293,10 @@ export async function savePrivacy(s: PrivacySetting): Promise<void> {
 	await post('/api/user/privacy', { showCollectionCount: s.showCollectionCount, chainSearchable: s.chainSearchable } as UTSJSONObject)
 }
 
-// 换绑手机号：POST /api/user/changePhone { phone, code }（验证码发到新手机，类型 bind_phone）
+// 换绑手机号：POST /api/user/changePhone { newPhone, code }（验证码发到新手机，类型 bind_phone）
 export async function changePhone(phone: string, code: string): Promise<void> {
 	if (MOCK_PENDING) { await delay<boolean>(true, 400); return }
-	await post('/api/user/changePhone', { phone: phone, code: code } as UTSJSONObject)
+	await post('/api/user/changePhone', { newPhone: phone, code: code } as UTSJSONObject)
 }
 
 // 注销账号：POST /api/user/cancelAccount { code }（验证码发到当前手机，类型 cancel_account）

@@ -26,7 +26,7 @@ export function openShop(url: string, needLogin: boolean = false) {
 export function handleShopOrderResult(data: any | null, redirect: boolean = false) {
 	const o = asObj(data)
 	const payUrl = jStrAny(o, ['payUrl', 'url', 'cashierUrl'])
-	let orderId = jStrAny(o, ['orderId', 'id'])
+	let orderId = jStrAny(o, ['orderNo', 'orderId', 'id'])
 	if (data != null && typeof data == 'string') {
 		const s = data as string
 		if (s.startsWith('http')) { openPay(s); return }

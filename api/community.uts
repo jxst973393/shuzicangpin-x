@@ -126,11 +126,11 @@ export async function searchPosts(keyword: string, page: number, pageSize: numbe
 	return { list: raw.items.map((x: any): Post => toPost(x)), total: raw.total, page: page, pageSize: pageSize } as PageResult<Post>
 }
 
-// 某用户发布的帖子（他人主页「动态」Tab）：GET /api/post/user-posts?userId=&current=&size=（后端待补，MOCK_PENDING 时返回空）
+// 某用户发布的帖子（他人主页「动态」Tab）：GET /api/post/user-posts?userId=&keyword=&sortBy=1&current=&size=
 export async function getUserPosts(userId: string, page: number, pageSize: number): Promise<PageResult<Post>> {
 	const demo = (): PageResult<Post> => paginate<Post>(allPosts.slice(0, 3), page, pageSize)
 	if (MOCK_PENDING) return fillPage<Post>(paginate<Post>([] as Post[], page, pageSize), demo)
-	const raw = rawPage(await get(`/api/post/user-posts?userId=${userId}&current=${page}&size=${pageSize}`, null))
+	const raw = rawPage(await get(`/api/post/user-posts?userId=${userId}&keyword=&sortBy=1&current=${page}&size=${pageSize}`, null))
 	return fillPage<Post>({ list: raw.items.map((x: any): Post => toPost(x)), total: raw.total, page: page, pageSize: pageSize } as PageResult<Post>, demo)
 }
 
