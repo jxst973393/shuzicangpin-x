@@ -80,6 +80,7 @@
 </template>
 
 <script setup lang="uts">
+	import { addressText } from '@/api/shop.uts'
 	import { AftersaleInfo, Address } from '@/types/index.uts'
 	import { getAftersaleInfo, applyAftersale, AftersaleForm, SHIP_WAYS } from '@/api/aftersale.uts'
 	import { uploadImage } from '@/api/user.uts'
@@ -209,7 +210,7 @@
 		load()
 		uni.$on('address:selected', (a: any | null) => {
 			const o = a as Address
-			const text = `${o.region}${o.detail}`
+			const text = `${addressText(o)}`
 			if (addressFor == 'receive') receiveAddress.value = text
 			else form.address = text
 		})

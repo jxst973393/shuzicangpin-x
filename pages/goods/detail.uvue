@@ -111,7 +111,7 @@
 
 <script setup lang="uts">
 	import { ShopGoodsDetail, Address } from '@/types/index.uts'
-	import { getShopGoods, addToCart, getAddresses, createShopOrder, exchangeWenmai } from '@/api/shop.uts'
+	import { getShopGoods, addToCart, getAddresses, createShopOrder, exchangeWenmai, addressText } from '@/api/shop.uts'
 	import { handleShopOrderResult } from '@/utils/shop.uts'
 	import { errorMessage } from '@/utils/validate.uts'
 	import { requireLogin } from '@/utils/auth.uts'
@@ -223,7 +223,7 @@
 			const def = list.find((a: Address): boolean => a.isDefault)
 			if (def != null && address == null) {
 				address = def
-				addressText.value = `${def.region}${def.detail}`
+				addressText.value = `${addressText(def)}`
 			}
 		} catch (e) {}
 	}
@@ -247,7 +247,7 @@
 		uni.$on('address:selected', (a: any | null) => {
 			const o = a as Address
 			address = o
-			addressText.value = `${o.region}${o.detail}`
+			addressText.value = `${addressText(o)}`
 		})
 	})
 	onShow(() => { if (!isWenmai.value) loadAddress() })

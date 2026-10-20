@@ -9,7 +9,7 @@ import { fillList, fillPage, orDemo, demoEnabled } from '@/utils/demo.uts'
 import { ShopGoodsDetail, CartItem, Coupon, Address, WenmaiGoods, ShopOrder, PointRecord, PageResult, ArtZoneItem } from '@/types/index.uts'
 import { MOCK_SHOP } from '@/config/env.uts'
 import { get, post } from '@/utils/request.uts'
-import { asObj, jStr, jStrAny, jNumAny, jBoolAny, rawPage, parseImages } from '@/utils/json.uts'
+import { asObj, jStr, jNum, jStrAny, jNumAny, jBoolAny, rawPage, parseImages } from '@/utils/json.uts'
 import { delay } from '@/mock/common.uts'
 
 const VASE = '/static/images/goods/temp-vase.png'
@@ -214,35 +214,75 @@ export async function getCoupons(status: string): Promise<Coupon[]> {
 
 // 复制地址
 function copyAddress(a: Address): Address {
-	return { id: a.id, region: a.region, detail: a.detail, name: a.name, phone: a.phone, isDefault: a.isDefault } as Address
+	return { id: a.id, province: a.province, city: a.city, district: a.district, region: a.region, detail: a.detail, name: a.name, phone: a.phone, tag: a.tag, isDefault: a.isDefault } as Address
 }
 
-// 后端地址 → Address
+// 完整地址文本（省市区 + 地址 + 门牌号），下单、订单、确认弹窗统一用它显示
+export function addressText(a: Address): string {
+	const d = a.detail != '' ? ` ${a.detail}` : ''
+	return `${a.province}${a.city}${a.district}${a.region}${d}`
+}
+
+// 后端地址 → Address（detailAddress 整体放进 region，门牌号为空）
 function toAddress(item: any): Address {
 	const o = asObj(item)
 	return {
 		id: jStr(o, 'id'),
-		region: jStrAny(o, ['region', 'address']),
-		detail: jStrAny(o, ['detail', 'houseNumber']),
-		name: jStrAny(o, ['name', 'contactName']),
-		phone: jStrAny(o, ['phone', 'contactPhone']),
-		isDefault: jBoolAny(o, ['isDefault', 'defaulted'], false)
+		province: jStr(o, 'province'),
+		city: jStr(o, 'city'),
+		district: jStr(o, 'district'),
+		region: jStrAny(o, ['detailAddress', 'region', 'address']),
+		detail: '',
+		name: jStrAny(o, ['receiverName', 'name']),
+		phone: jStrAny(o, ['receiverPhone', 'phone']),
+		tag: jStr(o, 'tag'),
+		isDefault: jNum(o, 'isDefault') == 1 || jBoolAny(o, ['isDefault', 'defaulted'], false)
 	} as Address
+}
+
+// Address → 后端请求体（region + detail 拼成 detailAddress）
+function addressBody(a: Address, isDefault: boolean): UTSJSONObject {
+	const body = {
+		receiverName: a.name,
+		receiverPhone: a.phone,
+		province: a.province,
+		city: a.city,
+		district: a.district,
+		detailAddress: a.detail != '' ? `${a.region} ${a.detail}` : a.region,
+		postalCode: '',
+		tag: a.tag,
+		isDefault: isDefault ? 1 : 0
+	} as UTSJSONObject
+	if (a.id != '') body['id'] = parseInt(a.id)
+	return body
 }
 
 // 内存里的地址（模拟）
 let addresses: Address[] = [
-	{ id: 'a1', region: '某社区-7栋-1单元', detail: '301', name: '蒋先生', phone: '15972011235', isDefault: true } as Address,
-	{ id: 'a2', region: '某社区-7栋-1单元', detail: '302', name: '蒋先生', phone: '15972011235', isDefault: false } as Address
+	{ id: 'a1', province: '浙江省', city: '杭州市', district: '西湖区', region: '某社区-7栋-1单元', detail: '301', name: '蒋先生', phone: '15972011235', tag: '家', isDefault: true } as Address,
+	{ id: 'a2', province: '浙江省', city: '杭州市', district: '西湖区', region: '某社区-7栋-1单元', detail: '302', name: '蒋先生', phone: '15972011235', tag: '', isDefault: false } as Address
 ]
 
-// 地址列表：GET /api/shop/address/list
+// 地址列表：GET /api/user/address/list
 export async function getAddresses(): Promise<Address[]> {
 	if (MOCK_SHOP) return await delay<Address[]>(addresses.map((a: Address): Address => copyAddress(a)))
-	return rawPage(await get('/api/shop/address/list', null)).items.map((x: any): Address => toAddress(x))
+	return rawPage(await get('/api/user/address/list', null)).items.map((x: any): Address => toAddress(x))
 }
 
-// 新增 / 修改地址（id 为空为新增），保存后设为默认：POST /api/shop/address/save
+// 默认地址：GET /api/user/address/default（没有默认地址时返回 null）
+export async function getDefaultAddress(): Promise<Address | null> {
+	if (MOCK_SHOP) {
+		const d = addresses.find((x: Address): boolean => x.isDefault)
+		return await delay<Address | null>(d != null ? copyAddress(d) : null)
+	}
+	const data = await get('/api/user/address/default', null)
+	if (data == null) return null
+	const a = toAddress(data)
+	return a.id != '' ? a : null
+}
+
+// 新增 / 修改地址（id 为空为新增），保存后设为默认
+// 接口：POST /api/user/address/add、POST /api/user/address/update（字段见 addressBody）
 export async function saveAddress(a: Address): Promise<void> {
 	if (MOCK_SHOP) {
 		addresses.forEach((x: Address) => { x.isDefault = false })
@@ -256,17 +296,27 @@ export async function saveAddress(a: Address): Promise<void> {
 		await delay<boolean>(true, 200)
 		return
 	}
-	await post('/api/shop/address/save', { id: a.id, region: a.region, detail: a.detail, name: a.name, phone: a.phone, isDefault: true } as UTSJSONObject)
+	await post(a.id == '' ? '/api/user/address/add' : '/api/user/address/update', addressBody(a, true))
 }
 
-// 删除地址：POST /api/shop/address/delete { id }
+// 设为默认地址：POST /api/user/address/setDefault/{addressId}
+export async function setDefaultAddress(id: string): Promise<void> {
+	if (MOCK_SHOP) {
+		addresses.forEach((x: Address) => { x.isDefault = x.id == id })
+		await delay<boolean>(true, 150)
+		return
+	}
+	await post(`/api/user/address/setDefault/${id}`, null)
+}
+
+// 删除地址：GET /api/user/address/delete/{addressId}
 export async function deleteAddress(id: string): Promise<void> {
 	if (MOCK_SHOP) {
 		addresses = addresses.filter((x: Address): boolean => x.id != id)
 		await delay<boolean>(true, 200)
 		return
 	}
-	await post('/api/shop/address/delete', { id: id } as UTSJSONObject)
+	await get(`/api/user/address/delete/${id}`, null)
 }
 
 // ============ 文脉专区 ============
@@ -367,7 +417,7 @@ export function mockAddOrder(kind: string, name: string, image: string, spec: st
 		id: `SO${now}`, orderNo: `HC${now}`, kind: kind, status: 'unpaid', statusText: shopStatusText('unpaid'),
 		name: name, image: image, spec: spec, price: price, quantity: quantity, freight: freight,
 		total: kind == 'wenmai' ? `${Math.round(total)}` : total.toFixed(2),
-		address: address != null ? `${address.region}${address.detail}` : '',
+		address: address != null ? `${addressText(address)}` : '',
 		receiver: address != null ? `${address.name} ${address.phone}` : '',
 		createTime: nowText(), payTime: '', shipTime: '', doneTime: '', payWay: '', expireTime: now + PAY_TIMEOUT
 	} as ShopOrder
@@ -468,7 +518,7 @@ export async function remindShip(id: string): Promise<void> {
 export async function updateOrderAddress(id: string, address: Address): Promise<void> {
 	if (MOCK_SHOP) {
 		const o = orders.find((x: ShopOrder): boolean => x.id == id)
-		if (o != null) { o.address = `${address.region}${address.detail}`; o.receiver = `${address.name} ${address.phone}` }
+		if (o != null) { o.address = `${addressText(address)}`; o.receiver = `${address.name} ${address.phone}` }
 		await delay<boolean>(true, 200)
 		return
 	}
@@ -479,7 +529,7 @@ export async function updateOrderAddress(id: string, address: Address): Promise<
 export async function pickupOrder(id: string, address: Address): Promise<void> {
 	if (MOCK_SHOP) {
 		const o = orders.find((x: ShopOrder): boolean => x.id == id)
-		if (o != null) { o.kind = 'shop'; o.address = `${address.region}${address.detail}`; o.receiver = `${address.name} ${address.phone}` }
+		if (o != null) { o.kind = 'shop'; o.address = `${addressText(address)}`; o.receiver = `${address.name} ${address.phone}` }
 		await delay<boolean>(true, 300)
 		return
 	}

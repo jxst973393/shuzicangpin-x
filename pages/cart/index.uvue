@@ -39,7 +39,7 @@
 
 <script setup lang="uts">
 	import { CartItem, Address } from '@/types/index.uts'
-	import { getCart, updateCartQuantity, removeCartItems, getAddresses, checkoutCart } from '@/api/shop.uts'
+	import { getCart, updateCartQuantity, removeCartItems, getAddresses, checkoutCart, addressText } from '@/api/shop.uts'
 	import { handleShopOrderResult } from '@/utils/shop.uts'
 	import { errorMessage } from '@/utils/validate.uts'
 	import { SAFE_BOTTOM, rpx } from '@/utils/device.uts'
@@ -134,7 +134,7 @@
 		const a = addr!
 		uni.showModal({
 			title: '确认结算',
-			content: `共 ${picked.length} 件，合计 ¥${totalText.value}，寄送到 ${a.region}${a.detail}`,
+			content: `共 ${picked.length} 件，合计 ¥${totalText.value}，寄送到 ${addressText(a)}`,
 			success: (res) => {
 				if (!res.confirm) return
 				checkoutCart(picked, a, '').then((data) => {

@@ -626,10 +626,14 @@ export type Coupon = {
 // 收货地址
 export type Address = {
 	id: string
-	region: string // 省市区 + 小区
+	province: string // 省
+	city: string // 市
+	district: string // 区 / 县
+	region: string // 小区 / 楼栋（与 detail 一起拼成后端的 detailAddress）
 	detail: string // 门牌号
 	name: string
 	phone: string
+	tag: string // 标签：家 / 公司 / 学校等
 	isDefault: boolean
 }
 

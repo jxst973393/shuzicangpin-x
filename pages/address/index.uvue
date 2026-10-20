@@ -11,6 +11,10 @@
 				<text class="map-text">点击在地图上选择位置</text>
 			</view>
 			<view class="field">
+				<text class="label">所在地区</text>
+				<input class="input input-strong" :value="form.areaText" placeholder="省 市 区，如：浙江省 杭州市 西湖区" placeholder-class="placeholder" @input="onArea" />
+			</view>
+			<view class="field">
 				<text class="label">地址</text>
 				<input class="input input-strong" :value="form.region" placeholder="小区 / 楼栋" placeholder-class="placeholder" @input="onRegion" />
 			</view>
@@ -33,7 +37,7 @@
 			<view v-for="a in list" :key="a.id" class="row" @click="pick(a)" @longpress="remove(a)">
 				<view class="avatar"><text class="avatar-text">{{ a.name.substring(0, 1) }}</text></view>
 				<view class="row-info">
-					<text class="row-addr">{{ a.region }}{{ a.detail }}</text>
+					<text class="row-addr">{{ addressText(a) }}</text>
 					<text class="row-sub">{{ a.name }} {{ a.phone }}{{ a.isDefault ? ' · 默认' : '' }}</text>
 				</view>
 				<text class="edit" @click.stop="edit(a)">✎</text>
@@ -44,12 +48,32 @@
 
 <script setup lang="uts">
 	import { Address } from '@/types/index.uts'
-	import { getAddresses, saveAddress, deleteAddress } from '@/api/shop.uts'
-	import { checkPhone } from '@/utils/validate.uts'
+	import { getAddresses, saveAddress, deleteAddress, addressText } from '@/api/shop.uts'
+	import { checkPhone, errorMessage } from '@/utils/validate.uts'
 
 	const selectMode = ref(false)
 	const list = ref<Address[]>([])
-	const form = reactive<Address>({ id: '', region: '', detail: '', name: '', phone: '', isDefault: true } as Address)
+	// 表单：areaText 为「省 市 区」输入框文本（空格分隔），保存时拆成 province / city / district
+	type AddressForm = { id: string, areaText: string, region: string, detail: string, name: string, phone: string, tag: string }
+	const form = reactive<AddressForm>({ id: '', areaText: '', region: '', detail: '', name: '', phone: '', tag: '' } as AddressForm)
+	const onArea = (e: UniInputEvent) => { form.areaText = e.detail.value }
+
+	// 拆「省 市 区」：先按空格 / 逗号 / 横线拆；没有分隔符时按「省 / 自治区 / 市 / 区 / 县」关键字拆
+	function splitArea(text: string): string[] {
+		const t = text.trim()
+		const parts = t.split(/[\s,，\-\/]+/).filter((x: string): boolean => x != '')
+		if (parts.length >= 3) return [parts[0], parts[1], parts.slice(2).join('')]
+		const m = t.match(/^(.+?(?:省|自治区|特别行政区|市))?(.+?(?:自治州|地区|盟|市))?(.+?(?:区|县|市|旗))?/)
+		if (m != null) {
+			const p = m[1] ?? ''
+			const c = m[2] ?? ''
+			const d = m[3] ?? ''
+			// 直辖市（北京市 朝阳区）：省、市同名
+			if (p != '' && c == '' && d != '') return [p, p, d]
+			if (p != '' && c != '' && d != '') return [p, c, d]
+		}
+		return parts
+	}
 
 	// 表单输入
 	const onRegion = (e: UniInputEvent) => { form.region = e.detail.value }
@@ -69,14 +93,20 @@
 	// 地图选点：成功则填入地址（失败多为未配置地图 SDK，提示手动输入）
 	const chooseLocation = () => {
 		uni.chooseLocation({
-			success: (res) => { form.region = res.name != '' ? res.name : res.address },
+			success: (res) => {
+				form.region = res.name != '' ? res.name : res.address
+				// 从详细地址里识别省市区
+				const parts = splitArea(res.address)
+				if (parts.length >= 3) form.areaText = `${parts[0]} ${parts[1]} ${parts[2]}`
+			},
 			fail: (_) => { uni.showToast({ title: '地图暂不可用，请手动输入', icon: 'none' }) }
 		})
 	}
 
 	// 编辑：把条目填入上方表单
 	const edit = (a: Address) => {
-		form.id = a.id; form.region = a.region; form.detail = a.detail; form.name = a.name; form.phone = a.phone
+		form.id = a.id; form.region = a.region; form.detail = a.detail; form.name = a.name; form.phone = a.phone; form.tag = a.tag
+		form.areaText = a.province != '' ? `${a.province} ${a.city} ${a.district}` : ''
 		uni.pageScrollTo({ scrollTop: 0, duration: 200 })
 	}
 
@@ -96,27 +126,35 @@
 	const remove = (a: Address) => {
 		uni.showModal({
 			title: '删除地址',
-			content: `确定删除「${a.region}${a.detail}」吗？`,
+			content: `确定删除「${addressText(a)}」吗？`,
 			success: (res) => {
 				if (!res.confirm) return
-				deleteAddress(a.id).then(() => { load() })
+				deleteAddress(a.id).then(() => { load() }).catch((e) => { uni.showToast({ title: errorMessage(e), icon: 'none' }) })
 			}
 		})
 	}
 
 	// 保存并使用：校验 → 保存（设为默认）→ 选择模式回传
 	const save = () => {
+		const area = splitArea(form.areaText)
+		if (area.length < 3) { uni.showToast({ title: '请填写省 市 区，用空格隔开', icon: 'none' }); return }
 		if (form.region.trim() == '') { uni.showToast({ title: '请填写地址', icon: 'none' }); return }
 		if (form.name.trim() == '') { uni.showToast({ title: '请填写联系人', icon: 'none' }); return }
 		const phoneErr = checkPhone(form.phone)
 		if (phoneErr != '') { uni.showToast({ title: phoneErr, icon: 'none' }); return }
-		const a = { id: form.id, region: form.region.trim(), detail: form.detail.trim(), name: form.name.trim(), phone: form.phone, isDefault: true } as Address
-		saveAddress(a).then(() => {
-			if (selectMode.value) { emitSelected(a); return }
+		const a = { id: form.id, province: area[0], city: area[1], district: area[2], region: form.region.trim(), detail: form.detail.trim(), name: form.name.trim(), phone: form.phone, tag: form.tag, isDefault: true } as Address
+		saveAddress(a).then(async () => {
+			if (selectMode.value) {
+				// 新增地址需要后端生成的 id 才能下单：重新拉列表，取刚保存的默认地址回传
+				await load()
+				const saved = list.value.find((x: Address): boolean => x.isDefault) ?? (list.value.length > 0 ? list.value[0] : a)
+				emitSelected(saved)
+				return
+			}
 			uni.showToast({ title: '已保存', icon: 'none' })
-			form.id = ''; form.region = ''; form.detail = ''; form.name = ''; form.phone = ''
+			form.id = ''; form.areaText = ''; form.region = ''; form.detail = ''; form.name = ''; form.phone = ''; form.tag = ''
 			load()
-		})
+		}).catch((e) => { uni.showToast({ title: errorMessage(e), icon: 'none' }) })
 	}
 
 	// 参数 select=1：选择地址模式

@@ -56,7 +56,7 @@
 <script setup lang="uts">
 	import { ExchangeInfo, Address } from '@/types/index.uts'
 	import { getExchangeInfo, createExchange } from '@/api/exchange.uts'
-	import { getAddresses } from '@/api/shop.uts'
+	import { getAddresses, addressText } from '@/api/shop.uts'
 	import { handleShopOrderResult } from '@/utils/shop.uts'
 	import { requireRealName } from '@/utils/auth.uts'
 	import { errorMessage } from '@/utils/validate.uts'
@@ -91,7 +91,7 @@
 		try {
 			const list = await getAddresses()
 			const def = list.find((a: Address): boolean => a.isDefault) ?? (list.length > 0 ? list[0] : null)
-			if (def != null) { addressId = def.id; addressText.value = `${def.region}${def.detail}` }
+			if (def != null) { addressId = def.id; addressText.value = `${addressText(def)}` }
 		} catch (e) {}
 	}
 
@@ -145,7 +145,7 @@
 		uni.$on('address:selected', (a: any | null) => {
 			const o = a as Address
 			addressId = o.id
-			addressText.value = `${o.region}${o.detail}`
+			addressText.value = `${addressText(o)}`
 		})
 	})
 	onUnload(() => { uni.$off('address:selected', null) })

@@ -70,7 +70,6 @@ export const API_CATALOG: ApiProbe[] = [
 	{ name: '商户在售商品', path: '/api/shop/goods/byUser?userId=0' },
 	{ name: '购物车', path: '/api/shop/cart/list' },
 	{ name: '优惠券', path: '/api/shop/coupon/list?status=1' },
-	{ name: '收货地址', path: '/api/shop/address/list' },
 	{ name: '实物订单列表', path: '/api/shop/order/page?status=&current=1&size=1' },
 	{ name: '实物订单详情', path: '/api/shop/order/detail?id=0' },
 	{ name: '文脉商品列表', path: '/api/wenmai/goods/list' },
@@ -80,4 +79,6 @@ export const API_CATALOG: ApiProbe[] = [
 	{ name: '物流详情', path: '/api/exchange/logistics?orderId=0' },
 	{ name: '托管单列表', path: '/api/ship/page?current=1&size=1' },
 	{ name: '藏馆展位', path: '/api/museum/slots' }
+	{ name: '收货地址列表', path: '/api/user/address/list' },
+	{ name: '默认收货地址', path: '/api/user/address/default' },
 ]
