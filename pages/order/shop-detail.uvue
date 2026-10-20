@@ -61,7 +61,7 @@
 				</view>
 				<view class="row"><text class="label">商品总价</text><text class="value-dark">{{ unit }}{{ goodsTotal }}</text></view>
 				<view class="row"><text class="label">订单运费</text><text class="value-dark">¥{{ order!.freight }}</text></view>
-				<view class="row"><text class="label">{{ order!.status == 'unpaid' ? '需付款' : '实付款' }}</text><text class="value-red">{{ unit }}{{ order!.total }}</text></view>
+				<view class="row"><text class="label">{{ order!.status == 'unpaid' ? '需付款' : (order!.payTime == '' ? '订单金额' : '实付款') }}</text><text class="value-red">{{ unit }}{{ order!.total }}</text></view>
 			</view>
 
 			<!-- 订单信息 -->

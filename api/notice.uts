@@ -23,8 +23,9 @@ function toArticle(item: any): Article {
 	return {
 		id: jStr(o, 'id'),
 		title: jStr(o, 'title'),
-		author: '花藏官方',
-		cover: jStr(o, 'coverUrl'),
+		// 文章用后端作者字段，公告固定「花藏官方」
+		author: isArticle ? jStrAny(o, ['author', 'authorName'], '花藏官方') : '花藏官方',
+		cover: jStrAny(o, ['coverUrl', 'cover']),
 		publishTime: jStr(o, 'publishTime')
 	} as Article
 }
@@ -49,8 +50,9 @@ async function fetchNoticeDetail(id: string, isArticle: boolean): Promise<Notice
 	return {
 		id: id,
 		title: jStr(o, 'title'),
-		author: '花藏官方',
-		cover: jStr(o, 'coverUrl'),
+		// 文章用后端作者字段，公告固定「花藏官方」
+		author: isArticle ? jStrAny(o, ['author', 'authorName'], '花藏官方') : '花藏官方',
+		cover: jStrAny(o, ['coverUrl', 'cover']),
 		publishTime: jStr(o, 'publishTime'),
 		content: jStr(o, 'content')
 	} as NoticeDetail

@@ -4,7 +4,8 @@
 	     数据见 api/shop.uts getShopOrders（MOCK_SHOP 切换）；参数 status；入口：我的「待发货 / 待收货 / 退款售后」 -->
 	<view class="page">
 		<page-nav title="实物订单" />
-		<view class="tabs"><tab-switch :tabs="tabs" v-model="status" @change="onTab" /></view>
+		<!-- Tab 较多，横向滚动 -->
+		<scroll-view class="tabs" direction="horizontal" :show-scrollbar="false"><tab-switch :tabs="tabs" v-model="status" @change="onTab" /></scroll-view>
 		<view v-for="o in list" :key="o.id" class="card" @click="toDetail(o)">
 			<view class="head">
 				<text class="time">{{ o.createTime }}</text>
@@ -35,7 +36,7 @@
 	import { errorMessage } from '@/utils/validate.uts'
 
 	const PAGE_SIZE = 20
-	const tabs: TabOption[] = [{ label: '待付款', value: 'unpaid' }, { label: '待发货', value: 'unshipped' }, { label: '待收货', value: 'unreceived' }, { label: '已完成', value: 'done' }, { label: '退款售后', value: 'aftersale' }]
+	const tabs: TabOption[] = [{ label: '全部', value: '' }, { label: '待付款', value: 'unpaid' }, { label: '待发货', value: 'unshipped' }, { label: '待收货', value: 'unreceived' }, { label: '已完成', value: 'done' }, { label: '已取消', value: 'cancelled' }, { label: '退款售后', value: 'aftersale' }]
 	const status = ref('unshipped')
 	const list = ref<ShopOrder[]>([])
 	const listStatus = ref('more')
@@ -108,7 +109,7 @@
 
 <style lang="scss">
 	.page { background-color: $color-bg-page; padding-bottom: 40rpx; }
-	.tabs { padding: 0 18rpx; background-color: $color-bg; }
+	.tabs { width: 750rpx; height: 88rpx; padding: 0 18rpx; background-color: $color-bg; }
 	.card { margin: 20rpx 18rpx 0; padding: 22rpx; background-color: $color-bg; border-radius: $radius-lg; }
 	.head { flex-direction: row; justify-content: space-between; }
 	.time { font-size: 22rpx; color: $color-text-4; }

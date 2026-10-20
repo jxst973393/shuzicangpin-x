@@ -29,8 +29,8 @@
 					<text class="buyers">已有{{ detail!.buyers }}购买</text>
 				</view>
 				<text class="name">{{ detail!.name }}</text>
-				<text class="desc">{{ detail!.desc }}</text>
-				<view v-if="!isWenmai" class="limit"><text class="limit-text">本期限量售卖 {{ detail!.totalSupply }}份</text></view>
+				<text v-if="descText != ''" class="desc">{{ descText }}</text>
+				<view v-if="!isWenmai && detail!.totalSupply > 0" class="limit"><text class="limit-text">本期限量售卖 {{ detail!.totalSupply }}份</text></view>
 			</view>
 
 			<!-- 服务标签 -->
@@ -39,8 +39,8 @@
 				<text v-for="s in services" :key="s" class="service">{{ s }}</text>
 			</view>
 
-			<!-- 发行信息 -->
-			<view class="stats">
+			<!-- 发行信息（后端没给发行数据时不显示） -->
+			<view v-if="hasIssueInfo" class="stats">
 				<text class="stats-icon">▤</text>
 				<view class="stat"><text class="stat-value">{{ detail!.totalSupply }}份</text><text class="stat-label">发行量</text></view>
 				<view class="stat"><text class="stat-value">{{ detail!.issuePrice }}</text><text class="stat-label">发行单价</text></view>
@@ -51,7 +51,7 @@
 			<view v-if="!isWenmai" class="ship" @click="toAddress">
 				<view class="ship-info">
 					<text class="ship-title">现在下单，预计 1-3 天内发货</text>
-					<text class="ship-addr">{{ addressText }}</text>
+					<text class="ship-addr">{{ addrLabel }}</text>
 				</view>
 				<text class="arrow">›</text>
 			</view>
@@ -61,7 +61,7 @@
 			</view>
 
 			<!-- 创作者（实物） -->
-			<view v-if="!isWenmai" class="creator">
+			<view v-if="!isWenmai && detail!.creatorName != ''" class="creator">
 				<image class="avatar" :src="detail!.creatorAvatar" mode="aspectFill" />
 				<view class="creator-info">
 					<text class="creator-name">{{ detail!.creatorName }}</text>
@@ -125,7 +125,15 @@
 	const loadError = ref(false)
 	const swiperIndex = ref(0)
 	const favorite = ref(false)
-	const addressText = ref('请选择收货地址')
+	// 已选收货地址文字（不要与 api/shop.uts 的 addressText 函数同名，否则回填时冲突）
+	const addrLabel = ref('请选择收货地址')
+	// 描述：后台富文本去掉 HTML 标签后显示
+	const descText = computed((): string => (detail.value?.desc ?? '').replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').trim())
+	// 是否有发行信息（实物商品通常没有）
+	const hasIssueInfo = computed((): boolean => {
+		const d = detail.value
+		return d != null && (d.totalSupply > 0 || d.issuePrice != '' || d.issueType != '')
+	})
 	// 当前收货地址（实物下单用）
 	let address: Address | null = null
 	// 正在下单，防重复点击
@@ -199,7 +207,7 @@
 		if (!isWenmai.value && addr == null) { toAddress(); return }
 		uni.showModal({
 			title: isWenmai.value ? '确认兑换' : '确认购买',
-			content: isWenmai.value ? `使用 ${d.price} 文脉积分兑换「${d.name}」？` : `以 ¥${d.price} 购买「${d.name}」，寄送到 ${addressText.value}？`,
+			content: isWenmai.value ? `使用 ${d.price} 文脉积分兑换「${d.name}」？` : `以 ¥${d.price} 购买「${d.name}」，寄送到 ${addrLabel.value}？`,
 			success: (res) => {
 				if (!res.confirm) return
 				buying = true
@@ -223,7 +231,7 @@
 			const def = list.find((a: Address): boolean => a.isDefault)
 			if (def != null && address == null) {
 				address = def
-				addressText.value = `${addressText(def)}`
+				addrLabel.value = addressText(def)
 			}
 		} catch (e) {}
 	}
@@ -247,7 +255,7 @@
 		uni.$on('address:selected', (a: any | null) => {
 			const o = a as Address
 			address = o
-			addressText.value = `${addressText(o)}`
+			addrLabel.value = addressText(o)
 		})
 	})
 	onShow(() => { if (!isWenmai.value) loadAddress() })

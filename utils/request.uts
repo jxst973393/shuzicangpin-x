@@ -149,3 +149,44 @@ export function get(url: string, data: UTSJSONObject | null = null): Promise<any
 export function post(url: string, data: UTSJSONObject | null = null): Promise<any | null> { return request(url, 'POST', data) }
 // DELETE 请求简写
 export function del(url: string, data: UTSJSONObject | null = null): Promise<any | null> { return request(url, 'DELETE', data) }
+
+/**
+ * POST，兼容后端直接返回纯文本（如实物下单返回裸订单号 text/plain）
+ * 返回体是统一 JSON（{ code, msg, data }）时按 JSON 处理：成功返回 data，失败 reject msg；否则返回去掉引号的文本
+ */
+export function postText(url: string, data: UTSJSONObject | null = null): Promise<any | null> {
+	return new Promise<any | null>((resolve, reject) => {
+		const token = getToken()
+		const header = {} as UTSJSONObject
+		header['Content-Type'] = 'application/json'
+		if (token != '') header['Authorization'] = `${TOKEN_PREFIX}${token}`
+		uni.request<string>({
+			url: BASE_URL + url,
+			method: 'POST',
+			data: data,
+			header: header,
+			dataType: 'text',
+			timeout: REQUEST_TIMEOUT,
+			success: (res) => {
+				try {
+					const text = (res.data ?? '').trim()
+					if (API_LOG) console.log(`[API] POST ${url}`, data, '→', res.statusCode, text)
+					if (res.statusCode == 401) { handleUnauthorized(); reject(new Error('登录已失效，请重新登录')); return }
+					if (text.startsWith('{')) {
+						const body = JSON.parse<UTSJSONObject>(text)
+						const code = codeOf(body)
+						if (code == UNAUTHORIZED_CODE) { handleUnauthorized(); reject(new Error(body?.getString('msg') ?? '登录已失效，请重新登录')); return }
+						if (SUCCESS_CODES.includes(code)) { resolve(body?.get('data')); return }
+						reject(new Error(body?.getString('msg') ?? `请求失败（${res.statusCode}）`))
+						return
+					}
+					if (res.statusCode >= 200 && res.statusCode < 300 && text != '') { resolve(text.replace(/^"|"$/g, '')); return }
+					reject(new Error(`请求失败（${res.statusCode}）`))
+				} catch (e) {
+					reject(new Error(`响应格式错误（${res.statusCode}）`))
+				}
+			},
+			fail: (_) => { reject(new Error('网络连接失败，请检查网络')) }
+		})
+	})
+}

@@ -8,7 +8,7 @@
 import { fillList, fillPage, orDemo, demoEnabled } from '@/utils/demo.uts'
 import { ShopGoodsDetail, CartItem, Coupon, Address, WenmaiGoods, ShopOrder, PointRecord, PageResult, ArtZoneItem } from '@/types/index.uts'
 import { MOCK_SHOP } from '@/config/env.uts'
-import { get, post } from '@/utils/request.uts'
+import { get, post, postText } from '@/utils/request.uts'
 import { asObj, jStr, jNum, jStrAny, jNumAny, jBoolAny, jArrAny, rawPage, parseImages } from '@/utils/json.uts'
 import { delay } from '@/mock/common.uts'
 
@@ -22,7 +22,7 @@ const BRONZE = '/static/images/calendar/sale-bronze.png'
 function productImages(o: UTSJSONObject | null): string[] {
 	const list = parseImages(o?.get('images') ?? o?.get('imageList') ?? o?.get('carouselImages') ?? null)
 	if (list.length > 0) return list
-	const one = jStrAny(o, ['mainImage', 'image', 'cover', 'coverUrl', 'picUrl'])
+	const one = jStrAny(o, ['productCover', 'mainImage', 'image', 'cover', 'coverUrl', 'picUrl'])
 	return one != '' ? [one] : ([] as string[])
 }
 
@@ -75,7 +75,7 @@ export async function createShopOrder(goods: ShopGoodsDetail, quantity: number, 
 		return await delay<any | null>({ orderId: o.id } as UTSJSONObject, 400)
 	}
 	const item = { productId: parseInt(goods.id), quantity: quantity } as UTSJSONObject
-	return await post('/api/product/order/create', { addressId: parseInt(address.id), items: [item] } as UTSJSONObject)
+	return await postText('/api/product/order/create', { addressId: parseInt(address.id), items: [item] } as UTSJSONObject)
 }
 
 // 文脉兑换：POST /api/wenmai/exchange { goodsId, quantity }（积分直接扣，无需付款，订单直接待发货）
@@ -107,7 +107,7 @@ function toCart(item: any): CartItem {
 		id: jStrAny(o, ['id', 'cartId']),
 		goodsId: jStrAny(o, ['productId', 'goodsId']),
 		name: jStrAny(o, ['productName', 'goodsName', 'name']),
-		image: jStrAny(o, ['productImage', 'mainImage', 'image', 'cover']),
+		image: jStrAny(o, ['productCover', 'productImage', 'mainImage', 'image', 'cover']),
 		spec: jStrAny(o, ['spec', 'specName']),
 		price: jStrAny(o, ['price', 'productPrice']),
 		quantity: jNumAny(o, ['quantity', 'num'], 1),
@@ -195,7 +195,7 @@ export async function checkoutCart(items: CartItem[], address: Address, couponId
 	}
 	// 购物车结算与立即购买共用下单接口：items 为勾选的商品和数量
 	const list = items.map((c: CartItem): UTSJSONObject => ({ productId: parseInt(c.goodsId), quantity: c.quantity } as UTSJSONObject))
-	return await post('/api/product/order/create', { addressId: parseInt(address.id), items: list } as UTSJSONObject)
+	return await postText('/api/product/order/create', { addressId: parseInt(address.id), items: list } as UTSJSONObject)
 }
 
 // ============ 优惠券 ============
@@ -485,7 +485,7 @@ function toShopOrder(x: any): ShopOrder {
 	return {
 		// 后端以订单号查详情 / 支付 / 取消，id 优先用 orderNo
 		id: jStrAny(o, ['orderNo', 'id', 'orderId']), orderNo: jStr(o, 'orderNo'), kind: jStr(o, 'kind', 'shop'), status: st, statusText: jStr(o, 'statusText', shopStatusText(st)),
-		name: items.length > 1 ? `${name} 等${items.length}件` : name, image: jStrAny(first, ['productImage', 'mainImage', 'image', 'cover']), spec: jStr(first, 'spec'),
+		name: items.length > 1 ? `${name} 等${items.length}件` : name, image: jStrAny(first, ['productCover', 'productImage', 'mainImage', 'image', 'cover'], jStr(o, 'productCover')), spec: jStr(first, 'spec'),
 		price: jStrAny(first, ['price', 'productPrice', 'unitPrice']), quantity: qty, freight: jStrAny(o, ['freight', 'freightAmount'], '0.00'), total: jStrAny(o, ['totalAmount', 'payAmount', 'total']),
 		address: addr, receiver: receiver, createTime: jStr(o, 'createTime'), payTime: jStr(o, 'payTime'),
 		shipTime: jStrAny(o, ['shipTime', 'deliveryTime']), doneTime: jStrAny(o, ['doneTime', 'finishTime', 'receiveTime']), payWay: jStr(o, 'payWay'),

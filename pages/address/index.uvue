@@ -126,8 +126,9 @@
 
 	// 回传选中的地址并返回
 	function emitSelected(a: Address) {
-		uni.$emit('address:selected', a)
+		// 先返回再通知，回传处理出错也不会卡在地址页
 		uni.navigateBack({})
+		try { uni.$emit('address:selected', a) } catch (e) { console.log('[地址] 回传失败', e) }
 	}
 
 	// 点条目：选择模式回传，否则编辑
