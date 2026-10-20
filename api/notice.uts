@@ -10,7 +10,7 @@ import { fillList, fillPage, orDemo } from '@/utils/demo.uts'
 import { Article, NoticeDetail, PageResult } from '@/types/index.uts'
 import { MOCK_ARTICLE, MOCK_MALL } from '@/config/env.uts'
 import { get } from '@/utils/request.uts'
-import { asObj, jStr, rawPage } from '@/utils/json.uts'
+import { asObj, jStr, jStrAny, rawPage } from '@/utils/json.uts'
 import { delay, paginate } from '@/mock/common.uts'
 import { mockAllNotices, mockNoticeDetail } from '@/mock/notice.uts'
 
@@ -23,8 +23,7 @@ function toArticle(item: any): Article {
 	return {
 		id: jStr(o, 'id'),
 		title: jStr(o, 'title'),
-		// 文章用后端作者字段，公告固定「花藏官方」
-		author: isArticle ? jStrAny(o, ['author', 'authorName'], '花藏官方') : '花藏官方',
+		author: '花藏官方',
 		cover: jStrAny(o, ['coverUrl', 'cover']),
 		publishTime: jStr(o, 'publishTime')
 	} as Article
