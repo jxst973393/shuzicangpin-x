@@ -200,6 +200,16 @@ export async function checkoutCart(items: CartItem[], address: Address, couponId
 
 // ============ 优惠券 ============
 
+// 领券中心：是否已领满（每人限领 N 次时，领到上限才算「已领取」）
+// 优先用后端的「还能领」标记，其次用已领次数和每人限领次数比较，最后才看「已领取」标记
+function couponReceivedUp(o: UTSJSONObject | null): boolean {
+	if (o?.get('canReceive') != null) return !jBoolAny(o, ['canReceive'], true)
+	const limit = jNumAny(o, ['perLimit', 'limitPerUser', 'receiveLimit', 'limitNum', 'perUserLimit'], 0)
+	const count = jNumAny(o, ['receivedCount', 'receiveCount', 'userReceivedCount', 'myReceiveCount'], -1)
+	if (limit > 0 && count >= 0) return count >= limit
+	return jBoolAny(o, ['received', 'isReceived', 'hasReceived'], false)
+}
+
 // 后端优惠券 → Coupon
 function toCoupon(item: any): Coupon {
 	const o = asObj(item)
@@ -212,7 +222,7 @@ function toCoupon(item: any): Coupon {
 		threshold: jStrAny(o, ['threshold', 'minAmount', 'fullAmount', 'useThreshold'], '0'),
 		expireTime: jStrAny(o, ['expireTime', 'endTime', 'validEndTime']),
 		couponId: jStrAny(o, ['couponId', 'id']),
-		received: jBoolAny(o, ['received', 'isReceived', 'hasReceived'], false),
+		received: couponReceivedUp(o),
 		discount: jStrAny(o, ['discount', 'discountAmount', 'estimateDiscount', 'preferentialAmount'])
 	} as Coupon
 }
@@ -250,6 +260,9 @@ export async function receiveCoupon(couponId: string): Promise<void> {
 // 下单可用优惠券：GET /api/coupon/usable?orderAmount=（后端按商品总额预估优惠）
 export async function getUsableCoupons(orderAmount: string): Promise<Coupon[]> {
 	if (MOCK_SHOP) return await delay<Coupon[]>([] as Coupon[])
+	// 金额为空或不是数字时不请求（后端缺参会报 500）
+	const amt = parseFloat(orderAmount)
+	if (isNaN(amt) || amt <= 0) return [] as Coupon[]
 	return rawPage(await get(`/api/coupon/usable?orderAmount=${orderAmount}`, null)).items.map((x: any): Coupon => toCoupon(x))
 }
 

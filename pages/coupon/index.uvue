@@ -57,8 +57,9 @@
 	function receive(c: Coupon) {
 		if (c.received) return
 		receiveCoupon(c.couponId).then(() => {
-			c.received = true
 			uni.showToast({ title: '领取成功', icon: 'none' })
+			// 是否还能继续领（每人限领次数）以后端为准：重新拉领券中心
+			load()
 		}).catch((e) => {
 			const msg = errorMessage(e)
 			uni.showToast({ title: msg != '' ? msg : '领取失败', icon: 'none' })
