@@ -67,7 +67,7 @@ export async function getShopGoods(id: string, kind: string): Promise<ShopGoodsD
 	return toGoodsDetail(await get(`/api/product/${id}`, null), id, kind)
 }
 
-// 立即购买实物：POST /api/product/order/create { addressId, items: [{ productId, quantity }] }（优惠券后端暂无，不传）
+// 立即购买实物：POST /api/product/order/create { addressId, items: [{ productId, quantity }], couponId（用户券 ID，可为空） }
 // 返回下单结果（{ orderId } 或支付链接），交给 utils/shop.uts 的 handleShopOrderResult
 export async function createShopOrder(goods: ShopGoodsDetail, quantity: number, address: Address, couponId: string): Promise<any | null> {
 	if (MOCK_SHOP) {
@@ -75,7 +75,7 @@ export async function createShopOrder(goods: ShopGoodsDetail, quantity: number, 
 		return await delay<any | null>({ orderId: o.id } as UTSJSONObject, 400)
 	}
 	const item = { productId: parseInt(goods.id), quantity: quantity } as UTSJSONObject
-	return await postText('/api/product/order/create', { addressId: parseInt(address.id), items: [item] } as UTSJSONObject)
+	return await postText('/api/product/order/create', { addressId: parseInt(address.id), items: [item], couponId: couponId } as UTSJSONObject)
 }
 
 // 文脉兑换：POST /api/wenmai/exchange { goodsId, quantity }（积分直接扣，无需付款，订单直接待发货）
@@ -195,7 +195,7 @@ export async function checkoutCart(items: CartItem[], address: Address, couponId
 	}
 	// 购物车结算与立即购买共用下单接口：items 为勾选的商品和数量
 	const list = items.map((c: CartItem): UTSJSONObject => ({ productId: parseInt(c.goodsId), quantity: c.quantity } as UTSJSONObject))
-	return await postText('/api/product/order/create', { addressId: parseInt(address.id), items: list } as UTSJSONObject)
+	return await postText('/api/product/order/create', { addressId: parseInt(address.id), items: list, couponId: couponId } as UTSJSONObject)
 }
 
 // ============ 优惠券 ============
@@ -204,17 +204,20 @@ export async function checkoutCart(items: CartItem[], address: Address, couponId
 function toCoupon(item: any): Coupon {
 	const o = asObj(item)
 	return {
-		id: jStrAny(o, ['id', 'couponId']),
+		id: jStrAny(o, ['userCouponId', 'id', 'couponId']),
 		kind: jNumAny(o, ['type', 'couponType'], 1) == 2 ? 'physical' : 'digital',
-		name: jStrAny(o, ['name', 'couponName']),
-		image: jStrAny(o, ['image', 'cover']),
-		amount: jStrAny(o, ['amount', 'discount', 'faceValue']),
-		threshold: jStrAny(o, ['threshold', 'minAmount', 'fullAmount']),
-		expireTime: jStrAny(o, ['expireTime', 'endTime'])
+		name: jStrAny(o, ['name', 'couponName', 'title']),
+		image: jStrAny(o, ['image', 'cover', 'icon']),
+		amount: jStrAny(o, ['amount', 'faceValue', 'discountAmount', 'reduceAmount', 'value']),
+		threshold: jStrAny(o, ['threshold', 'minAmount', 'fullAmount', 'useThreshold'], '0'),
+		expireTime: jStrAny(o, ['expireTime', 'endTime', 'validEndTime']),
+		couponId: jStrAny(o, ['couponId', 'id']),
+		received: jBoolAny(o, ['received', 'isReceived', 'hasReceived'], false),
+		discount: jStrAny(o, ['discount', 'discountAmount', 'estimateDiscount', 'preferentialAmount'])
 	} as Coupon
 }
 
-// 优惠券列表：GET /api/shop/coupon/list?status=（1 未使用 2 已使用 3 已过期）
+// 我的优惠券：GET /api/coupon/my?status=（0 未使用 1 已使用 2 已过期，空为全部）
 export async function getCoupons(status: string): Promise<Coupon[]> {
 	if (MOCK_SHOP) {
 		// 有效期按当前日期生成：未使用 = 30 天后到期；已使用 = 10 天后到期；已过期 = 5 天前到期
@@ -225,11 +228,29 @@ export async function getCoupons(status: string): Promise<Coupon[]> {
 		const p = (n: number): string => n < 10 ? `0${n}` : `${n}`
 		const expire = `${d.getFullYear()}.${p(d.getMonth() + 1)}.${p(d.getDate())} 23:59`
 		const count = status == 'unused' ? 4 : 1
-		for (let i = 0; i < count; i++) list.push({ id: `${status}${i}`, kind: i % 2 == 0 ? 'digital' : 'physical', name: '专属花藏神券', image: VASE, amount: '199', threshold: '1000', expireTime: expire } as Coupon)
+		for (let i = 0; i < count; i++) list.push({ id: `${status}${i}`, kind: i % 2 == 0 ? 'digital' : 'physical', name: '专属花藏神券', image: VASE, amount: '199', threshold: '1000', expireTime: expire, couponId: `${i}`, received: true, discount: '' } as Coupon)
 		return await delay<Coupon[]>(list)
 	}
-	const s = status == 'unused' ? 1 : (status == 'used' ? 2 : 3)
-	return rawPage(await get(`/api/shop/coupon/list?status=${s}`, null)).items.map((x: any): Coupon => toCoupon(x))
+	const s = status == 'unused' ? '0' : (status == 'used' ? '1' : (status == 'expired' ? '2' : ''))
+	return rawPage(await get(`/api/coupon/my?status=${s}`, null)).items.map((x: any): Coupon => toCoupon(x))
+}
+
+// 领券中心：GET /api/coupon/list
+export async function getCouponCenter(): Promise<Coupon[]> {
+	if (MOCK_SHOP) return await delay<Coupon[]>([] as Coupon[])
+	return rawPage(await get('/api/coupon/list', null)).items.map((x: any): Coupon => toCoupon(x))
+}
+
+// 领取优惠券：POST /api/coupon/receive/{couponId}
+export async function receiveCoupon(couponId: string): Promise<void> {
+	if (MOCK_SHOP) { await delay<boolean>(true, 200); return }
+	await post(`/api/coupon/receive/${couponId}`, null)
+}
+
+// 下单可用优惠券：GET /api/coupon/usable?orderAmount=（后端按商品总额预估优惠）
+export async function getUsableCoupons(orderAmount: string): Promise<Coupon[]> {
+	if (MOCK_SHOP) return await delay<Coupon[]>([] as Coupon[])
+	return rawPage(await get(`/api/coupon/usable?orderAmount=${orderAmount}`, null)).items.map((x: any): Coupon => toCoupon(x))
 }
 
 // ============ 收货地址 ============

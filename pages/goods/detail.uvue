@@ -112,7 +112,7 @@
 <script setup lang="uts">
 	import { ShopGoodsDetail, Address } from '@/types/index.uts'
 	import { getShopGoods, addToCart, getAddresses, createShopOrder, exchangeWenmai, addressText } from '@/api/shop.uts'
-	import { handleShopOrderResult } from '@/utils/shop.uts'
+	import { handleShopOrderResult, pickCoupon } from '@/utils/shop.uts'
 	import { errorMessage } from '@/utils/validate.uts'
 	import { requireLogin } from '@/utils/auth.uts'
 	import { STATUS_BAR_HEIGHT, SAFE_BOTTOM, rpx } from '@/utils/device.uts'
@@ -211,8 +211,9 @@
 			success: (res) => {
 				if (!res.confirm) return
 				buying = true
-				const task = isWenmai.value ? exchangeWenmai(d, 1) : createShopOrder(d, 1, addr!, '')
-				task.then((data) => {
+				// 实物：先选优惠券（没有可用券直接跳过），再下单
+				const couponTask = isWenmai.value ? Promise.resolve('') : pickCoupon(d.price)
+				couponTask.then((couponId: string): Promise<any | null> => isWenmai.value ? exchangeWenmai(d, 1) : createShopOrder(d, 1, addr!, couponId)).then((data) => {
 					buying = false
 					handleShopOrderResult(data)
 				}).catch((e) => {

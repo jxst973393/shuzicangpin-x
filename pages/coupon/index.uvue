@@ -1,10 +1,10 @@
 <template>
-	<!-- 优惠券（design/优惠券.png）：未使用 / 已使用 / 已过期；券面 = 商品图 + 类型标签 + 名称 + 有效期，右侧黑色面额块「去使用」
+	<!-- 优惠券（design/优惠券.png）：未使用 / 已使用 / 已过期 / 领券中心（领取）；券面 = 商品图 + 类型标签 + 名称 + 有效期，右侧黑色面额块「去使用」
 	     数据来自 api/shop.uts（MOCK_SHOP 切换假数据 / 真实接口）。入口：侧边栏 / 我的「卡券」 -->
 	<view class="page">
 		<page-nav title="优惠券" />
 		<view class="tabs"><tab-switch :tabs="tabs" v-model="tab" @change="load" /></view>
-		<view v-for="c in coupons" :key="c.id" :class="tab == 'unused' ? 'coupon' : 'coupon coupon-off'">
+		<view v-for="c in coupons" :key="c.id" :class="tab == 'unused' || tab == 'center' ? 'coupon' : 'coupon coupon-off'">
 			<view class="left">
 				<image class="img" :src="c.image" mode="aspectFit" />
 				<view class="info">
@@ -12,13 +12,13 @@
 						<text class="tag">{{ c.kind == 'digital' ? '数字券' : '实体券' }}</text>
 						<text class="name">{{ c.name }}</text>
 					</view>
-					<text class="expire">有效期至{{ c.expireTime }}</text>
+					<text v-if="c.expireTime != ''" class="expire">有效期至{{ c.expireTime }}</text>
 				</view>
 			</view>
 			<view class="right" @click="use(c)">
 				<view class="amount-line"><text class="yen">¥</text><text class="amount">{{ c.amount }}</text></view>
-				<text class="threshold">满{{ c.threshold }}元使用</text>
-				<text class="use">{{ tab == 'unused' ? '去使用' : (tab == 'used' ? '已使用' : '已过期') }}</text>
+				<text class="threshold">{{ c.threshold == '0' || c.threshold == '' ? '无门槛' : `满${c.threshold}元使用` }}</text>
+				<text class="use">{{ useText(c) }}</text>
 			</view>
 		</view>
 		<list-status v-if="status != 'done' || coupons.length == 0" :status="status == 'done' ? 'empty' : status" empty-text="暂无优惠券" @retry="load" />
@@ -27,9 +27,10 @@
 
 <script setup lang="uts">
 	import { Coupon, TabOption } from '@/types/index.uts'
-	import { getCoupons } from '@/api/shop.uts'
+	import { getCoupons, getCouponCenter, receiveCoupon } from '@/api/shop.uts'
+	import { errorMessage } from '@/utils/validate.uts'
 
-	const tabs: TabOption[] = [{ label: '未使用', value: 'unused' }, { label: '已使用', value: 'used' }, { label: '已过期', value: 'expired' }]
+	const tabs: TabOption[] = [{ label: '未使用', value: 'unused' }, { label: '已使用', value: 'used' }, { label: '已过期', value: 'expired' }, { label: '领券中心', value: 'center' }]
 	const tab = ref('unused')
 	const coupons = ref<Coupon[]>([])
 	const status = ref('loading')
@@ -39,15 +40,34 @@
 		status.value = 'loading'
 		coupons.value = []
 		try {
-			coupons.value = await getCoupons(tab.value)
+			coupons.value = tab.value == 'center' ? await getCouponCenter() : await getCoupons(tab.value)
 			status.value = 'done'
 		} catch (e) {
 			status.value = 'error'
 		}
 	}
 
-	// 去使用：数字券去商城，实体券去商城实体藏品（暂统一回商城）
+	// 右侧按钮文字
+	const useText = (c: Coupon): string => {
+		if (tab.value == 'center') return c.received ? '已领取' : '立即领取'
+		return tab.value == 'unused' ? '去使用' : (tab.value == 'used' ? '已使用' : '已过期')
+	}
+
+	// 领券中心：领取（成功后标记已领取）
+	function receive(c: Coupon) {
+		if (c.received) return
+		receiveCoupon(c.couponId).then(() => {
+			c.received = true
+			uni.showToast({ title: '领取成功', icon: 'none' })
+		}).catch((e) => {
+			const msg = errorMessage(e)
+			uni.showToast({ title: msg != '' ? msg : '领取失败', icon: 'none' })
+		})
+	}
+
+	// 去使用：数字券去商城，实体券去商城实体藏品（暂统一回商城）；领券中心为领取
 	const use = (c: Coupon) => {
+		if (tab.value == 'center') { receive(c); return }
 		if (tab.value != 'unused') return
 		uni.switchTab({ url: '/pages/mall/index' })
 	}

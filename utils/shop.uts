@@ -2,6 +2,8 @@
  * 实物商城入口（文脉专区、实体藏品、购物车、优惠券、收货地址、售后都调用这里）
  * FEATURE_SHOP 为 false（后端接口未就绪）时只提示「暂未开放」，不进入页面
  */
+import { Coupon } from '@/types/index.uts'
+import { getUsableCoupons } from '@/api/shop.uts'
 import { FEATURE_SHOP } from '@/config/env.uts'
 import { requireLogin } from '@/utils/auth.uts'
 import { asObj, jStrAny } from '@/utils/json.uts'
@@ -41,4 +43,32 @@ export function handleShopOrderResult(data: any | null, redirect: boolean = fals
 // 打开收银台网页
 function openPay(url: string) {
 	uni.navigateTo({ url: `/pages/common/webview?title=${encodeURIComponent('支付')}&url=${encodeURIComponent(url)}` })
+}
+
+/**
+ * 下单前选择优惠券：按订单金额查可用券（GET /api/coupon/usable），弹出选择列表
+ * 返回选中的用户券 ID；没有可用券、取消或查询失败时返回空字符串（不用券下单）
+ */
+export function pickCoupon(orderAmount: string): Promise<string> {
+	return new Promise<string>((resolve, _) => {
+		getUsableCoupons(orderAmount).then((list: Coupon[]) => {
+			if (list.length == 0) { resolve(''); return }
+			// 系统列表最多 6 项：前 5 张券 + 「不使用优惠券」
+			const shown = list.slice(0, 5)
+			const names = shown.map((c: Coupon): string => {
+				const off = c.discount != '' ? c.discount : c.amount
+				return `${c.name}  减¥${off}`
+			})
+			names.push('不使用优惠券')
+			uni.showActionSheet({
+				title: '选择优惠券',
+				itemList: names,
+				success: (res) => { resolve(res.tapIndex < shown.length ? shown[res.tapIndex].id : '') },
+				fail: (_) => { resolve('') }
+			})
+		}).catch((e) => {
+			console.log('[优惠券] 可用券查询失败', e)
+			resolve('')
+		})
+	})
 }
