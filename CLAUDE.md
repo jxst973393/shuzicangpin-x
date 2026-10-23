@@ -188,7 +188,7 @@
 - **切换环境**：改 `config/env.uts` 的 `CURRENT_ENV`。可选值：`dev` 是内网测试地址 `10.239.158.40:8099`，另外还有备用测试环境和线上环境。
 - **切换假数据**：改 `config/env.uts` 的 `MOCK_*` / `DEMO_FILL`。
 - **检查接口**：
-  - App 内：设置 → 接口检查（`pages/settings/api-check`），一键检测 `utils/api-catalog.uts` 里列出的 GET 接口。
+  - App 内：设置 → 关于花藏 → 接口检查（`pages/settings/api-check`，开发环境才显示），一键检测 `utils/api-catalog.uts` 里列出的 GET 接口。
   - 命令行：开发者自己运行下面的命令，token 由开发者本人提供。
     ```bash
     python3 scripts/api_probe.py
