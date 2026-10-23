@@ -1,0 +1,163 @@
+# 交接笔记
+
+> 项目：`/Users/callen/projects/shuzicangpin-x`（uni-app x，uvue + UTS），GitHub 私有仓库 jxst973393/shuzicangpin-x。
+> 只做前端，后端测试地址 `http://10.239.158.40:8099`（`config/env.uts` 的 DEV_URL，旧地址 TEST_URL 保留作备用）。
+> 更早的分阶段记录见 `docs/进度.md`；接口缺口见 `docs/缺失接口清单.md`；待测事项见 `docs/待联调清单.md`。
+
+---
+
+## 2026-10-12 ～ 10-23
+
+### 1. 已完成
+
+**全面切真实接口**
+- `config/env.uts`：`DEMO_FILL = false`，所有 `MOCK_*` 都是 false。缺接口的页面会提示「接口不存在：路径」，并记入 `getMissingApis()`。
+- `utils/request.uts`：
+  - 15 秒超时；回调里出异常时一定 reject，避免页面一直转圈。
+  - 新增 `postText`，兼容后端直接返回纯文本（实物下单返回的就是裸订单号）。
+- 接口检测页 `pages/settings/api-check.uvue`，检测项在 `utils/api-catalog.uts`：每个接口最多等 20 秒，超时算失败，避免整页卡住。
+
+**首页、商城、社区**
+- `pages/home/index.uvue`、`api/home.uts`：各模块分开加载，单个接口失败不会让首页空白。
+  - 轮播数据单独存放，数据到齐后再创建，下拉刷新时延迟 50ms 重建，原因见第 5 节。
+  - 文章流加了分类 Tab，接 `/api/article/category/list`。
+- `pages/mall/index.uvue`、`api/mall.uts`：
+  - 同样分模块加载。
+  - 「花藏精选」从 swiper 改成横向 scroll-view 卡片。
+  - 「原创艺术」入口改为跳到新页面 `pages/product/list.uvue`（实物商品列表，有分类和搜索）。
+- `api/community.uts`：
+  - 关注 Tab：后端没有 `follow-list`，前端用「我的关注」名单 + 帖子列表筛选拼出结果。
+  - 帖子的关注状态改用「我的关注」名单缓存判断。
+  - 分页参数统一为 `current` / `size`。
+
+**我的、藏品**
+- `pages/mine/index.uvue`：「藏品展示」改成卡片样式（浅灰底、白色内框、名称、持有数量）。
+- `api/user.uts`：「我的藏品」按后端实际字段读取（`collectionName` / `collectionCount` / `collectionCoverUrl`）。
+- `pages/collection/mine-detail.uvue`、`pages/collection/detail.uvue`：藏品故事、藏品详情是图片地址时显示成图片（`utils/json.uts` 的 `descImages`）。
+- 客服：`api/app.uts` 请求时带 `type=1`（1 是客服链接，2 是 Q 群链接）。
+
+**实物商城（openapi-3 ～ openapi-5 新接口）**，代码主要在 `api/shop.uts`：
+- 收货地址 `/api/user/address/*`：
+  - `pages/address/index.uvue` 的省市区改成三级联动选择器：组件 `components/region-picker`，数据在 `utils/region.uts` 和 `utils/region-data.uts`（来自 china-division 2.7.0，约 40KB）。
+  - 显示完整地址统一用 `addressText(a)`。
+- 实物商品 `/api/product/{id}`、`/page`、`/category/list`：`pages/goods/detail.uvue` 会去掉描述里的 HTML，没有发行信息时隐藏那一块。
+- 购物车 `/api/product/cart/*`（`pages/cart/index.uvue`）：勾选状态会同步到后端。
+- 实物订单 `/api/product/order/*`：
+  - 状态由后端确认：0 待支付、1 待发货、2 待收货、3 已完成、4 已取消。
+  - `pages/order/shop.uvue` 增加了「全部」和「已取消」Tab。
+  - `pages/order/shop-detail.uvue` 付款前先弹交易密码框。
+- 优惠券 `/api/coupon/*`：
+  - `pages/coupon/index.uvue` 增加「领券中心」，领取后重新拉列表，按后端的限领次数判断是否已领满。
+  - 下单前用 `utils/shop.uts` 的 `pickCoupon` 选可用券，下单时传 `couponId`。
+
+**其他接口修正**
+- 换绑手机号参数改为 `newPhone`。
+- 成交记录改为 `/api/market/tradeRecordList`。
+- 他人帖子 `/api/post/user-posts` 补上 `keyword` 和 `sortBy` 参数。
+- 文章详情的标题和作者区分「文章」和「公告」（`api/notice.uts`、`pages/notice/detail.uvue`）。
+
+**支付**
+- 藏品首发购买弹窗 `components/purchase-sheet` 可选「汇付天下」或「积分支付」（平台钱包，provider=5，用户确认后端支持）。
+- 集市和实物订单的支付弹窗 `order-pay-sheet` 仍然只有汇付。
+
+**打包**
+- `utils/one-key.uts`：一键登录代码改用永远不成立的条件编译 `#ifdef ONE_KEY`，打包时不再引入 uni-verify 模块（DCloud 没开通这个服务，之前打包会失败）。
+
+### 2. 关键决定
+
+| 决定 | 原因 |
+|---|---|
+| 所有假数据开关都关掉 | 用户要看清哪些接口还缺；假数据函数保留了真实请求分支，以后改开关就能切回 |
+| 页面各模块分开加载、各自处理失败 | 避免一个接口挂掉导致整页空白 |
+| 轮播在数据到齐后再创建，刷新时延迟重建 | uvue 的 swiper 在创建后增减条目不会刷新 |
+| 「花藏精选」用 scroll-view，不用 swiper | swiper 的 `previous-margin` 在只有 1～2 条时会错位 |
+| 关注 Tab、关注状态由前端拼 | 后端没有 `follow-list`，帖子数据也不带 `isFollowed` |
+| 订单的 `id` 优先存 `orderNo` | 后端的详情、支付、取消接口都用订单号 |
+| 取消订单、确认收货时，`orderNo` 放在网址参数里 | 后端声明的是表单参数；放在网址参数里，后端普通方式也能接收 |
+| 选优惠券用系统弹窗 `showActionSheet` | 实现最快；限制是最多显示 5 张券 |
+| 省市区数据内置在 App 里 | 不依赖网络，也没有对应的后端接口 |
+
+### 3. 未解决的问题（需要后端或后台处理）
+
+| 现象 | 接口 | 要做什么 |
+|---|---|---|
+| 关注 Tab 由前端拼，翻页不准，只覆盖最近 200 条帖子 | `GET /api/post/follow-list`（不存在） | 后端提供这个接口 |
+| 每次加载帖子都要多拉一次关注名单 | `/api/post/list`、`/api/post/detail/{id}` | 返回 `isFollowed` |
+| 券类型不一致：同一张券在领券中心 `type=0`，在我的优惠券 `type=1`；显示「数字券」却能抵扣实物订单 | `/api/coupon/list`、`/api/coupon/my` | 统一类型，并给出类型对照表和适用范围 |
+| 每人限领 5 次，前端不知道已领了几次 | `/api/coupon/list` | 返回「还能不能领」或「已领次数 + 每人限领次数」，告知字段名 |
+| 不传订单金额时返回 500 | `/api/coupon/usable` | 改成提示「订单金额不能为空」 |
+| 协议正文为空或还是测试文案 | `/api/configPolicy/getConfigPolicyInfo` | 后台填写正式协议 |
+| 官方社群的二维码和链接是「11111」，`cnd.xingjitu.cc` 证书过期 | `/api/configPolicy/getHomeGroupInfo` | 后台修改配置，并续签证书 |
+| 实物商品、购物车、订单、优惠券的返回字段文档里都没写 | 上述接口 | 前端按常见字段名做了兼容；显示空白时看控制台 `[API]` 日志对字段 |
+| 售后没有接口，也没有对应状态；「退款售后」Tab 暂时为空 | `/api/aftersale/*` | 后端提供接口 |
+| 文脉商品、文脉兑换，实物订单的删除、提醒发货、改地址、自提 | `/api/wenmai/*`、`/api/shop/order/delete\|remind\|address\|pickup` | 后端提供接口 |
+| 还缺的其他接口：话题、消息、首页博物馆卡片、榜单、每日任务等 | 见 `docs/缺失接口清单.md` | 后端提供接口 |
+
+### 4. 下一步（按顺序）
+
+1. 用户在真机上重新编译。先修编译错误：本轮批量替换改动很多，可能还有「未定义」或「未导入」的报错。
+2. 按测试表把实物流程走一遍：商品详情 → 加购物车 → 结算 → 选券 → 下单 → 输入交易密码付款 → 订单各 Tab → 取消或确认收货。
+3. 根据控制台 `[API]` 日志修正字段映射：商品、购物车、订单、优惠券、文章分类、实物商品分类。
+4. 后端给出券类型对照表后，修正 `toCoupon` 的 `kind` 和优惠券页的标签。
+5. 后端出 `follow-list` 和 `isFollowed` 后，去掉 `api/community.uts` 里的 `followPostsFallback` 和关注名单缓存。
+6. 后端出售后、文脉、订单的删除 / 提醒 / 改地址 / 自提接口后，逐个接入。接入方式：改 `api/shop.uts`、`api/aftersale.uts` 里的请求路径和字段。
+7. 待确认：集市和实物订单的支付弹窗要不要也加「积分支付」。
+
+### 5. 注意事项（踩过的坑、临时写法）
+
+- **uvue 模板里不要写 `x!.field`**：iOS 会直接闪退。用非空的 computed 代替。
+- **UTS 顶层的 `const` / `let` 必须先声明，再写引用它的函数**：否则 Kotlin 编译报「unresolved reference」。
+- **swiper 在创建后增减条目不会刷新**：数据到齐后再创建，并给它一个会变化的 `:key`。同一帧里先关再开等于没重建，要延迟一下。
+- **不支持的 CSS**：`lines`（会有编译警告）、`max-width: 100%`。另外子元素溢出父元素的部分默认会被裁掉。
+- **批量文本替换容易出错**：本轮出过两次。
+  - `pages/goods/detail.uvue` 里变量和函数都叫 `addressText`，导致地址回填失败。
+  - `api/notice.uts` 漏导入 `jStrAny`，同一段改动还被误用到公告列表。
+  - 改完要检查导入，并确认替换只改了想改的那一处。
+- **后端可能直接返回纯文本**：实物下单返回裸订单号，要用 `postText`。
+- **临时写法，以后要改**：
+  - `followPostsFallback` 和关注名单缓存（`api/community.uts`）。
+  - 优惠券的 `couponReceivedUp` 按猜测的字段名判断（`api/shop.uts`）。
+  - 券类型 `type=2` 当作实体券，其余当作数字券。
+  - `pickCoupon` 最多显示 5 张券。
+  - 一键登录被禁用了：要开通时，把 `utils/one-key.uts` 里的 `ONE_KEY` 改回 `APP`，再把 `ONE_KEY_ENABLED` 改成 true。
+- **安全约束**：不要用用户的账号或 token 调后端接口。要验证接口，让用户自己运行 `scripts/api_probe.py`。
+- **用户的工作习惯**：
+  - 全程用中文回复。
+  - 每个函数和组件都写注释。
+  - 每完成一个任务就提交并推送，提交信息里不加署名。
+  - 回复末尾给一张表：已做 / 没做 / 剩余 / 待测 / 假接口。
+
+---
+
+## 历史进度（2026-10 前，原 CLAUDE.md「当前进度」节迁移至此）
+
+- [x] 工程骨架（manifest 开启 vapor）、类型定义、请求封装、mock
+- [x] 自定义底部导航（悬浮胶囊：首页/商城/钻石→社区/笑脸→我的）
+- [x] 首页、商城、社区、我的（从普通 uni-app 版迁移）
+- [x] 登录注册全流程（已接真实接口：验证码、密码/验证码登录、注册、找回密码、退出、用户信息、协议）
+- [x] 侧边栏（「我的」左上角打开，design/侧边栏.png；含「退出账号」，其余菜单页面待开发）
+- [x] 发售日历（时间轴分组、倒计时、开售提醒/立即购买/售罄状态）、公告列表 + 公告/文章正文
+- [x] 通用二级页导航 `components/page-nav`（返回 + 左对齐标题），后续二级页统一使用
+- [x] 「我的」第一批（接真实接口，字段按文档 / 兼容多种命名，**待真机核对**，开关 `MOCK_MINE`）：
+  - 动态 Tab（`/api/post/my-posts`，删除走 `DELETE /api/post/delete/{id}`）、藏品展示 Tab（`getCollectionByGroup`）
+  - 个人主页 `pages/user/home`、钱包 `pages/wallet/index`（开通返回 URL 时用 `pages/common/webview` 打开）
+  - 藏品图鉴 `pages/handbook/index`、订单列表 / 详情 `pages/order/list`、`pages/order/detail`（组件 `order-card`，操作在 `utils/order-actions.uts`）
+  - 订单「取消 / 支付」接口 `keepCollectionOrder` 的 type 取值未确认：`api/order.uts` 的 `ORDER_ACTION_CONFIRMED = false`，确认后改 true
+- [x] 按产品逻辑修正：登录后实名认证（KYC）；个人主页 Tab 改为 商城 / 动态 / 藏品，本人【编辑资料】（`pages/user/edit`）、他人【关注】（`?userId=`）；社区点作者进主页；四个一级页面加侧边栏 + 消息入口，侧边栏补藏品图鉴 / 藏品帮 DNA / NFC 验真 / 寄回托管；「我的」加会员中心入口、实名状态、功能区（图鉴 / 邀请 / NFC / 寄回托管 / 卡券）
+- [x] 「我的」第二批（字段多为兼容写法，**待真机核对**）：
+  - 设置 `pages/settings/*`：设置首页、账号与安全、支付密码（`reset_pay_password` 验证码 + 6 位数字）、隐私设置、通用设置、关于花藏（检查更新）；设置行组件 `setting-cell`
+  - 隐私开关、视频自动上传暂存本机（`utils/local-settings.uts`），后端无接口
+  - 邀请好友 `pages/invite/index`（邀请码 = 花藏号，二维码 = 用户信息 qrCode，邀请链接按登录返回格式拼接待确认；「立即邀请」用 uni.shareWithSystem 系统分享，失败时复制文案）
+  - 任务中心 `pages/task/index`（签到；其他任务无接口）、榜单 `pages/rank/index`（仅藏品榜接 getBang，其余榜待后端）
+  - 客服中心（`utils/drawer.uts` 的 openService：链接用 web-view，文本弹窗可复制）
+- [x] 商城与藏品详情（接真实接口，`MOCK_MALL`，**待真机核对**；测试环境目前无首发数据）：
+  - 商城商品流 / 花藏精选 = 首发列表（`api/collection.uts`、`api/mall.uts`）；轮播接 carousel（position=mall，无数据时不显示）；文脉专区、原创艺术、购物车仍为 mock
+  - 藏品详情 `pages/collection/detail`：阶段条倒计时、按后端 buttonStatusCode 控制购买按钮、阶段切换时自动刷新
+  - 购买弹窗 `purchase-sheet`：数量（按阶段限购）、支付钱包（已开通的）、购买须知（BUY_POLICY）；下单需登录 + 实名；结果有链接则 web-view 支付，有订单 id 进订单详情，否则进待付款列表
+  - 发售日历改用首发列表（今天起，按开售时间分组）；开售提醒暂存本机（无接口，不推送）
+  - 首页发售日历模块取最近 2 个首发；公告列表 / 详情接真实接口（正文 HTML）
+- [x] 社区接真实接口（`MOCK_COMMUNITY`，待真机核对）：列表（全部 / 热门）、帖子详情 `pages/community/detail`（评论 / 回复 / 删除、收藏、分享、删除自己的帖子）、发布 `pages/community/publish`（多图上传）；点赞 / 收藏统一在 `utils/post-actions.uts`，详情改动通过 `post:changed / post:deleted / post:published` 事件同步列表。后端 Long ID 一律以字符串传参
+- [x] 阶段 1 我的藏品：编号列表 `pages/collection/items`、我的藏品详情 `mine-detail`、转赠 `transfer`、支付密码弹窗组件 `pay-password`（转赠 / 寄售 / 购买共用）、藏品详情的发售历程弹窗。整体计划见 `docs/开发计划.md`
+- [x] 阶段 2 第 1 轮 藏品集市：集市首页 `pages/market/index`、市场详情 `pages/market/detail`、购买寄售；入口统一走 `utils/market.uts`（受 `FEATURE_MARKET` 控制）；下单结果处理统一为 `utils/order-actions.uts` 的 handleOrderResult
+- [ ] 设置页及侧边栏其余菜单页面
+- 鸿蒙：`manifest.json` 的 `app-harmony.distribute.bundleName` 待填；`.hbuilderx/launch.json` 鸿蒙输出目录已设为工程内 `unpackage/dist/*/app-harmony`
