@@ -1,0 +1,112 @@
+<template>
+	<!-- 合成活动详情（设计稿暂无）：封面、时间、活动说明（富文本）、合成方案（消耗材料 → 产物），每个方案可单独合成
+	     数据：GET /api/synthesis/getSynthesisInfo?id=，合成 POST /api/synthesis/startSynthesis { id, planNumber }
+	     参数 id；入口：活动中心「合成」Tab -->
+	<view class="page">
+		<page-nav title="合成活动" />
+		<view v-if="detail == null" class="state" @click="load"><text class="state-text">{{ loadError ? '加载失败，点击重试' : '加载中…' }}</text></view>
+		<view v-else>
+			<image class="cover" :src="d.cover" mode="aspectFill" />
+			<view class="block">
+				<text class="name">{{ d.name }}</text>
+				<text class="time">{{ d.startTime }} 至 {{ d.endTime }}</text>
+				<text v-if="d.userMaxNum > 0" class="time">每人最多合成 {{ d.userMaxNum }} 次</text>
+			</view>
+
+			<view v-for="(plan, pi) in d.plans" :key="pi" class="block">
+				<view class="plan-head">
+					<text class="plan-title">方案 {{ pi + 1 }}</text>
+					<view :class="d.state == 1 ? 'btn' : 'btn btn-off'" @click="onSynthesize(pi)"><text class="btn-text">{{ d.state == 0 ? '未开始' : (d.state == 1 ? '立即合成' : '已结束') }}</text></view>
+				</view>
+				<view v-for="(part, i) in plan" :key="i" class="part">
+					<image class="part-img" :src="part.image" mode="aspectFill" />
+					<text class="part-name">{{ part.name }}</text>
+					<text :class="part.isOutput ? 'part-tag part-tag-out' : 'part-tag'">{{ part.isOutput ? '获得' : '消耗' }} ×{{ part.num }}</text>
+				</view>
+			</view>
+
+			<view v-if="d.details != ''" class="block">
+				<text class="plan-title">活动说明</text>
+				<rich-text class="details" :nodes="d.details"></rich-text>
+			</view>
+		</view>
+	</view>
+</template>
+
+<script setup lang="uts">
+	import { SynthesisItem, SynthesisPart } from '@/types/index.uts'
+	import { getSynthesis, startSynthesis } from '@/api/play.uts'
+	import { requireLogin } from '@/utils/auth.uts'
+	import { errorMessage } from '@/utils/validate.uts'
+
+	const EMPTY = { id: '', name: '', cover: '', state: 0, startTime: '', endTime: '', details: '', userMaxNum: 0, plans: [] as SynthesisPart[][] } as SynthesisItem
+	const detail = ref<SynthesisItem | null>(null)
+	// 非空详情（模板里不用强制解包）
+	const d = computed((): SynthesisItem => detail.value ?? EMPTY)
+	const loadError = ref(false)
+	let synthesisId = ''
+	let busy = false
+
+	// 加载详情
+	async function load(): Promise<void> {
+		loadError.value = false
+		try {
+			detail.value = await getSynthesis(synthesisId)
+		} catch (e) {
+			loadError.value = true
+		}
+	}
+
+	// 合成：确认后提交第 index + 1 个方案
+	const onSynthesize = (index: number) => {
+		if (d.value.state != 1 || busy || !requireLogin()) return
+		uni.showModal({
+			title: '确认合成',
+			content: `使用方案 ${index + 1} 的材料进行合成？合成后材料将被消耗`,
+			success: (res) => {
+				if (!res.confirm) return
+				busy = true
+				uni.showLoading({ title: '合成中' })
+				startSynthesis(synthesisId, index + 1).then(() => {
+					busy = false
+					uni.hideLoading()
+					uni.showToast({ title: '合成成功', icon: 'none' })
+					uni.$emit('collection:changed', null)
+					load()
+				}).catch((e) => {
+					busy = false
+					uni.hideLoading()
+					const msg = errorMessage(e)
+					uni.showToast({ title: msg != '' ? msg : '合成失败', icon: 'none' })
+				})
+			}
+		})
+	}
+
+	// 参数 id：合成活动 ID
+	onLoad((options: OnLoadOptions) => {
+		synthesisId = options['id'] ?? ''
+		load()
+	})
+</script>
+
+<style lang="scss">
+	.page { background-color: $color-bg-page; min-height: 100%; padding-bottom: 40rpx; }
+	.state { padding: 120rpx 0; align-items: center; }
+	.state-text { font-size: $font-sm; color: $color-text-3; }
+	.cover { width: 750rpx; height: 420rpx; background-color: $color-bg-block; }
+	.block { margin: 20rpx 20rpx 0; padding: 24rpx; border-radius: $radius-lg; background-color: $color-bg; }
+	.name { font-size: $font-lg; font-weight: 700; color: $color-text; }
+	.time { margin-top: 8rpx; font-size: $font-sm; color: $color-text-3; }
+	.plan-head { flex-direction: row; align-items: center; justify-content: space-between; margin-bottom: 10rpx; }
+	.plan-title { font-size: $font-md; font-weight: 700; color: $color-text; }
+	.btn { height: 56rpx; padding: 0 24rpx; border-radius: $radius-pill; background-color: $color-text; justify-content: center; }
+	.btn-off { background-color: $color-text-4; }
+	.btn-text { font-size: $font-sm; color: $color-white; }
+	.part { flex-direction: row; align-items: center; margin-top: 14rpx; }
+	.part-img { width: 80rpx; height: 80rpx; border-radius: $radius-sm; background-color: $color-bg-block; }
+	.part-name { flex: 1; margin-left: 16rpx; font-size: $font-base; color: $color-text; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.part-tag { font-size: $font-sm; color: $color-text-3; }
+	.part-tag-out { color: $color-primary; font-weight: 700; }
+	.details { margin-top: 12rpx; }
+</style>

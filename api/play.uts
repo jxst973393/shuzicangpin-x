@@ -1,0 +1,185 @@
+/**
+ * 活动玩法：夺宝 / 抽奖 / 合成（后台「活动管理」配置；接口见 docs/api/openapi.json 的「用户端/夺宝、抽奖、合成活动」）
+ *  - 夺宝  GET /api/group/getGroupPage?current=&size=&type=（1 抽签 2 游戏）
+ *          POST /api/group/treasureHunt { type（1 / 5 / 10 次）, payType（2 人民币 5 钻石）, payPassword, participateType }
+ *          GET /api/group/getParticipatePage?current=&size=&orderNo=&paymentStatus=（0 未支付 1 已支付 2 已退款）
+ *          POST /api/group/keepActionGroupOrder { batchId, type（1 继续支付 2 取消支付） }
+ *  - 抽奖  GET /api/cardDraw/getDrawList、POST /api/cardDraw/draw { poolId, drawType（1 单抽 2 五连 3 十连）, consumeType（1 材料 2 钻石） }
+ *          GET /api/cardDraw/getDrawRecordPage?current=&size=&poolId=、GET /api/cardDraw/getRewardById?id=
+ *  - 合成  GET /api/synthesis/getSynthesisList、getSynthesisInfo?id=、POST /api/synthesis/startSynthesis { id, planNumber }
+ *          GET /api/synthesis/getSynthesisRecordPage?current=&size=
+ * 抽奖奖池、合成方案、记录的返回字段文档未写全，按常见命名兼容，真机拿到日志后核对
+ */
+import { GroupItem, GroupOrder, DrawPool, DrawRecord, SynthesisItem, SynthesisPart, SynthesisRecord, PageResult } from '@/types/index.uts'
+import { get, post } from '@/utils/request.uts'
+import { asObj, jStr, jNum, jStrAny, jNumAny, jBoolAny, jArrAny, rawPage } from '@/utils/json.uts'
+
+/* ---------- 夺宝 ---------- */
+
+// 后端夺宝团 → GroupItem
+function toGroup(x: any): GroupItem {
+	const o = asObj(x)
+	return {
+		id: jStr(o, 'id'),
+		activityId: jStr(o, 'activityId'),
+		name: jStrAny(o, ['activityName', 'name']),
+		image: jStrAny(o, ['activityImage', 'image', 'coverUrl']),
+		groupNo: jStr(o, 'groupNo'),
+		currentCount: jNum(o, 'currentCount'),
+		groupSize: jNum(o, 'groupSize'),
+		winnerCount: jNum(o, 'winnerCount'),
+		status: jNum(o, 'status', 1),
+		amount: jStrAny(o, ['coinAmount', 'amount', 'price']),
+		rule: jStrAny(o, ['activityDesc', 'rule']),
+		endTime: jStr(o, 'endTime'),
+		drawTime: jStr(o, 'drawTime')
+	} as GroupItem
+}
+
+// 夺宝团列表；type：1 抽签 2 游戏
+export async function getGroups(type: number, page: number, pageSize: number): Promise<PageResult<GroupItem>> {
+	const raw = rawPage(await get(`/api/group/getGroupPage?current=${page}&size=${pageSize}&type=${type}`, null))
+	return { list: raw.items.map((x: any): GroupItem => toGroup(x)), total: raw.total, page: page, pageSize: pageSize } as PageResult<GroupItem>
+}
+
+// 参与夺宝：times 1 / 5 / 10；payType 2 人民币 5 钻石；返回可能是支付链接或订单信息
+export async function joinGroup(times: number, payType: number, payPassword: string): Promise<any | null> {
+	const participateType = times == 1 ? 1 : 2
+	return await post('/api/group/treasureHunt', { type: times, payType: payType, payPassword: payPassword, participateType: participateType } as UTSJSONObject)
+}
+
+// 后端夺宝订单 → GroupOrder
+function toGroupOrder(x: any): GroupOrder {
+	const o = asObj(x)
+	return {
+		id: jStr(o, 'id'),
+		batchId: jStr(o, 'batchId'),
+		name: jStr(o, 'activityName'),
+		image: jStr(o, 'activityImage'),
+		amount: jStrAny(o, ['coinAmount', 'amount']),
+		payStatus: jNum(o, 'paymentStatus'),
+		isWinner: jNum(o, 'isWinner') == 1,
+		prizeName: jStr(o, 'collectionName'),
+		prizeImage: jStr(o, 'collectionImage'),
+		time: jStrAny(o, ['participateTime', 'createTime']),
+		expireTime: jStr(o, 'expireTime')
+	} as GroupOrder
+}
+
+// 我的夺宝订单；payStatus 空为全部
+export async function getGroupOrders(payStatus: string, page: number, pageSize: number): Promise<PageResult<GroupOrder>> {
+	const raw = rawPage(await get(`/api/group/getParticipatePage?current=${page}&size=${pageSize}&orderNo=&paymentStatus=${payStatus}`, null))
+	return { list: raw.items.map((x: any): GroupOrder => toGroupOrder(x)), total: raw.total, page: page, pageSize: pageSize } as PageResult<GroupOrder>
+}
+
+// 未支付的夺宝订单：继续支付（type 1，可能返回支付链接）/ 取消（type 2）
+export async function keepGroupOrder(batchId: string, type: number): Promise<any | null> {
+	return await post('/api/group/keepActionGroupOrder', { batchId: batchId, type: type } as UTSJSONObject)
+}
+
+/* ---------- 抽奖 ---------- */
+
+// 后端奖池 → DrawPool
+function toPool(x: any): DrawPool {
+	const o = asObj(x)
+	return {
+		id: jStrAny(o, ['id', 'poolId']),
+		name: jStrAny(o, ['poolName', 'name', 'title']),
+		image: jStrAny(o, ['poolImage', 'image', 'coverUrl', 'cover']),
+		desc: jStrAny(o, ['description', 'details', 'rule', 'desc']),
+		price: jStrAny(o, ['price', 'consumeNum', 'diamondNum', 'singlePrice'])
+	} as DrawPool
+}
+
+// 奖池列表
+export async function getDrawPools(): Promise<DrawPool[]> {
+	return rawPage(await get('/api/cardDraw/getDrawList', null)).items.map((x: any): DrawPool => toPool(x))
+}
+
+// 抽奖结果里的奖品名（返回可能是数组、或对象里带 list / rewards）
+export function drawResultNames(data: any | null): string[] {
+	let items = rawPage(data).items
+	if (items.length == 0) items = jArrAny(asObj(data), ['rewards', 'rewardList', 'list', 'records'])
+	const names: string[] = []
+	items.forEach((x: any) => {
+		const n = jStrAny(asObj(x), ['rewardName', 'name', 'collectionName', 'prizeName'])
+		if (n != '') names.push(n)
+	})
+	return names
+}
+
+// 抽奖：drawType 1 单抽 2 五连 3 十连；consumeType 1 材料 2 钻石
+export async function drawCard(poolId: string, drawType: number, consumeType: number): Promise<any | null> {
+	return await post('/api/cardDraw/draw', { poolId: parseInt(poolId), drawType: drawType, consumeType: consumeType } as UTSJSONObject)
+}
+
+// 抽奖记录（poolId 空为全部）
+export async function getDrawRecords(poolId: string, page: number, pageSize: number): Promise<PageResult<DrawRecord>> {
+	const raw = rawPage(await get(`/api/cardDraw/getDrawRecordPage?current=${page}&size=${pageSize}&poolId=${poolId}`, null))
+	const list = raw.items.map((x: any): DrawRecord => {
+		const o = asObj(x)
+		return { id: jStr(o, 'id'), name: jStrAny(o, ['rewardName', 'name', 'collectionName']), image: jStrAny(o, ['rewardImage', 'image', 'collectionImage']), time: jStr(o, 'createTime') } as DrawRecord
+	})
+	return { list: list, total: raw.total, page: page, pageSize: pageSize } as PageResult<DrawRecord>
+}
+
+/* ---------- 合成 ---------- */
+
+// 方案里的一项（材料 / 产物）
+function toPart(x: any): SynthesisPart {
+	const o = asObj(x)
+	return {
+		name: jStrAny(o, ['collectionName', 'name', 'assistName']),
+		image: jStrAny(o, ['collectionImage', 'image', 'coverUrl']),
+		num: jNumAny(o, ['num', 'quantity', 'count'], 1),
+		// type / assistType 为 2 或 isTarget = 1 时视为产物（字段待真机核对）
+		isOutput: jNumAny(o, ['type', 'assistType'], 1) == 2 || jBoolAny(o, ['isTarget', 'isOutput'], false)
+	} as SynthesisPart
+}
+
+// 后端合成活动 → SynthesisItem
+function toSynthesis(x: any): SynthesisItem {
+	const o = asObj(x)
+	const plans: SynthesisPart[][] = []
+	jArrAny(o, ['syList', 'planList']).forEach((plan: any) => {
+		const parts: SynthesisPart[] = []
+		if (Array.isArray(plan)) (plan as any[]).forEach((p: any) => { parts.push(toPart(p)) })
+		plans.push(parts)
+	})
+	return {
+		id: jStr(o, 'id'),
+		name: jStrAny(o, ['synthesisName', 'name']),
+		cover: jStrAny(o, ['synthesisCover', 'coverUrl', 'image']),
+		state: jNum(o, 'synthesisState', 1),
+		startTime: jStr(o, 'startTime'),
+		endTime: jStr(o, 'endTime'),
+		details: jStr(o, 'details'),
+		userMaxNum: jNum(o, 'userMaxNum'),
+		plans: plans
+	} as SynthesisItem
+}
+
+// 合成活动列表
+export async function getSynthesisList(): Promise<SynthesisItem[]> {
+	return rawPage(await get('/api/synthesis/getSynthesisList', null)).items.map((x: any): SynthesisItem => toSynthesis(x))
+}
+
+// 合成活动详情
+export async function getSynthesis(id: string): Promise<SynthesisItem> {
+	return toSynthesis(await get(`/api/synthesis/getSynthesisInfo?id=${id}`, null))
+}
+
+// 合成：planNumber 为第几个方案（从 1 开始）
+export async function startSynthesis(id: string, planNumber: number): Promise<any | null> {
+	return await post('/api/synthesis/startSynthesis', { id: parseInt(id), planNumber: planNumber } as UTSJSONObject)
+}
+
+// 合成记录
+export async function getSynthesisRecords(page: number, pageSize: number): Promise<PageResult<SynthesisRecord>> {
+	const raw = rawPage(await get(`/api/synthesis/getSynthesisRecordPage?current=${page}&size=${pageSize}`, null))
+	const list = raw.items.map((x: any): SynthesisRecord => {
+		const o = asObj(x)
+		return { id: jStr(o, 'id'), name: jStrAny(o, ['synthesisName', 'collectionName', 'name']), image: jStrAny(o, ['collectionImage', 'synthesisCover', 'image']), time: jStr(o, 'createTime') } as SynthesisRecord
+	})
+	return { list: list, total: raw.total, page: page, pageSize: pageSize } as PageResult<SynthesisRecord>
+}

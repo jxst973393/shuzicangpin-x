@@ -894,3 +894,83 @@ export type ArticleCategory = {
 	id: string
 	name: string
 }
+
+/* ---------- 活动玩法：夺宝 / 抽奖 / 合成（api/play.uts） ---------- */
+
+// 夺宝团（GET /api/group/getGroupPage）
+export type GroupItem = {
+	id: string
+	activityId: string
+	name: string // 活动名称
+	image: string // 活动封面
+	groupNo: string // 团编号
+	currentCount: number // 当前参与人数
+	groupSize: number // 每团人数
+	winnerCount: number // 每团中奖人数
+	status: number // 1 夺宝中 2 待开奖 3 已开奖
+	amount: string // 夺宝金额（每次）
+	rule: string // 活动规则
+	endTime: string
+	drawTime: string // 开奖时间
+}
+
+// 夺宝订单（GET /api/group/getParticipatePage）
+export type GroupOrder = {
+	id: string
+	batchId: string // 批次 ID（继续支付 / 取消用）
+	name: string // 活动名称
+	image: string
+	amount: string // 支付金额
+	payStatus: number // 0 未支付 1 已支付 2 已退款
+	isWinner: boolean
+	prizeName: string // 中奖获得的藏品
+	prizeImage: string
+	time: string // 参与时间
+	expireTime: string // 未支付订单到期时间
+}
+
+// 抽奖奖池（GET /api/cardDraw/getDrawList）
+export type DrawPool = {
+	id: string
+	name: string
+	image: string
+	desc: string // 规则 / 说明（可能是 HTML）
+	price: string // 单抽消耗
+}
+
+// 抽奖记录（GET /api/cardDraw/getDrawRecordPage）
+export type DrawRecord = {
+	id: string
+	name: string // 奖品名
+	image: string
+	time: string
+}
+
+// 合成方案里的一个材料 / 产物
+export type SynthesisPart = {
+	name: string
+	image: string
+	num: number
+	isOutput: boolean // 是否为合成产物（否则为消耗材料）
+}
+
+// 合成活动（GET /api/synthesis/getSynthesisList、getSynthesisInfo）
+export type SynthesisItem = {
+	id: string
+	name: string
+	cover: string
+	state: number // 0 未开始 1 进行中 2 已结束
+	startTime: string
+	endTime: string
+	details: string // 富文本详情
+	userMaxNum: number // 单人最多合成次数，0 为不限
+	plans: SynthesisPart[][] // 方案列表：每个方案是一组材料 + 产物
+}
+
+// 合成记录（GET /api/synthesis/getSynthesisRecordPage）
+export type SynthesisRecord = {
+	id: string
+	name: string
+	image: string
+	time: string
+}

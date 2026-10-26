@@ -1,0 +1,241 @@
+<template>
+	<!-- 活动中心（设计稿暂无，样式参照商城卡片）：夺宝 / 抽奖 / 合成 三个 Tab，数据来自后台「活动管理」（api/play.uts）
+	     参数 tab = group | draw | synthesis；入口：首页专区、侧边栏「活动中心」；右上角「记录」进参与记录 -->
+	<view class="page">
+		<page-nav title="活动中心">
+			<template v-slot:right>
+				<text class="nav-link" @click="toRecords">记录</text>
+			</template>
+		</page-nav>
+		<view class="tabs"><tab-switch :tabs="tabs" v-model="tab" @change="onTab" /></view>
+
+		<!-- 夺宝：每团 N 人，满团随机开出 M 人中奖 -->
+		<view v-if="tab == 'group'">
+			<view v-for="g in groups" :key="g.id" class="card">
+				<image class="cover" :src="g.image" mode="aspectFill" />
+				<view class="info">
+					<text class="name">{{ g.name }}</text>
+					<text class="sub">第 {{ g.groupNo }} 团 · 每团 {{ g.groupSize }} 人 · {{ g.winnerCount }} 人中奖</text>
+					<view class="progress"><view class="progress-bar" :style="{ width: progressWidth(g) + 'rpx' }" /></view>
+					<view class="row">
+						<view class="price-line"><text class="price">¥{{ g.amount }}</text><text class="unit"> / 次</text></view>
+						<text class="count">{{ g.currentCount }}/{{ g.groupSize }}</text>
+					</view>
+				</view>
+				<view :class="g.status == 1 ? 'btn' : 'btn btn-off'" @click="onJoin(g)"><text class="btn-text">{{ groupStatusText(g.status) }}</text></view>
+			</view>
+		</view>
+
+		<!-- 抽奖：奖池 + 单抽 / 五连 / 十连 -->
+		<view v-if="tab == 'draw'">
+			<view v-for="p in pools" :key="p.id" class="pool">
+				<image class="pool-cover" :src="p.image" mode="aspectFill" />
+				<text class="pool-name">{{ p.name }}</text>
+				<text v-if="p.desc != '' && !p.desc.includes('<')" class="pool-desc">{{ p.desc }}</text>
+				<rich-text v-if="p.desc.includes('<')" class="pool-desc" :nodes="p.desc"></rich-text>
+				<view class="draw-btns">
+					<view class="draw-btn" @click="onDraw(p, 1)"><text class="draw-btn-text">单抽</text></view>
+					<view class="draw-btn" @click="onDraw(p, 2)"><text class="draw-btn-text">五连抽</text></view>
+					<view class="draw-btn draw-btn-main" @click="onDraw(p, 3)"><text class="draw-btn-text draw-btn-text-main">十连抽</text></view>
+				</view>
+			</view>
+		</view>
+
+		<!-- 合成：活动列表，点进详情选方案合成 -->
+		<view v-if="tab == 'synthesis'">
+			<view v-for="s in syntheses" :key="s.id" class="card" @click="toSynthesis(s)">
+				<image class="cover" :src="s.cover" mode="aspectFill" />
+				<view class="info">
+					<text class="name">{{ s.name }}</text>
+					<text class="sub">{{ s.startTime }} 至 {{ s.endTime }}</text>
+					<text class="sub">共 {{ s.plans.length }} 个合成方案</text>
+				</view>
+				<view :class="s.state == 1 ? 'btn' : 'btn btn-off'"><text class="btn-text">{{ s.state == 0 ? '未开始' : (s.state == 1 ? '去合成' : '已结束') }}</text></view>
+			</view>
+		</view>
+
+		<list-status :status="listStatus" :empty-text="emptyText" @retry="load" />
+		<pay-password :show="showPwd" title="确认参与夺宝" :desc="pwdDesc" @close="showPwd = false" @confirm="onPwd" />
+	</view>
+</template>
+
+<script setup lang="uts">
+	import { TabOption, GroupItem, DrawPool, SynthesisItem, PageResult } from '@/types/index.uts'
+	import { getGroups, joinGroup, getDrawPools, drawCard, drawResultNames, getSynthesisList } from '@/api/play.uts'
+	import { requireLogin, requireRealName } from '@/utils/auth.uts'
+	import { errorMessage } from '@/utils/validate.uts'
+	import { asObj, jStrAny } from '@/utils/json.uts'
+
+	const tabs: TabOption[] = [{ label: '夺宝', value: 'group' }, { label: '抽奖', value: 'draw' }, { label: '合成', value: 'synthesis' }]
+	const tab = ref('group')
+	const groups = ref<GroupItem[]>([])
+	const pools = ref<DrawPool[]>([])
+	const syntheses = ref<SynthesisItem[]>([])
+	const listStatus = ref('loading')
+	let reqId = 0
+
+	// 进度条总宽（rpx）
+	const BAR_WIDTH = 400
+
+	// 空状态文字
+	const emptyText = computed((): string => tab.value == 'group' ? '暂无夺宝活动' : (tab.value == 'draw' ? '暂无抽奖活动' : '暂无合成活动'))
+
+	// 夺宝团状态文字：1 夺宝中（可参与）2 待开奖 3 已开奖
+	const groupStatusText = (s: number): string => s == 1 ? '参与' : (s == 2 ? '待开奖' : '已开奖')
+
+	// 参与进度条宽度
+	const progressWidth = (g: GroupItem): number => g.groupSize > 0 ? Math.min(BAR_WIDTH, Math.round(g.currentCount / g.groupSize * BAR_WIDTH)) : 0
+
+	// 加载当前 Tab（接口一次返回，夺宝取前 50 团）
+	async function load(): Promise<void> {
+		const id = ++reqId
+		listStatus.value = 'loading'
+		try {
+			let count = 0
+			if (tab.value == 'group') {
+				const res: PageResult<GroupItem> = await getGroups(1, 1, 50)
+				if (id != reqId) return
+				groups.value = res.list
+				count = res.list.length
+			} else if (tab.value == 'draw') {
+				const res = await getDrawPools()
+				if (id != reqId) return
+				pools.value = res
+				count = res.length
+			} else {
+				const res = await getSynthesisList()
+				if (id != reqId) return
+				syntheses.value = res
+				count = res.length
+			}
+			listStatus.value = count == 0 ? 'empty' : 'noMore'
+		} catch (e) {
+			if (id == reqId) listStatus.value = 'error'
+		}
+	}
+
+	// 切换 Tab
+	const onTab = (_: string) => { load() }
+
+	// 参与记录
+	const toRecords = () => { if (requireLogin()) uni.navigateTo({ url: `/pages/play/records?tab=${tab.value}` }) }
+
+	// 合成详情
+	const toSynthesis = (s: SynthesisItem) => { uni.navigateTo({ url: `/pages/play/synthesis?id=${s.id}` }) }
+
+	/* ---------- 夺宝：选次数 → 选支付方式 → 输交易密码 → 参与 ---------- */
+	const showPwd = ref(false)
+	const pwdDesc = ref('')
+	let joinTimes = 1
+	let joinPayType = 2
+	let joinGroupItem: GroupItem | null = null
+
+	// 点「参与」：选择次数和支付方式
+	const onJoin = (g: GroupItem) => {
+		if (g.status != 1) return
+		if (!requireLogin() || !requireRealName()) return
+		const timesList = [1, 5, 10]
+		uni.showActionSheet({
+			title: `每次 ¥${g.amount}`,
+			itemList: ['参与 1 次', '参与 5 次', '参与 10 次'],
+			success: (res) => {
+				joinTimes = timesList[res.tapIndex]
+				uni.showActionSheet({
+					title: '选择支付方式',
+					itemList: ['人民币支付', '钻石支付'],
+					success: (r) => {
+						joinPayType = r.tapIndex == 0 ? 2 : 5
+						joinGroupItem = g
+						const total = (parseFloat(g.amount) * joinTimes).toFixed(2)
+						pwdDesc.value = `${g.name} × ${joinTimes} 次，${joinPayType == 2 ? `¥${total}` : '钻石支付'}`
+						showPwd.value = true
+					}
+				})
+			}
+		})
+	}
+
+	// 输完交易密码：提交参与；返回支付链接时打开支付页
+	const onPwd = (pwd: string) => {
+		showPwd.value = false
+		if (joinGroupItem == null) return
+		uni.showLoading({ title: '提交中' })
+		joinGroup(joinTimes, joinPayType, pwd).then((data) => {
+			uni.hideLoading()
+			const url = data != null && typeof data == 'string' && (data as string).startsWith('http') ? (data as string) : jStrAny(asObj(data), ['payUrl', 'url'])
+			if (url != '') {
+				uni.navigateTo({ url: `/pages/common/webview?title=${encodeURIComponent('支付')}&url=${encodeURIComponent(url)}` })
+				return
+			}
+			uni.showToast({ title: '参与成功，满团后开奖', icon: 'none' })
+			load()
+		}).catch((e) => {
+			uni.hideLoading()
+			const msg = errorMessage(e)
+			uni.showToast({ title: msg != '' ? msg : '参与失败', icon: 'none' })
+		})
+	}
+
+	/* ---------- 抽奖：选消耗方式 → 抽奖 → 弹出结果 ---------- */
+	const onDraw = (p: DrawPool, drawType: number) => {
+		if (!requireLogin()) return
+		uni.showActionSheet({
+			title: '选择消耗',
+			itemList: ['消耗材料', '消耗钻石'],
+			success: (res) => {
+				uni.showLoading({ title: '抽奖中' })
+				drawCard(p.id, drawType, res.tapIndex == 0 ? 1 : 2).then((data) => {
+					uni.hideLoading()
+					const names = drawResultNames(data)
+					uni.showModal({
+						title: '抽奖结果',
+						content: names.length > 0 ? `恭喜获得：${names.join('、')}` : '抽奖完成，结果请在抽奖记录中查看',
+						showCancel: false
+					})
+				}).catch((e) => {
+					uni.hideLoading()
+					const msg = errorMessage(e)
+					uni.showToast({ title: msg != '' ? msg : '抽奖失败', icon: 'none' })
+				})
+			}
+		})
+	}
+
+	// 参数 tab：初始 Tab
+	onLoad((options: OnLoadOptions) => {
+		const t = options['tab'] ?? ''
+		if (t != '') tab.value = t
+		load()
+	})
+	onPullDownRefresh(() => { load().then(() => { uni.stopPullDownRefresh() }) })
+</script>
+
+<style lang="scss">
+	.page { background-color: $color-bg-page; min-height: 100%; padding-bottom: 40rpx; }
+	.nav-link { font-size: $font-sm; color: $color-text; padding: 0 14rpx; }
+	.tabs { padding: 0 26rpx; background-color: $color-bg; }
+	.card { flex-direction: row; align-items: center; margin: 20rpx 20rpx 0; padding: 20rpx; border-radius: $radius-lg; background-color: $color-bg; }
+	.cover { width: 160rpx; height: 160rpx; border-radius: $radius-md; background-color: $color-bg-block; }
+	.info { flex: 1; margin: 0 20rpx; }
+	.name { font-size: $font-base; font-weight: 700; color: $color-text; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.sub { margin-top: 8rpx; font-size: $font-xs; color: $color-text-3; }
+	.progress { margin-top: 14rpx; width: 400rpx; height: 10rpx; border-radius: 5rpx; background-color: $color-bg-block; }
+	.progress-bar { height: 10rpx; border-radius: 5rpx; background-color: $color-primary; }
+	.row { flex-direction: row; align-items: center; justify-content: space-between; margin-top: 12rpx; }
+	.price { font-size: $font-md; font-weight: 700; color: $color-primary; }
+	.price-line { flex-direction: row; align-items: flex-end; }
+	.unit { font-size: $font-xs; color: $color-text-3; font-weight: 400; }
+	.count { font-size: $font-xs; color: $color-text-3; }
+	.btn { height: 56rpx; padding: 0 24rpx; border-radius: $radius-pill; background-color: $color-text; justify-content: center; }
+	.btn-off { background-color: $color-text-4; }
+	.btn-text { font-size: $font-sm; color: $color-white; }
+	.pool { margin: 20rpx 20rpx 0; padding: 20rpx; border-radius: $radius-lg; background-color: $color-bg; }
+	.pool-cover { width: 670rpx; height: 300rpx; border-radius: $radius-md; background-color: $color-bg-block; }
+	.pool-name { margin-top: 16rpx; font-size: $font-md; font-weight: 700; color: $color-text; }
+	.pool-desc { margin-top: 8rpx; font-size: $font-sm; color: $color-text-3; }
+	.draw-btns { flex-direction: row; justify-content: space-between; margin-top: 20rpx; }
+	.draw-btn { width: 210rpx; height: 72rpx; border-radius: $radius-pill; border: 1rpx solid $color-text; align-items: center; justify-content: center; }
+	.draw-btn-main { background-color: $color-text; }
+	.draw-btn-text { font-size: $font-base; color: $color-text; }
+	.draw-btn-text-main { color: $color-white; }
+</style>

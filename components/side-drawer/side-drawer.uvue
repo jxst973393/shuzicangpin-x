@@ -45,7 +45,8 @@
 		const list: DrawerItem[][] = [
 			[
 				{ key: 'rank', label: '榜单', tip: props.rankTip },
-				{ key: 'task', label: '每日任务', tip: props.taskTip }
+				{ key: 'task', label: '每日任务', tip: props.taskTip },
+				{ key: 'play', label: '活动中心', tip: '夺宝 / 抽奖 / 合成' }
 			],
 			[
 				{ key: 'handbook', label: '藏品图鉴', tip: '' },
