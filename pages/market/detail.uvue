@@ -24,7 +24,11 @@
 						<view class="tag-gap" />
 						<limit-tag label="流通" :count="m.circulation" :plain="true" />
 					</view>
-					<view class="sell-same" @click="toSellSame"><text class="sell-same-text">卖同款</text></view>
+					<view class="head-actions">
+						<view class="sell-same" @click="toSellSame"><text class="sell-same-text">卖同款</text></view>
+						<!-- 关注（喜欢）藏品：关注后出现在集市「我喜欢」里 -->
+						<view :class="m.followed ? 'like like-on' : 'like'" @click="onFollow"><text :class="m.followed ? 'like-text like-text-on' : 'like-text'">{{ m.followed ? '★ 已喜欢' : '☆ 喜欢' }}</text></view>
+					</view>
 				</view>
 			</view>
 
@@ -47,6 +51,32 @@
 					</view>
 					<text class="last-price">¥{{ m.lastDealPrice }}</text>
 				</view>
+			</view>
+
+			<!-- 地板价走势（柱状，按区间末地板价；无数据时不显示图表） -->
+			<view class="trend">
+				<view class="trend-head">
+					<text class="trend-title">地板价走势</text>
+					<view class="ranges">
+						<text v-for="r in ranges" :key="r.value" :class="range == r.value ? 'range range-on' : 'range'" @click="selectRange(r.value)">{{ r.label }}</text>
+					</view>
+				</view>
+				<view v-if="trend.points.length > 0">
+					<view class="trend-sum">
+						<text class="trend-sum-text">最高 ¥{{ dash(trend.maxPrice) }}</text>
+						<text class="trend-sum-text">均价 ¥{{ dash(trend.avgPrice) }}</text>
+					</view>
+					<view class="bars">
+						<view v-for="(p, i) in trend.points" :key="i" class="bar-col">
+							<view class="bar" :style="{ height: barHeight(p.price) + 'rpx' }" />
+						</view>
+					</view>
+					<view class="bar-labels">
+						<text class="bar-label">{{ trend.points[0].label }}</text>
+						<text class="bar-label">{{ trend.points[trend.points.length - 1].label }}</text>
+					</view>
+				</view>
+				<text v-else class="trend-empty">{{ trendLoading ? '加载中…' : '暂无走势数据' }}</text>
 			</view>
 
 			<!-- 当前寄售 / 当前求购 -->
@@ -116,8 +146,8 @@
 </template>
 
 <script setup lang="uts">
-	import { MarketInfo, Consignment, WantOrder, PageResult } from '@/types/index.uts'
-	import { getMarketInfo, getConsignments, getWantOrders, buyConsignment, pushWant, sellToWant, preLockBatch } from '@/api/market.uts'
+	import { MarketInfo, Consignment, WantOrder, PageResult, FloorTrend, FloorPoint, TabOption } from '@/types/index.uts'
+	import { getMarketInfo, getFloorTrend, toggleCollectionFollow, getConsignments, getWantOrders, buyConsignment, pushWant, sellToWant, preLockBatch } from '@/api/market.uts'
 	import { requireLogin, requireRealName } from '@/utils/auth.uts'
 	import { handleOrderResult } from '@/utils/order-actions.uts'
 	import { errorMessage } from '@/utils/validate.uts'
@@ -127,10 +157,26 @@
 	let collectionId = ''
 	const info = ref<MarketInfo | null>(null)
 	// 模板用的非空数据（info 为空时用空值占位，避免模板里强制解包 info! 在原生端崩溃）
-	const EMPTY_INFO = { id: '', name: '', image: '', creatorName: '', creatorAvatar: '', totalSupply: 0, circulation: 0, totalVolume: '', dayVolume: '', dayChange: '', highPrice: '', lowPrice: '', consignCount: 0, wantCount: 0, lastDealPrice: '', lastDealSerial: '', lastDealTime: '' } as MarketInfo
+	const EMPTY_INFO = { id: '', name: '', image: '', creatorName: '', creatorAvatar: '', totalSupply: 0, circulation: 0, totalVolume: '', dayVolume: '', dayChange: '', highPrice: '', lowPrice: '', consignCount: 0, wantCount: 0, lastDealPrice: '', lastDealSerial: '', lastDealTime: '', followed: false } as MarketInfo
 	const m = computed((): MarketInfo => info.value ?? EMPTY_INFO)
 	const infoError = ref(false)
 	const tab = ref('sell')
+
+	// 地板价走势：区间（24h / 7d / 30d）、数据、加载中
+	const ranges: TabOption[] = [{ label: '24H', value: '24h' }, { label: '7天', value: '7d' }, { label: '30天', value: '30d' }]
+	const range = ref('7d')
+	const trend = ref<FloorTrend>({ maxPrice: '', avgPrice: '', points: [] as FloorPoint[] } as FloorTrend)
+	const trendLoading = ref(false)
+	// 柱子最大高度（rpx）
+	const BAR_MAX = 200
+	// 走势中的最高价（柱高按它等比缩放）
+	const trendTop = computed((): number => {
+		let top = 0
+		trend.value.points.forEach((p: FloorPoint) => { if (p.price > top) top = p.price })
+		return top
+	})
+	// 某个点的柱高（至少 6rpx，保证 0 价也能看见）
+	const barHeight = (price: number): number => trendTop.value > 0 ? Math.max(6, Math.round(price / trendTop.value * BAR_MAX)) : 6
 
 	// 寄售列表（接口一次返回全部）；condition 1 价格低→高、2 价格高→低
 	const consignments = ref<Consignment[]>([])
@@ -150,6 +196,38 @@
 
 
 	// 加载市场详情
+	// 加载地板价走势（失败只显示「暂无走势数据」）
+	async function loadTrend(): Promise<void> {
+		trendLoading.value = true
+		try {
+			trend.value = await getFloorTrend(collectionId, range.value)
+		} catch (e) {
+			trend.value = { maxPrice: '', avgPrice: '', points: [] as FloorPoint[] } as FloorTrend
+		}
+		trendLoading.value = false
+	}
+
+	// 切换走势区间
+	const selectRange = (v: string) => {
+		if (range.value == v) return
+		range.value = v
+		loadTrend()
+	}
+
+	// 关注 / 取消关注藏品（切换式接口），先更新界面，失败再改回
+	const onFollow = () => {
+		const i = info.value
+		if (i == null || !requireLogin()) return
+		i.followed = !i.followed
+		toggleCollectionFollow(collectionId).then(() => {
+			uni.showToast({ title: i.followed ? '已加入我喜欢' : '已取消喜欢', icon: 'none' })
+		}).catch((e) => {
+			i.followed = !i.followed
+			const msg = errorMessage(e)
+			uni.showToast({ title: msg != '' ? msg : '操作失败', icon: 'none' })
+		})
+	}
+
 	async function loadInfo(): Promise<void> {
 		infoError.value = false
 		try {
@@ -362,6 +440,7 @@
 	// 下拉刷新：详情 + 当前 Tab 列表
 	async function refresh(): Promise<void> {
 		await loadInfo()
+		loadTrend()
 		if (tab.value == 'sell') await loadConsignments()
 		else await loadWants(true)
 		uni.stopPullDownRefresh()
@@ -371,6 +450,7 @@
 	onLoad((options: OnLoadOptions) => {
 		collectionId = options['id'] ?? ''
 		loadInfo()
+		loadTrend()
 		loadConsignments()
 	})
 	onPullDownRefresh(() => { refresh() })
@@ -391,7 +471,26 @@
 	.head-creator-name { margin-left: 8rpx; font-size: $font-sm; color: $color-text-2; }
 	.head-tags { margin-top: 12rpx; flex-direction: row; }
 	.tag-gap { width: 14rpx; }
-	.sell-same { margin-top: 16rpx; width: 214rpx; height: 54rpx; border-radius: $radius-sm; background-color: $color-remind; justify-content: center; align-items: center; }
+	.head-actions { flex-direction: row; align-items: center; margin-top: 16rpx; }
+	.like { margin-left: 16rpx; height: 54rpx; padding: 0 20rpx; border-radius: $radius-sm; border: 1rpx solid $color-border; justify-content: center; }
+	.like-on { border: 1rpx solid $color-primary; background-color: $color-primary-light; }
+	.like-text { font-size: $font-sm; color: $color-text-2; }
+	.like-text-on { color: $color-primary; }
+	.trend { margin: 20rpx 18rpx 0; padding: 20rpx; border: 1rpx solid $color-border; border-radius: $radius-lg; }
+	.trend-head { flex-direction: row; align-items: center; justify-content: space-between; }
+	.trend-title { font-size: $font-md; font-weight: 700; color: $color-text; }
+	.ranges { flex-direction: row; }
+	.range { margin-left: 12rpx; padding: 4rpx 16rpx; border-radius: $radius-pill; font-size: $font-xs; color: $color-text-3; background-color: $color-bg-block; }
+	.range-on { color: $color-white; background-color: $color-text; }
+	.trend-sum { flex-direction: row; justify-content: space-between; margin-top: 16rpx; }
+	.trend-sum-text { font-size: $font-sm; color: $color-text-2; }
+	.bars { flex-direction: row; align-items: flex-end; height: 210rpx; margin-top: 16rpx; border-bottom: 1rpx solid $color-border; }
+	.bar-col { flex: 1; align-items: center; justify-content: flex-end; height: 210rpx; }
+	.bar { width: 60%; border-top-left-radius: 4rpx; border-top-right-radius: 4rpx; background-color: $color-primary; }
+	.bar-labels { flex-direction: row; justify-content: space-between; margin-top: 8rpx; }
+	.bar-label { font-size: $font-xs; color: $color-text-4; }
+	.trend-empty { margin-top: 20rpx; font-size: $font-sm; color: $color-text-4; text-align: center; }
+	.sell-same { width: 214rpx; height: 54rpx; border-radius: $radius-sm; background-color: $color-remind; justify-content: center; align-items: center; }
 	.sell-same-text { font-size: $font-base; color: $color-white; }
 
 	.deal { margin: 0 18rpx; padding: 20rpx; border: 1rpx solid $color-border; border-radius: $radius-lg; }

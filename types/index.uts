@@ -515,6 +515,20 @@ export type MarketInfo = {
 	lastDealPrice: string // 最近成交价
 	lastDealSerial: string
 	lastDealTime: string
+	followed: boolean // 当前用户是否已关注（喜欢）该藏品
+}
+
+// 地板价走势点（GET /api/market/floorTrend 的 points）
+export type FloorPoint = {
+	label: string // 横轴：按小时 MM-dd HH:00，按天 MM-dd
+	price: number // 区间末地板价
+}
+
+// 地板价走势
+export type FloorTrend = {
+	maxPrice: string // 区间最高地板价
+	avgPrice: string // 区间平均地板价
+	points: FloorPoint[]
 }
 
 // 寄售单（GET /api/market/itemConsignmentList?id=&condition=）

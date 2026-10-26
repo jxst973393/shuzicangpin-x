@@ -1,6 +1,6 @@
 <template>
 	<!-- 藏品集市首页（design/藏品集市.png 列表样式、藏品集市1.png 宫格样式；docs/产品逻辑.md 第 2 节）：
-	     系列分类、排序、列表 / 宫格切换；点藏品进入市场详情。成交量、24h 涨跌幅后端暂无字段时显示「--」 -->
+	     系列分类、排序、列表 / 宫格切换；点藏品进入市场详情。地板价、成交量、24h 涨跌幅来自新版集市列表接口，排序和「我喜欢」由后端筛选 -->
 	<view class="page">
 		<page-nav title="藏品集市">
 			<template v-slot:right>
@@ -21,7 +21,7 @@
 
 		<!-- 排序 -->
 		<view class="sorts">
-			<view v-for="s in sorts" :key="s.value" :class="sort == s.value ? 'sort sort-active' : 'sort'" @click="sort = s.value">
+			<view v-for="s in sorts" :key="s.value" :class="sort == s.value ? 'sort sort-active' : 'sort'" @click="selectSort(s.value)">
 				<text :class="sort == s.value ? 'sort-text sort-text-active' : 'sort-text'">{{ s.label }}</text>
 			</view>
 		</view>
@@ -81,27 +81,25 @@
 	const grid = ref(false)
 	let reqId = 0
 
-	// 排序（前端排序；接口一次返回全部）：默认 / 价格低→高 / 价格高→低
+	// 排序 / 筛选（后端处理）：全部 / 地板价升降 / 24H 涨幅 / 我喜欢的（需登录）
 	const sorts: TabOption[] = [
 		{ label: '全部', value: 'default' },
 		{ label: '价格↑', value: 'priceAsc' },
-		{ label: '价格↓', value: 'priceDesc' }
+		{ label: '价格↓', value: 'priceDesc' },
+		{ label: '涨幅', value: 'change' },
+		{ label: '我喜欢', value: 'liked' }
 	]
 	const sort = ref('default')
 
-	// 排序后的藏品（已退市的排在最后）
-	const sortedGoods = computed((): MarketGoods[] => {
-		const list = goods.value.slice()
-		if (sort.value == 'default') return list
-		const asc = sort.value == 'priceAsc'
-		list.sort((a: MarketGoods, b: MarketGoods): number => {
-			if (a.price == '') return 1
-			if (b.price == '') return -1
-			const d = parseFloat(a.price) - parseFloat(b.price)
-			return asc ? d : -d
-		})
-		return list
-	})
+	// 列表即后端排序结果
+	const sortedGoods = computed((): MarketGoods[] => goods.value)
+
+	// 切换排序 / 筛选后重新请求
+	const selectSort = (v: string) => {
+		if (v == 'liked' && !requireLogin()) return
+		sort.value = v
+		loadGoods()
+	}
 
 	// 涨跌幅颜色：正数红、负数绿、空灰
 	const changeClass = (c: string): string => {
@@ -129,7 +127,11 @@
 		const id = ++reqId
 		status.value = 'loading'
 		try {
-			const list = await getMarketGoods(currentCat.value)
+			const s = sort.value
+			const marketType = s == 'liked' ? '999' : '0'
+			const field = s == 'priceAsc' || s == 'priceDesc' ? 'floorPrice' : (s == 'change' ? 'changeRate24h' : '')
+			const order = s == 'priceAsc' ? 'asc' : (field != '' ? 'desc' : '')
+			const list = await getMarketGoods(currentCat.value, marketType, field, order)
 			if (id != reqId) return
 			goods.value = list
 			status.value = 'done'

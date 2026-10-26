@@ -23,10 +23,10 @@
  * 入口受 FEATURE_MARKET 控制（合规未确认前可关闭）
  */
 import { fillList, fillPage, orDemo } from '@/utils/demo.uts'
-import { MarketCategory, MarketGoods, MarketInfo, Consignment, WantOrder, MyListing, MyWant, PreLockItem, DealRecord, PageResult } from '@/types/index.uts'
+import { MarketCategory, MarketGoods, MarketInfo, Consignment, WantOrder, MyListing, MyWant, PreLockItem, DealRecord, PageResult, FloorTrend, FloorPoint } from '@/types/index.uts'
 import { MOCK_MARKET, MOCK_DEALS, MOCK_PENDING } from '@/config/env.uts'
 import { get, post } from '@/utils/request.uts'
-import { asObj, jStr, jNum, jStrAny, jNumAny, rawPage } from '@/utils/json.uts'
+import { asObj, jStr, jNum, jStrAny, jNumAny, jBoolAny, jArr, rawPage } from '@/utils/json.uts'
 import { providerName } from '@/api/wallet.uts'
 import { delay } from '@/mock/common.uts'
 
@@ -65,10 +65,10 @@ function toGoods(item: any): MarketGoods {
 		id: jStr(o, 'id'),
 		name: jStr(o, 'name'),
 		image: jStrAny(o, ['image', 'coverUrl']),
-		price: jStr(o, 'price'),
+		price: jStrAny(o, ['floorPrice', 'price']),
 		totalSupply: jNumAny(o, ['totalSupply', 'limitNum'], 0),
-		volume: jStrAny(o, ['totalVolume', 'dealCount', 'volume']),
-		change: formatChange(jStrAny(o, ['dayChange', 'change24h', 'riseRate']))
+		volume: jStrAny(o, ['totalTradeCount', 'totalVolume', 'dealCount', 'volume']),
+		change: formatChange(jStrAny(o, ['changeRate24h', 'dayChange', 'change24h', 'riseRate']))
 	} as MarketGoods
 }
 
@@ -79,8 +79,11 @@ export async function getMarketCategories(): Promise<MarketCategory[]> {
 	return fillList<MarketCategory>(rawPage(await get('/api/market/collectionCategory', null)).items.map((x: any): MarketCategory => toCategory(x)), demo)
 }
 
-// 某分类下的集市藏品（接口一次返回全部）
-export async function getMarketGoods(categoryId: string): Promise<MarketGoods[]> {
+/**
+ * 某分类下的集市藏品：GET /api/market/collectionByCategoryId（新版，支持筛选和排序，取前 200 条）
+ * marketType：0 全部 1 精选 2 活动 3 自由 999 我喜欢的；sortField：floorPrice 地板价 / changeRate24h 24H 涨跌（空为默认）；sortOrder：asc / desc
+ */
+export async function getMarketGoods(categoryId: string, marketType: string = '0', sortField: string = '', sortOrder: string = '', keyword: string = ''): Promise<MarketGoods[]> {
 	const demo = (): MarketGoods[] => {
 		const list: MarketGoods[] = []
 		for (let i = 0; i < 8; i++) list.push({ id: `demo${i + 1}`, name: `青铜器${i + 1}号`, image: MOCK_IMG, price: i == 3 ? '' : '199.00', totalSupply: 2000, volume: '234525', change: i % 2 == 0 ? '+3.20%' : '-3.20%' } as MarketGoods)
@@ -89,13 +92,20 @@ export async function getMarketGoods(categoryId: string): Promise<MarketGoods[]>
 	if (MOCK_MARKET) return await delay<MarketGoods[]>(demo())
 	// 演示分类直接用演示藏品，不请求接口
 	if (categoryId.startsWith('demo')) return fillList<MarketGoods>([] as MarketGoods[], demo)
-	return fillList<MarketGoods>(rawPage(await get(`/api/market/collectionByCategoryId?categoryId=${categoryId}`, null)).items.map((x: any): MarketGoods => toGoods(x)), demo)
+	const q = `categoryId=${categoryId}&marketType=${marketType}&keyword=${encodeURIComponent(keyword)}&sortField=${sortField}&sortOrder=${sortOrder}&current=1&size=200`
+	return fillList<MarketGoods>(rawPage(await get(`/api/market/collectionByCategoryId?${q}`, null)).items.map((x: any): MarketGoods => toGoods(x)), demo)
+}
+
+// 关注 / 取消关注藏品（切换式）：POST /api/market/collection/{collectionId}/follow
+export async function toggleCollectionFollow(collectionId: string): Promise<void> {
+	if (MOCK_MARKET) { await delay<boolean>(true, 150); return }
+	await post(`/api/market/collection/${collectionId}/follow`, null)
 }
 
 // 市场藏品详情
 export async function getMarketInfo(collectionId: string): Promise<MarketInfo> {
 	const demo = (): MarketInfo => {
-		return { id: collectionId, name: '西汉青铜器', image: MOCK_IMG, creatorName: '小红设计师', creatorAvatar: '/static/images/common/avatar-xiaohong.png', totalSupply: 20034, circulation: 20034, totalVolume: '23', dayVolume: '23', dayChange: '+2.3%', highPrice: '230.00', lowPrice: '150.00', consignCount: 6, wantCount: 5, lastDealPrice: '199.00', lastDealSerial: '#13143', lastDealTime: '2026-09-12 12:12:32' } as MarketInfo
+		return { id: collectionId, name: '西汉青铜器', image: MOCK_IMG, creatorName: '小红设计师', creatorAvatar: '/static/images/common/avatar-xiaohong.png', totalSupply: 20034, circulation: 20034, totalVolume: '23', dayVolume: '23', dayChange: '+2.3%', highPrice: '230.00', lowPrice: '150.00', consignCount: 6, wantCount: 5, lastDealPrice: '199.00', lastDealSerial: '#13143', lastDealTime: '2026-09-12 12:12:32', followed: false } as MarketInfo
 	}
 	if (MOCK_MARKET) return await delay<MarketInfo>(demo())
 	return await orDemo<MarketInfo>(async (): Promise<MarketInfo> => await fetchMarketInfo(collectionId), (v: MarketInfo): boolean => v.name == '', demo)
@@ -121,8 +131,23 @@ async function fetchMarketInfo(collectionId: string): Promise<MarketInfo> {
 		wantCount: jNumAny(o, ['wantNum'], 0),
 		lastDealPrice: jStrAny(o, ['lastDealPrice', 'latestPrice', 'lastPrice']),
 		lastDealSerial: jStrAny(o, ['lastDealSerial', 'displaySerial']),
-		lastDealTime: jStrAny(o, ['lastDealTime', 'dealTime'])
+		lastDealTime: jStrAny(o, ['lastDealTime', 'dealTime']),
+		followed: jBoolAny(o, ['followed', 'isFollowed', 'isFollow'], false)
 	} as MarketInfo
+}
+
+/**
+ * 地板价走势：GET /api/market/floorTrend?collectionId=&range=（range 如 24h / 7d / 30d）
+ * 返回 maxPrice、avgPrice、points[{ label, floorPrice, ... }]
+ */
+export async function getFloorTrend(collectionId: string, range: string): Promise<FloorTrend> {
+	if (MOCK_MARKET) return await delay<FloorTrend>({ maxPrice: '', avgPrice: '', points: [] as FloorPoint[] } as FloorTrend)
+	const o = asObj(await get(`/api/market/floorTrend?collectionId=${collectionId}&range=${range}`, null))
+	const points = jArr(o, 'points').map((x: any): FloorPoint => {
+		const p = asObj(x)
+		return { label: jStr(p, 'label'), price: parseFloat(jStrAny(p, ['floorPrice', 'avgPrice'], '0')) } as FloorPoint
+	}).filter((p: FloorPoint): boolean => !isNaN(p.price))
+	return { maxPrice: jStr(o, 'maxPrice'), avgPrice: jStr(o, 'avgPrice'), points: points } as FloorTrend
 }
 
 // 后端寄售单 → Consignment
