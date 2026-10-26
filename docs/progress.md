@@ -127,6 +127,20 @@
   - 每完成一个任务就提交并推送，提交信息里不加署名。
   - 回复末尾给一张表：已做 / 没做 / 剩余 / 待测 / 假接口。
 
+### 2026-10-26 补充（openapi-6）
+
+- 集市 `api/market.uts`、`pages/market/index.uvue`：列表改用新版 `collectionByCategoryId`（地板价、总成交、24H 涨跌），排序交给后端，新增「涨幅」「我喜欢」。
+- 市场详情 `pages/market/detail.uvue`：新增「喜欢」按钮（`POST /api/market/collection/{id}/follow`）和地板价走势柱状图（`/api/market/floorTrend`，区间 24h / 7d / 30d）。
+- 话题 `api/topic.uts`：列表用 `/api/post/topicList`，话题帖子用 `/api/post/topicPosts`；话题详情没有单独接口，从列表里查。帖子会显示话题名。
+- 社区关注 Tab 改用 `topicPosts?feed=follow`；原来的 `followPostsFallback` 只在这个接口不存在时才用，确认可用后可以删掉。
+- 发售日历 `api/calendar.uts`：
+  - 数据：先用 `saleCalendar/month` 取本月和下月有发售的日期，再逐日调 `day` 取场次，最多取 15 天。日历接口失败时，退回首发列表。
+  - 开售提醒：调 `remind` / `cancelRemind`（需要 phaseId），本机也会记一份。
+  - 「我的提醒」接口 `getMyReminders` 已写好，但还没有页面入口。
+- 待确认：
+  - `saleCalendar/month`、`day` 的返回结构文档没写，前端做了兼容解析：月份接口按日期数组或对象数组，日期接口会递归找带 `phaseId` 的场次。
+  - 走势的 `range` 参数除了 `7d`，`24h`、`30d` 可能不被后端支持。
+
 ---
 
 ## 历史进度（2026-10 前，原 CLAUDE.md「当前进度」节迁移至此）
