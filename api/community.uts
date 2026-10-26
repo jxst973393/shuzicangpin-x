@@ -3,7 +3,7 @@
  *  - 帖子列表    GET    /api/post/list?keyword=&sortBy=&current=&size=（sortBy：1 时间 2 热度）
  *  - 帖子详情    GET    /api/post/detail/{postId}
  *  - 点赞 / 收藏 POST   /api/post/like、/api/post/favorite { postId } → { isLiked, isFavorited, likeCount, favoriteCount }（切换式）
- *  - 发布        POST   /api/post/push { title, content, mediaList: string[], topicId?（话题接口出来后传） }
+ *  - 发布        POST   /api/post/push { title, content, mediaList: string[], topicId?（话题 ID，可为空） }
  *  - 删除帖子    DELETE /api/post/delete/{postId}
  *  - 评论        GET    /api/comment/list?postId=&page=&size=；POST /api/comment/add { postId, content, rootId?, parentId? }；
  *               DELETE /api/comment/delete/{commentId}；POST /api/comment/like/{commentId}
@@ -13,7 +13,7 @@
  * MOCK_COMMUNITY 为 true 时全部使用 mock/community.uts
  */
 import { fillList, fillPage, orDemo } from '@/utils/demo.uts'
-import { Post, Author, Activity, PostComment, PageResult, FollowUser } from '@/types/index.uts'
+import { Post, Author, Activity, PostComment, PageResult, FollowUser, Topic } from '@/types/index.uts'
 import { MOCK_COMMUNITY, MOCK_TOPIC, MOCK_PENDING } from '@/config/env.uts'
 import { get, post, del } from '@/utils/request.uts'
 import { asObj, jStr, jNum, jStrAny, jNumAny, jBoolAny, rawPage, parseImages } from '@/utils/json.uts'
@@ -58,7 +58,8 @@ export function toPost(item: any): Post {
 		title: jStr(o, 'title'),
 		content: jStr(o, 'content'),
 		images: parseImages(o?.get('mediaList')),
-		topic: null,
+		// 话题：topicId + topicName（展示为 #话题名），没有话题为 null
+		topic: jStr(o, 'topicName') != '' ? ({ id: parseInt(jStr(o, 'topicId', '0')), name: jStr(o, 'topicName') } as Topic) : null,
 		timeText: jStrAny(o, ['timeDisplay', 'createTime']),
 		commentCount: jNum(o, 'commentCount'),
 		likeCount: jNum(o, 'likeCount'),
@@ -102,13 +103,13 @@ export async function getPostList(tab: string, page: number, pageSize: number): 
 	if (MOCK_COMMUNITY) return await delay<PageResult<Post>>(demo())
 	if (page == 1) await refreshFollowIds()
 	if (tab == 'follow') {
-		// 关注的人的帖子：GET /api/post/follow-list（后端待补；MOCK_PENDING 时为空，演示补位时显示演示帖子）
+		// 关注的人的帖子：GET /api/post/topicPosts?feed=follow（2026-10-26 后端提供，替代原约定的 follow-list）
 		if (MOCK_PENDING) return fillPage<Post>(paginate<Post>([] as Post[], page, pageSize), demo)
 		try {
-			const fr = rawPage(await get(`/api/post/follow-list?current=${page}&size=${pageSize}`, null))
+			const fr = rawPage(await get(`/api/post/topicPosts?keyword=&sortBy=1&feed=follow&current=${page}&size=${pageSize}`, null))
 			return fillPage<Post>({ list: fr.items.map((x: any): Post => toPost(x)), total: fr.total, page: page, pageSize: pageSize } as PageResult<Post>, demo)
 		} catch (e) {
-			// 后端还没有 follow-list 时的兜底：取「我的关注」用户，再从帖子列表里筛出他们的帖子（最近 200 条内）
+			// 接口不可用时的兜底：取「我的关注」用户，再从帖子列表里筛出他们的帖子（最近 200 条内）
 			const msg = (e as Error).message
 			if (!msg.startsWith('接口不存在')) throw e
 			return await followPostsFallback(page, pageSize)
@@ -213,7 +214,7 @@ export async function deletePost(postId: string): Promise<boolean> {
 export async function publishPost(title: string, content: string, mediaList: string[], topicId: string = ''): Promise<boolean> {
 	if (MOCK_COMMUNITY) return await delay<boolean>(true)
 	const body = { title: title, content: content, mediaList: mediaList } as UTSJSONObject
-	// 话题字段后端暂无（MOCK_TOPIC），接口出来后才传 topicId
+	// 选了话题才传 topicId（后端 2026-10-26 支持）
 	if (!MOCK_TOPIC && topicId != '') body['topicId'] = topicId
 	await post('/api/post/push', body)
 	return true

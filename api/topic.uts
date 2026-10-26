@@ -1,10 +1,10 @@
 /**
  * 话题（design/话题.png、话题选择.png）
- * 后端暂无话题接口：MOCK_TOPIC = true 时话题列表 / 详情用假数据，话题下的帖子用真实帖子列表接口按话题名搜索（标题关键词）
- * 后端出接口后把 MOCK_TOPIC 改为 false（路径见 docs/缺失接口清单.md）：
- *  - 话题列表  GET /api/topic/list
- *  - 话题详情  GET /api/topic/detail?id=
- *  - 话题帖子  GET /api/topic/posts?topicId=&sortBy=&current=&size=
+ * 接口（2026-10-26 后端提供）：
+ *  - 话题列表  GET /api/post/topicList?keyword=  → [{ id, name, description, coverUrl, postCount, followCount, followed }]
+ *  - 话题详情  无单独接口，从话题列表里按 id / 名称查找
+ *  - 话题帖子  GET /api/post/topicPosts?topicId=&keyword=&sortBy=&feed=&current=&size=
+ * MOCK_TOPIC = true 时话题列表 / 详情用假数据
  */
 import { TopicInfo, Post, PageResult } from '@/types/index.uts'
 import { MOCK_TOPIC } from '@/config/env.uts'
@@ -22,22 +22,32 @@ const MOCK_TOPICS: TopicInfo[] = [
 	{ id: '5', name: '藏品晒单', image: TOPIC_IMG, desc: '晒出你的藏品', views: '31.5万' } as TopicInfo
 ]
 
+// 话题统计文字：「N 条内容 · M 人关注」
+function topicStat(o: UTSJSONObject | null): string {
+	const posts = jStrAny(o, ['postCount'])
+	const follows = jStrAny(o, ['followCount'])
+	const parts: string[] = []
+	if (posts != '') parts.push(`${posts} 条内容`)
+	if (follows != '') parts.push(`${follows} 人关注`)
+	return parts.length > 0 ? parts.join(' · ') : jStrAny(o, ['viewText', 'viewCount', 'views'])
+}
+
 // 后端话题 → TopicInfo
 function toTopic(item: any): TopicInfo {
 	const o = asObj(item)
 	return {
 		id: jStr(o, 'id'),
 		name: jStrAny(o, ['name', 'title']).replace(/^#/, ''),
-		image: jStrAny(o, ['image', 'cover', 'icon']),
-		desc: jStrAny(o, ['desc', 'description']),
-		views: jStrAny(o, ['viewText', 'viewCount', 'views'])
+		image: jStrAny(o, ['coverUrl', 'image', 'cover', 'icon']),
+		desc: jStrAny(o, ['description', 'desc']),
+		views: topicStat(o)
 	} as TopicInfo
 }
 
-// 话题列表（发布页选择话题）
-export async function getTopics(): Promise<TopicInfo[]> {
+// 话题列表（发布页选择话题、搜索话题）；keyword 为空查全部
+export async function getTopics(keyword: string = ''): Promise<TopicInfo[]> {
 	if (MOCK_TOPIC) return await delay<TopicInfo[]>(MOCK_TOPICS)
-	return rawPage(await get('/api/topic/list', null)).items.map((x: any): TopicInfo => toTopic(x))
+	return rawPage(await get(`/api/post/topicList?keyword=${encodeURIComponent(keyword)}`, null)).items.map((x: any): TopicInfo => toTopic(x))
 }
 
 // 话题详情
@@ -46,7 +56,10 @@ export async function getTopic(id: string, name: string): Promise<TopicInfo> {
 		const t = MOCK_TOPICS.find((x: TopicInfo): boolean => x.id == id || x.name == name)
 		return await delay<TopicInfo>(t ?? ({ id: id, name: name, image: TOPIC_IMG, desc: '', views: '' } as TopicInfo))
 	}
-	return toTopic(await get(`/api/topic/detail?id=${id}`, null))
+	// 无详情接口：按名称搜索话题列表，再按 id / 名称匹配
+	const list = await getTopics(name)
+	const t = list.find((x: TopicInfo): boolean => x.id == id || x.name == name)
+	return t ?? ({ id: id, name: name, image: '', desc: '', views: '' } as TopicInfo)
 }
 
 // 话题下的帖子；sort：default 默认（热度）/ latest 最新
@@ -54,6 +67,6 @@ export async function getTopicPosts(t: TopicInfo, sort: string, page: number, pa
 	const sortBy = sort == 'latest' ? 1 : 2
 	const raw = MOCK_TOPIC
 		? rawPage(await get(`/api/post/list?keyword=${encodeURIComponent(t.name)}&sortBy=${sortBy}&current=${page}&size=${pageSize}`, null))
-		: rawPage(await get(`/api/topic/posts?topicId=${t.id}&sortBy=${sortBy}&current=${page}&size=${pageSize}`, null))
+		: rawPage(await get(`/api/post/topicPosts?topicId=${t.id}&keyword=&sortBy=${sortBy}&feed=all&current=${page}&size=${pageSize}`, null))
 	return { list: raw.items.map((x: any): Post => toPost(x)), total: raw.total, page: page, pageSize: pageSize } as PageResult<Post>
 }
