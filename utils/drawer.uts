@@ -12,7 +12,7 @@ import { errorMessage } from '@/utils/validate.uts'
 function drawerName(key: string): string {
 	if (key == 'rank') return '榜单'
 	if (key == 'task') return '每日任务'
-	if (key == 'play') return '活动中心'
+	if (key == 'play') return '合成活动'
 	if (key == 'dna') return '藏品帮 DNA'
 	if (key == 'nfc') return 'NFC 验真'
 	if (key == 'ship') return '寄回托管'

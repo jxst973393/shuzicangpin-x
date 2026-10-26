@@ -2,8 +2,8 @@
 	<!-- 活动参与记录（设计稿暂无）：夺宝订单 / 抽奖记录 / 合成记录
 	     夺宝未支付订单可「继续支付 / 取消」；数据见 api/play.uts；参数 tab = group | draw | synthesis；入口：活动中心右上角「记录」 -->
 	<view class="page">
-		<page-nav title="参与记录" />
-		<view class="tabs"><tab-switch :tabs="tabs" v-model="tab" @change="onTab" /></view>
+		<page-nav :title="tabs.length > 1 ? '参与记录' : '合成记录'" />
+		<view v-if="tabs.length > 1" class="tabs"><tab-switch :tabs="tabs" v-model="tab" @change="onTab" /></view>
 
 		<view v-if="tab == 'group'">
 			<view v-for="o in groupOrders" :key="o.id" class="row">
@@ -37,6 +37,7 @@
 </template>
 
 <script setup lang="uts">
+	import { FEATURE_GROUP, FEATURE_DRAW } from '@/config/env.uts'
 	import { TabOption, GroupOrder, DrawRecord, SynthesisRecord, PageResult } from '@/types/index.uts'
 	import { getGroupOrders, keepGroupOrder, getDrawRecords, getSynthesisRecords } from '@/api/play.uts'
 	import { errorMessage } from '@/utils/validate.uts'
@@ -46,8 +47,9 @@
 	type RecordRow = { id: string, name: string, image: string, time: string }
 
 	const PAGE_SIZE = 20
-	const tabs: TabOption[] = [{ label: '夺宝', value: 'group' }, { label: '抽奖', value: 'draw' }, { label: '合成', value: 'synthesis' }]
-	const tab = ref('group')
+	// Tab：夺宝 / 抽奖受 FEATURE_GROUP / FEATURE_DRAW 控制，关闭时不显示
+	const tabs: TabOption[] = ([{ label: '夺宝', value: 'group' }, { label: '抽奖', value: 'draw' }, { label: '合成', value: 'synthesis' }] as TabOption[]).filter((t: TabOption): boolean => (t.value != 'group' || FEATURE_GROUP) && (t.value != 'draw' || FEATURE_DRAW))
+	const tab = ref(tabs[0].value)
 	const groupOrders = ref<GroupOrder[]>([])
 	const records = ref<RecordRow[]>([])
 	const listStatus = ref('more')
@@ -127,7 +129,7 @@
 	// 参数 tab：初始 Tab
 	onLoad((options: OnLoadOptions) => {
 		const t = options['tab'] ?? ''
-		if (t != '') tab.value = t
+		if (t != '' && tabs.some((x: TabOption): boolean => x.value == t)) tab.value = t
 		load(true)
 	})
 	onPullDownRefresh(() => { load(true).then(() => { uni.stopPullDownRefresh() }) })

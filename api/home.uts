@@ -7,7 +7,7 @@
  * 文章流：MOCK_ARTICLE 切换，真实接口 GET /api/article/page?current=&size=（后端暂无，字段约定同公告）
  */
 import { HomeData, Article, CalendarItem, LaunchItem, PageResult, Activity, Zone, CarouselItem, Banner, MarketItem, MarketGoods, MuseumItem, ArticleCategory, SaleItem } from '@/types/index.uts'
-import { MOCK_MALL, MOCK_ARTICLE } from '@/config/env.uts'
+import { MOCK_MALL, MOCK_ARTICLE, FEATURE_GROUP } from '@/config/env.uts'
 import { get } from '@/utils/request.uts'
 import { asObj, jStr, rawPage, jStrAny } from '@/utils/json.uts'
 import { delay, paginate } from '@/mock/common.uts'
@@ -100,7 +100,7 @@ export async function loadHomeZones(): Promise<Zone[]> {
 	if (zones.length > 0) return zones
 	// 没有专区配置时：用后台「活动管理」里的夺宝、合成活动做入口（各取第一个，点进活动中心对应 Tab）
 	// 夺宝团：先查抽签类（type 1），没有再查游戏类（type 2）；注意团是有人参与后才生成的
-	for (let t = 1; t <= 2 && zones.length == 0; t++) {
+	for (let t = 1; t <= 2 && zones.length == 0 && FEATURE_GROUP; t++) {
 		try {
 			const g = await getGroups(t, 1, 1)
 			if (g.list.length > 0) zones.push({ id: `group-${g.list[0].id}`, name: g.list[0].name, image: g.list[0].image, link: '/pages/play/index?tab=group' } as Zone)
@@ -111,7 +111,7 @@ export async function loadHomeZones(): Promise<Zone[]> {
 		if (s.length > 0) zones.push({ id: `synthesis-${s[0].id}`, name: s[0].name, image: s[0].cover, link: '/pages/play/index?tab=synthesis' } as Zone)
 	} catch (e) {}
 	// 都没有时放固定入口：活动中心（夺宝 / 抽奖 / 合成），图片为设计稿裁切的临时图
-	if (zones.length == 0) zones.push({ id: 'play', name: '活动中心', image: '/static/images/home/zone-xijing-yinji.png', link: '/pages/play/index' } as Zone)
+	if (zones.length == 0) zones.push({ id: 'play', name: '合成活动', image: '/static/images/home/zone-xijing-yinji.png', link: '/pages/play/index' } as Zone)
 	if (zones.length == 1) zones.push({ id: 'museum', name: '文脉藏馆', image: '/static/images/home/zone-wenmai-cangguan.png', link: '/pages/museum/index' } as Zone)
 	return zones
 }

@@ -2,12 +2,12 @@
 	<!-- 活动中心（设计稿暂无，样式参照商城卡片）：夺宝 / 抽奖 / 合成 三个 Tab，数据来自后台「活动管理」（api/play.uts）
 	     参数 tab = group | draw | synthesis；入口：首页专区、侧边栏「活动中心」；右上角「记录」进参与记录 -->
 	<view class="page">
-		<page-nav title="活动中心">
+		<page-nav :title="tabs.length > 1 ? '活动中心' : '合成活动'">
 			<template v-slot:right>
 				<text class="nav-link" @click="toRecords">记录</text>
 			</template>
 		</page-nav>
-		<view class="tabs"><tab-switch :tabs="tabs" v-model="tab" @change="onTab" /></view>
+		<view v-if="tabs.length > 1" class="tabs"><tab-switch :tabs="tabs" v-model="tab" @change="onTab" /></view>
 
 		<!-- 夺宝：每团 N 人，满团随机开出 M 人中奖 -->
 		<view v-if="tab == 'group'">
@@ -60,14 +60,16 @@
 </template>
 
 <script setup lang="uts">
+	import { FEATURE_GROUP, FEATURE_DRAW } from '@/config/env.uts'
 	import { TabOption, GroupItem, DrawPool, SynthesisItem, PageResult } from '@/types/index.uts'
 	import { getGroups, joinGroup, getDrawPools, drawCard, drawResultNames, getSynthesisList } from '@/api/play.uts'
 	import { requireLogin, requireRealName } from '@/utils/auth.uts'
 	import { errorMessage } from '@/utils/validate.uts'
 	import { asObj, jStrAny } from '@/utils/json.uts'
 
-	const tabs: TabOption[] = [{ label: '夺宝', value: 'group' }, { label: '抽奖', value: 'draw' }, { label: '合成', value: 'synthesis' }]
-	const tab = ref('group')
+	// Tab：夺宝 / 抽奖受 FEATURE_GROUP / FEATURE_DRAW 控制，关闭时不显示
+	const tabs: TabOption[] = ([{ label: '夺宝', value: 'group' }, { label: '抽奖', value: 'draw' }, { label: '合成', value: 'synthesis' }] as TabOption[]).filter((t: TabOption): boolean => (t.value != 'group' || FEATURE_GROUP) && (t.value != 'draw' || FEATURE_DRAW))
+	const tab = ref(tabs[0].value)
 	const groups = ref<GroupItem[]>([])
 	const pools = ref<DrawPool[]>([])
 	const syntheses = ref<SynthesisItem[]>([])
@@ -204,7 +206,7 @@
 	// 参数 tab：初始 Tab
 	onLoad((options: OnLoadOptions) => {
 		const t = options['tab'] ?? ''
-		if (t != '') tab.value = t
+		if (t != '' && tabs.some((x: TabOption): boolean => x.value == t)) tab.value = t
 		load()
 	})
 	onPullDownRefresh(() => { load().then(() => { uni.stopPullDownRefresh() }) })
