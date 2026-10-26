@@ -555,13 +555,14 @@
 	.phase-row-state { font-size: $font-sm; color: $color-text-3; white-space: nowrap; }
 	.phase-row-sub { margin-top: 6rpx; font-size: 22rpx; color: $color-text-4; }
 	.bar { flex-direction: row; align-items: center; padding: 18rpx 20rpx 0; }
-	.bar-price { flex: 1; flex-direction: row; align-items: flex-end; }
-	.bar-unit { font-size: $font-sm; color: $color-text; margin-bottom: 6rpx; }
-	.bar-value { font-size: 52rpx; color: $color-text; font-weight: 500; }
-	.bar-btn { height: 76rpx; border-radius: $radius-pill; padding: 0 38rpx; justify-content: center; margin-left: 16rpx; }
+	/* 价格不参与压缩、不换行；主按钮占剩余宽度，文字过长时省略 */
+	.bar-price { flex-direction: row; align-items: flex-end; flex-shrink: 0; margin-right: 8rpx; }
+	.bar-unit { font-size: $font-sm; color: $color-text; margin-bottom: 6rpx; white-space: nowrap; }
+	.bar-value { font-size: 44rpx; color: $color-text; font-weight: 500; white-space: nowrap; }
+	.bar-btn { height: 76rpx; border-radius: $radius-pill; padding: 0 26rpx; justify-content: center; align-items: center; margin-left: 12rpx; flex-shrink: 0; }
 	.bar-btn-gray { background-color: $color-bg-block; }
-	.bar-btn-main { background-color: $color-text; min-width: 230rpx; align-items: center; }
-	.bar-btn-disabled { background-color: $color-text-4; min-width: 230rpx; align-items: center; }
-	.bar-btn-text { font-size: $font-base; color: $color-white; white-space: nowrap; }
+	.bar-btn-main { flex: 1; flex-shrink: 1; min-width: 200rpx; padding: 0 20rpx; background-color: $color-text; }
+	.bar-btn-disabled { flex: 1; flex-shrink: 1; min-width: 200rpx; padding: 0 20rpx; background-color: $color-text-4; }
+	.bar-btn-text { font-size: $font-base; color: $color-white; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 	.bar-btn-text-gray { color: $color-text; }
 </style>
