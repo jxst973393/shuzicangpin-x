@@ -127,6 +127,7 @@ function collectSales(data: any | null): SaleItem[] {
 }
 
 // 某月有发售的日期（yyyy-MM-dd）：返回可能是日期字符串数组，或 [{ date / day, count }]
+// 后端确认（2026-10-28）：月接口只用来判断哪天有发售，不读它的状态；场次状态一律以日接口 state 为准
 async function monthDates(year: number, month: number): Promise<string[]> {
 	const items = rawPage(await get(`/api/saleCalendar/month?year=${year}&month=${month}`, null)).items
 	const dates: string[] = []
