@@ -136,7 +136,7 @@
 - 发售日历 `api/calendar.uts`：
   - 数据：先用 `saleCalendar/month` 取本月和下月有发售的日期，再逐日调 `day` 取场次，最多取 15 天。日历接口失败时，退回首发列表。
   - 开售提醒：调 `remind` / `cancelRemind`（需要 phaseId），本机也会记一份。
-  - 「我的提醒」接口 `getMyReminders` 已写好，但还没有页面入口。
+  - 「我的开售提醒」页 `pages/calendar/reminders.uvue`（发售日历右上角进入）。
 - 待确认：
   - `saleCalendar/month`、`day` 的返回结构文档没写，前端做了兼容解析：月份接口按日期数组或对象数组，日期接口会递归找带 `phaseId` 的场次。
   - 走势的 `range` 参数除了 `7d`，`24h`、`30d` 可能不被后端支持。

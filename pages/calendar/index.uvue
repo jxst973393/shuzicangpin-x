@@ -1,7 +1,11 @@
 <template>
 	<!-- 发售日历（design/发售日历.png）：按「日期 → 时间点 → 藏品」分组的时间轴；首页「发售日历 · 查看更多」进入 -->
 	<view class="page">
-		<page-nav title="发售日历" />
+		<page-nav title="发售日历">
+			<template v-slot:right>
+				<text class="nav-mine" @click="toMyReminders">我的提醒</text>
+			</template>
+		</page-nav>
 
 		<view class="timeline">
 			<view v-for="(g, gi) in groups" :key="g.dayKey" class="day">
@@ -94,6 +98,9 @@
 		}
 	}
 
+	// 我的开售提醒（需要登录）
+	const toMyReminders = () => { if (requireLogin('/pages/calendar/reminders')) uni.navigateTo({ url: '/pages/calendar/reminders' }) }
+
 	// 点击卡片：进入藏品详情
 	const onOpen = (item: SaleItem) => {
 		uni.navigateTo({ url: `/pages/collection/detail?id=${item.id}` })
@@ -158,4 +165,5 @@
 	.day-text { font-size: $font-lg; font-weight: 700; color: $color-text; line-height: 52rpx; }
 	.time-text { font-size: $font-md; color: $color-text-3; line-height: 52rpx; }
 	.card-wrap { margin: 20rpx 0 20rpx 28rpx; }
+	.nav-mine { font-size: $font-sm; color: $color-text; padding: 0 14rpx; }
 </style>
