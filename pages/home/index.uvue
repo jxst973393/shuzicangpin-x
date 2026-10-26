@@ -34,15 +34,15 @@
 				</view>
 			</view>
 
-			<!-- 发售日历 + 专区 -->
+			<!-- 发售日历 + 专区（专区 = 后台「活动」里位置为首页专区的活动图，最多两张；没配置时发售日历占满整行） -->
 			<view class="row-calendar">
-				<view class="calendar">
+				<view :class="home!.zones.length > 0 ? 'calendar' : 'calendar calendar-full'">
 					<section-header title="发售日历" @more="toCalendar" />
 					<view class="calendar-list">
 						<calendar-item v-for="(c, i) in home!.calendar" :key="c.id" :item="c" :last="i == home!.calendar.length - 1" @select="toCalendar()" />
 					</view>
 				</view>
-				<view class="zones">
+				<view v-if="home!.zones.length > 0" class="zones">
 					<image v-for="z in home!.zones" :key="z.id" class="zone" :src="z.image" mode="aspectFill" @click="onZone(z)" />
 				</view>
 			</view>
@@ -297,6 +297,7 @@
 	.row-calendar { flex-direction: row; justify-content: space-between; padding: 44rpx 18rpx 0; }
 	.calendar { width: 396rpx; height: 330rpx; background-color: $color-block-gray; border-radius: $radius-lg; padding: 20rpx 22rpx 0; }
 	.calendar-list { margin-top: 12rpx; }
+	.calendar-full { width: 714rpx; }
 	.zones { width: 300rpx; justify-content: space-between; }
 	.zone { width: 300rpx; height: 156rpx; border-radius: $radius-lg; }
 
