@@ -261,7 +261,9 @@
 	// 简介：取描述纯文本前 60 字（HTML 去掉标签）
 	const briefDesc = computed((): string => {
 		const d = detail.value?.description ?? ''
-		const text = d.replace(/<[^>]+>/g, '').trim()
+		// 描述是图片地址时不显示简介（图片在下方「藏品详情」里展示）；文字里夹带的链接也去掉
+		if (descImages(d).length > 0) return ''
+		const text = d.replace(/<[^>]+>/g, '').replace(/https?:\/\/\S+/g, '').replace(/&nbsp;/g, ' ').trim()
 		return text.length > 60 ? `${text.substring(0, 60)}…` : text
 	})
 	// 描述是否为 HTML
