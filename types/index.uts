@@ -309,8 +309,9 @@ export type SaleItem = {
 	periodLimit: number // 本期限量售卖份数
 	price: string
 	priceType: string // cash | points
-	status: string
+	status: string // upcoming 预告中 / onsale 发售中 / soldout 已售罄 / ended 已结束
 	reminded: boolean // 是否已设置开售提醒
+	phaseId: string // 发售阶段 ID（开售提醒接口用；首发列表来源时为空）
 }
 
 /* ---------- 公告 ---------- */

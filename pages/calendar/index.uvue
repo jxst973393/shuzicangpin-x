@@ -103,7 +103,7 @@
 	async function doRemind(item: SaleItem, next: boolean): Promise<void> {
 		item.reminded = next
 		try {
-			await setSaleReminder(item.id, next)
+			await setSaleReminder(item.id, next, item.phaseId)
 			toast(next ? '已设置开售提醒' : '已取消提醒')
 		} catch (e) {
 			item.reminded = !next

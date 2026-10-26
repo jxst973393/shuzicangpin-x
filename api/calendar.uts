@@ -1,13 +1,18 @@
 /**
  * 发售日历接口
- *  - 日历数据：藏品首发列表 GET /api/controller/getFirstLaunchList，按开售时间（buyTime）升序，只取今天 0 点以后的
- *  - 开售提醒：本机记录 + POST /api/calendar/remind { collectionId, remind }（后端待补，MOCK_PENDING 时只存本机）
+ *  - 日历数据（2026-10-26 后端提供）：GET /api/saleCalendar/month?year=&month= 取有发售的日期，
+ *    再逐日 GET /api/saleCalendar/day?date=yyyy-MM-dd 取场次（按发售中 / 预告 / 售罄 / 结束分组返回）；
+ *    日历接口不可用时退回首发列表 GET /api/controller/getFirstLaunchList（按开售时间升序，只取今天以后）
+ *  - 开售提醒：POST /api/saleCalendar/remind { phaseId }、/cancelRemind { phaseId }；我的提醒 GET /api/saleCalendar/myRemind
+ *    同时在本机按藏品 ID 记录，供藏品详情页显示「已预约」
  * MOCK_MALL 为 true 时使用 mock/calendar.uts
  */
 import { fillList, fillPage, orDemo } from '@/utils/demo.uts'
 import { SaleItem, LaunchItem, PageResult } from '@/types/index.uts'
 import { MOCK_MALL, MOCK_PENDING } from '@/config/env.uts'
-import { post } from '@/utils/request.uts'
+import { get, post } from '@/utils/request.uts'
+import { asObj, jStr, jStrAny, jNum, jNumAny, jBoolAny, rawPage } from '@/utils/json.uts'
+import { parseTime, pad2 } from '@/utils/time.uts'
 import { delay, paginate } from '@/mock/common.uts'
 import { mockAllSales } from '@/mock/calendar.uts'
 import { getLaunchList } from '@/api/collection.uts'
@@ -41,7 +46,8 @@ function launchToSale(it: LaunchItem, reminders: string[]): SaleItem {
 		price: it.price,
 		priceType: 'cash',
 		status: it.buyTime > Date.now() ? 'upcoming' : 'onsale',
-		reminded: reminders.includes(it.id)
+		reminded: reminders.includes(it.id),
+		phaseId: ''
 	} as SaleItem
 }
 
@@ -56,10 +62,110 @@ function getMockSales(): SaleItem[] {
 // 日历数据缓存：第 1 页时请求接口，后续页从缓存切片（接口一次返回全部）
 let calendarCache: SaleItem[] = []
 
+// 两位补零
+// 日期 → yyyy-MM-dd
+function dateKey(d: Date): string { return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}` }
+
+// 后端发售状态 → 页面状态：1 预告中 2 发售中 3 已售罄 4 已结束
+function stateOf(n: number): string {
+	if (n == 2) return 'onsale'
+	if (n == 3) return 'soldout'
+	if (n == 4) return 'ended'
+	return 'upcoming'
+}
+
+// 后端场次 → 日历条目
+function toSale(x: any): SaleItem {
+	const o = asObj(x)
+	const id = jStrAny(o, ['collectionId', 'id'])
+	return {
+		id: id,
+		name: jStr(o, 'name'),
+		cover: jStrAny(o, ['coverUrl', 'image']),
+		saleTime: parseTime(jStr(o, 'startTime')),
+		limitTotal: jNum(o, 'totalSupply'),
+		circulation: jNum(o, 'circulatingCount'),
+		periodLimit: jNumAny(o, ['phaseStock', 'totalSupply'], 0),
+		price: jStr(o, 'price'),
+		priceType: 'cash',
+		status: stateOf(jNum(o, 'state', 1)),
+		reminded: jBoolAny(o, ['remind'], false) || readReminders().includes(id),
+		phaseId: jStr(o, 'phaseId')
+	} as SaleItem
+}
+
+// 递归收集场次（数组里带 phaseId 的对象即场次；对象则继续看它的每个字段）
+function walkSales(v: any | null, out: SaleItem[]) {
+	if (v == null) return
+	if (Array.isArray(v)) {
+		(v as any[]).forEach((it: any) => {
+			const o = asObj(it)
+			if (o != null && o.get('phaseId') != null) out.push(toSale(it))
+			else walkSales(it, out)
+		})
+		return
+	}
+	const o = asObj(v)
+	if (o == null) return
+	o.toMap().forEach((val: any | null, _: string) => { walkSales(val, out) })
+}
+
+// 从某日返回里收集所有场次：返回可能是数组，也可能按状态分组（对象里的多个数组 / 每组带 list）
+function collectSales(data: any | null): SaleItem[] {
+	const out: SaleItem[] = []
+	walkSales(data, out)
+	return out
+}
+
+// 某月有发售的日期（yyyy-MM-dd）：返回可能是日期字符串数组，或 [{ date / day, count }]
+async function monthDates(year: number, month: number): Promise<string[]> {
+	const items = rawPage(await get(`/api/saleCalendar/month?year=${year}&month=${month}`, null)).items
+	const dates: string[] = []
+	items.forEach((x: any) => {
+		let d = ''
+		if (typeof x == 'string') d = x as string
+		else {
+			const o = asObj(x)
+			d = jStrAny(o, ['date', 'saleDate', 'day'])
+			const cnt = jNumAny(o, ['count', 'num', 'saleCount'], 1)
+			if (cnt <= 0) d = ''
+			// 只给了「日」时拼成完整日期
+			if (d != '' && d.length <= 2) d = `${year}-${pad2(month)}-${pad2(parseInt(d))}`
+		}
+		if (d.length >= 10) dates.push(d.substring(0, 10))
+	})
+	return dates
+}
+
+// 日历接口：本月 + 下月中今天及以后有发售的日期，逐日取场次（最多 15 天，避免请求过多）
+async function loadFromCalendarApi(): Promise<SaleItem[]> {
+	const now = new Date()
+	const today = dateKey(now)
+	const next = new Date(now.getFullYear(), now.getMonth() + 1, 1)
+	let dates = await monthDates(now.getFullYear(), now.getMonth() + 1)
+	dates = dates.concat(await monthDates(next.getFullYear(), next.getMonth() + 1))
+	dates = dates.filter((d: string): boolean => d >= today)
+	dates.sort()
+	const list: SaleItem[] = []
+	for (let i = 0; i < dates.length && i < 15; i++) {
+		const day = collectSales(await get(`/api/saleCalendar/day?date=${dates[i]}`, null))
+		day.forEach((s: SaleItem) => { list.push(s) })
+	}
+	list.sort((a: SaleItem, b: SaleItem): number => a.saleTime - b.saleTime)
+	return list
+}
+
 // 发售日历列表（按开售时间升序，分页）
 export async function getSaleCalendar(page: number, pageSize: number): Promise<PageResult<SaleItem>> {
 	if (MOCK_MALL) return await delay<PageResult<SaleItem>>(paginate<SaleItem>(getMockSales(), page, pageSize))
 	if (page == 1) {
+		try {
+			calendarCache = await loadFromCalendarApi()
+			return paginate<SaleItem>(calendarCache, page, pageSize)
+		} catch (e) {
+			// 日历接口不可用（如测试环境未部署）时退回首发列表
+			console.log('[发售日历] 日历接口失败，改用首发列表', (e as Error).message)
+		}
 		const reminders = readReminders()
 		const start = todayStart()
 		// 没有开售时间（time 为 null）的藏品不进日历
@@ -72,8 +178,11 @@ export async function getSaleCalendar(page: number, pageSize: number): Promise<P
 	return paginate<SaleItem>(calendarCache, page, pageSize)
 }
 
-// 设置 / 取消开售提醒（本机记录）
-export async function setSaleReminder(id: string, remind: boolean): Promise<boolean> {
+/**
+ * 设置 / 取消开售提醒：有阶段 ID 时调 POST /api/saleCalendar/remind 或 /cancelRemind { phaseId }
+ * 同时本机按藏品 ID 记录（藏品详情页显示「已预约」用）
+ */
+export async function setSaleReminder(id: string, remind: boolean, phaseId: string = ''): Promise<boolean> {
 	if (MOCK_MALL) {
 		const item = getMockSales().find((s: SaleItem): boolean => s.id == id)
 		if (item != null) item.reminded = remind
@@ -82,8 +191,14 @@ export async function setSaleReminder(id: string, remind: boolean): Promise<bool
 	const list = readReminders().filter((x: string): boolean => x != id)
 	if (remind) list.push(id)
 	uni.setStorageSync(REMIND_KEY, JSON.stringify(list))
-	if (!MOCK_PENDING) await post('/api/calendar/remind', { collectionId: id, remind: remind } as UTSJSONObject)
+	if (phaseId != '') await post(remind ? '/api/saleCalendar/remind' : '/api/saleCalendar/cancelRemind', { phaseId: phaseId } as UTSJSONObject)
 	return true
+}
+
+// 我的开售提醒：GET /api/saleCalendar/myRemind（返回字段同某日场次）
+export async function getMyReminders(): Promise<SaleItem[]> {
+	if (MOCK_MALL) return await delay<SaleItem[]>([] as SaleItem[])
+	return collectSales(await get('/api/saleCalendar/myRemind', null))
 }
 
 // 是否已设置开售提醒（本机记录）

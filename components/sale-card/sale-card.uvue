@@ -56,6 +56,7 @@
 	const coverText = computed((): string => {
 		if (status.value == 'upcoming') return `开售倒计时${formatCountdown(props.item.saleTime - props.now)}`
 		if (status.value == 'onsale') return '已开售'
+		if (status.value == 'ended') return '已结束'
 		return '已售罄'
 	})
 
@@ -63,19 +64,20 @@
 	const btnText = computed((): string => {
 		if (status.value == 'upcoming') return props.item.reminded ? '已设提醒' : '开售提醒'
 		if (status.value == 'onsale') return '立即购买'
+		if (status.value == 'ended') return '已结束'
 		return '已售罄'
 	})
 
 	// 按钮样式：已设提醒为描边样式，售罄为灰色
 	const btnClass = computed((): string => {
-		if (status.value == 'soldout') return 'btn btn-disabled'
+		if (status.value == 'soldout' || status.value == 'ended') return 'btn btn-disabled'
 		if (status.value == 'upcoming' && props.item.reminded) return 'btn btn-outline'
 		return 'btn'
 	})
 
 	// 按钮文字样式：与按钮底色对应（描边按钮用深红字，售罄用灰字）
 	const btnTextClass = computed((): string => {
-		if (status.value == 'soldout') return 'btn-text btn-text-disabled'
+		if (status.value == 'soldout' || status.value == 'ended') return 'btn-text btn-text-disabled'
 		if (status.value == 'upcoming' && props.item.reminded) return 'btn-text btn-text-outline'
 		return 'btn-text'
 	})

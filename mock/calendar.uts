@@ -26,7 +26,8 @@ function makeItem(id: number, saleTime: number, status: string): SaleItem {
 		price: '188.00',
 		priceType: 'cash',
 		status: status,
-		reminded: false
+		reminded: false,
+		phaseId: ''
 	} as SaleItem
 }
 

@@ -432,7 +432,7 @@
 		const d = detail.value
 		if (d == null || !requireLogin()) return
 		const next = !reminded.value
-		const task = remindKind.value == 'coming' ? setSaleReminder(d.id, next).then((_) => {}) : setArrivalReminder(d.id, next)
+		const task = remindKind.value == 'coming' ? setSaleReminder(d.id, next, currentPhase.value?.id ?? '').then((_) => {}) : setArrivalReminder(d.id, next)
 		task.then(() => {
 			reminded.value = next
 			uni.showToast({ title: next ? (remindKind.value == 'coming' ? '已预约，开售前提醒你' : '已订阅，到货后提醒你') : '已取消提醒', icon: 'none' })
