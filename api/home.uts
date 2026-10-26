@@ -6,7 +6,7 @@
  * MOCK_MALL 为 true 时发售日历也用 mock
  * 文章流：MOCK_ARTICLE 切换，真实接口 GET /api/article/page?current=&size=（后端暂无，字段约定同公告）
  */
-import { HomeData, Article, CalendarItem, LaunchItem, PageResult, Activity, Zone, CarouselItem, Banner, MarketItem, MarketGoods, MuseumItem, ArticleCategory } from '@/types/index.uts'
+import { HomeData, Article, CalendarItem, LaunchItem, PageResult, Activity, Zone, CarouselItem, Banner, MarketItem, MarketGoods, MuseumItem, ArticleCategory, SaleItem } from '@/types/index.uts'
 import { MOCK_MALL, MOCK_ARTICLE } from '@/config/env.uts'
 import { get } from '@/utils/request.uts'
 import { asObj, jStr, rawPage, jStrAny } from '@/utils/json.uts'
@@ -17,6 +17,7 @@ import { getNoticeList } from '@/api/notice.uts'
 import { demoEnabled } from '@/utils/demo.uts'
 import { getActivityList } from '@/api/activity.uts'
 import { getMarketCategories, getMarketGoods } from '@/api/market.uts'
+import { getSaleCalendar } from '@/api/calendar.uts'
 
 // 首发藏品 → 首页发售日历条目（第一个标为当前）
 function launchToCalendar(it: LaunchItem, index: number): CalendarItem {
@@ -54,7 +55,13 @@ export async function loadHomeCalendar(): Promise<CalendarItem[]> {
 	const list = await getLaunchList()
 	const upcoming = list.filter((it: LaunchItem): boolean => it.buyTime > now).sort((a: LaunchItem, b: LaunchItem): number => a.buyTime - b.buyTime)
 	const recent = list.filter((it: LaunchItem): boolean => it.buyTime <= now).sort((a: LaunchItem, b: LaunchItem): number => b.buyTime - a.buyTime)
-	return upcoming.concat(recent).slice(0, 2).map((it: LaunchItem, i: number): CalendarItem => launchToCalendar(it, i))
+	const fromLaunch = upcoming.concat(recent).slice(0, 2).map((it: LaunchItem, i: number): CalendarItem => launchToCalendar(it, i))
+	if (fromLaunch.length > 0) return fromLaunch
+	// 首发列表为空时改用发售日历接口（后台「发售日历」配置的场次）
+	const res = await getSaleCalendar(1, 2)
+	return res.list.map((s: SaleItem, i: number): CalendarItem => {
+		return { id: s.id, name: s.name, cover: s.cover, limitTotal: s.limitTotal, price: s.price, saleTime: `${s.saleTime}`, isCurrent: i == 0 } as CalendarItem
+	})
 }
 
 // 头图轮播：后台配置的轮播图（position = home）
@@ -73,7 +80,11 @@ export async function loadLatestNotice(): Promise<Article | null> {
 export async function loadHomeMarket(): Promise<MarketItem[]> {
 	const cats = await getMarketCategories()
 	if (cats.length == 0) return [] as MarketItem[]
-	const goods = await getMarketGoods(cats[0].id)
+	// 依次取各系列，直到某个系列下有藏品（第一个系列可能还没上架藏品）
+	let goods: MarketGoods[] = []
+	for (let i = 0; i < cats.length && goods.length == 0; i++) {
+		goods = await getMarketGoods(cats[i].id)
+	}
 	return goods.slice(0, 6).map((g: MarketGoods): MarketItem => { return { id: parseInt(g.id), name: g.name, desc: g.price != '' ? `地板价 ¥${g.price}` : '已退市', cover: g.image } as MarketItem })
 }
 
