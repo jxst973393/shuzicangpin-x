@@ -112,8 +112,17 @@ function walkSales(v: any | null, out: SaleItem[]) {
 
 // 从某日返回里收集所有场次：返回可能是数组，也可能按状态分组（对象里的多个数组 / 每组带 list）
 function collectSales(data: any | null): SaleItem[] {
+	const all: SaleItem[] = []
+	walkSales(data, all)
+	// 同一场次可能同时出现在多个分组里，按阶段 ID 去重
 	const out: SaleItem[] = []
-	walkSales(data, out)
+	const seen: string[] = []
+	all.forEach((s: SaleItem) => {
+		const key = s.phaseId != '' ? s.phaseId : `${s.id}-${s.saleTime}`
+		if (seen.includes(key)) return
+		seen.push(key)
+		out.push(s)
+	})
 	return out
 }
 
@@ -132,7 +141,8 @@ async function monthDates(year: number, month: number): Promise<string[]> {
 			// 只给了「日」时拼成完整日期
 			if (d != '' && d.length <= 2) d = `${year}-${pad2(month)}-${pad2(parseInt(d))}`
 		}
-		if (d.length >= 10) dates.push(d.substring(0, 10))
+		// 同一天可能按状态出现多条（发售中 / 即将发售各一条），去重
+		if (d.length >= 10 && !dates.includes(d.substring(0, 10))) dates.push(d.substring(0, 10))
 	})
 	return dates
 }
@@ -143,13 +153,21 @@ async function loadFromCalendarApi(): Promise<SaleItem[]> {
 	const today = dateKey(now)
 	const next = new Date(now.getFullYear(), now.getMonth() + 1, 1)
 	let dates = await monthDates(now.getFullYear(), now.getMonth() + 1)
-	dates = dates.concat(await monthDates(next.getFullYear(), next.getMonth() + 1))
+	const nextDates = await monthDates(next.getFullYear(), next.getMonth() + 1)
+	nextDates.forEach((d: string) => { if (!dates.includes(d)) dates.push(d) })
 	dates = dates.filter((d: string): boolean => d >= today)
 	dates.sort()
 	const list: SaleItem[] = []
+	// 已加入的场次（按阶段 ID 去重，避免同一场次因分组 / 多个日期重复出现）
+	const seen: string[] = []
 	for (let i = 0; i < dates.length && i < 15; i++) {
 		const day = collectSales(await get(`/api/saleCalendar/day?date=${dates[i]}`, null))
-		day.forEach((s: SaleItem) => { list.push(s) })
+		day.forEach((s: SaleItem) => {
+			const key = s.phaseId != '' ? s.phaseId : `${s.id}-${s.saleTime}`
+			if (seen.includes(key)) return
+			seen.push(key)
+			list.push(s)
+		})
 	}
 	list.sort((a: SaleItem, b: SaleItem): number => a.saleTime - b.saleTime)
 	return list
