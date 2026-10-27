@@ -185,7 +185,7 @@
 - **打包**：菜单「发行 → 原生 App-云打包」。
   - 鸿蒙需要 DevEco Studio，并在 `manifest.json` 里填写 `app-harmony.distribute.bundleName`。
   - 鸿蒙的构建输出目录在 `.hbuilderx/launch.json` 里设置。
-- **切换环境**：改 `config/env.uts` 的 `CURRENT_ENV`。可选值：`ext` 是外网测试地址 `http://h5.dingdingmen.com.cn/test-api`（当前使用），`dev` 是内网测试地址 `10.239.158.40:8099`，另外还有备用测试环境和线上环境。
+- **切换环境**：改 `config/env.uts` 的 `CURRENT_ENV`。可选值：`ext` 是外网测试地址 `https://h5.dingdingmen.com.cn/test-api`（当前使用），`dev` 是内网测试地址 `10.239.158.40:8099`，另外还有备用测试环境和线上环境。
 - **切换假数据**：改 `config/env.uts` 的 `MOCK_*` / `DEMO_FILL`。
 - **检查接口**：
   - App 内：设置 → 关于花藏 → 接口检查（`pages/settings/api-check`，开发环境才显示），一键检测 `utils/api-catalog.uts` 里列出的 GET 接口。
