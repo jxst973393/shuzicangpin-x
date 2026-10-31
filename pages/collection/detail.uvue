@@ -1,5 +1,5 @@
 <template>
-	<!-- 数字藏品详情（首发，design/数字藏品详情-(1).png；逻辑见 docs/产品逻辑.md 第 3 节）：
+	<!-- 数字藏品详情（首发，新版 design/v2 M04，旧版 design/数字藏品详情-(1).png；逻辑见 docs/产品逻辑.md 第 3 节）：
 	     封面、价格（右侧已售进度）/ 名称 / 限量、发售阶段步骤条（点开发售历程）、特色条、发行信息、去集市（最近成交）、作者、藏品详情、购买须知；
 	     底部固定：价格 + 寄售 + 主按钮（文案与可用状态由后端 buttonStatusCode 决定）
 	     入口：商城商品、花藏精选、发售日历；参数 id = 藏品 ID -->
@@ -53,13 +53,13 @@
 				</view>
 			</view>
 
-			<!-- 特色条：3D 体验 / 兑换实物 / 藏品图鉴 / 七天无理由（暂为固定展示） -->
+			<!-- 特色条（design/v2 M04）：3D 体验 / 实物权益 / 藏品图鉴 / 购买须知 -->
 			<view class="features">
 				<image class="feature-icon" src="/static/images/collection/icon-guarantee.png" mode="aspectFit" />
-				<text class="feature">3D体验</text>
-				<text class="feature">兑换实物</text>
+				<text class="feature">3D 体验</text>
+				<text class="feature">实物权益</text>
 				<text class="feature">藏品图鉴</text>
-				<text class="feature">七天无理由</text>
+				<text class="feature" @click="openBuyPolicy">购买须知</text>
 			</view>
 
 			<!-- 发行信息 -->
@@ -482,10 +482,11 @@
 </script>
 
 <style lang="scss">
-	.page { background-color: $color-settings-bg; padding-bottom: 300rpx; }
+	/* 新版（design/v2 M04）：暖灰底 + 白色圆角卡片 */
+	.page { background-color: $v2-bg; padding-bottom: 300rpx; }
 	.nav { position: fixed; top: 0; left: 0; right: 0; z-index: 90; }
 	.nav-bar { height: 88rpx; flex-direction: row; align-items: center; padding: 0 12rpx; }
-	.nav-solid { background-color: $color-bg; box-shadow: $shadow-tab-active; }
+	.nav-solid { background-color: $v2-bg; box-shadow: $v2-shadow-card; }
 	.nav-btn { width: 64rpx; height: 64rpx; margin: 0 6rpx; border-radius: 32rpx; background-color: $color-nav-float-bg; align-items: center; justify-content: center; }
 	.nav-img { width: 36rpx; height: 36rpx; }
 	.nav-back { width: 24rpx; height: 34rpx; }
@@ -494,62 +495,62 @@
 	.state { align-items: center; }
 	.cover-wrap { background-color: $color-detail-cover-bg; align-items: center; }
 	.cover { width: 750rpx; height: 750rpx; }
-	.btn-3d { position: absolute; right: 30rpx; bottom: 30rpx; width: 84rpx; height: 84rpx; border-radius: 42rpx; background-color: $color-mask; align-items: center; justify-content: center; }
-	.btn-3d-text { font-size: $font-md; font-weight: 700; color: $color-white; }
+	.btn-3d { position: absolute; right: 32rpx; bottom: 32rpx; height: 56rpx; padding: 0 22rpx; border-radius: $radius-pill; background-color: $v2-mask; justify-content: center; }
+	.btn-3d-text { font-size: 24rpx; color: $color-white; }
 
-	.base { background-color: $color-bg; padding: 24rpx 22rpx 26rpx; }
+	.base { margin: -24rpx 24rpx 0; padding: 28rpx 28rpx 24rpx; border-radius: $v2-radius-lg; background-color: $v2-card; box-shadow: $v2-shadow-card; }
 	.price-row { flex-direction: row; align-items: flex-end; }
-	.price-unit { font-size: $font-md; color: $color-text; margin-bottom: 8rpx; }
-	.price { font-size: 64rpx; font-weight: 500; color: $color-text; }
+	.price-unit { font-size: 30rpx; color: $v2-price; margin-bottom: 10rpx; font-weight: 700; }
+	.price { font-size: 60rpx; font-weight: 700; color: $v2-price; }
 	.name-row { margin-top: 10rpx; flex-direction: row; align-items: center; }
-	.name { font-size: $font-lg; color: $color-text; margin-right: 16rpx; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 480rpx; }
+	.name { font-size: 36rpx; font-weight: 700; color: $v2-text; margin-right: 16rpx; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 480rpx; }
 	.price-space { flex: 1; }
-	.sold { margin-bottom: 12rpx; font-size: $font-sm; color: $color-text-4; }
-	.steps { margin-top: 20rpx; height: 84rpx; flex-direction: row; align-items: center; padding-left: 16rpx; border-radius: $radius-sm; background-image: linear-gradient(to right, $color-bg-block, $color-limit-gold-bg); }
+	.sold { margin-bottom: 12rpx; font-size: 22rpx; color: $v2-text-3; }
+	.steps { margin-top: 20rpx; height: 84rpx; flex-direction: row; align-items: center; padding-left: 16rpx; border-radius: $v2-radius-card; background-image: linear-gradient(to right, $v2-bg, $v2-gold-bg); }
 	.step { width: 44rpx; height: 44rpx; margin-right: 22rpx; border-radius: 22rpx; border: 1rpx solid $color-text-4; align-items: center; justify-content: center; }
-	.step-active { border-color: $color-limit-gold; background-color: $color-limit-gold; }
+	.step-active { border-color: $v2-gold; background-color: $v2-gold; }
 	.step-num { font-size: 22rpx; color: $color-text-4; }
 	.step-num-active { color: $color-white; }
 	.step-info { flex: 1; align-items: flex-end; padding-right: 16rpx; }
 	.step-title { font-size: 22rpx; color: $color-text-3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 	.step-sub { margin-top: 4rpx; font-size: 20rpx; color: $color-text-4; }
-	.step-tag { height: 84rpx; padding: 0 26rpx; border-top-right-radius: $radius-sm; border-bottom-right-radius: $radius-sm; background-color: $color-limit-gold-bg; justify-content: center; }
-	.step-tag-text { font-size: $font-sm; color: $color-limit-gold; font-weight: 700; }
+	.step-tag { height: 84rpx; padding: 0 26rpx; border-top-right-radius: $v2-radius-card; border-bottom-right-radius: $v2-radius-card; background-color: $v2-gold-light; justify-content: center; }
+	.step-tag-text { font-size: 26rpx; color: $v2-text; font-weight: 700; }
 	.feature-icon { width: 30rpx; height: 30rpx; }
 	.row-icon { width: 34rpx; height: 34rpx; margin-right: 18rpx; }
 	.deal { margin-top: 18rpx; flex-direction: row; align-items: center; }
 	.deal-img { width: 72rpx; height: 72rpx; border-radius: $radius-sm; }
-	.deal-text { margin-left: 16rpx; padding: 6rpx 14rpx; border-left: 4rpx solid $color-text; background-color: $color-bg-block; font-size: 22rpx; color: $color-text-2; }
-	.brief { margin-top: 12rpx; font-size: $font-sm; color: $color-text-3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.deal-text { flex: 1; margin-left: 16rpx; padding: 10rpx 16rpx; border-left: 4rpx solid $v2-gold; border-radius: 8rpx; background-color: $v2-bg; font-size: 22rpx; color: $v2-text-2; }
+	.brief { margin-top: 12rpx; font-size: 24rpx; color: $v2-text-2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-	.features { flex-direction: row; justify-content: space-around; align-items: center; height: 72rpx; margin-top: 16rpx; background-color: $color-detail-feature; }
-	.feature { font-size: $font-sm; color: $color-text; }
+	.features { flex-direction: row; justify-content: space-around; align-items: center; height: 72rpx; margin: 20rpx 24rpx 0; padding: 0 16rpx; border-radius: $v2-radius-card; background-color: $v2-gold-bg; }
+	.feature { font-size: 24rpx; color: $v2-text; }
 
-	.block { margin-top: 16rpx; background-color: $color-bg; padding: 24rpx 22rpx; }
+	.block { margin: 20rpx 24rpx 0; padding: 28rpx 28rpx; border-radius: $v2-radius-lg; background-color: $v2-card; box-shadow: $v2-shadow-card; }
 	.block-row { flex-direction: row; align-items: center; }
 	.stats { flex-direction: row; align-items: center; }
 	.stat { flex: 1; align-items: center; }
-	.stat-value { font-size: $font-md; color: $color-text; font-weight: 500; white-space: nowrap; }
-	.stat-label { margin-top: 8rpx; font-size: $font-sm; color: $color-text-3; }
-	.deposit { margin-top: 24rpx; padding-top: 20rpx; border-top: 1rpx solid $color-bg-block; flex-direction: row; align-items: center; }
+	.stat-value { font-size: 30rpx; color: $v2-text; font-weight: 700; white-space: nowrap; }
+	.stat-label { margin-top: 8rpx; font-size: 22rpx; color: $v2-text-3; }
+	.deposit { margin-top: 24rpx; padding: 16rpx 18rpx; border-radius: $v2-radius-card; background-color: $v2-bg; flex-direction: row; align-items: center; }
 	.deposit-title { font-size: $font-sm; color: $color-text; font-weight: 500; }
 	.deposit-desc { margin-left: 16rpx; font-size: $font-sm; color: $color-text-3; }
-	.row-title { flex: 1; font-size: $font-base; color: $color-text; }
+	.row-title { flex: 1; font-size: 28rpx; font-weight: 700; color: $v2-text; }
 	.row-arrow { font-size: $font-lg; color: $color-text-3; }
-	.row-link { font-size: $font-sm; color: $color-text-3; }
-	.author-avatar { width: 64rpx; height: 64rpx; border-radius: 32rpx; background-color: $color-bg-block; }
+	.row-link { height: 52rpx; line-height: 52rpx; padding: 0 20rpx; border-radius: $radius-pill; border: 1rpx solid $v2-line; font-size: 24rpx; color: $v2-text-2; }
+	.author-avatar { width: 80rpx; height: 80rpx; border-radius: 40rpx; background-color: $color-bg-block; }
 	.author-avatar-text { background-color: $color-primary-light; align-items: center; justify-content: center; }
 	.author-initial { font-size: $font-lg; color: $color-primary; }
 	.author-info { flex: 1; margin-left: 16rpx; }
-	.author-name { font-size: $font-base; color: $color-text; }
+	.author-name { font-size: 30rpx; font-weight: 700; color: $v2-text; }
 	.author-sub { margin-top: 6rpx; font-size: 22rpx; color: $color-text-4; }
-	.section-title { font-size: $font-md; font-weight: 700; color: $color-text; margin-bottom: 16rpx; }
-	.desc { font-size: $font-base; line-height: 44rpx; color: $color-text-2; }
+	.section-title { font-size: 32rpx; font-weight: 700; color: $v2-text; margin-bottom: 20rpx; text-align: center; }
+	.desc { font-size: 26rpx; line-height: 44rpx; color: $v2-text-2; }
 	.desc-html { width: 100%; }
 	.desc-img { margin-top: 20rpx; }
 
 	/* 底部 */
-	.bottom { position: fixed; left: 0; right: 0; bottom: 0; z-index: 80; background-color: $color-bg; }
+	.bottom { position: fixed; left: 0; right: 0; bottom: 0; z-index: 80; background-color: $v2-card; box-shadow: $v2-shadow-card; }
 	.phase-mask { position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 300; background-color: $color-sheet-mask; align-items: center; justify-content: center; }
 	.phase-pop { width: 620rpx; max-height: 900rpx; padding: 30rpx 30rpx 20rpx; border-radius: $radius-lg; background-image: linear-gradient(to bottom, $color-verified-bg, $color-bg); }
 	.phase-pop-title { font-size: $font-md; font-weight: 700; color: $color-text; margin-bottom: 16rpx; }
@@ -566,11 +567,11 @@
 	/* 价格不参与压缩、不换行；主按钮占剩余宽度，文字过长时省略 */
 	.bar-price { flex-direction: row; align-items: flex-end; flex-shrink: 0; margin-right: 8rpx; }
 	.bar-unit { font-size: $font-sm; color: $color-text; margin-bottom: 6rpx; white-space: nowrap; }
-	.bar-value { font-size: 44rpx; color: $color-text; font-weight: 500; white-space: nowrap; }
-	.bar-btn { height: 76rpx; border-radius: $radius-pill; padding: 0 26rpx; justify-content: center; align-items: center; margin-left: 12rpx; flex-shrink: 0; }
-	.bar-btn-gray { background-color: $color-bg-block; }
-	.bar-btn-main { flex: 1; flex-shrink: 1; min-width: 200rpx; padding: 0 20rpx; background-color: $color-text; }
+	.bar-value { font-size: 44rpx; color: $v2-text; font-weight: 700; white-space: nowrap; }
+	.bar-btn { height: 84rpx; border-radius: $radius-pill; padding: 0 32rpx; justify-content: center; align-items: center; margin-left: 12rpx; flex-shrink: 0; }
+	.bar-btn-gray { background-color: $v2-card; border: 1rpx solid $v2-line; }
+	.bar-btn-main { flex: 1; flex-shrink: 1; min-width: 200rpx; padding: 0 20rpx; background-color: $v2-text; }
 	.bar-btn-disabled { flex: 1; flex-shrink: 1; min-width: 200rpx; padding: 0 20rpx; background-color: $color-text-4; }
-	.bar-btn-text { font-size: $font-base; color: $color-white; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-	.bar-btn-text-gray { color: $color-text; }
+	.bar-btn-text { font-size: 30rpx; font-weight: 700; color: $color-white; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.bar-btn-text-gray { color: $v2-text; font-weight: 400; }
 </style>
