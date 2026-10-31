@@ -1,5 +1,5 @@
 <template>
-	<!-- 社区（design/社区.png）：全部/关注/热门 Tab、帖子列表、热门活动横滑、发布按钮；关注/点赞/发布需要登录 -->
+	<!-- 社区（新版 design/v2 C03；旧版 design/社区.png）：全部/关注/热门 Tab、帖子列表、热门活动横滑、发布按钮；关注/点赞/发布需要登录 -->
 	<view class="page" :style="{ paddingTop: navHeight + 'px', paddingBottom: tabbarSpace + 'px' }">
 		<view v-for="(p, i) in posts" :key="p.id">
 			<post-item
@@ -239,17 +239,17 @@
 </script>
 
 <style lang="scss">
-	.page { background-color: $color-bg; }
+	.page { background-color: $v2-bg; }
 
-	.nav { position: fixed; top: 0; left: 0; right: 0; z-index: 90; background-color: $color-bg; }
-	.nav-bar { height: 120rpx; flex-direction: row; align-items: flex-end; margin: 0 24rpx 0 20rpx; border-bottom: 2rpx solid $color-bg-block; }
+	.nav { position: fixed; top: 0; left: 0; right: 0; z-index: 90; background-color: $v2-card; }
+	.nav-bar { height: 104rpx; flex-direction: row; align-items: flex-end; margin: 0 32rpx; }
 	.nav-tabs { flex: 1; margin-left: 24rpx; }
 	.icon-menu { width: 40rpx; height: 42rpx; margin-bottom: 24rpx; }
 	.icon-bell { width: 40rpx; height: 44rpx; margin-bottom: 22rpx; }
 
 	/* 热门活动 */
-	.activity { padding-top: 40rpx; }
-	.activity-title { padding-left: 20rpx; font-size: $font-lg; font-weight: 700; color: $color-text; }
+	.activity { padding: 32rpx 0 16rpx; margin-bottom: 16rpx; background-color: $v2-card; }
+	.activity-title { padding-left: 32rpx; font-size: 32rpx; font-weight: 700; color: $v2-text; }
 	.activity-scroll { margin-top: 14rpx; width: 100%; height: 510rpx; flex-direction: row; padding: 10rpx 20rpx 30rpx; }
 	.activity-card { width: 554rpx; height: 470rpx; margin-right: 32rpx; border-radius: $radius-lg; background-color: $color-bg; box-shadow: $shadow-card; }
 	.activity-cover { width: 554rpx; height: 316rpx; border-top-left-radius: $radius-lg; border-top-right-radius: $radius-lg; }
