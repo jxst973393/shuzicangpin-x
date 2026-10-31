@@ -1,5 +1,5 @@
 <template>
-	<!-- 订单卡片（design/我的订单.png）：状态、藏品图 / 名称 / 订单号 / 单价 / 数量、按状态显示操作按钮 -->
+	<!-- 订单卡片（新版 design/v2 P05；旧版 design/我的订单.png）：状态、藏品图 / 名称 / 订单号 / 单价 / 数量、按状态显示操作按钮 -->
 	<view class="card" @click="emit('open', order)">
 		<view class="head">
 			<text class="type">{{ order.orderType == 2 ? '市场购买' : '首发购买' }}</text>
@@ -48,20 +48,20 @@
 </script>
 
 <style lang="scss">
-	.card { background-color: $color-bg; border-radius: $radius-lg; padding: 22rpx 20rpx 24rpx; margin-bottom: 20rpx; }
+	.card { background-color: $v2-card; border-radius: $v2-radius-lg; padding: 24rpx 28rpx 28rpx; margin-bottom: 20rpx; box-shadow: $v2-shadow-card; }
 	.head { flex-direction: row; justify-content: space-between; align-items: center; }
-	.type { font-size: $font-sm; color: $color-text-2; }
-	.status { font-size: $font-sm; color: $color-order-status; }
-	.body { margin-top: 18rpx; flex-direction: row; }
-	.img { width: 160rpx; height: 160rpx; border-radius: $radius-md; }
-	.info { flex: 1; margin-left: 12rpx; }
+	.type { font-size: 28rpx; color: $v2-text; font-weight: 500; }
+	.status { font-size: 24rpx; color: $v2-price; }
+	.body { margin-top: 24rpx; flex-direction: row; }
+	.img { width: 156rpx; height: 156rpx; border-radius: 12rpx; background-color: $v2-line; }
+	.info { flex: 1; margin-left: 20rpx; }
 	.row { flex-direction: row; justify-content: space-between; align-items: center; }
-	.name { flex: 1; font-size: $font-md; color: $color-text; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-	.price { margin-left: 12rpx; font-size: $font-md; color: $color-text; white-space: nowrap; }
-	.sub { margin-top: 10rpx; font-size: $font-sm; color: $color-text-4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-	.actions { margin-top: 10rpx; flex-direction: row; justify-content: flex-end; }
-	.btn { margin-left: 16rpx; height: 46rpx; padding: 0 18rpx; border-radius: 8rpx; background-color: $color-verified-bg; justify-content: center; }
-	.btn-gray { background-color: $color-bg-block; }
-	.btn-text { font-size: $font-sm; color: $color-order-status; white-space: nowrap; }
-	.btn-text-gray { color: $color-text-3; }
+	.name { flex: 1; font-size: 28rpx; color: $v2-text; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.price { margin-left: 12rpx; font-size: 28rpx; font-weight: 700; color: $v2-text; white-space: nowrap; }
+	.sub { margin-top: 10rpx; font-size: 22rpx; color: $v2-text-3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.actions { margin-top: 16rpx; flex-direction: row; justify-content: flex-end; }
+	.btn { margin-left: 16rpx; height: 60rpx; padding: 0 26rpx; border-radius: $radius-pill; background-color: $v2-text; justify-content: center; }
+	.btn-gray { background-color: $v2-card; border: 1rpx solid $v2-line; }
+	.btn-text { font-size: 24rpx; color: $color-white; white-space: nowrap; }
+	.btn-text-gray { color: $v2-text; }
 </style>

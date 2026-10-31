@@ -108,19 +108,20 @@
 </script>
 
 <style lang="scss">
-	.page { background-color: $color-bg-page; padding-bottom: 40rpx; }
-	.tabs { width: 750rpx; height: 88rpx; padding: 0 18rpx; background-color: $color-bg; }
-	.card { margin: 20rpx 18rpx 0; padding: 22rpx; background-color: $color-bg; border-radius: $radius-lg; }
+	/* 新版（design/v2 P05）：暖灰底 + 白色圆角订单卡 */
+	.page { background-color: $v2-bg; padding-bottom: 40rpx; }
+	.tabs { width: 750rpx; height: 88rpx; padding: 0 32rpx; background-color: $v2-bg; }
+	.card { margin: 20rpx 32rpx 0; padding: 24rpx 28rpx 28rpx; background-color: $v2-card; border-radius: $v2-radius-lg; box-shadow: $v2-shadow-card; }
 	.head { flex-direction: row; justify-content: space-between; }
-	.time { font-size: 22rpx; color: $color-text-4; }
-	.status { font-size: $font-sm; color: $color-primary; }
-	.goods { flex-direction: row; align-items: center; margin-top: 14rpx; }
-	.img { width: 140rpx; height: 140rpx; border-radius: $radius-md; }
-	.info { flex: 1; margin-left: 18rpx; }
-	.name { font-size: $font-md; color: $color-text; font-weight: 500; }
-	.sub { margin-top: 8rpx; font-size: $font-sm; color: $color-text-3; }
-	.price { font-size: $font-md; color: $color-text; font-weight: 700; }
-	.actions { flex-direction: row; justify-content: flex-end; margin-top: 14rpx; }
-	.action { margin-left: 16rpx; padding: 8rpx 24rpx; border-radius: $radius-pill; border: 1rpx solid $color-border; font-size: $font-sm; color: $color-text-2; }
-	.action-dark { background-color: $color-text; border-color: $color-text; color: $color-white; }
+	.time { font-size: 22rpx; color: $v2-text-3; }
+	.status { font-size: 24rpx; color: $v2-price; }
+	.goods { flex-direction: row; align-items: center; margin-top: 20rpx; }
+	.img { width: 156rpx; height: 156rpx; border-radius: 12rpx; background-color: $v2-line; }
+	.info { flex: 1; margin-left: 20rpx; }
+	.name { font-size: 28rpx; color: $v2-text; font-weight: 700; }
+	.sub { margin-top: 8rpx; font-size: 22rpx; color: $v2-text-3; }
+	.price { font-size: 28rpx; color: $v2-text; font-weight: 700; }
+	.actions { flex-direction: row; justify-content: flex-end; margin-top: 16rpx; }
+	.action { margin-left: 16rpx; height: 60rpx; line-height: 60rpx; padding: 0 26rpx; border-radius: $radius-pill; border: 1rpx solid $v2-line; font-size: 24rpx; color: $v2-text; }
+	.action-dark { background-color: $v2-text; border-color: $v2-text; color: $color-white; }
 </style>

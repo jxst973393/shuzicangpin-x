@@ -117,16 +117,16 @@
 </script>
 
 <style lang="scss">
-	.page { background-color: $color-order-bg; padding-bottom: 60rpx; }
-	.nav { position: fixed; top: 0; left: 0; right: 0; z-index: 90; background-color: $color-bg; }
+	.page { background-color: $v2-bg; padding-bottom: 60rpx; }
+	.nav { position: fixed; top: 0; left: 0; right: 0; z-index: 90; background-color: $v2-bg; }
 	.nav-bar { height: 100rpx; flex-direction: row; align-items: center; padding-right: 24rpx; }
 	.back { width: 78rpx; height: 100rpx; padding-left: 16rpx; justify-content: center; }
 	.back-icon { width: 30rpx; height: 42rpx; }
-	.nav-title { font-size: $font-lg; font-weight: 700; color: $color-text; white-space: nowrap; }
-	.search { flex: 1; margin-left: 40rpx; height: 60rpx; border: 2rpx solid $color-text; border-radius: $radius-md; flex-direction: row; align-items: center; padding: 0 20rpx; }
+	.nav-title { font-size: 34rpx; font-weight: 700; color: $v2-text; white-space: nowrap; }
+	.search { flex: 1; margin-left: 32rpx; height: 64rpx; border-radius: $radius-pill; background-color: $v2-card; flex-direction: row; align-items: center; padding: 0 20rpx; }
 	.search-icon { width: 30rpx; height: 30rpx; }
 	.search-input { flex: 1; margin-left: 14rpx; font-size: $font-sm; color: $color-text; }
 	.search-clear { font-size: $font-lg; color: $color-text-4; padding-left: 12rpx; }
-	.tabs { padding: 0 20rpx; }
-	.list { padding: 20rpx 18rpx 0; }
+	.tabs { padding: 0 32rpx; }
+	.list { padding: 20rpx 32rpx 0; }
 </style>
