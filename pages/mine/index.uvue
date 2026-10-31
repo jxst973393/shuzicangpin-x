@@ -664,7 +664,7 @@
 	.order-label { white-space: nowrap; margin-top: 14rpx; font-size: 24rpx; color: $v2-text; }
 
 	/* 面板 */
-	.panel { margin: 0 24rpx; background-color: $v2-card; border-top-left-radius: $v2-radius-lg; border-top-right-radius: $v2-radius-lg; min-height: 800rpx; }
+	.panel { background-color: $v2-card; border-top-left-radius: $v2-radius-lg; border-top-right-radius: $v2-radius-lg; min-height: 800rpx; }
 	.panel-tabs { background-color: $v2-card; border-top-left-radius: $radius-xl; border-top-right-radius: $radius-xl; padding: 0 140rpx; }
 	.panel-tabs-fixed { position: fixed; left: 0; right: 0; z-index: 80; border-top-left-radius: 0; border-top-right-radius: 0; }
 
