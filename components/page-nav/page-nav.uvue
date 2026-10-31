@@ -33,10 +33,11 @@
 </script>
 
 <style lang="scss">
-	.nav { position: fixed; top: 0; left: 0; right: 0; z-index: 90; background-color: $color-bg; }
-	.bar { height: 100rpx; flex-direction: row; align-items: center; }
-	.back { width: 78rpx; height: 100rpx; padding-left: 16rpx; justify-content: center; }
-	.back-icon { width: 30rpx; height: 42rpx; }
-	.title { flex: 1; font-size: $font-xl - 4rpx; font-weight: 700; color: $color-text; white-space: nowrap; }
-	.right { flex-direction: row; align-items: center; padding-right: 16rpx; }
+	/* 新版（design/v2）：与页面同色的暖灰底，标题 17px 粗体 */
+	.nav { position: fixed; top: 0; left: 0; right: 0; z-index: 90; background-color: $v2-bg; }
+	.bar { height: 96rpx; flex-direction: row; align-items: center; }
+	.back { width: 80rpx; height: 96rpx; padding-left: 28rpx; justify-content: center; }
+	.back-icon { width: 24rpx; height: 36rpx; }
+	.title { flex: 1; margin-left: 12rpx; font-size: 34rpx; font-weight: 700; color: $v2-text; white-space: nowrap; }
+	.right { flex-direction: row; align-items: center; padding-right: 24rpx; }
 </style>

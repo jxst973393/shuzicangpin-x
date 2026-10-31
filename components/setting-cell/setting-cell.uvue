@@ -34,12 +34,13 @@
 </script>
 
 <style lang="scss">
-	.cell { flex-direction: row; align-items: center; height: 90rpx; padding: 0 22rpx 0 24rpx; }
-	.cell-line { border-bottom: 1rpx solid $color-bg-block; }
+	/* 新版（design/v2 U13）：行高 54px，细分割线 */
+	.cell { flex-direction: row; align-items: center; height: 108rpx; padding: 0 28rpx; }
+	.cell-line { border-bottom: 1rpx solid $v2-line; }
 	.icon { width: 40rpx; height: 40rpx; margin-right: 26rpx; }
-	.title { flex: 1; font-size: $font-base; color: $color-text; white-space: nowrap; }
+	.title { flex: 1; font-size: 28rpx; color: $v2-text; white-space: nowrap; }
 	.title-danger { color: $color-primary; }
-	.value { margin-right: 12rpx; font-size: $font-sm; color: $color-text-4; white-space: nowrap; }
-	.arrow { font-size: $font-lg; color: $color-text-2; }
+	.value { margin-right: 12rpx; font-size: 24rpx; color: $v2-text-3; white-space: nowrap; }
+	.arrow { font-size: 30rpx; color: $v2-text-3; }
 	.switch { transform: scale(0.8); }
 </style>
