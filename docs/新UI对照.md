@@ -25,9 +25,9 @@
 
 | 设计稿 | 页面 | 状态 |
 |---|---|---|
-| M02 商城 | `pages/mall/index` | ⬜ |
-| H10 / M04 数字藏品详情、M10 发售历程、X_MEDIA_VIEW | `pages/collection/detail` | ⬜ |
-| M03 实物藏品详情、M06 文脉藏品详情 | `pages/goods/detail` | ⬜ |
+| M02 商城 | `pages/mall/index` |✅ |
+| H10 / M04 数字藏品详情、M10 发售历程、X_MEDIA_VIEW | `pages/collection/detail` |✅ |
+| M03 实物藏品详情、M06 文脉藏品详情 | `pages/goods/detail` |✅ |
 | M05 文脉专区、M07 确认文脉兑换、X_POINTS 文脉积分记录 | `pages/wenmai/*` | ⬜ |
 | M11 品牌专区 | `pages/product/list` | ⬜ |
 | M08 确认订单、M09 购物车、X_CART_* | `pages/cart/index`、下单确认 | ⬜（确认订单页 ➕） |
@@ -50,7 +50,7 @@
 
 | 设计稿 | 页面 | 状态 |
 |---|---|---|
-| P02 / P04 我的 | `pages/mine/index` | ⬜ |
+| P02 / P04 我的 | `pages/mine/index` |✅ |
 | U07 我的个人主页、U10 他人主页、X_AUTHOR_* | `pages/user/home` | ⬜ |
 | P06 我的钱包 | `pages/wallet/index` | ⬜ |
 | P05 我的订单、X_ORDERS_* | `pages/order/list`、`pages/order/shop` | ⬜ |
@@ -70,7 +70,7 @@
 
 | 设计稿 | 页面 | 状态 |
 |---|---|---|
-| C03 社区、X_FEED_FOLLOW / HOT | `pages/community/index` | ⬜ |
+| C03 社区、X_FEED_FOLLOW / HOT | `pages/community/index` |✅ |
 | C01 / C02 帖子详情、X_COMMENT_*、X_IMAGE_PREVIEW* | `pages/community/detail` | ⬜ |
 | C04 话题、X_TOPIC_LATEST、C05 话题选择 | `pages/topic/*`、`components/topic-sheet` | ⬜ |
 | C06 发布、X_PUBLISH_* | `pages/community/publish` | ⬜ |
