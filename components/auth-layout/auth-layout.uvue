@@ -50,14 +50,15 @@
 
 <style lang="scss">
 	.page { background-color: $color-bg; }
-	.bg { position: absolute; left: 0; top: 0; right: 0; height: 600rpx; background-image: linear-gradient(to bottom left, $color-login-top, $color-bg); }
+	/* 新版（design/v2 L01–L03）：顶部浅金渐变 */
+	.bg { position: absolute; left: 0; top: 0; right: 0; height: 700rpx; background-image: linear-gradient(to bottom, $v2-gold-bg, $color-bg); }
 	.back { position: absolute; left: 0; z-index: 10; width: 96rpx; height: 88rpx; align-items: center; justify-content: center; }
 	.back-img { width: 30rpx; height: 42rpx; }
 	.content { flex: 1; }
 	.agreement { margin-top: 40rpx; flex-direction: row; align-items: center; justify-content: center; }
 	.check { width: 28rpx; height: 28rpx; border-radius: 14rpx; border: 1rpx solid $color-text-4; margin-right: 8rpx; align-items: center; justify-content: center; }
-	.check-on { background-color: $color-primary; border-color: $color-primary; }
+	.check-on { background-color: $v2-gold; border-color: $v2-gold; }
 	.check-mark { font-size: 18rpx; color: $color-white; }
-	.agreement-text { white-space: nowrap; font-size: $font-sm; color: $color-text-3; }
-	.agreement-link { white-space: nowrap; font-size: $font-sm; color: $color-text-2; }
+	.agreement-text { white-space: nowrap; font-size: 22rpx; color: $v2-text-3; }
+	.agreement-link { white-space: nowrap; font-size: 22rpx; color: $v2-gold; }
 </style>

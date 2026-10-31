@@ -133,9 +133,9 @@
 	.form { margin-top: 40rpx; border-top: 1rpx solid $color-line-login; }
 	.mode-row { margin-top: 24rpx; flex-direction: row; justify-content: space-between; align-items: center; }
 	.mode-tip { font-size: $font-sm; color: $color-text-4; }
-	.mode-link { font-size: $font-sm; color: $color-text-2; padding: 8rpx 0 8rpx 20rpx; white-space: nowrap; }
-	.btn { margin-top: 80rpx; height: 96rpx; border-radius: $radius-md; background-color: $color-primary; align-items: center; justify-content: center; }
-	.btn-disabled { background-color: $color-disabled; }
+	.mode-link { font-size: 24rpx; color: $v2-text-2; padding: 8rpx 0 8rpx 20rpx; white-space: nowrap; }
+	.btn { margin-top: 72rpx; height: 88rpx; border-radius: $radius-pill; background-color: $v2-text; align-items: center; justify-content: center; }
+	.btn-disabled { background-color: $v2-text-3; }
 	.btn-text { font-size: $font-md; color: $color-white; font-weight: 500; }
 	.actions { flex-direction: row; justify-content: center; margin-bottom: 50rpx; }
 	.action { align-items: center; margin: 0 35rpx; }

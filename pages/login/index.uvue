@@ -82,7 +82,7 @@
 	.logo-text { font-size: 48rpx; color: $color-white; font-weight: 700; } /* 占位：拿到 App 图标后换成 image */
 	.phone { margin-top: 82rpx; font-size: 56rpx; font-weight: 500; color: $color-text; }
 	.operator { margin-top: 20rpx; font-size: $font-base; color: $color-text-4; }
-	.btn { margin-top: 82rpx; width: 654rpx; height: 96rpx; border-radius: $radius-md; background-color: $color-primary; align-items: center; justify-content: center; }
+	.btn { margin-top: 82rpx; width: 654rpx; height: 88rpx; border-radius: $radius-pill; background-color: $v2-text; align-items: center; justify-content: center; }
 	.btn-disabled { background-color: $color-disabled; }
 	.btn-text { font-size: $font-md; color: $color-white; font-weight: 500; }
 	.other { margin-top: 40rpx; padding: 10rpx 20rpx; font-size: $font-base; color: $color-text-3; }
