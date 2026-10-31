@@ -1,5 +1,5 @@
 <template>
-	<!-- 实物 / 文脉商品详情（design/实物藏品详情.png、文脉藏品详情.png）：同一页面按 kind 区分
+	<!-- 实物 / 文脉商品详情（新版 design/v2 M03 / M06；旧版 design/实物藏品详情.png、文脉藏品详情.png）：同一页面按 kind 区分
 	     physical：人民币价格、配送地址、创作者、链上信息、「立即购买」；wenmai：文脉积分价格、寄存说明、「立即兑换」
 	     数据来自 api/shop.uts（MOCK_SHOP 切换假数据 / 真实接口）；购买 / 兑换结果交给 handleShopOrderResult（进入实物订单详情）
 	     参数 id = 商品 ID，kind = physical | wenmai；入口：文脉专区、商城实体藏品 -->
@@ -264,71 +264,72 @@
 </script>
 
 <style lang="scss">
-	.page { background-color: $color-bg; }
+	/* 新版（design/v2 M03 实物藏品详情）：暖灰底 + 白色圆角卡片 */
+	.page { background-color: $v2-bg; }
 	.state { align-items: center; }
-	.state-text { font-size: $font-base; color: $color-text-4; }
+	.state-text { font-size: 26rpx; color: $v2-text-3; }
 	.swiper { width: 750rpx; height: 700rpx; }
 	.swiper-img { width: 750rpx; height: 700rpx; }
-	.dots { flex-direction: row; justify-content: flex-end; padding-right: 60rpx; margin-top: -30rpx; }
-	.dot { width: 22rpx; height: 4rpx; margin-left: 8rpx; background-color: $color-border; }
-	.dot-active { width: 44rpx; background-color: $color-text; }
+	.dots { flex-direction: row; justify-content: center; margin-top: -60rpx; height: 40rpx; }
+	.dot { width: 10rpx; height: 10rpx; margin: 0 5rpx; border-radius: 5rpx; background-color: $v2-white-80; }
+	.dot-active { width: 28rpx; background-color: $color-white; }
 
-	.base { padding: 30rpx 18rpx 20rpx; }
+	.base { margin: 0 24rpx; padding: 28rpx; border-radius: $v2-radius-lg; background-color: $v2-card; box-shadow: $v2-shadow-card; }
 	.price-line { flex-direction: row; align-items: flex-end; }
-	.yen { font-size: $font-sm; color: $color-text; margin-bottom: 6rpx; }
-	.price { font-size: 48rpx; color: $color-text; font-weight: 500; }
-	.unit { font-size: $font-base; color: $color-text; margin-bottom: 6rpx; }
-	.stock { margin-left: 12rpx; margin-bottom: 8rpx; font-size: 22rpx; color: $color-primary; }
-	.buyers { flex: 1; text-align: right; margin-bottom: 8rpx; font-size: 22rpx; color: $color-text-4; }
-	.name { margin-top: 10rpx; font-size: $font-lg; color: $color-text; }
-	.desc { margin-top: 10rpx; font-size: 22rpx; color: $color-text-3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-	.limit { margin-top: 20rpx; height: 80rpx; border-radius: $radius-sm; background-image: linear-gradient(to right, $color-bg-block, $color-limit-gold-bg); align-items: flex-end; justify-content: center; padding-right: 30rpx; }
-	.limit-text { font-size: $font-sm; color: $color-limit-gold; }
+	.yen { font-size: 30rpx; color: $v2-price; font-weight: 700; margin-bottom: 8rpx; }
+	.price { font-size: 56rpx; color: $v2-price; font-weight: 700; }
+	.unit { font-size: 26rpx; color: $v2-price; margin-bottom: 8rpx; }
+	.stock { margin-left: 16rpx; margin-bottom: 8rpx; padding: 2rpx 14rpx; border-radius: $radius-pill; background-color: $v2-bg; font-size: 22rpx; color: $v2-text-2; }
+	.buyers { flex: 1; text-align: right; margin-bottom: 8rpx; font-size: 22rpx; color: $v2-text-3; }
+	.name { margin-top: 12rpx; font-size: 36rpx; font-weight: 700; color: $v2-text; }
+	.desc { margin-top: 10rpx; font-size: 24rpx; color: $v2-text-2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.limit { margin-top: 20rpx; height: 80rpx; border-radius: $v2-radius-card; background-image: linear-gradient(to right, $v2-bg, $v2-gold-bg); align-items: flex-end; justify-content: center; padding-right: 30rpx; }
+	.limit-text { font-size: 24rpx; color: $v2-gold; }
 
-	.services { flex-direction: row; align-items: center; height: 80rpx; padding: 0 18rpx; background-color: $color-primary-light; }
-	.service-icon { font-size: $font-sm; color: $color-text-3; margin-right: 30rpx; }
-	.service { flex: 1; font-size: 22rpx; color: $color-text; }
-	.stats { flex-direction: row; align-items: center; padding: 26rpx 18rpx; }
-	.stats-icon { font-size: $font-md; color: $color-text-3; margin-right: 20rpx; }
+	.services { flex-direction: row; align-items: center; height: 72rpx; margin: 20rpx 24rpx 0; padding: 0 20rpx; border-radius: $v2-radius-card; background-color: $v2-gold-bg; }
+	.service-icon { font-size: 24rpx; color: $v2-gold; margin-right: 20rpx; }
+	.service { flex: 1; font-size: 24rpx; color: $v2-text; text-align: center; }
+	.stats { flex-direction: row; align-items: center; margin: 20rpx 24rpx 0; padding: 26rpx 20rpx; border-top-left-radius: $v2-radius-lg; border-top-right-radius: $v2-radius-lg; background-color: $v2-card; }
+	.stats-icon { font-size: 28rpx; color: $v2-gold; margin-right: 12rpx; }
 	.stat { flex: 1; align-items: center; }
-	.stat-value { font-size: $font-base; color: $color-text; }
-	.stat-label { margin-top: 4rpx; font-size: 22rpx; color: $color-text-3; }
+	.stat-value { font-size: 30rpx; font-weight: 700; color: $v2-text; }
+	.stat-label { margin-top: 6rpx; font-size: 22rpx; color: $v2-text-3; }
 
-	.ship { flex-direction: row; align-items: center; padding: 16rpx 18rpx 26rpx; border-bottom: 12rpx solid $color-bg-block; }
+	.ship { flex-direction: row; align-items: center; margin: 0 24rpx; padding: 20rpx 28rpx 28rpx; border-bottom-left-radius: $v2-radius-lg; border-bottom-right-radius: $v2-radius-lg; background-color: $v2-card; }
 	.ship-info { flex: 1; }
-	.ship-title { font-size: $font-sm; color: $color-primary; }
-	.ship-addr { margin-top: 8rpx; font-size: 22rpx; color: $color-text; }
-	.arrow { font-size: $font-lg; color: $color-text-3; }
-	.ship-line { flex-direction: row; align-items: center; padding: 10rpx 18rpx 26rpx; border-bottom: 12rpx solid $color-bg-block; }
-	.ship-strong { font-size: $font-sm; color: $color-text; font-weight: 500; }
-	.ship-tip { margin-left: 16rpx; font-size: 22rpx; color: $color-text-3; }
+	.ship-title { font-size: 26rpx; font-weight: 700; color: $v2-text; }
+	.ship-addr { margin-top: 8rpx; font-size: 24rpx; color: $v2-text-2; }
+	.arrow { font-size: 30rpx; color: $v2-text-3; }
+	.ship-line { flex-direction: row; align-items: center; margin: 0 24rpx; padding: 20rpx 28rpx 28rpx; border-bottom-left-radius: $v2-radius-lg; border-bottom-right-radius: $v2-radius-lg; background-color: $v2-card; }
+	.ship-strong { font-size: 26rpx; color: $v2-text; font-weight: 700; }
+	.ship-tip { margin-left: 16rpx; font-size: 24rpx; color: $v2-text-3; }
 
-	.creator { flex-direction: row; align-items: center; padding: 26rpx 18rpx; border-bottom: 12rpx solid $color-bg-block; }
-	.avatar { width: 72rpx; height: 72rpx; border-radius: 36rpx; }
+	.creator { flex-direction: row; align-items: center; margin: 20rpx 24rpx 0; padding: 28rpx; border-radius: $v2-radius-lg; background-color: $v2-card; box-shadow: $v2-shadow-card; }
+	.avatar { width: 80rpx; height: 80rpx; border-radius: 40rpx; background-color: $v2-line; }
 	.creator-info { flex: 1; margin-left: 16rpx; }
-	.creator-name { font-size: $font-base; color: $color-text; }
-	.creator-sub { margin-top: 4rpx; font-size: 22rpx; color: $color-text-3; }
-	.creator-more { font-size: 22rpx; color: $color-text-2; }
+	.creator-name { font-size: 30rpx; font-weight: 700; color: $v2-text; }
+	.creator-sub { margin-top: 4rpx; font-size: 22rpx; color: $v2-text-3; }
+	.creator-more { height: 52rpx; line-height: 52rpx; padding: 0 20rpx; border-radius: $radius-pill; border: 1rpx solid $v2-line; font-size: 24rpx; color: $v2-text-2; }
 
-	.section { padding: 26rpx 18rpx; border-bottom: 12rpx solid $color-bg-block; }
-	.section-title { font-size: $font-md; color: $color-text; margin-bottom: 20rpx; }
-	.chain { flex-direction: row; align-items: center; height: 80rpx; }
-	.chain-label { flex: 1; font-size: $font-base; color: $color-text; }
-	.chain-value { font-size: $font-sm; color: $color-text-3; }
-	.copy { margin-left: 16rpx; padding-left: 16rpx; border-left: 1rpx solid $color-border; font-size: $font-sm; color: $color-text-3; }
+	.section { margin: 20rpx 24rpx 0; padding: 28rpx; border-radius: $v2-radius-lg; background-color: $v2-card; box-shadow: $v2-shadow-card; }
+	.section-title { font-size: 32rpx; font-weight: 700; color: $v2-text; margin-bottom: 20rpx; }
+	.chain { flex-direction: row; align-items: center; height: 72rpx; margin-bottom: 12rpx; padding: 0 20rpx; border-radius: $v2-radius-card; background-color: $v2-bg; }
+	.chain-label { flex: 1; font-size: 24rpx; color: $v2-text-2; }
+	.chain-value { font-size: 24rpx; color: $v2-text; }
+	.copy { margin-left: 16rpx; font-size: 24rpx; color: $v2-text-3; }
 
 	.nav { position: fixed; top: 0; left: 0; right: 0; z-index: 90; }
 	.nav-bar { height: 88rpx; flex-direction: row; align-items: center; padding: 0 12rpx; }
-	.nav-btn { width: 72rpx; height: 88rpx; align-items: center; justify-content: center; }
-	.nav-back { width: 30rpx; height: 42rpx; }
+	.nav-btn { width: 64rpx; height: 64rpx; margin: 0 6rpx; border-radius: 32rpx; background-color: $color-nav-float-bg; align-items: center; justify-content: center; }
+	.nav-back { width: 24rpx; height: 34rpx; }
 	.nav-space { flex: 1; }
-	.nav-img { width: 40rpx; height: 40rpx; }
+	.nav-img { width: 36rpx; height: 36rpx; }
 
-	.bottom { position: fixed; left: 0; right: 0; bottom: 0; flex-direction: row; align-items: center; padding: 16rpx 18rpx 0; background-color: $color-bg; }
+	.bottom { position: fixed; left: 0; right: 0; bottom: 0; flex-direction: row; align-items: center; padding: 18rpx 24rpx 0; background-color: $v2-card; box-shadow: $v2-shadow-card; }
 	.bottom-price { flex: 1; flex-direction: row; align-items: flex-end; }
-	.bottom-num { font-size: 44rpx; color: $color-text; }
-	.btn { width: 280rpx; height: 80rpx; margin-left: 16rpx; border-radius: $radius-pill; background-color: $color-text; align-items: center; justify-content: center; }
-	.btn-light { width: 200rpx; background-color: $color-bg-block; }
-	.btn-text { font-size: $font-sm; color: $color-white; }
-	.btn-text-dark { color: $color-text; }
+	.bottom-num { font-size: 44rpx; font-weight: 700; color: $v2-text; }
+	.btn { width: 240rpx; height: 84rpx; margin-left: 16rpx; border-radius: $radius-pill; background-color: $v2-text; align-items: center; justify-content: center; }
+	.btn-light { width: 200rpx; background-color: $v2-card; border: 1rpx solid $v2-line; }
+	.btn-text { font-size: 30rpx; font-weight: 700; color: $color-white; }
+	.btn-text-dark { color: $v2-text; font-weight: 400; }
 </style>
