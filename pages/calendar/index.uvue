@@ -152,18 +152,18 @@
 </script>
 
 <style lang="scss">
-	.page { background-color: $color-bg; padding-bottom: 60rpx; }
+	.page { background-color: $v2-bg; padding-bottom: 60rpx; }
 	/* 时间轴：左侧竖线，圆点用负 margin 压在竖线上 */
-	.timeline { margin-left: 28rpx; border-left: 2rpx solid $color-timeline-line; overflow: visible; }
+	.timeline { margin: 20rpx 0 0 40rpx; border-left: 2rpx dashed $v2-gold-light; overflow: visible; }
 	.day { overflow: visible; }
 	.slot { padding: 10rpx 18rpx 10rpx 0; overflow: visible; }
 	.slot-head { flex-direction: row; align-items: flex-start; overflow: visible; }
-	.dot { width: 16rpx; height: 16rpx; border-radius: 8rpx; background-color: $color-text-4; margin-left: -9rpx; margin-top: 18rpx; }
+	.dot { width: 16rpx; height: 16rpx; border-radius: 8rpx; background-color: $v2-gold-light; margin-left: -9rpx; margin-top: 18rpx; }
 	.dot-day { width: 18rpx; height: 18rpx; border-radius: 9rpx; margin-left: -10rpx; }
-	.dot-active { background-color: $color-primary; }
+	.dot-active { background-color: $v2-price; }
 	.slot-texts { margin-left: 18rpx; }
-	.day-text { font-size: $font-lg; font-weight: 700; color: $color-text; line-height: 52rpx; }
-	.time-text { font-size: $font-md; color: $color-text-3; line-height: 52rpx; }
-	.card-wrap { margin: 20rpx 0 20rpx 28rpx; }
+	.day-text { font-size: 30rpx; font-weight: 700; color: $v2-text; line-height: 48rpx; }
+	.time-text { font-size: 24rpx; color: $v2-text-3; line-height: 40rpx; }
+	.card-wrap { margin: 16rpx 32rpx 16rpx 24rpx; }
 	.nav-mine { font-size: $font-sm; color: $color-text; padding: 0 14rpx; }
 </style>
