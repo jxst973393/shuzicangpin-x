@@ -185,3 +185,24 @@ $color-topic-bg-2: #1E3B33;
 $color-card-border: #F0EEEE;     // 藏品卡片细描边
 $color-badge-dark: rgba(0, 0, 0, 0.45); // 图片角标深色半透明底
 $color-nav-float-bg: rgba(255, 255, 255, 0.85); // 悬浮在图片上的导航按钮底色
+
+/* ========== 新版 UI（design/v2，2026-10-31）：设计稿宽 375px，1px = 2rpx ========== */
+$v2-bg: #F7F5F2;              // 页面底色（暖灰白）
+$v2-card: #FFFFFF;            // 卡片底
+$v2-text: #1F1A17;            // 主文字
+$v2-text-2: #6B645E;          // 次文字
+$v2-text-3: #A39C95;          // 辅助文字（时间、更多）
+$v2-line: #EEEAE4;            // 分割线
+$v2-gold: #B08A57;            // 金色点缀（时间轴、图标）
+$v2-gold-light: #E8D2A8;      // 浅金（集市标题、标签）
+$v2-gold-bg: #F6EEE2;         // 浅金底（限量份数标签等）
+$v2-price: #A3282B;           // 价格红
+$v2-dark: #1E1B18;            // 深色卡片（收藏集市）
+$v2-dark-2: #2E2924;          // 深色卡片内的块
+$v2-mask: rgba(0, 0, 0, 0.35);       // 图片上的文字遮罩
+$v2-white-80: rgba(255, 255, 255, 0.8);
+$v2-search-bg: rgba(255, 255, 255, 0.75); // 头图上的搜索框
+$v2-tabbar-bg: rgba(255, 255, 255, 0.94);
+$v2-radius-card: 16rpx;       // 卡片圆角（8px）
+$v2-radius-lg: 24rpx;         // 大卡片圆角（12px）
+$v2-shadow-card: 0 4rpx 16rpx rgba(31, 26, 23, 0.06);

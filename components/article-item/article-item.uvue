@@ -1,5 +1,5 @@
 <template>
-	<!-- 文章列表项：左侧标题/作者/时间，右侧封面 -->
+	<!-- 文章列表项（design/v2 H17）：左侧标题 / 作者 / 发布时间，右侧方形封面，底部分割线 -->
 	<view class="item" @click="emit('select', item)">
 		<view class="info">
 			<text class="title">{{ item.title }}</text>
@@ -21,12 +21,12 @@
 </script>
 
 <style lang="scss">
-	.item { flex-direction: row; align-items: flex-start; padding-top: 22rpx; }
-	.info { flex: 1; height: 186rpx; margin-right: 26rpx; justify-content: flex-end; border-bottom: 1rpx solid $color-border; padding-bottom: 12rpx; }
-	.title { font-size: $font-md; color: $color-text; font-weight: 700; line-height: 44rpx; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-	.author { font-size: $font-base; color: $color-text-3; margin-top: 10rpx; line-height: 40rpx; }
-	.time { margin-top: 18rpx; flex-direction: row; }
-	.time-text { white-space: nowrap; font-size: $font-sm; color: $color-text-4; }
-	.time-value { margin-left: 16rpx; }
-	.cover { width: 150rpx; height: 150rpx; border-radius: $radius-sm; }
+	.item { flex-direction: row; align-items: center; padding: 24rpx 0; border-bottom: 1rpx solid $v2-line; }
+	.info { flex: 1; margin-right: 24rpx; }
+	.title { font-size: 30rpx; color: $v2-text; font-weight: 500; line-height: 42rpx; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.author { font-size: 26rpx; color: $v2-text-2; margin-top: 12rpx; line-height: 36rpx; }
+	.time { margin-top: 12rpx; flex-direction: row; }
+	.time-text { white-space: nowrap; font-size: 24rpx; color: $v2-text-3; }
+	.time-value { margin-left: 12rpx; }
+	.cover { width: 128rpx; height: 128rpx; border-radius: $v2-radius-card; background-color: $v2-line; }
 </style>

@@ -29,13 +29,14 @@
 
 <style lang="scss">
 	.nav { position: fixed; top: 0; left: 0; right: 0; z-index: 90; }
-	.nav-solid { background-color: $color-bg; }
-	.bar { height: 112rpx; flex-direction: row; align-items: center; padding: 0 30rpx; }
-	.search { flex: 1; height: 68rpx; margin-right: 40rpx; flex-direction: row; align-items: center; padding: 0 24rpx; background-color: $color-search-bg; border-radius: $radius-md; }
-	.search-solid { background-color: $color-bg-block; }
-	.icon-search { width: 36rpx; height: 36rpx; }
-	.icon-menu { width: 40rpx; height: 42rpx; margin-right: 24rpx; }
-	.divider { width: 2rpx; height: 28rpx; background-color: $color-text-3; margin: 0 20rpx; }
-	.placeholder { flex: 1; white-space: nowrap; overflow: hidden; font-size: $font-base; color: $color-text-2; }
-	.icon-btn { width: 40rpx; height: 44rpx; margin-left: 40rpx; }
+	.nav-solid { background-color: $v2-bg; }
+	.bar { height: 100rpx; flex-direction: row; align-items: center; padding: 0 32rpx; }
+	/* 新版：半透明白色胶囊搜索框（design/v2 H17） */
+	.search { flex: 1; height: 60rpx; margin-right: 28rpx; flex-direction: row; align-items: center; padding: 0 24rpx; background-color: $v2-search-bg; border-radius: $radius-pill; }
+	.search-solid { background-color: $v2-card; }
+	.icon-search { width: 30rpx; height: 30rpx; }
+	.icon-menu { width: 36rpx; height: 38rpx; margin-right: 20rpx; }
+	.divider { width: 0; height: 0; margin: 0 6rpx; }
+	.placeholder { flex: 1; white-space: nowrap; overflow: hidden; font-size: 26rpx; color: $v2-text-2; }
+	.icon-btn { width: 40rpx; height: 42rpx; margin-left: 28rpx; }
 </style>

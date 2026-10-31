@@ -1,10 +1,10 @@
 <template>
-	<!-- 自定义底部导航：design/首页.png 悬浮胶囊样式；普通态深灰图标，选中态品牌红图标 + 文字 -->
+	<!-- 自定义底部导航（design/v2 H17 首页底部）：通栏圆角悬浮条，四个 Tab 图标在上、文字在下；选中态彩色图标 + 深色粗体文字 -->
 	<view class="wrap" :style="{ bottom: bottom + 'px' }">
 		<view class="bar">
 			<view v-for="t in tabs" :key="t.key" :class="current == t.key ? 'item item-active' : 'item'" @click="go(t)">
 				<image class="icon" :src="iconOf(t)" mode="aspectFit" />
-				<text v-if="current == t.key" class="text">{{ t.text }}</text>
+				<text :class="current == t.key ? 'text text-active' : 'text'">{{ t.text }}</text>
 			</view>
 		</view>
 	</view>
@@ -42,9 +42,10 @@
 
 <style lang="scss">
 	.wrap { position: fixed; left: 0; right: 0; z-index: 99; align-items: center; overflow: visible; }
-	.bar { width: 596rpx; height: $tabbar-height; padding: 0 8rpx; flex-direction: row; align-items: center; background-color: $color-tabbar-bg; border-radius: $radius-pill; box-shadow: $shadow-tabbar; overflow: visible; }
-	.item { flex: 1; height: 104rpx; flex-direction: row; align-items: center; justify-content: center; border-radius: $radius-pill; }
-	.item-active { flex: 0 0 166rpx; background-color: $color-bg; box-shadow: $shadow-tab-active; }
+	.bar { width: 686rpx; height: 112rpx; flex-direction: row; align-items: center; background-color: $v2-tabbar-bg; border-radius: $radius-pill; box-shadow: $shadow-tabbar; }
+	.item { flex: 1; height: 112rpx; align-items: center; justify-content: center; }
+	.item-active { }
 	.icon { width: 48rpx; height: 48rpx; }
-	.text { white-space: nowrap; font-size: $font-base; color: $color-text; margin-left: 12rpx; }
+	.text { margin-top: 4rpx; white-space: nowrap; font-size: 22rpx; color: $v2-text-3; }
+	.text-active { color: $v2-text; font-weight: 700; }
 </style>
