@@ -1,5 +1,5 @@
 <template>
-	<!-- 购物车（design/购物车.png）：按加入日期分组，勾选、数量加减、长按删除，底部合计
+	<!-- 购物车（新版 design/v2 M09；旧版 design/购物车.png）：按加入日期分组，勾选、数量加减、长按删除，底部合计
 	     数据来自 api/shop.uts（MOCK_SHOP 切换假数据 / 真实接口）；结算用默认收货地址，没有地址先去添加。入口：商城右上角、商品详情顶部 -->
 	<view class="page" :style="{ paddingBottom: (bottomPad + 120) + 'px' }">
 		<page-nav title="购物车">
@@ -30,9 +30,14 @@
 		</view>
 		<list-status v-if="status != 'done' || items.length == 0" :status="status == 'done' ? 'empty' : status" empty-text="购物车是空的" @retry="load" />
 
+		<!-- 底栏（design/v2 M09）：合计 + 结算（N）；管理模式下为删除所选 -->
 		<view class="bottom" :style="{ paddingBottom: bottomPad + 'px' }">
-			<view v-if="editing" class="btn btn-danger" @click="removeChecked"><text class="btn-text">删除所选（{{ checkedCount }}）</text></view>
-			<view v-else :class="checkedCount > 0 ? 'btn' : 'btn btn-disabled'" @click="checkout"><text class="btn-text">总计 ¥{{ totalText }}</text></view>
+			<view class="sum">
+				<text class="sum-label">合计</text>
+				<text class="sum-value">¥{{ totalText }}</text>
+			</view>
+			<view v-if="editing" class="btn btn-danger" @click="removeChecked"><text class="btn-text">删除（{{ checkedCount }}）</text></view>
+			<view v-else :class="checkedCount > 0 ? 'btn' : 'btn btn-disabled'" @click="checkout"><text class="btn-text">结算（{{ checkedCount }}）</text></view>
 		</view>
 	</view>
 </template>
@@ -160,29 +165,32 @@
 </script>
 
 <style lang="scss">
-	.page { background-color: $color-bg-page; }
-	.nav-text { font-size: $font-sm; color: $color-text; padding: 0 14rpx; }
-	.group { margin: 10rpx 18rpx 10rpx; padding: 10rpx 22rpx 0 22rpx; background-color: $color-bg; border-radius: $radius-lg; }
-	.date { font-size: $font-sm; color: $color-text-4; }
-	.item { flex-direction: row; align-items: center; padding: 8rpx 0 24rpx; }
-	.item-line { border-bottom: 1rpx solid $color-bg-block; margin-bottom: 16rpx; }
-	.check { margin-right: 20rpx; width: 32rpx; height: 32rpx; border-radius: 16rpx; border: 2rpx solid $color-border; align-items: center; justify-content: center; }
-	.check-on { background-color: $color-text; border-color: $color-text; }
+	.page { background-color: $v2-bg; }
+	.nav-text { font-size: 26rpx; color: $v2-text; padding: 0 14rpx; }
+	.group { margin: 0 32rpx; }
+	.date { padding: 24rpx 0 16rpx; font-size: 24rpx; color: $v2-text-2; }
+	.item { flex-direction: row; align-items: center; margin-bottom: 16rpx; padding: 22rpx 22rpx 22rpx 20rpx; border-radius: $v2-radius-lg; background-color: $v2-card; }
+	.item-line { }
+	.check { margin-right: 18rpx; width: 34rpx; height: 34rpx; border-radius: 17rpx; border: 2rpx solid $v2-text-3; align-items: center; justify-content: center; }
+	.check-on { background-color: $v2-text; border-color: $v2-text; }
 	.check-mark { font-size: 20rpx; color: $color-white; }
-	.img { width: 150rpx; height: 150rpx; border-radius: $radius-sm; }
-	.info { flex: 1; margin-left: 16rpx; }
-	.name { font-size: $font-md; color: $color-text; }
-	.spec { margin-top: 4rpx; font-size: $font-sm; color: $color-text-3; }
-	.price-line { margin-top: 6rpx; flex-direction: row; align-items: center; }
-	.yen { font-size: $font-sm; color: $color-text; }
-	.price { flex: 1; font-size: $font-xl; color: $color-text; }
-	.stepper { flex-direction: row; align-items: center; }
-	.step { width: 44rpx; height: 44rpx; border-radius: 22rpx; background-color: $color-bg-block; align-items: center; justify-content: center; }
-	.step-text { font-size: $font-md; color: $color-text; }
-	.qty { width: 70rpx; text-align: center; font-size: $font-md; color: $color-text; }
-	.bottom { position: fixed; left: 0; right: 0; bottom: 0; padding: 16rpx 30rpx 0; }
-	.btn { height: 100rpx; border-radius: $radius-pill; background-color: $color-text; align-items: center; justify-content: center; }
-	.btn-disabled { background-color: $color-disabled; }
-	.btn-danger { background-color: $color-primary; }
-	.btn-text { font-size: $font-md; color: $color-white; }
+	.img { width: 160rpx; height: 160rpx; border-radius: 12rpx; background-color: $v2-line; }
+	.info { flex: 1; margin-left: 20rpx; }
+	.name { font-size: 28rpx; font-weight: 700; color: $v2-text; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.spec { margin-top: 10rpx; font-size: 22rpx; color: $v2-text-3; }
+	.price-line { margin-top: 14rpx; flex-direction: row; align-items: center; }
+	.yen { font-size: 24rpx; font-weight: 700; color: $v2-text; }
+	.price { flex: 1; font-size: 32rpx; font-weight: 700; color: $v2-text; }
+	.stepper { flex-direction: row; align-items: center; border: 1rpx solid $v2-line; border-radius: 10rpx; }
+	.step { width: 52rpx; height: 52rpx; align-items: center; justify-content: center; }
+	.step-text { font-size: 30rpx; color: $v2-text-2; }
+	.qty { width: 64rpx; height: 52rpx; line-height: 52rpx; text-align: center; font-size: 26rpx; color: $v2-text; border-left: 1rpx solid $v2-line; border-right: 1rpx solid $v2-line; }
+	.bottom { position: fixed; left: 0; right: 0; bottom: 0; flex-direction: row; align-items: center; padding: 16rpx 32rpx 0; background-color: $v2-card; box-shadow: $v2-shadow-card; }
+	.sum { flex: 1; flex-direction: row; align-items: center; justify-content: flex-end; margin-right: 24rpx; }
+	.sum-label { font-size: 24rpx; color: $v2-text-2; }
+	.sum-value { margin-left: 10rpx; font-size: 36rpx; font-weight: 700; color: $v2-price; }
+	.btn { height: 88rpx; padding: 0 44rpx; border-radius: $radius-pill; background-color: $v2-text; align-items: center; justify-content: center; }
+	.btn-disabled { background-color: $v2-text-3; }
+	.btn-danger { background-color: $v2-price; }
+	.btn-text { font-size: 30rpx; font-weight: 700; color: $color-white; }
 </style>
