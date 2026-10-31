@@ -116,7 +116,7 @@
 	.row { flex-direction: row; align-items: center; height: 112rpx; border-bottom: 1rpx solid $color-line-login; }
 	.label { width: 160rpx; font-size: $font-md; color: $color-text; white-space: nowrap; }
 	.input { flex: 1; height: 100%; font-size: $font-md; color: $color-text; }
-	.btn { margin-top: 80rpx; height: 96rpx; border-radius: $radius-md; background-color: $color-primary; align-items: center; justify-content: center; }
+	.btn { margin-top: 80rpx; height: 88rpx; border-radius: $radius-pill; background-color: $v2-text; align-items: center; justify-content: center; }
 	.btn-disabled { background-color: $color-disabled; }
 	.btn-text { font-size: $font-md; color: $color-white; font-weight: 500; }
 	.skip { margin-top: 32rpx; text-align: center; font-size: $font-base; color: $color-text-3; padding: 10rpx; }

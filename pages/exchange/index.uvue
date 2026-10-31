@@ -185,7 +185,7 @@
 	.bottom { position: fixed; left: 0; right: 0; bottom: 0; padding: 16rpx 30rpx 0; background-color: $color-bg-page; }
 	.agree { flex-direction: row; align-items: center; justify-content: center; margin-bottom: 16rpx; }
 	.check { width: 26rpx; height: 26rpx; border: 1rpx solid $color-primary; border-radius: 4rpx; align-items: center; justify-content: center; }
-	.check-on { background-color: $color-primary; }
+	.check-on { background-color: $v2-text; }
 	.check-mark { font-size: 18rpx; color: $color-white; }
 	.agree-text { margin-left: 10rpx; font-size: 22rpx; color: $color-text-3; }
 	.btn { height: 96rpx; border-radius: $radius-pill; background-color: $color-text; align-items: center; justify-content: center; }

@@ -61,7 +61,7 @@
 	.body { padding: 20rpx 40rpx 0; }
 	.tip { font-size: $font-sm; line-height: 40rpx; color: $color-text-3; }
 	.form { margin-top: 24rpx; border-top: 1rpx solid $color-line-login; }
-	.btn { margin-top: 80rpx; height: 96rpx; border-radius: $radius-md; background-color: $color-primary; align-items: center; justify-content: center; }
+	.btn { margin-top: 80rpx; height: 88rpx; border-radius: $radius-pill; background-color: $v2-text; align-items: center; justify-content: center; }
 	.btn-disabled { background-color: $color-disabled; }
 	.btn-text { font-size: $font-md; color: $color-white; font-weight: 500; }
 </style>

@@ -70,10 +70,10 @@
 	.form { margin-top: 16rpx; border-top: 1rpx solid $color-line-login; }
 	.agree { margin-top: 30rpx; flex-direction: row; align-items: center; }
 	.check { width: 30rpx; height: 30rpx; border: 1rpx solid $color-primary; border-radius: 4rpx; align-items: center; justify-content: center; }
-	.check-on { background-color: $color-primary; }
+	.check-on { background-color: $v2-text; }
 	.check-mark { font-size: 20rpx; color: $color-white; }
 	.agree-text { margin-left: 12rpx; font-size: $font-sm; color: $color-text-3; }
-	.btn { margin-top: 50rpx; height: 96rpx; border-radius: $radius-md; background-color: $color-primary; align-items: center; justify-content: center; }
+	.btn { margin-top: 50rpx; height: 88rpx; border-radius: $radius-pill; background-color: $v2-text; align-items: center; justify-content: center; }
 	.btn-disabled { background-color: $color-disabled; }
 	.btn-text { font-size: $font-md; color: $color-white; font-weight: 500; }
 </style>

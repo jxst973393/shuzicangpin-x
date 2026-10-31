@@ -175,7 +175,7 @@
 	.group { margin-top: 20rpx; font-size: $font-md; color: $color-text; }
 	.chips { flex-direction: row; flex-wrap: wrap; justify-content: space-between; }
 	.chip { width: 244rpx; height: 72rpx; line-height: 72rpx; margin-top: 24rpx; text-align: center; border-radius: $radius-pill; background-color: $color-bg; font-size: $font-sm; color: $color-text-2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-	.chip-on { background-color: $color-primary; color: $color-white; }
+	.chip-on { background-color: $v2-text; color: $color-white; }
 	.drawer-btns { flex-direction: row; justify-content: space-between; padding-top: 20rpx; }
 	.dbtn { width: 244rpx; height: 90rpx; border-radius: $radius-pill; background-color: $color-text; align-items: center; justify-content: center; }
 	.dbtn-gray { background-color: $color-disabled; }

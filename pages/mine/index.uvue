@@ -604,7 +604,7 @@
 	.guest-logo-text { font-size: 44rpx; color: $color-white; font-weight: 700; } /* 占位：拿到 App 图标后换成 image */
 	.guest-title { margin-top: 48rpx; font-size: $font-xl; font-weight: 700; color: $color-text; }
 	.guest-desc { margin-top: 16rpx; font-size: $font-base; color: $color-text-3; }
-	.guest-btn { margin-top: 80rpx; width: 100%; height: 96rpx; border-radius: $radius-md; background-color: $color-primary; align-items: center; justify-content: center; }
+	.guest-btn { margin-top: 80rpx; width: 100%; height: 88rpx; border-radius: $radius-pill; background-color: $v2-text; align-items: center; justify-content: center; }
 	.guest-btn-text { font-size: $font-md; color: $color-white; font-weight: 500; }
 	.guest-tip { margin-top: 24rpx; font-size: $font-sm; color: $color-text-4; }
 
