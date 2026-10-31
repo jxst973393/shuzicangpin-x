@@ -3,6 +3,8 @@
 设计稿共 174 张，宽 375px（1px = 2rpx）。功能不变，只重做布局和样式。
 状态：✅ 已按新版改完 ｜ ⬜ 待改 ｜ ➕ 新设计里新增的页面或弹层
 
+全局：旧样式变量已改为新版配色；二级导航 page-nav、设置行 setting-cell、订单卡、场次卡、商品卡、帖子卡、文字 Tab 已按新版调整，未逐页重做的页面也会整体接近新风格。
+
 改造顺序：①基础（样式变量、底部导航、顶部栏）→ ②首页 → ③商城 / 藏品详情 / 下单 → ④集市 → ⑤我的 / 订单 / 售后 → ⑥社区 → ⑦设置及其他 → ⑧各类弹层、支付和结果页
 
 ## ① 基础 / ② 首页
@@ -15,11 +17,11 @@
 | H17 文章条目 | `components/article-item` | ✅ |
 | H18 更多活动 | `pages/play/index`（合成活动） | ⬜ |
 | H01 公告详情 | `pages/notice/detail` | ⬜ |
-| H02 发售日历 | `pages/calendar/index` | ⬜ |
+| H02 发售日历 | `pages/calendar/index` | ✅ |
 | H11 消息、U06 消息通知、X_MESSAGES_CHAT* 私信 | `pages/message/*` | ⬜（私信 ➕，后端无接口） |
 | X_SEARCH 搜索 | `pages/search/index` | ⬜ |
 | P01 侧边栏 | `components/side-drawer` | ⬜ |
-| L01–L03、X_LOGIN_* 登录 | `pages/login/*` | ⬜ |
+| L01–L03、X_LOGIN_* 登录 | `pages/login/*` | ✅ |
 
 ## ③ 商城 / 藏品 / 下单
 
@@ -30,7 +32,7 @@
 | M03 实物藏品详情、M06 文脉藏品详情 | `pages/goods/detail` |✅ |
 | M05 文脉专区、M07 确认文脉兑换、X_POINTS 文脉积分记录 | `pages/wenmai/*` | ⬜ |
 | M11 品牌专区 | `pages/product/list` | ⬜ |
-| M08 确认订单、M09 购物车、X_CART_* | `pages/cart/index`、下单确认 | ⬜（确认订单页 ➕） |
+| M08 确认订单、M09 购物车、X_CART_* | `pages/cart/index`、下单确认 | ✅ |
 | X_PAY_*、X_PASSWORD_PAY*、X_SUCCESS_* | 支付密码弹窗、支付结果页 | ⬜（结果页 ➕） |
 | M01 分享 | `components/share-poster` | ⬜ |
 
@@ -38,7 +40,7 @@
 
 | 设计稿 | 页面 | 状态 |
 |---|---|---|
-| H15 / H16 集市列表 / 宫格 | `pages/market/index` | ⬜ |
+| H15 / H16 集市列表 / 宫格 | `pages/market/index` | ✅ |
 | H05 / H06 市场详情 | `pages/market/detail` | ⬜ |
 | H07 成交记录 | `pages/market/deals` | ⬜ |
 | H08 / H09 批量购买、X_BATCH_PARAMS | `components/batch-sheet`、批量订单 | ⬜ |
@@ -53,7 +55,7 @@
 | P02 / P04 我的 | `pages/mine/index` |✅ |
 | U07 我的个人主页、U10 他人主页、X_AUTHOR_* | `pages/user/home` | ⬜ |
 | P06 我的钱包 | `pages/wallet/index` | ⬜ |
-| P05 我的订单、X_ORDERS_* | `pages/order/list`、`pages/order/shop` | ⬜ |
+| P05 我的订单、X_ORDERS_* | `pages/order/list`、`pages/order/shop` | ✅ |
 | P14–P19 订单详情（邮寄 / 寄存）、X_ORDER_* | `pages/order/detail`、`shop-detail` | ⬜ |
 | H14 数字藏品订单、P07 批量购买订单、P08 挂售详情 | 订单相关页 | ⬜ |
 | P02 售后类型、P11–P13 申请、P22 原因、X_AFTERSALE_* | `pages/aftersale/*` | ⬜（进度页 ➕） |
