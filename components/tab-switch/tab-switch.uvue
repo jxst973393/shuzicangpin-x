@@ -1,5 +1,5 @@
 <template>
-	<!-- 文字 Tab：选中加粗放大 + 红色下划线。center 为居中均分样式（我的页） -->
+	<!-- 文字 Tab（design/v2）：选中深色加粗 + 深色短下划线。center 为居中均分样式（我的页） -->
 	<view :class="center ? 'tabs tabs-center' : 'tabs'">
 		<view v-for="t in tabs" :key="t.value" :class="center ? 'tab tab-center' : 'tab'" @click="select(t)">
 			<text :class="textClass(t)">{{ t.label }}</text>
@@ -35,11 +35,11 @@
 <style lang="scss">
 	.tabs { flex-direction: row; align-items: flex-end; height: 88rpx; }
 	.tabs-center { justify-content: center; }
-	.tab { margin-right: 56rpx; height: 88rpx; justify-content: center; align-items: center; }
+	.tab { margin-right: 64rpx; height: 88rpx; justify-content: center; align-items: center; }
 	.tab-center { flex: 1; margin-right: 0; }
-	.text { white-space: nowrap; font-size: $font-md; color: $color-text-2; }
-	.text-active { font-size: $font-lg; color: $color-text; font-weight: 700; }
-	.text-center { font-size: $font-md; color: $color-text-3; }
-	.text-center-active { font-size: $font-md; color: $color-text; font-weight: 700; }
-	.line { position: absolute; left: 50%; bottom: 6rpx; width: 40rpx; height: 4rpx; margin-left: -20rpx; background-color: $color-primary; border-radius: 2rpx; }
+	.text { white-space: nowrap; font-size: 28rpx; color: $v2-text-3; }
+	.text-active { font-size: 30rpx; color: $v2-text; font-weight: 700; }
+	.text-center { font-size: 30rpx; color: $v2-text-3; }
+	.text-center-active { font-size: 30rpx; color: $v2-text; font-weight: 700; }
+	.line { position: absolute; left: 50%; bottom: 6rpx; width: 40rpx; height: 6rpx; margin-left: -20rpx; background-color: $v2-text; border-radius: 2rpx; }
 </style>

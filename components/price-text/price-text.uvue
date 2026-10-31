@@ -8,6 +8,6 @@
 </script>
 
 <style lang="scss">
-	.price { white-space: nowrap; font-size: $font-md; color: $color-text; font-weight: 500; }
+	.price { white-space: nowrap; font-size: 28rpx; color: $v2-text; font-weight: 500; }
 	.price-light { color: $color-white; font-size: $font-lg; }
 </style>
