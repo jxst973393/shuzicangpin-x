@@ -23,7 +23,7 @@
  * 入口受 FEATURE_MARKET 控制（合规未确认前可关闭）
  */
 import { fillList, fillPage, orDemo } from '@/utils/demo.uts'
-import { MarketCategory, MarketGoods, MarketInfo, Consignment, WantOrder, MyListing, MyWant, PreLockItem, DealRecord, PageResult, FloorTrend, FloorPoint } from '@/types/index.uts'
+import { MarketCategory, MarketGoods, MarketInfo, Consignment, WantOrder, MyListing, MyWant, PreLockItem, DealRecord, PageResult, FloorTrend, FloorPoint, IssuerNotice } from '@/types/index.uts'
 import { MOCK_MARKET, MOCK_DEALS, MOCK_PENDING } from '@/config/env.uts'
 import { get, post } from '@/utils/request.uts'
 import { asObj, jStr, jNum, jStrAny, jNumAny, jBoolAny, jArr, rawPage } from '@/utils/json.uts'
@@ -139,6 +139,27 @@ async function fetchMarketInfo(collectionId: string): Promise<MarketInfo> {
 		lastDealTime: jStrAny(o, ['lastDealTime', 'dealTime']),
 		followed: jBoolAny(o, ['followed', 'isFollowed', 'isFollow'], false)
 	} as MarketInfo
+}
+
+/**
+ * 发行方公告（后端暂无接口，约定见 docs/缺失接口清单.md）：GET /api/market/issuerNotice?collectionId=
+ * 返回 { id, title, content, noticeNo, publishDate, verified }；没有公告返回 null，页面不显示公告卡
+ * MOCK_PENDING = true 时用演示公告；接口不存在 / 失败时返回 null
+ */
+export async function getIssuerNotice(collectionId: string): Promise<IssuerNotice | null> {
+	if (MOCK_PENDING) {
+		return await delay<IssuerNotice | null>({ id: 'demo', title: '关于开启二级寄售与确权流转的官方说明', content: '本件藏品已全面接入链上存证合规交易机制，持有者可通过寄售市场以智能合约形式撮合流转，资金受官方托管。', noticeNo: 'ANN-20240518-09', date: '2024-05-18', verified: true } as IssuerNotice)
+	}
+	try {
+		const raw = await get(`/api/market/issuerNotice?collectionId=${collectionId}`, null)
+		if (raw == null) return null
+		const o = asObj(raw)
+		const title = jStr(o, 'title')
+		if (title == '') return null
+		return { id: jStr(o, 'id'), title: title, content: jStrAny(o, ['content', 'summary']), noticeNo: jStrAny(o, ['noticeNo', 'code']), date: jStrAny(o, ['publishDate', 'date', 'createTime']).substring(0, 10), verified: jBoolAny(o, ['verified', 'certified'], true) } as IssuerNotice
+	} catch (e) {
+		return null
+	}
 }
 
 /**

@@ -71,6 +71,24 @@
 				</view>
 			</view>
 
+			<!-- 发行方公告（接口返回才显示） -->
+			<view v-if="notice != null" class="card">
+				<view class="card-head">
+					<view class="notice-head">
+						<text class="card-title">发行方公告</text>
+						<view v-if="noticeView.verified" class="notice-badge"><text class="notice-badge-text">认证发行方</text></view>
+					</view>
+					<text class="card-sub">{{ noticeView.date }}</text>
+				</view>
+				<view class="notice-box">
+					<text class="notice-title">{{ noticeView.title }}</text>
+					<text class="notice-content">{{ noticeView.content }}</text>
+					<view class="notice-foot">
+						<text class="notice-no">{{ noticeView.noticeNo != '' ? `公告编号：${noticeView.noticeNo}` : '' }}</text>
+					</view>
+				</view>
+			</view>
+
 			<!-- 当前寄售 / 当前求购 -->
 			<view class="card">
 				<view class="tabs">
@@ -141,8 +159,8 @@
 </template>
 
 <script setup lang="uts">
-	import { MarketInfo, Consignment, WantOrder, PageResult, FloorTrend, FloorPoint } from '@/types/index.uts'
-	import { getMarketInfo, getFloorTrend, toggleCollectionFollow, getConsignments, getWantOrders, buyConsignment, pushWant, sellToWant, preLockBatch } from '@/api/market.uts'
+	import { IssuerNotice, MarketInfo, Consignment, WantOrder, PageResult, FloorTrend, FloorPoint } from '@/types/index.uts'
+	import { getIssuerNotice, getMarketInfo, getFloorTrend, toggleCollectionFollow, getConsignments, getWantOrders, buyConsignment, pushWant, sellToWant, preLockBatch } from '@/api/market.uts'
 	import { requireLogin, requireRealName } from '@/utils/auth.uts'
 	import { handleOrderResult } from '@/utils/order-actions.uts'
 	import { errorMessage } from '@/utils/validate.uts'
@@ -156,6 +174,15 @@
 	const m = computed((): MarketInfo => info.value ?? EMPTY_INFO)
 	const infoError = ref(false)
 	const tab = ref('sell')
+
+	// 发行方公告（没有时为 null，不显示）
+	const notice = ref<IssuerNotice | null>(null)
+	const EMPTY_NOTICE = { id: '', title: '', content: '', noticeNo: '', date: '', verified: false } as IssuerNotice
+	const noticeView = computed((): IssuerNotice => notice.value ?? EMPTY_NOTICE)
+	// 加载发行方公告
+	async function loadNotice(): Promise<void> {
+		notice.value = await getIssuerNotice(collectionId)
+	}
 
 	// 近 7 天地板价走势：只取均价显示在「成交详情」块上，图表在成交详情页
 	const trend = ref<FloorTrend>({ maxPrice: '', avgPrice: '', points: [] as FloorPoint[] } as FloorTrend)
@@ -423,6 +450,7 @@
 		collectionId = options['id'] ?? ''
 		loadInfo()
 		loadTrend()
+		loadNotice()
 		loadConsignments()
 	})
 	onPullDownRefresh(() => { refresh() })
@@ -500,4 +528,12 @@
 	.btn-full { margin-right: 0; }
 	.btn-text { font-size: 32rpx; font-weight: 700; color: $color-white; }
 	.btn-text-dark { color: $v2-text; }
+	.notice-head { flex-direction: row; align-items: center; }
+	.notice-badge { margin-left: 12rpx; padding: 2rpx 12rpx; border-radius: 6rpx; background-color: $v3-wallet-bg; }
+	.notice-badge-text { font-size: 20rpx; color: $v3-wallet-text; }
+	.notice-box { margin-top: 20rpx; padding: 24rpx; border-radius: $v2-radius-card; background-color: $v3-tile-bg; }
+	.notice-title { font-size: 28rpx; font-weight: 700; color: $v2-text; line-height: 42rpx; }
+	.notice-content { margin-top: 12rpx; font-size: 24rpx; line-height: 40rpx; color: $v2-text-2; }
+	.notice-foot { margin-top: 16rpx; padding-top: 14rpx; border-top: 1rpx solid $v2-line; }
+	.notice-no { font-size: 20rpx; color: $v2-text-3; }
 </style>

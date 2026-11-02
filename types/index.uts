@@ -524,6 +524,16 @@ export type MarketInfo = {
 	followed: boolean // 当前用户是否已关注（喜欢）该藏品
 }
 
+// 发行方公告（市场详情，接口待后端补：GET /api/market/issuerNotice?collectionId=）
+export type IssuerNotice = {
+	id: string
+	title: string
+	content: string // 纯文本摘要
+	noticeNo: string // 公告编号
+	date: string // 发布日期 yyyy-MM-dd
+	verified: boolean // 认证发行方
+}
+
 // 地板价走势点（GET /api/market/floorTrend 的 points）
 export type FloorPoint = {
 	label: string // 横轴：按小时 MM-dd HH:00，按天 MM-dd
