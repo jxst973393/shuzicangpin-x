@@ -58,7 +58,7 @@
 
 <style lang="scss">
 	.mask { position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 300; background-color: $color-sheet-mask; justify-content: flex-end; }
-	.sheet { background-color: $color-bg; border-top-left-radius: $radius-xl; border-top-right-radius: $radius-xl; padding: 24rpx 24rpx 0; }
+	.sheet { background-color: $v2-card; border-top-left-radius: $v2-radius-lg; border-top-right-radius: $v2-radius-lg; padding: 24rpx 24rpx 0; }
 	.head { flex-direction: row; align-items: center; height: 70rpx; }
 	.close { width: 50rpx; font-size: $font-xl; color: $color-text-3; }
 	.close-space { width: 50rpx; }

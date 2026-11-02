@@ -123,7 +123,7 @@
 
 <style lang="scss">
 	.mask { position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 300; background-color: $color-sheet-mask; justify-content: flex-end; }
-	.sheet { background-color: $color-bg; border-top-left-radius: $radius-xl; border-top-right-radius: $radius-xl; padding: 30rpx 18rpx 0; }
+	.sheet { background-color: $v2-card; border-top-left-radius: $v2-radius-lg; border-top-right-radius: $v2-radius-lg; padding: 30rpx 18rpx 0; }
 	.title { font-size: $font-md; font-weight: 700; color: $color-text; margin-left: 6rpx; }
 	.card { margin-top: 20rpx; padding: 20rpx 22rpx; border-radius: $radius-lg; background-color: $color-bg-page; }
 	.goods { flex-direction: row; align-items: center; padding-bottom: 16rpx; }
@@ -149,12 +149,12 @@
 	.pay-tip { padding-top: 6rpx; font-size: 22rpx; color: $color-text-4; }
 	.loading { height: 80rpx; line-height: 80rpx; font-size: $font-sm; color: $color-text-4; }
 	.agree { margin-top: 24rpx; flex-direction: row; align-items: center; justify-content: center; }
-	.check { width: 26rpx; height: 26rpx; border: 1rpx solid $color-primary; border-radius: 4rpx; align-items: center; justify-content: center; margin-right: 8rpx; }
-	.check-on { background-color: $color-primary; }
+	.check { width: 26rpx; height: 26rpx; border: 1rpx solid $v2-text; border-radius: 4rpx; align-items: center; justify-content: center; margin-right: 8rpx; }
+	.check-on { background-color: $v3-black; }
 	.check-mark { font-size: 18rpx; color: $color-white; }
 	.agree-text { font-size: 22rpx; color: $color-text-3; }
-	.agree-link { font-size: 22rpx; color: $color-primary; }
-	.btn { margin-top: 20rpx; height: 96rpx; border-radius: $radius-pill; background-color: $color-text; align-items: center; justify-content: center; }
+	.agree-link { font-size: 22rpx; color: $v2-gold; }
+	.btn { margin-top: 20rpx; height: 96rpx; border-radius: $radius-pill; background-color: $v3-black; align-items: center; justify-content: center; }
 	.btn-disabled { background-color: $color-disabled; }
 	.btn-text { font-size: $font-md; color: $color-white; }
 </style>

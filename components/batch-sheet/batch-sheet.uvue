@@ -71,7 +71,7 @@
 
 <style lang="scss">
 	.mask { position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 300; background-color: $color-sheet-mask; justify-content: flex-end; }
-	.sheet { background-color: $color-bg; border-top-left-radius: $radius-xl; border-top-right-radius: $radius-xl; padding: 30rpx 18rpx 0; }
+	.sheet { background-color: $v2-card; border-top-left-radius: $v2-radius-lg; border-top-right-radius: $v2-radius-lg; padding: 30rpx 18rpx 0; }
 	.info { flex-direction: row; }
 	.img { width: 220rpx; height: 220rpx; border-radius: $radius-md; }
 	.info-right { flex: 1; margin-left: 22rpx; padding-top: 20rpx; }
@@ -82,6 +82,6 @@
 	.hint { margin-top: 30rpx; margin-left: 20rpx; font-size: $font-sm; color: $color-text-4; }
 	.input { margin-top: 18rpx; height: 100rpx; padding: 0 22rpx; border-radius: $radius-md; background-color: $color-bg-block; font-size: $font-md; color: $color-text; }
 	.placeholder { color: $color-placeholder; }
-	.btn { margin-top: 50rpx; height: 96rpx; border-radius: $radius-pill; background-color: $color-text; align-items: center; justify-content: center; }
+	.btn { margin-top: 50rpx; height: 96rpx; border-radius: $radius-pill; background-color: $v3-black; align-items: center; justify-content: center; }
 	.btn-text { font-size: $font-md; color: $color-white; font-weight: 500; }
 </style>

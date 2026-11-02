@@ -50,7 +50,7 @@
 | H05 / H06 市场详情（v3 市场详情） | `pages/market/detail` | ✅ 按 v3：流转中心四宫格，走势移到成交详情 |
 | H07 成交记录（v3 成交详情） | `pages/market/deals` | ✅ 按 v3：四统计卡 + 走势区间 + 成交记录 |
 | H08 / H09 批量购买、X_BATCH_PARAMS | `components/batch-sheet`、批量订单 | ⬜ |
-| H03 卖同款、H04 发布寄售、X_LISTING_*、X_LIST_* | 寄售流程 | ⬜ |
+| H03 卖同款、H04 发布寄售、X_LISTING_*、X_LIST_*（v3 市场详情-1 / -2） | `pages/market/sell`、`components/consign-sheet` | ✅ 按 v3 |
 | X_WANTED_* 求购 / 出售 | `components/want-sheet` 等 | ⬜ |
 | H12 / H13 藏品百科（v3 藏品百科） | `pages/market/wiki` | ✅ 按 v3（筛选抽屉沿用旧版） |
 
@@ -90,7 +90,7 @@
 | 设计稿 | 页面 | 状态 |
 |---|---|---|
 | U13 设置、U02 账号与安全、U04 隐私设置、U09 通用设置、X_UTIL_PROFILE_EDIT | `pages/settings/*`、`pages/user/edit` | ⬜ |
-| X_LOGOUT_CONFIRM、X_ACTION_FEEDBACK、X_CONTEXT_INFO | 通用确认 / 提示弹层 | ⬜ |
+| X_LOGOUT_CONFIRM、X_ACTION_FEEDBACK、X_CONTEXT_INFO | 通用确认 / 提示弹层 | ⬜（各底部弹层已统一白底大圆角 + 黑色按钮） |
 
 ## 需要设计方提供
 
