@@ -1,5 +1,5 @@
 <template>
-	<!-- 话题详情（design/话题.png）：深绿头部（话题图、#名称、浏览量、简介）+ 讨论区（默认 / 最新）+ 右侧悬浮发布按钮
+	<!-- 话题详情（design/figma/v3 话题专区.png）：深绿头部（话题图、#名称、浏览量、简介）+ 讨论区（默认 / 最新）+ 右侧悬浮发布按钮
 	     帖子用 post-item；数据见 api/topic.uts（MOCK_TOPIC 时话题信息为假数据，帖子用真实帖子接口按话题名搜索）
 	     参数 id、name；入口：社区帖子上的话题、发布页 -->
 	<view class="page">
@@ -10,7 +10,7 @@
 				<view class="head-info">
 					<view class="head-line">
 						<text class="head-name">#{{ topic?.name ?? name }}</text>
-						<text v-if="(topic?.views ?? '') != ''" class="head-views">{{ topic!.views }}浏览</text>
+						<text v-if="(topic?.views ?? '') != ''" class="head-views">{{ topic?.views ?? '' }}浏览</text>
 					</view>
 					<text class="head-desc">{{ topic?.desc ?? '' }}</text>
 				</view>
@@ -119,22 +119,22 @@
 
 <style lang="scss">
 	.page { background-color: $color-topic-bg; }
-	.header { height: 420rpx; padding-left: 20rpx; background-image: linear-gradient(to bottom, $color-topic-bg, $color-topic-bg-2); }
+	.header { height: 400rpx; padding-left: 20rpx; background-image: linear-gradient(to bottom, $color-topic-bg, $color-topic-bg-2); }
 	.back { width: 72rpx; height: 88rpx; align-items: center; justify-content: center; }
 	.back-img { width: 30rpx; height: 42rpx; }
 	.head { flex-direction: row; align-items: center; margin-top: 10rpx; }
-	.head-img { width: 170rpx; height: 170rpx; border-radius: $radius-lg; }
+	.head-img { width: 128rpx; height: 128rpx; border-radius: $v2-radius-lg; }
 	.head-info { flex: 1; margin-left: 24rpx; }
 	.head-line { flex-direction: row; align-items: flex-end; }
 	.head-name { font-size: 40rpx; font-weight: 700; color: $color-white; }
 	.head-views { margin-left: 18rpx; margin-bottom: 6rpx; font-size: $font-sm; color: $color-white-60; }
 	.head-desc { margin-top: 16rpx; font-size: $font-sm; color: $color-white-80; }
-	.body { margin-top: -30rpx; min-height: 1000rpx; padding: 30rpx 18rpx 60rpx; background-color: $color-bg; border-top-left-radius: $radius-xl; border-top-right-radius: $radius-xl; }
-	.body-head { flex-direction: row; align-items: center; justify-content: space-between; margin-bottom: 10rpx; }
-	.body-title { font-size: $font-lg; font-weight: 700; color: $color-text; }
-	.sort { flex-direction: row; padding: 4rpx; border-radius: $radius-pill; background-color: $color-bg-block; }
-	.sort-item { padding: 6rpx 20rpx; border-radius: $radius-pill; font-size: 22rpx; color: $color-text-3; }
-	.sort-on { background-color: $color-text; color: $color-white; }
-	.fab { position: fixed; right: 20rpx; bottom: 400rpx; width: 96rpx; height: 96rpx; border-radius: 48rpx; background-color: $color-primary; align-items: center; justify-content: center; }
+	.body { margin-top: -40rpx; min-height: 1000rpx; padding: 36rpx 0 60rpx; background-color: $v2-card; border-top-left-radius: $v2-radius-lg; border-top-right-radius: $v2-radius-lg; }
+	.body-head { flex-direction: row; align-items: center; justify-content: space-between; padding: 0 32rpx 8rpx; }
+	.body-title { font-size: 30rpx; font-weight: 700; color: $v2-text; }
+	.sort { flex-direction: row; padding: 4rpx; border-radius: $radius-pill; background-color: $v3-tile-bg; }
+	.sort-item { padding: 8rpx 28rpx; border-radius: $radius-pill; font-size: 24rpx; color: $v2-text-3; }
+	.sort-on { background-color: $v3-black; color: $color-white; }
+	.fab { position: fixed; right: 20rpx; bottom: 400rpx; width: 96rpx; height: 96rpx; border-radius: 48rpx; background-color: $v3-navy; align-items: center; justify-content: center; box-shadow: $shadow-float; }
 	.fab-text { font-size: $font-xl; color: $color-white; }
 </style>
