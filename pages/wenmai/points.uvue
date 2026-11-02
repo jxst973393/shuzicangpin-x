@@ -66,15 +66,15 @@
 </script>
 
 <style lang="scss">
-	.page { flex: 1; background-color: $color-bg; padding-bottom: 40rpx; }
-	.nav-text { font-size: $font-sm; color: $color-text; padding: 0 14rpx; }
-	.head { margin: 20rpx 18rpx; padding: 40rpx 30rpx; border-radius: $radius-lg; background-image: linear-gradient(to right, $color-limit-gold-bg, $color-bg-block); }
-	.head-label { font-size: $font-sm; color: $color-text-3; }
-	.head-value { margin-top: 10rpx; font-size: 56rpx; font-weight: 700; color: $color-text; }
-	.row { flex-direction: row; align-items: center; margin: 0 18rpx; padding: 24rpx 0; border-bottom: 1rpx solid $color-bg-block; }
+	.page { flex: 1; background-color: $v2-card; padding-bottom: 40rpx; }
+	.nav-text { font-size: $font-sm; color: $v2-text; padding: 0 14rpx; }
+	.head { margin: 20rpx 24rpx; padding: 40rpx 32rpx; border-radius: $v2-radius-lg; background-image: linear-gradient(to right, $v2-dark, $v2-dark-2); }
+	.head-label { font-size: $font-sm; color: $v2-white-80; }
+	.head-value { margin-top: 10rpx; font-size: 56rpx; font-weight: 700; color: $v2-gold-light; }
+	.row { flex-direction: row; align-items: center; margin: 0 32rpx; padding: 24rpx 0; border-bottom: 1rpx solid $v3-tile-bg; }
 	.row-info { flex: 1; }
-	.row-title { font-size: $font-base; color: $color-text; }
-	.row-time { margin-top: 6rpx; font-size: 22rpx; color: $color-text-4; }
-	.row-amount { font-size: $font-md; font-weight: 700; color: $color-text; }
-	.row-in { color: $color-primary; }
+	.row-title { font-size: $font-base; color: $v2-text; }
+	.row-time { margin-top: 6rpx; font-size: 22rpx; color: $v2-text-3; }
+	.row-amount { font-size: $font-md; font-weight: 700; color: $v2-text; }
+	.row-in { color: $v2-gold; }
 </style>
