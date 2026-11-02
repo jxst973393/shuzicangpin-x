@@ -714,6 +714,14 @@ export type MessageItem = {
 	link: string // 点击跳转的页面路径，可空
 }
 
+// 私信消息（后端暂无，见 api/message.uts）
+export type ChatMessage = {
+	id: string
+	fromMe: boolean // 是否我发出的
+	content: string
+	time: string // yyyy-MM-dd HH:mm
+}
+
 // 话题详情 / 话题列表项（后端暂无，见 api/topic.uts）
 export type TopicInfo = {
 	id: string

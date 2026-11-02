@@ -6,8 +6,10 @@
  *  - 全部已读    POST /api/message/readAll { type }
  *  - 订阅设置    GET  /api/message/subscribe  → { calendar, activity }
  *  - 修改订阅    POST /api/message/subscribe { calendar, activity }
+ *  - 私信记录    GET  /api/chat/page?targetUserId=&current=&size=  → records[{ id, fromUserId, content, createTime }]（新的在前）
+ *  - 发送私信    POST /api/chat/send { targetUserId, content }
  */
-import { MessageCategory, MessageItem, PageResult } from '@/types/index.uts'
+import { MessageCategory, MessageItem, PageResult, ChatMessage } from '@/types/index.uts'
 import { MOCK_MESSAGE } from '@/config/env.uts'
 import { get, post } from '@/utils/request.uts'
 import { asObj, jStr, jStrAny, jNumAny, jBoolAny, rawPage } from '@/utils/json.uts'
@@ -104,4 +106,34 @@ export async function setSubscribe(s: SubscribeSetting): Promise<void> {
 		return
 	}
 	await post('/api/message/subscribe', { calendar: s.calendar, activity: s.activity } as UTSJSONObject)
+}
+
+// 演示私信（MOCK_MESSAGE 时在内存里收发）
+const mockChats: ChatMessage[] = [
+	{ id: 'c1', fromMe: false, content: '你好，看到你收藏了西汉青铜器，请问还出吗？', time: '2026-11-01 10:20' } as ChatMessage,
+	{ id: 'c2', fromMe: true, content: '暂时不出，谢谢关注～', time: '2026-11-01 10:25' } as ChatMessage
+]
+
+// 后端私信 → ChatMessage（myId 为当前用户 ID，用来判断是否我发出的）
+function toChat(item: any, myId: string): ChatMessage {
+	const o = asObj(item)
+	return { id: jStr(o, 'id'), fromMe: jStrAny(o, ['fromUserId', 'senderId']) == myId, content: jStr(o, 'content'), time: jStrAny(o, ['createTime', 'time']).substring(0, 16) } as ChatMessage
+}
+
+// 私信记录（按时间从早到晚返回，方便页面直接展示）
+export async function getChatMessages(targetUserId: string, myId: string, page: number, pageSize: number): Promise<PageResult<ChatMessage>> {
+	if (MOCK_MESSAGE) return await delay<PageResult<ChatMessage>>({ list: mockChats.slice(), total: mockChats.length } as PageResult<ChatMessage>)
+	const p = rawPage(await get(`/api/chat/page?targetUserId=${targetUserId}&current=${page}&size=${pageSize}`, null))
+	const list = p.items.map((x: any): ChatMessage => toChat(x, myId)).reverse()
+	return { list: list, total: p.total } as PageResult<ChatMessage>
+}
+
+// 发送私信
+export async function sendChatMessage(targetUserId: string, content: string): Promise<void> {
+	if (MOCK_MESSAGE) {
+		mockChats.push({ id: `c${mockChats.length + 1}`, fromMe: true, content: content, time: '刚刚' } as ChatMessage)
+		await delay<boolean>(true, 200)
+		return
+	}
+	await post('/api/chat/send', { targetUserId: targetUserId, content: content } as UTSJSONObject)
 }

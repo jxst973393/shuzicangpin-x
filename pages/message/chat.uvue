@@ -1,0 +1,114 @@
+<template>
+	<!-- 私信（design/v2 X_MESSAGES_CHAT*，样式按新版）：与某个用户的聊天记录 + 底部输入发送
+	     接口见 api/message.uts（后端暂无，MOCK_MESSAGE 时内存模拟；接口不存在时提示「私信暂未开放」）
+	     参数 userId、name；入口：他人主页「私信」 -->
+	<view class="page">
+		<page-nav :title="name != '' ? name : '私信'" />
+		<scroll-view class="list" direction="vertical" :scroll-into-view="bottomId" :style="{ bottom: (bottomPad + 120) + 'px', top: navHeight + 'px' }">
+			<text v-if="status == 'loading'" class="state">加载中…</text>
+			<text v-else-if="status == 'error'" class="state" @click="load">{{ errorText }}</text>
+			<text v-else-if="list.length == 0" class="state">还没有聊天记录，打个招呼吧</text>
+			<view v-for="m in list" :key="m.id" :class="m.fromMe ? 'row row-me' : 'row'">
+				<view :class="m.fromMe ? 'bubble bubble-me' : 'bubble'">
+					<text :class="m.fromMe ? 'bubble-text bubble-text-me' : 'bubble-text'">{{ m.content }}</text>
+				</view>
+				<text class="time">{{ m.time }}</text>
+			</view>
+			<view id="chat-bottom" class="anchor" />
+		</scroll-view>
+
+		<view class="bar" :style="{ paddingBottom: bottomPad + 'px' }">
+			<input v-model="text" class="input" placeholder="说点什么…" placeholder-class="placeholder" confirm-type="send" maxlength="500" @confirm="send" />
+			<view :class="text.trim() != '' && !sending ? 'send' : 'send send-off'" @click="send"><text class="send-text">发送</text></view>
+		</view>
+	</view>
+</template>
+
+<script setup lang="uts">
+	import { ChatMessage, PageResult } from '@/types/index.uts'
+	import { getChatMessages, sendChatMessage } from '@/api/message.uts'
+	import { authState } from '@/utils/auth.uts'
+	import { errorMessage } from '@/utils/validate.uts'
+	import { STATUS_BAR_HEIGHT, SAFE_BOTTOM, rpx } from '@/utils/device.uts'
+
+	const navHeight = STATUS_BAR_HEIGHT + rpx(88)
+	const bottomPad = SAFE_BOTTOM + rpx(16)
+	let userId = ''
+	const name = ref('')
+	const list = ref<ChatMessage[]>([])
+	// 加载状态：loading | done | error
+	const status = ref('loading')
+	const errorText = ref('加载失败，点击重试')
+	const text = ref('')
+	const sending = ref(false)
+	// 滚动到底部的锚点 ID（数据变化后重新设置触发滚动）
+	const bottomId = ref('')
+
+	// 滚动到最新一条
+	function scrollToBottom() {
+		bottomId.value = ''
+		setTimeout(() => { bottomId.value = 'chat-bottom' }, 50)
+	}
+
+	// 加载聊天记录（最近 50 条）
+	async function load(): Promise<void> {
+		status.value = 'loading'
+		try {
+			const res: PageResult<ChatMessage> = await getChatMessages(userId, authState.user?.id ?? '', 1, 50)
+			list.value = res.list
+			status.value = 'done'
+			scrollToBottom()
+		} catch (e) {
+			const msg = errorMessage(e)
+			errorText.value = msg.startsWith('接口不存在') ? '私信暂未开放' : '加载失败，点击重试'
+			status.value = 'error'
+		}
+	}
+
+	// 发送：先显示在列表里，失败时移除并提示
+	const send = () => {
+		const content = text.value.trim()
+		if (content == '' || sending.value) return
+		sending.value = true
+		const temp = { id: `local${Date.now()}`, fromMe: true, content: content, time: '刚刚' } as ChatMessage
+		list.value = list.value.concat([temp])
+		text.value = ''
+		scrollToBottom()
+		sendChatMessage(userId, content).then(() => {
+			sending.value = false
+		}).catch((e) => {
+			sending.value = false
+			list.value = list.value.filter((x: ChatMessage): boolean => x.id != temp.id)
+			text.value = content
+			const msg = errorMessage(e)
+			uni.showToast({ title: msg.startsWith('接口不存在') ? '私信暂未开放' : (msg != '' ? msg : '发送失败'), icon: 'none' })
+		})
+	}
+
+	// 参数：userId 对方用户 ID，name 对方昵称
+	onLoad((options: OnLoadOptions) => {
+		userId = options['userId'] ?? ''
+		name.value = decodeURIComponent(options['name'] ?? '')
+		load()
+	})
+</script>
+
+<style lang="scss">
+	.page { flex: 1; background-color: $v2-bg; }
+	.list { position: fixed; left: 0; right: 0; padding: 0 32rpx; }
+	.state { padding: 80rpx 0; text-align: center; font-size: 26rpx; color: $v2-text-3; }
+	.row { margin-top: 28rpx; align-items: flex-start; }
+	.row-me { align-items: flex-end; }
+	.bubble { max-width: 520rpx; padding: 20rpx 24rpx; border-radius: $v2-radius-lg; background-color: $v2-card; }
+	.bubble-me { background-color: $v3-navy; }
+	.bubble-text { font-size: 28rpx; line-height: 42rpx; color: $v2-text; }
+	.bubble-text-me { color: $color-white; }
+	.time { margin-top: 8rpx; font-size: 20rpx; color: $v2-text-3; }
+	.anchor { height: 30rpx; }
+	.bar { position: fixed; left: 0; right: 0; bottom: 0; flex-direction: row; align-items: center; padding: 16rpx 32rpx 0; background-color: $v2-card; border-top: 1rpx solid $v2-line; }
+	.input { flex: 1; height: 76rpx; padding: 0 28rpx; border-radius: $radius-pill; background-color: $v3-tile-bg; font-size: 28rpx; color: $v2-text; }
+	.placeholder { color: $v2-text-3; }
+	.send { margin-left: 16rpx; height: 76rpx; padding: 0 32rpx; border-radius: $radius-pill; background-color: $v3-black; justify-content: center; }
+	.send-off { opacity: 0.4; }
+	.send-text { font-size: 28rpx; color: $color-white; }
+</style>
