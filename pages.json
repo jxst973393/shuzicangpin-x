@@ -87,7 +87,7 @@
 		"backgroundColor": "#FFFFFF",
 		"list": [
 			{ "pagePath": "pages/home/index", "text": "首页" },
-			{ "pagePath": "pages/mall/index", "text": "商城" },
+			{ "pagePath": "pages/mall/index", "text": "分类" },
 			{ "pagePath": "pages/community/index", "text": "社区" },
 			{ "pagePath": "pages/mine/index", "text": "我的" }
 		]

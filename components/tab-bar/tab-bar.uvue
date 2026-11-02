@@ -1,6 +1,7 @@
 <template>
-	<!-- 自定义底部导航（design/v2 H17 首页底部）：通栏圆角悬浮条，四个 Tab 图标在上、文字在下；选中态彩色图标 + 深色粗体文字 -->
-	<view class="wrap" :style="{ bottom: bottom + 'px' }">
+	<!-- 自定义底部导航（design/figma/v3 Nav.png）：贴底通栏白条，首页 / 分类 / 订单 / 我的；选中金色图标 + 深色粗体文字
+	     「订单」不是 Tab 页，点击打开我的订单（普通页面）；社区入口在首页 -->
+	<view class="wrap" :style="{ paddingBottom: bottom + 'px' }">
 		<view class="bar">
 			<view v-for="t in tabs" :key="t.key" :class="current == t.key ? 'item item-active' : 'item'" @click="go(t)">
 				<image class="icon" :src="iconOf(t)" mode="aspectFit" />
@@ -12,26 +13,30 @@
 
 <script setup lang="uts">
 	import { SAFE_BOTTOM, rpx } from '@/utils/device.uts'
+	import { requireLogin } from '@/utils/auth.uts'
 
-	type Tab = { key: string, text: string, path: string }
+	// isTab：是否原生 Tab 页（是用 switchTab，否用 navigateTo）
+	type Tab = { key: string, text: string, path: string, isTab: boolean }
 
 	const props = withDefaults(defineProps<{ current?: string }>(), { current: 'home' })
 
 	const tabs: Tab[] = [
-		{ key: 'home', text: '首页', path: '/pages/home/index' },
-		{ key: 'mall', text: '商城', path: '/pages/mall/index' },
-		{ key: 'community', text: '社区', path: '/pages/community/index' },
-		{ key: 'mine', text: '我的', path: '/pages/mine/index' }
+		{ key: 'home', text: '首页', path: '/pages/home/index', isTab: true },
+		{ key: 'mall', text: '分类', path: '/pages/mall/index', isTab: true },
+		{ key: 'order', text: '订单', path: '/pages/order/list', isTab: false },
+		{ key: 'mine', text: '我的', path: '/pages/mine/index', isTab: true }
 	]
-	const bottom = SAFE_BOTTOM + rpx(20)
+	const bottom = SAFE_BOTTOM + rpx(8)
 
-	// Tab 图标路径：选中用 <key>-active.png（品牌红），未选中用 <key>.png（深灰）
+	// Tab 图标路径：选中用 <key>-active.png（金色），未选中用 <key>.png（灰色线框）
 	const iconOf = (t: Tab): string => `/static/tabbar/${t.key}${props.current == t.key ? '-active' : ''}.png`
 
-	// 切换 Tab 页（点击当前页不处理）
+	// 切换 Tab 页（点击当前页不处理）；「订单」需要登录，打开普通页面
 	const go = (t: Tab) => {
 		if (t.key == props.current) return
-		uni.switchTab({ url: t.path })
+		if (t.isTab) { uni.switchTab({ url: t.path }); return }
+		if (!requireLogin()) return
+		uni.navigateTo({ url: t.path })
 	}
 
 	// 隐藏原生 TabBar：App.uvue onLaunch 时原生 TabBar 可能尚未创建，挂载后再隐藏一次
@@ -41,11 +46,11 @@
 </script>
 
 <style lang="scss">
-	.wrap { position: fixed; left: 0; right: 0; z-index: 99; align-items: center; overflow: visible; }
-	.bar { width: 686rpx; height: 112rpx; flex-direction: row; align-items: center; background-color: $v2-tabbar-bg; border-radius: $radius-pill; box-shadow: $shadow-tabbar; }
-	.item { flex: 1; height: 112rpx; align-items: center; justify-content: center; }
+	.wrap { position: fixed; left: 0; right: 0; bottom: 0; z-index: 99; background-color: $v2-card; border-top: 1rpx solid $v2-line; box-shadow: $shadow-tabbar; }
+	.bar { height: 108rpx; flex-direction: row; align-items: center; }
+	.item { flex: 1; height: 108rpx; align-items: center; justify-content: center; }
 	.item-active { }
-	.icon { width: 48rpx; height: 48rpx; }
+	.icon { width: 52rpx; height: 52rpx; }
 	.text { margin-top: 4rpx; white-space: nowrap; font-size: 22rpx; color: $v2-text-3; }
 	.text-active { color: $v2-text; font-weight: 700; }
 </style>
