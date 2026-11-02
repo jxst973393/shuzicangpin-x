@@ -1,7 +1,7 @@
 <template>
 	<!-- 寄售弹窗（design/figma/v3 市场详情-2.png「发布寄售」，前版 design/寄售弹窗2.png）：藏品信息 + 当前地板价、寄售价格输入、平台手续费 / 预计收益、协议勾选、确认寄售
 	     确认后 emit('confirm', 价格)，由父页面弹出支付密码并调用 consignItem
-	     收款账户：后端寄售接口没有钱包参数，暂不显示选择（TODO 确认收款方式） -->
+	     收款方式：寄售款进汇付钱包，只做展示（后端寄售接口没有钱包参数，有了再改成可选） -->
 	<view v-if="show" class="mask" @click="close">
 		<view class="sheet" :style="{ paddingBottom: bottomPad + 'px' }" @click.stop="noop">
 			<view class="grip" />
@@ -36,6 +36,21 @@
 						<view class="income-tag"><text class="income-tag-text">成交后实时到账</text></view>
 					</view>
 					<text class="income-value">{{ incomeText }}</text>
+				</view>
+			</view>
+			<!-- 收款方式：寄售款统一进汇付钱包（寄售接口暂无收款账户参数，只做说明，不可切换） -->
+			<view class="payee">
+				<view class="payee-head">
+					<text class="payee-title">收款方式</text>
+					<text class="payee-hint">交易成功自动转入该账户</text>
+				</view>
+				<view class="payee-row">
+					<view class="payee-icon"><text class="payee-icon-text">¥</text></view>
+					<view class="payee-info">
+						<text class="payee-name">汇付钱包（默认）</text>
+						<text class="payee-sub">自动提现 T+1 到账</text>
+					</view>
+					<view class="payee-check"><text class="payee-check-text">✓</text></view>
 				</view>
 			</view>
 			<view class="agree" @click="agreed = !agreed">
@@ -140,6 +155,18 @@
 	.income-tag { margin-left: 12rpx; padding: 2rpx 12rpx; border-radius: 6rpx; background-color: $v3-down-bg; }
 	.income-tag-text { font-size: 20rpx; color: $v3-down; }
 	.income-value { font-size: 34rpx; font-weight: 700; color: $v2-text; }
+	.payee { margin-top: 24rpx; padding: 20rpx 24rpx; border-radius: $v2-radius-card; background-color: $v3-tile-bg; }
+	.payee-head { flex-direction: row; justify-content: space-between; align-items: center; }
+	.payee-title { font-size: 26rpx; color: $v2-text; }
+	.payee-hint { font-size: 22rpx; color: $v2-text-3; }
+	.payee-row { margin-top: 16rpx; flex-direction: row; align-items: center; padding: 20rpx; border-radius: $v2-radius-card; background-color: $v2-card; border: 2rpx solid $v3-black; }
+	.payee-icon { width: 60rpx; height: 60rpx; border-radius: 12rpx; background-color: $v3-black; align-items: center; justify-content: center; }
+	.payee-icon-text { font-size: 30rpx; color: $color-white; font-weight: 700; }
+	.payee-info { flex: 1; margin-left: 16rpx; }
+	.payee-name { font-size: 26rpx; color: $v2-text; font-weight: 500; }
+	.payee-sub { margin-top: 4rpx; font-size: 20rpx; color: $v2-text-3; }
+	.payee-check { width: 40rpx; height: 40rpx; border-radius: 20rpx; background-color: $v3-black; align-items: center; justify-content: center; }
+	.payee-check-text { font-size: 22rpx; color: $color-white; }
 	.agree { margin-top: 28rpx; flex-direction: row; align-items: center; }
 	.check { width: 32rpx; height: 32rpx; border: 1rpx solid $v2-text; border-radius: 6rpx; align-items: center; justify-content: center; }
 	.check-on { background-color: $v3-black; }

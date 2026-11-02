@@ -1,26 +1,49 @@
 <template>
 	<!-- 卖同款（design/figma/v3 市场详情-1.png，前版 design/寄售弹窗1.png）：列出我持有的这款藏品的所有编号，持有中 →「去寄售」，寄售中 →「取消寄售」
+	     底部批量操作：批量下架（勾选寄售中的编号逐个取消）、批量寄售（勾选持有中的编号，同一价格、一次支付密码逐个寄售；后端暂无批量接口）
 	     参数 id = 藏品 ID，name / image / floor（当前地板价）用于寄售弹窗展示；入口：市场详情「卖同款」 -->
-	<view class="page">
+	<view class="page" :style="{ paddingBottom: (bottomPad + 130) + 'px' }">
 		<page-nav title="卖同款" />
 		<view class="count-row">
 			<text class="count">我的藏品</text>
 			<view class="count-tag"><text class="count-tag-text">共 {{ total }} 件</text></view>
 		</view>
-		<view v-for="it in items" :key="it.id" class="row">
+		<view v-for="it in items" :key="it.id" class="row" @click="togglePick(it)">
+			<view v-if="batchMode != ''" :class="canPick(it) ? (picked.includes(it.id) ? 'pick pick-on' : 'pick') : 'pick pick-off'"><text v-if="picked.includes(it.id)" class="pick-mark">✓</text></view>
 			<image class="img" :src="image" mode="aspectFill" />
 			<view class="info">
 				<text class="name">{{ it.itemName != '' ? it.itemName : name }}</text>
 				<view class="serial-box"><text class="serial">{{ it.displaySerial }}</text></view>
 				<view v-if="floor != ''" class="ref"><text class="ref-label">参考低价</text><text class="ref-price">¥ {{ floor }}</text></view>
 			</view>
-			<view v-if="it.status == 7" class="btn btn-gray" @click="onCancel(it)"><text class="btn-text btn-text-dark">取消寄售</text></view>
+			<view v-if="batchMode != ''" class="btn-space" />
+			<view v-else-if="it.status == 7" class="btn btn-gray" @click="onCancel(it)"><text class="btn-text btn-text-dark">取消寄售</text></view>
 			<view v-else-if="it.status == 1" class="btn btn-red" @click="onConsign(it)"><text class="btn-text">去寄售</text></view>
 			<text v-else class="status">{{ statusText(it.status) }}</text>
 		</view>
 		<list-status :status="listStatus" empty-text="你还没有这款藏品" @retry="load(false)" />
 
-		<consign-sheet :show="showSheet" :name="name" :serial="current?.displaySerial ?? ''" :image="image" :floor-price="floor" @close="showSheet = false" @confirm="onPrice" />
+		<!-- 底部批量操作 -->
+		<view v-if="items.length > 0" class="bottom" :style="{ paddingBottom: bottomPad + 'px' }">
+			<template v-if="batchMode == ''">
+				<view class="bottom-info">
+					<text class="bottom-sub">批量操作</text>
+					<text class="bottom-title">可一键批量上下架</text>
+				</view>
+				<view class="bbtn bbtn-light" @click="startBatch('cancel')"><text class="bbtn-text bbtn-text-dark">批量下架</text></view>
+				<view class="bbtn bbtn-navy" @click="startBatch('consign')"><text class="bbtn-text">批量寄售</text></view>
+			</template>
+			<template v-else>
+				<view class="bottom-info">
+					<text class="bottom-sub">{{ batchMode == 'cancel' ? '选择要下架的寄售' : '选择要寄售的藏品' }}</text>
+					<text class="bottom-title">已选 {{ picked.length }} 件</text>
+				</view>
+				<view class="bbtn bbtn-light" @click="endBatch"><text class="bbtn-text bbtn-text-dark">取消</text></view>
+				<view :class="picked.length > 0 ? 'bbtn bbtn-navy' : 'bbtn bbtn-navy bbtn-off'" @click="confirmBatch"><text class="bbtn-text">{{ batchMode == 'cancel' ? '确认下架' : '去定价' }}</text></view>
+			</template>
+		</view>
+
+		<consign-sheet :show="showSheet" :name="name" :serial="batchMode == 'consign' ? `批量寄售 ${picked.length} 件` : (current?.displaySerial ?? '')" :image="image" :floor-price="floor" @close="showSheet = false" @confirm="onPrice" />
 		<pay-password :show="showPwd" title="确认寄售" :desc="pwdDesc" @close="showPwd = false" @confirm="onPwd" />
 	</view>
 </template>
@@ -31,8 +54,13 @@
 	import { consignItem, cancelConsign } from '@/api/market.uts'
 	import { requireRealName } from '@/utils/auth.uts'
 	import { errorMessage } from '@/utils/validate.uts'
+	import { SAFE_BOTTOM, rpx } from '@/utils/device.uts'
 
 	const PAGE_SIZE = 20
+	const bottomPad = SAFE_BOTTOM + rpx(16)
+	// 批量模式：'' 普通 / cancel 批量下架 / consign 批量寄售；picked 已勾选的编号 ID
+	const batchMode = ref('')
+	const picked = ref<string[]>([])
 	let collectionId = ''
 	const name = ref('')
 	const image = ref('')
@@ -48,7 +76,60 @@
 	const showSheet = ref(false)
 	const showPwd = ref(false)
 	let consignPrice = ''
-	const pwdDesc = computed((): string => `以 ¥${consignPrice} 寄售 ${current.value?.displaySerial ?? ''}`)
+	const pwdDesc = computed((): string => batchMode.value == 'consign' ? `以 ¥${consignPrice} 寄售 ${picked.value.length} 件` : `以 ¥${consignPrice} 寄售 ${current.value?.displaySerial ?? ''}`)
+
+	// 当前批量模式下这个编号能否勾选：下架只能选寄售中（7），寄售只能选持有中（1）
+	const canPick = (it: OwnedItem): boolean => batchMode.value == 'cancel' ? it.status == 7 : (batchMode.value == 'consign' ? it.status == 1 : false)
+	// 点行：批量模式下勾选 / 取消勾选
+	const togglePick = (it: OwnedItem) => {
+		if (batchMode.value == '' || !canPick(it)) return
+		if (picked.value.includes(it.id)) picked.value = picked.value.filter((x: string): boolean => x != it.id)
+		else picked.value = picked.value.concat([it.id])
+	}
+	// 进入批量模式：默认勾选所有可选的编号
+	const startBatch = (mode: string) => {
+		if (mode == 'consign' && !requireRealName()) return
+		batchMode.value = mode
+		picked.value = items.value.filter((it: OwnedItem): boolean => canPick(it)).map((it: OwnedItem): string => it.id)
+		if (picked.value.length == 0) {
+			uni.showToast({ title: mode == 'cancel' ? '没有寄售中的藏品' : '没有可寄售的藏品', icon: 'none' })
+			batchMode.value = ''
+		}
+	}
+	// 退出批量模式
+	const endBatch = () => {
+		batchMode.value = ''
+		picked.value = [] as string[]
+	}
+	// 逐个执行（后端暂无批量接口），返回成功数
+	async function runEach(ids: string[], task: (id: string) => Promise<void>): Promise<number> {
+		let ok = 0
+		for (let i = 0; i < ids.length; i++) {
+			uni.showLoading({ title: `处理中 ${i + 1}/${ids.length}` })
+			try { await task(ids[i]); ok++ } catch (e) { console.log('[卖同款] 批量失败', ids[i], errorMessage(e)) }
+		}
+		uni.hideLoading()
+		return ok
+	}
+	// 批量确认：下架 → 二次确认后逐个取消；寄售 → 打开定价弹窗
+	const confirmBatch = () => {
+		const ids = picked.value.slice()
+		if (ids.length == 0) return
+		if (batchMode.value == 'consign') { showSheet.value = true; return }
+		uni.showModal({
+			title: '批量下架',
+			content: `确定下架已选的 ${ids.length} 件寄售吗？`,
+			success: (res) => {
+				if (!res.confirm) return
+				runEach(ids, (id: string): Promise<void> => cancelConsign(id)).then((ok: number) => {
+					uni.showToast({ title: ok == ids.length ? `已下架 ${ok} 件` : `成功 ${ok} 件，失败 ${ids.length - ok} 件`, icon: 'none' })
+					uni.$emit('collection:changed', null)
+					endBatch()
+					load(true)
+				})
+			}
+		})
+	}
 
 	// 持仓状态文字
 	const statusText = (s: number): string => itemStatusText(s)
@@ -87,9 +168,20 @@
 
 	// 支付密码输入完成 → 调用寄售接口，成功后刷新
 	const onPwd = (pwd: string) => {
+		showPwd.value = false
+		// 批量寄售：同一价格逐个寄售
+		if (batchMode.value == 'consign') {
+			const ids = picked.value.slice()
+			runEach(ids, (id: string): Promise<void> => consignItem(id, consignPrice, pwd)).then((ok: number) => {
+				uni.showToast({ title: ok == ids.length ? `已寄售 ${ok} 件` : `成功 ${ok} 件，失败 ${ids.length - ok} 件`, icon: 'none' })
+				uni.$emit('collection:changed', null)
+				endBatch()
+				load(true)
+			})
+			return
+		}
 		const it = current.value
 		if (it == null) return
-		showPwd.value = false
 		uni.showLoading({ title: '提交中' })
 		consignItem(it.id, consignPrice, pwd).then(() => {
 			uni.hideLoading()
@@ -157,4 +249,19 @@
 	.btn-text { font-size: 26rpx; font-weight: 700; color: $color-white; }
 	.btn-text-dark { color: $v2-text; }
 	.status { font-size: 24rpx; color: $v2-text-3; }
+	.btn-space { width: 0; }
+	.pick { width: 40rpx; height: 40rpx; margin-right: 20rpx; border-radius: 20rpx; border: 2rpx solid $v2-text-3; align-items: center; justify-content: center; }
+	.pick-on { background-color: $v3-black; border-color: $v3-black; }
+	.pick-off { opacity: 0.3; }
+	.pick-mark { font-size: 22rpx; color: $color-white; }
+	.bottom { position: fixed; left: 0; right: 0; bottom: 0; flex-direction: row; align-items: center; padding: 20rpx 32rpx 0; background-color: $v2-card; border-top: 1rpx solid $v2-line; }
+	.bottom-info { flex: 1; }
+	.bottom-sub { font-size: 22rpx; color: $v2-text-3; }
+	.bottom-title { margin-top: 4rpx; font-size: 26rpx; color: $v2-text; }
+	.bbtn { height: 84rpx; padding: 0 32rpx; margin-left: 16rpx; border-radius: $radius-pill; align-items: center; justify-content: center; }
+	.bbtn-light { background-color: $v3-tile-bg; border: 1rpx solid $v2-line; }
+	.bbtn-navy { background-color: $v3-navy; }
+	.bbtn-off { opacity: 0.4; }
+	.bbtn-text { font-size: 28rpx; font-weight: 700; color: $color-white; white-space: nowrap; }
+	.bbtn-text-dark { color: $v2-text; }
 </style>
