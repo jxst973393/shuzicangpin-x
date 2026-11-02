@@ -11,26 +11,26 @@
 		<view v-else>
 			<!-- 主图轮播 -->
 			<swiper class="swiper" :circular="true" @change="onSwiper">
-				<swiper-item v-for="(img, i) in detail!.images" :key="i">
+				<swiper-item v-for="(img, i) in g.images" :key="i">
 					<image class="swiper-img" :src="img" mode="aspectFill" @click="preview(i)" />
 				</swiper-item>
 			</swiper>
 			<view class="dots">
-				<view v-for="(img, i) in detail!.images" :key="i" :class="i == swiperIndex ? 'dot dot-active' : 'dot'" />
+				<view v-for="(img, i) in g.images" :key="i" :class="i == swiperIndex ? 'dot dot-active' : 'dot'" />
 			</view>
 
 			<!-- 价格 + 名称 -->
 			<view class="base">
 				<view class="price-line">
 					<text v-if="!isWenmai" class="yen">¥</text>
-					<text class="price">{{ detail!.price }}</text>
+					<text class="price">{{ g.price }}</text>
 					<text v-if="isWenmai" class="unit">文脉</text>
-					<text class="stock">库存{{ detail!.stock }}件</text>
-					<text class="buyers">已有{{ detail!.buyers }}购买</text>
+					<text class="stock">库存{{ g.stock }}件</text>
+					<text class="buyers">已有{{ g.buyers }}购买</text>
 				</view>
-				<text class="name">{{ detail!.name }}</text>
+				<text class="name">{{ g.name }}</text>
 				<text v-if="descText != ''" class="desc">{{ descText }}</text>
-				<view v-if="!isWenmai && detail!.totalSupply > 0" class="limit"><text class="limit-text">本期限量售卖 {{ detail!.totalSupply }}份</text></view>
+				<view v-if="!isWenmai && g.totalSupply > 0" class="limit"><text class="limit-text">本期限量售卖 {{ g.totalSupply }}份</text></view>
 			</view>
 
 			<!-- 服务标签 -->
@@ -42,9 +42,9 @@
 			<!-- 发行信息（后端没给发行数据时不显示） -->
 			<view v-if="hasIssueInfo" class="stats">
 				<text class="stats-icon">▤</text>
-				<view class="stat"><text class="stat-value">{{ detail!.totalSupply }}份</text><text class="stat-label">发行量</text></view>
-				<view class="stat"><text class="stat-value">{{ detail!.issuePrice }}</text><text class="stat-label">发行单价</text></view>
-				<view class="stat"><text class="stat-value">{{ detail!.issueType }}</text><text class="stat-label">发行类型</text></view>
+				<view class="stat"><text class="stat-value">{{ g.totalSupply }}份</text><text class="stat-label">发行量</text></view>
+				<view class="stat"><text class="stat-value">{{ g.issuePrice }}</text><text class="stat-label">发行单价</text></view>
+				<view class="stat"><text class="stat-value">{{ g.issueType }}</text><text class="stat-label">发行类型</text></view>
 			</view>
 
 			<!-- 配送（实物）/ 寄存（文脉） -->
@@ -61,11 +61,11 @@
 			</view>
 
 			<!-- 创作者（实物） -->
-			<view v-if="!isWenmai && detail!.creatorName != ''" class="creator">
-				<image class="avatar" :src="detail!.creatorAvatar" mode="aspectFill" />
+			<view v-if="!isWenmai && g.creatorName != ''" class="creator">
+				<image class="avatar" :src="g.creatorAvatar" mode="aspectFill" />
 				<view class="creator-info">
-					<text class="creator-name">{{ detail!.creatorName }}</text>
-					<text class="creator-sub">共计{{ detail!.creatorOnSale }}件藏品在售</text>
+					<text class="creator-name">{{ g.creatorName }}</text>
+					<text class="creator-sub">共计{{ g.creatorOnSale }}件藏品在售</text>
 				</view>
 				<text class="creator-more" @click="toCreator">进入主页 ›</text>
 			</view>
@@ -73,14 +73,14 @@
 			<!-- 藏品详情长图 -->
 			<view class="section">
 				<text class="section-title">藏品详情</text>
-				<fit-image v-for="(img, i) in detail!.detailImages" :key="i" :src="img" :width="714" />
+				<fit-image v-for="(img, i) in g.detailImages" :key="i" :src="img" :width="714" />
 			</view>
 
 			<!-- 链上信息（实物） -->
 			<view v-if="!isWenmai" class="section">
 				<text class="section-title">藏品信息</text>
-				<view class="chain"><text class="chain-label">区块链地址</text><text class="chain-value">{{ shorten(detail!.chainAddress) }}</text><text class="copy" @click="copy(detail!.chainAddress)">复制</text></view>
-				<view class="chain"><text class="chain-label">哈希值</text><text class="chain-value">{{ shorten(detail!.hash) }}</text><text class="copy" @click="copy(detail!.hash)">复制</text></view>
+				<view class="chain"><text class="chain-label">区块链地址</text><text class="chain-value">{{ shorten(g.chainAddress) }}</text><text class="copy" @click="copy(g.chainAddress)">复制</text></view>
+				<view class="chain"><text class="chain-label">哈希值</text><text class="chain-value">{{ shorten(g.hash) }}</text><text class="copy" @click="copy(g.hash)">复制</text></view>
 			</view>
 		</view>
 
@@ -99,7 +99,7 @@
 		<view v-if="detail != null" class="bottom" :style="{ paddingBottom: bottomPad + 'px' }">
 			<view class="bottom-price">
 				<text v-if="!isWenmai" class="yen">¥</text>
-				<text class="bottom-num">{{ detail!.price }}</text>
+				<text class="bottom-num">{{ g.price }}</text>
 				<text v-if="isWenmai" class="unit">文脉</text>
 			</view>
 			<view v-if="!isWenmai" class="btn btn-light" @click="onAddCart"><text class="btn-text btn-text-dark">加入购物车</text></view>
@@ -122,6 +122,9 @@
 	let goodsId = ''
 	const kind = ref('physical')
 	const detail = ref<ShopGoodsDetail | null>(null)
+	// 模板用的非空数据（detail 为空时用空值占位，避免模板里强制解包 detail! 在 iOS 崩溃）
+	const EMPTY_GOODS = { id: '', kind: '', name: '', desc: '', images: [] as string[], price: '', stock: 0, buyers: '', totalSupply: 0, issuePrice: '', issueType: '', creatorId: '', creatorName: '', creatorAvatar: '', creatorOnSale: 0, detailImages: [] as string[], chainAddress: '', hash: '' } as ShopGoodsDetail
+	const g = computed((): ShopGoodsDetail => detail.value ?? EMPTY_GOODS)
 	const loadError = ref(false)
 	const swiperIndex = ref(0)
 	const favorite = ref(false)
@@ -276,9 +279,9 @@
 
 	.base { margin: 0 24rpx; padding: 28rpx; border-radius: $v2-radius-lg; background-color: $v2-card; box-shadow: $v2-shadow-card; }
 	.price-line { flex-direction: row; align-items: flex-end; }
-	.yen { font-size: 30rpx; color: $v2-price; font-weight: 700; margin-bottom: 8rpx; }
-	.price { font-size: 56rpx; color: $v2-price; font-weight: 700; }
-	.unit { font-size: 26rpx; color: $v2-price; margin-bottom: 8rpx; }
+	.yen { font-size: 30rpx; color: $v2-text; font-weight: 700; margin-bottom: 8rpx; }
+	.price { font-size: 52rpx; color: $v2-text; font-weight: 700; }
+	.unit { font-size: 26rpx; color: $v2-text; margin-bottom: 8rpx; }
 	.stock { margin-left: 16rpx; margin-bottom: 8rpx; padding: 2rpx 14rpx; border-radius: $radius-pill; background-color: $v2-bg; font-size: 22rpx; color: $v2-text-2; }
 	.buyers { flex: 1; text-align: right; margin-bottom: 8rpx; font-size: 22rpx; color: $v2-text-3; }
 	.name { margin-top: 12rpx; font-size: 36rpx; font-weight: 700; color: $v2-text; }
@@ -328,7 +331,7 @@
 	.bottom { position: fixed; left: 0; right: 0; bottom: 0; flex-direction: row; align-items: center; padding: 18rpx 24rpx 0; background-color: $v2-card; box-shadow: $v2-shadow-card; }
 	.bottom-price { flex: 1; flex-direction: row; align-items: flex-end; }
 	.bottom-num { font-size: 44rpx; font-weight: 700; color: $v2-text; }
-	.btn { width: 240rpx; height: 84rpx; margin-left: 16rpx; border-radius: $radius-pill; background-color: $v2-text; align-items: center; justify-content: center; }
+	.btn { width: 240rpx; height: 88rpx; margin-left: 16rpx; border-radius: $radius-pill; background-color: $v3-navy; align-items: center; justify-content: center; }
 	.btn-light { width: 200rpx; background-color: $v2-card; border: 1rpx solid $v2-line; }
 	.btn-text { font-size: 30rpx; font-weight: 700; color: $color-white; }
 	.btn-text-dark { color: $v2-text; font-weight: 400; }

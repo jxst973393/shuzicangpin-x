@@ -34,8 +34,8 @@
 | 设计稿 | 页面 | 状态 |
 |---|---|---|
 | M02 商城 | `pages/mall/index` |✅ |
-| H10 / M04 数字藏品详情、M10 发售历程、X_MEDIA_VIEW | `pages/collection/detail` |✅ |
-| M03 实物藏品详情、M06 文脉藏品详情 | `pages/goods/detail` |✅ |
+| H10 / M04 数字藏品详情、M10 发售历程、X_MEDIA_VIEW（v3 藏品集市-3） | `pages/collection/detail` | ✅ 按 v3 |
+| M03 实物藏品详情、M06 文脉藏品详情 | `pages/goods/detail` | ✅ 价格 / 按钮按 v3 |
 | M05 文脉专区、M07 确认文脉兑换、X_POINTS 文脉积分记录 | `pages/wenmai/*` | ⬜ |
 | M11 品牌专区 | `pages/product/list` | ⬜ |
 | M08 确认订单、M09 购物车、X_CART_* | `pages/cart/index`、下单确认 | ✅ |
