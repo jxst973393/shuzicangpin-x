@@ -52,14 +52,16 @@
 | H08 / H09 批量购买、X_BATCH_PARAMS | `components/batch-sheet`、批量订单 | ⬜ |
 | H03 卖同款、H04 发布寄售、X_LISTING_*、X_LIST_* | 寄售流程 | ⬜ |
 | X_WANTED_* 求购 / 出售 | `components/want-sheet` 等 | ⬜ |
-| H12 / H13 藏品百科 | `pages/market/wiki` | ⬜ |
+| H12 / H13 藏品百科（v3 藏品百科） | `pages/market/wiki` | ✅ 按 v3（筛选抽屉沿用旧版） |
 
 ## ⑤ 我的 / 订单 / 售后
+
+| v3 藏品集市-2 我的藏品详情 | `pages/collection/mine-detail` | ✅ 按 v3 墨绿展台 |
 
 | 设计稿 | 页面 | 状态 |
 |---|---|---|
 | P02 / P04 我的 | `pages/mine/index` |✅ |
-| U07 我的个人主页、U10 他人主页、X_AUTHOR_* | `pages/user/home` | ⬜ |
+| U07 我的个人主页、U10 他人主页、X_AUTHOR_*（v3 用户信息-*） | `pages/user/home` | ✅ 按 v3 |
 | P06 我的钱包 | `pages/wallet/index` | ⬜ |
 | P05 我的订单、X_ORDERS_* | `pages/order/list`、`pages/order/shop` | ✅ |
 | P14–P19 订单详情（邮寄 / 寄存）、X_ORDER_* | `pages/order/detail`、`shop-detail` | ⬜ |
