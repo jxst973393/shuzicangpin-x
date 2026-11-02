@@ -60,7 +60,7 @@
 
 | 设计稿 | 页面 | 状态 |
 |---|---|---|
-| P02 / P04 我的 | `pages/mine/index` |✅ |
+| P02 / P04 我的 → v3 个人中心 | `pages/mine/index` | ✅ 按 v3 |
 | U07 我的个人主页、U10 他人主页、X_AUTHOR_*（v3 用户信息-*） | `pages/user/home` | ✅ 按 v3 |
 | P06 我的钱包 | `pages/wallet/index` | ⬜ |
 | P05 我的订单、X_ORDERS_* | `pages/order/list`、`pages/order/shop` | ✅ |
