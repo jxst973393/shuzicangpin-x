@@ -25,6 +25,11 @@
 						</view>
 						<view class="limit"><limit-tag :count="g.goods.totalSupply" /></view>
 						<text v-if="g.goods.price != ''" class="price">¥{{ g.goods.price }}</text>
+						<!-- 创作者（接口返回时显示） -->
+						<view v-if="g.goods.creatorName != ''" class="creator">
+							<image class="creator-avatar" :src="g.goods.creatorAvatar" mode="aspectFill" />
+							<text class="creator-name">{{ g.goods.creatorName }}</text>
+						</view>
 					</view>
 				</view>
 			</view>
@@ -180,4 +185,7 @@
 	.dbtn-gray { background-color: $color-disabled; }
 	.dbtn-text { font-size: $font-md; color: $color-white; }
 	.dbtn-text-dark { color: $color-text; }
+	.creator { flex-direction: row; align-items: center; margin-top: 12rpx; }
+	.creator-avatar { width: 36rpx; height: 36rpx; border-radius: 18rpx; background-color: $v2-line; }
+	.creator-name { margin-left: 10rpx; font-size: 22rpx; color: $v2-text-2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 </style>

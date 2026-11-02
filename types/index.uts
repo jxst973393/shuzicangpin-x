@@ -495,6 +495,11 @@ export type MarketGoods = {
 	totalSupply: number
 	volume: string // 总成交量（后端暂无字段时为空）
 	change: string // 24h 涨跌幅（后端暂无字段时为空）
+	dayVolume: string // 24h 成交量（字段待后端补，空时不显示）
+	creatorName: string // 创作者（字段待后端补，空时不显示创作者行）
+	creatorAvatar: string
+	creatorVerified: boolean
+	followed: boolean // 当前用户是否已喜欢（字段待后端补）
 }
 
 // 市场藏品详情（GET /api/market/getCollectionMarketInfo?id=），字段文档未写，见 api/market.uts

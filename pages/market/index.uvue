@@ -66,14 +66,25 @@
 						<view class="stat"><text class="stat-label">发行量</text><text class="stat-value">{{ g.totalSupply > 0 ? `${g.totalSupply}份` : '--' }}</text></view>
 						<view class="stat stat-right"><text class="stat-label">总成交</text><text class="stat-value">{{ g.volume != '' ? `${g.volume}份` : '--' }}</text></view>
 					</view>
-					<view class="stat stat-wide"><text class="stat-label">24H涨跌幅</text><text :class="gridChangeClass(g.change)">{{ g.change != '' ? g.change : '--' }}</text></view>
+					<view class="stats stats-2">
+						<view class="stat"><text class="stat-label">24H成交</text><text class="stat-value">{{ g.dayVolume != '' ? `${g.dayVolume}份` : '--' }}</text></view>
+						<view class="stat stat-right"><text class="stat-label">24H涨跌幅</text><text :class="gridChangeClass(g.change)">{{ g.change != '' ? g.change : '--' }}</text></view>
+					</view>
 					<view class="price-box">
 						<view class="price-info">
 							<text class="price-label">最新价格（地板价）</text>
 							<text class="price-value">{{ g.price != '' ? g.price : '已退市' }}</text>
 						</view>
-						<text class="heart" @click.stop="onLike(g)">♡</text>
+						<text :class="g.followed ? 'heart heart-on' : 'heart'" @click.stop="onLike(g)">{{ g.followed ? '♥' : '♡' }}</text>
 					</view>
+				</view>
+				<!-- 创作者行（集市列表返回创作者时显示） -->
+				<view v-if="g.creatorName != ''" class="creator">
+					<image class="creator-avatar" :src="g.creatorAvatar" mode="aspectFill" />
+					<text class="creator-name">{{ g.creatorName }}</text>
+					<view v-if="g.creatorVerified" class="creator-v"><text class="creator-v-text">V</text></view>
+					<view class="fill" />
+					<text class="creator-arrow">›</text>
 				</view>
 			</view>
 		</view>
@@ -144,7 +155,8 @@
 	const onLike = (g: MarketGoods) => {
 		if (!requireLogin()) return
 		toggleCollectionFollow(g.id).then(() => {
-			uni.showToast({ title: '已更新，可在「关注」里查看', icon: 'none' })
+			g.followed = !g.followed
+			uni.showToast({ title: g.followed ? '已喜欢，可在「关注」里查看' : '已取消喜欢', icon: 'none' })
 			if (liked.value) loadGoods()
 		}).catch((e) => {
 			const msg = errorMessage(e)
@@ -282,7 +294,15 @@
 	.stats { flex-direction: row; margin-top: 14rpx; }
 	.stat { flex: 1; flex-direction: row; align-items: center; justify-content: space-between; height: 40rpx; padding: 0 8rpx; border-radius: 6rpx; background-color: $v3-tile-bg; }
 	.stat-right { margin-left: 8rpx; }
-	.stat-wide { flex: 0; margin-top: 8rpx; }
+	.stats-2 { margin-top: 8rpx; }
+	.fill { flex: 1; }
+	.heart-on { color: $v3-up; }
+	.creator { flex-direction: row; align-items: center; height: 76rpx; padding: 0 16rpx; border-top: 1rpx solid $v2-line; }
+	.creator-avatar { width: 40rpx; height: 40rpx; border-radius: 20rpx; background-color: $v2-line; }
+	.creator-name { margin-left: 10rpx; font-size: 24rpx; color: $v2-text; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 170rpx; }
+	.creator-v { margin-left: 8rpx; width: 30rpx; height: 30rpx; border-radius: 15rpx; background-color: $v2-gold; align-items: center; justify-content: center; }
+	.creator-v-text { font-size: 18rpx; color: $color-white; font-weight: 700; }
+	.creator-arrow { font-size: 28rpx; color: $v2-text-3; }
 	.stat-label { font-size: 18rpx; color: $v2-text-3; white-space: nowrap; }
 	.stat-value { font-size: 18rpx; color: $v2-text; white-space: nowrap; }
 	.stat-rise { color: $color-rise; }
