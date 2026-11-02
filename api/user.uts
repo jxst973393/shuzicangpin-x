@@ -71,7 +71,11 @@ export function toUserInfo(data: any | null): UserInfo {
 			collectionCount: jNumAny(o, ['collectionCount', 'collectionNum'], 0),
 			estimate: jNumAny(o, ['assetEstimate', 'estimateAmount'], 0).toFixed(2),
 			points: jNumAny(o, ['wenmaiPoints', 'points', 'integral'], 0),
-			balance: jNum(o, 'balance').toFixed(2)
+			balance: jNum(o, 'balance').toFixed(2),
+			yieldRate: jStrAny(o, ['yieldRate', 'profitRate', 'incomeRate']),
+			couponCount: jNumAny(o, ['couponCount', 'couponNum'], 0),
+			taskOngoing: jNumAny(o, ['taskOngoing', 'taskCount', 'ongoingTaskCount'], 0),
+			signDays: jNumAny(o, ['signDays', 'continuousSignDays', 'signInDays'], 0)
 		} as UserAssets,
 		orderCounts: {
 			unpaid: jNumAny(o, ['unpaidCount'], 0), unshipped: jNumAny(o, ['unshippedCount'], 0), unreceived: jNumAny(o, ['unreceivedCount'], 0),

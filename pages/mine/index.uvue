@@ -42,11 +42,11 @@
 					<view class="member-body">
 						<view class="member-tile member-tile-1" @click="go('/pages/task/index')">
 							<text class="member-tile-title">任务中心</text>
-							<text class="member-tile-sub">完成任务领成长值</text>
+							<text class="member-tile-sub">{{ taskOngoing > 0 ? `${taskOngoing}个进行中` : '完成任务领成长值' }}</text>
 						</view>
 						<view class="member-tile member-tile-2" @click="go('/pages/task/index')">
 							<text class="member-tile-title">签到中心</text>
-							<text class="member-tile-sub">每日签到领积分</text>
+							<text class="member-tile-sub">{{ signDays > 0 ? `已连续签到${signDays}天` : '每日签到领积分' }}</text>
 						</view>
 					</view>
 				</view>
@@ -68,6 +68,7 @@
 				<view class="card">
 					<view class="card-head" @click="go('/pages/wallet/index')">
 						<text class="card-title">我的资产</text>
+						<view v-if="yieldRate != ''" class="yield"><text class="yield-text">收益率{{ yieldRate }}</text></view>
 						<image :class="showAssets ? 'eye' : 'eye eye-closed'" src="/static/images/mine/icon-eye.png" mode="aspectFit" @click.stop="toggleAssets" />
 						<view class="fill" />
 						<text class="arrow">›</text>
@@ -296,7 +297,7 @@
 			{ label: '资产预估', value: a.estimate, unit: '元', action: '' },
 			{ label: '藏品数', value: `${a.collectionCount}`, unit: '', action: '' },
 			{ label: '文脉', value: `${a.points}`, unit: '', action: '文脉积分' },
-			{ label: '余额', value: a.balance, unit: '', action: 'wallet' }
+			{ label: '卡券', value: `${a.couponCount}`, unit: '', action: 'coupon' }
 		]
 	})
 
@@ -306,6 +307,11 @@
 		const u = user.value
 		return { avatar: u?.avatar ?? '', nickname: u?.nickname ?? '', level: u?.level ?? 0, verified: u?.verified ?? false, uid: u?.uid ?? '', wallet: u?.walletAddress ?? '' } as HeadView
 	})
+
+	// 资产收益率 / 进行中任务数 / 连续签到天数（后端有字段才显示）
+	const yieldRate = computed((): string => user.value?.assets.yieldRate ?? '')
+	const taskOngoing = computed((): number => user.value?.assets.taskOngoing ?? 0)
+	const signDays = computed((): number => user.value?.assets.signDays ?? 0)
 
 	// 实名认证：未实名去认证，已实名提示
 	const onRealName = () => {
@@ -385,6 +391,7 @@
 	// 点击资产格子：只有带 action 的才响应
 	const onStat = (s: Stat) => {
 		if (s.action == 'wallet') { go('/pages/wallet/index'); return }
+		if (s.action == 'coupon') { go('/pages/coupon/index'); return }
 		if (s.action == '文脉积分') openShop('/pages/wenmai/points')
 	}
 
@@ -692,6 +699,8 @@
 	.card-title { font-size: 30rpx; font-weight: 700; color: $v2-text; }
 	.arrow { font-size: 32rpx; color: $v2-text-3; }
 	.eye { width: 28rpx; height: 28rpx; margin-left: 12rpx; }
+	.yield { margin-left: 12rpx; padding: 2rpx 12rpx; border-radius: 6rpx; background-color: $v3-up-bg; }
+	.yield-text { font-size: 20rpx; color: $v3-up; }
 	.eye-closed { opacity: 0.4; }
 
 	.rn-icon { width: 44rpx; height: 44rpx; border-radius: 22rpx; background-color: $v2-gold; align-items: center; justify-content: center; }

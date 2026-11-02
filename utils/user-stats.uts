@@ -4,13 +4,14 @@
  *  - 待付款角标：藏品订单「待付款」总数
  *  - 挂售角标：我的挂售「寄售中」总数（集市关闭时跳过）
  *  - 文脉积分：代币接口 getUserTokenList（tokenName = 文脉）
+ *  - 卡券：优惠券接口「未使用」张数
  * 后端若在 getUserInfo 直接返回这些字段（toUserInfo 已兼容），这里的统计结果会覆盖为最新值；每项失败互不影响
  */
-import { UserInfo, CollectionItem, PageResult, CollectionOrder, MyListing } from '@/types/index.uts'
+import { UserInfo, CollectionItem, PageResult, CollectionOrder, MyListing, Coupon } from '@/types/index.uts'
 import { getMyCollections } from '@/api/user.uts'
 import { getOrders } from '@/api/order.uts'
 import { getMyListings } from '@/api/market.uts'
-import { getWenmaiPoints } from '@/api/shop.uts'
+import { getWenmaiPoints, getCoupons } from '@/api/shop.uts'
 import { FEATURE_MARKET } from '@/config/env.uts'
 
 // 补全资产和角标（直接修改传入的 user，页面持有的是同一个响应式对象）
@@ -32,4 +33,9 @@ export async function fillUserStats(user: UserInfo): Promise<void> {
 		} catch (e) {}
 	}
 	try { user.assets.points = await getWenmaiPoints() } catch (e) {}
+	// 卡券：未使用的优惠券张数
+	try {
+		const cs: Coupon[] = await getCoupons('0')
+		user.assets.couponCount = cs.length
+	} catch (e) {}
 }

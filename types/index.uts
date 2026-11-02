@@ -168,6 +168,10 @@ export type UserAssets = {
 	estimate: string
 	points: number
 	balance: string
+	yieldRate: string // 资产收益率，如「+12.36%」（字段待后端补，空时不显示）
+	couponCount: number // 未使用卡券数（用优惠券接口统计）
+	taskOngoing: number // 进行中的任务数（字段待后端补，0 时显示默认文案）
+	signDays: number // 连续签到天数（字段待后端补，0 时显示默认文案）
 }
 
 export type OrderCounts = {
