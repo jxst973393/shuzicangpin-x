@@ -18,11 +18,17 @@
 			<!-- 展台 -->
 			<view class="stage" :style="{ paddingTop: (statusBarHeight + 50) + 'px' }">
 				<view class="chips">
-					<text class="chip">{{ detail!.displaySerial }}</text>
-					<text :class="detail!.status == 1 ? 'state-tag' : 'state-tag state-tag-warn'">{{ statusText }}</text>
+					<text class="chip">{{ d.displaySerial }}</text>
+					<text :class="d.status == 1 ? 'state-tag' : 'state-tag state-tag-warn'">{{ statusText }}</text>
 				</view>
-				<text v-if="detail!.holdTime != ''" class="hold">获得时间 {{ detail!.holdTime.substring(0, 10) }}</text>
-				<image class="item-img" :src="detail!.cover" mode="aspectFit" @click="previewCover" />
+				<view v-if="d.holdTime != ''" class="hold-box"><text class="hold">获得时间 {{ d.holdTime.substring(0, 10) }}</text></view>
+				<!-- 右上：藏品故事入口（滚动到下方故事块） -->
+				<view class="story-entry" :style="{ top: (statusBarHeight + 56) + 'px' }" @click="toStory">
+					<image class="story-thumb" :src="d.cover" mode="aspectFill" />
+					<text class="story-entry-text">藏品故事</text>
+				</view>
+				<image class="item-img" :src="d.cover" mode="aspectFit" @click="previewCover" />
+				<view class="tip" @click="previewCover"><text class="tip-text">点击藏品查看细节</text></view>
 				<!-- 右侧操作 -->
 				<view class="actions">
 					<view class="action" @click="onTransfer">
@@ -41,7 +47,7 @@
 						<view class="action-circle"><image class="action-icon" src="/static/images/collection/icon-consign.png" mode="aspectFit" /></view>
 						<text class="action-label">寄售</text>
 					</view>
-					<view v-if="detail!.canOpen" class="action" @click="onOpen">
+					<view v-if="d.canOpen" class="action" @click="onOpen">
 						<view class="action-circle"><text class="action-text-icon">开</text></view>
 						<text class="action-label">开启</text>
 					</view>
@@ -49,30 +55,30 @@
 			</view>
 
 			<!-- 藏品故事 -->
-			<view class="block">
+			<view id="story" class="block">
 				<text class="block-title">藏品故事</text>
-				<rich-text v-if="detail!.description.includes('<')" class="story" :nodes="detail!.description"></rich-text>
+				<rich-text v-if="d.description.includes('<')" class="story" :nodes="d.description"></rich-text>
 				<!-- 后台把故事配成图片链接时显示图片 -->
 				<view v-else-if="storyImages.length > 0" class="story">
 					<fit-image v-for="(u, i) in storyImages" :key="i" :src="u" :width="666" />
 				</view>
-				<text v-else class="story-text">{{ detail!.description != '' ? detail!.description : '暂无藏品故事' }}</text>
+				<text v-else class="story-text">{{ d.description != '' ? d.description : '暂无藏品故事' }}</text>
 			</view>
 
 			<!-- 持有信息 -->
 			<view class="block">
 				<text class="block-title">持有信息</text>
 				<view class="row"><text class="row-label">获取方式</text><text class="row-value">{{ obtainText }}</text></view>
-				<view v-if="detail!.costPrice != ''" class="row"><text class="row-label">购入价格</text><text class="row-value">¥{{ detail!.costPrice }}</text></view>
-				<view class="row"><text class="row-label">发行量</text><text class="row-value">{{ detail!.totalSupply }} 份</text></view>
-				<view v-if="detail!.creatorName != ''" class="row"><text class="row-label">创作方</text><text class="row-value">{{ detail!.creatorName }}</text></view>
-				<view v-if="detail!.publisherName != ''" class="row"><text class="row-label">发行方</text><text class="row-value">{{ detail!.publisherName }}</text></view>
+				<view v-if="d.costPrice != ''" class="row"><text class="row-label">购入价格</text><text class="row-value">¥{{ d.costPrice }}</text></view>
+				<view class="row"><text class="row-label">发行量</text><text class="row-value">{{ d.totalSupply }} 份</text></view>
+				<view v-if="d.creatorName != ''" class="row"><text class="row-label">创作方</text><text class="row-value">{{ d.creatorName }}</text></view>
+				<view v-if="d.publisherName != ''" class="row"><text class="row-label">发行方</text><text class="row-value">{{ d.publisherName }}</text></view>
 			</view>
 
 			<!-- 链上信息：可复制 -->
 			<view class="block">
 				<text class="block-title">链上信息</text>
-				<view class="row"><text class="row-label">上链状态</text><text class="row-value">{{ detail!.chainState == 2 ? '已上链' : '上链中' }}</text></view>
+				<view class="row"><text class="row-label">上链状态</text><text class="row-value">{{ d.chainState == 2 ? '已上链' : '上链中' }}</text></view>
 				<view v-for="r in chainRows" :key="r.label" class="row" @click="copy(r.value, r.label)">
 					<text class="row-label">{{ r.label }}</text>
 					<text class="row-value row-value-mono">{{ shorten(r.value) }}</text>
@@ -105,6 +111,9 @@
 	const statusBarHeight = STATUS_BAR_HEIGHT
 	let itemId = ''
 	const detail = ref<OwnedItemDetail | null>(null)
+	// 模板用的非空数据（detail 为空时用空值占位，避免模板里强制解包 detail! 在 iOS 崩溃）
+	const EMPTY_DETAIL = { id: '', collectionId: '', itemName: '', displaySerial: '', cover: '', description: '', totalSupply: 0, status: 1, obtainType: 0, holdTime: '', costPrice: '', enableResell: false, enableGive: false, canOpen: false, creatorName: '', creatorAvatar: '', publisherName: '', chainState: 1, chainSign: '', contractAddress: '', protocol: '', tokenId: '', txHash: '', ownerNickname: '', ownerUserCode: '' } as OwnedItemDetail
+	const d = computed((): OwnedItemDetail => detail.value ?? EMPTY_DETAIL)
 	const loadError = ref(false)
 
 	// 持仓状态文字
@@ -116,14 +125,14 @@
 
 	// 链上信息（只显示有值的）
 	const chainRows = computed((): ChainRow[] => {
-		const d = detail.value
-		if (d == null) return []
+		const cur = detail.value
+		if (cur == null) return []
 		const rows: ChainRow[] = [
-			{ label: '链上标识', value: d.chainSign },
-			{ label: '合约地址', value: d.contractAddress },
-			{ label: 'Token ID', value: d.tokenId },
-			{ label: '交易哈希', value: d.txHash },
-			{ label: '协议', value: d.protocol }
+			{ label: '链上标识', value: cur.chainSign },
+			{ label: '合约地址', value: cur.contractAddress },
+			{ label: 'Token ID', value: cur.tokenId },
+			{ label: '交易哈希', value: cur.txHash },
+			{ label: '协议', value: cur.protocol }
 		]
 		return rows.filter((r: ChainRow): boolean => r.value != '')
 	})
@@ -139,10 +148,13 @@
 		uni.setClipboardData({ data: v, success: (_) => { uni.showToast({ title: `${label}已复制`, icon: 'none' }) } })
 	}
 
+	// 滚动到下方「藏品故事」块
+	const toStory = () => { uni.pageScrollTo({ selector: '#story', duration: 300 }) }
+
 	// 大图预览
 	const previewCover = () => {
-		const d = detail.value
-		if (d != null && d.cover != '') uni.previewImage({ urls: [d.cover], current: 0 })
+		const cur = detail.value
+		if (cur != null && cur.cover != '') uni.previewImage({ urls: [cur.cover], current: 0 })
 	}
 
 	// 分享（炫耀）：打开分享海报
@@ -154,20 +166,20 @@
 	 * 寄售中 / 锁定 / 冻结的给出原因提示
 	 */
 	const onTransfer = () => {
-		const d = detail.value
-		if (d == null) return
-		if (d.status != 1) { uni.showToast({ title: `藏品${statusText.value}，暂不能转赠`, icon: 'none' }); return }
-		if (!d.enableGive) { uni.showToast({ title: '该藏品暂不支持转赠', icon: 'none' }); return }
+		const cur = detail.value
+		if (cur == null) return
+		if (cur.status != 1) { uni.showToast({ title: `藏品${statusText.value}，暂不能转赠`, icon: 'none' }); return }
+		if (!cur.enableGive) { uni.showToast({ title: '该藏品暂不支持转赠', icon: 'none' }); return }
 		if (!requireRealName()) return
-		uni.navigateTo({ url: `/pages/collection/transfer?id=${d.id}` })
+		uni.navigateTo({ url: `/pages/collection/transfer?id=${cur.id}` })
 	}
 
 	// 兑换实物：仅持有中的可兑换；受 FEATURE_SHOP 控制
 	const onExchange = () => {
-		const d = detail.value
-		if (d == null) return
-		if (d.status != 1) { uni.showToast({ title: `藏品${statusText.value}，暂不能兑换`, icon: 'none' }); return }
-		openShop(`/pages/exchange/index?id=${d.id}`)
+		const cur = detail.value
+		if (cur == null) return
+		if (cur.status != 1) { uni.showToast({ title: `藏品${statusText.value}，暂不能兑换`, icon: 'none' }); return }
+		openShop(`/pages/exchange/index?id=${cur.id}`)
 	}
 
 	// 寄售流程状态
@@ -180,12 +192,12 @@
 	 * 寄售中的提示去「藏品集市 - 我的交易」取消
 	 */
 	const onConsign = () => {
-		const d = detail.value
-		if (d == null) return
+		const cur = detail.value
+		if (cur == null) return
 		if (!FEATURE_MARKET) { uni.showToast({ title: '寄售暂未开放', icon: 'none' }); return }
-		if (d.status == 7) { uni.showToast({ title: '已在寄售中，可在藏品集市「我的交易」取消', icon: 'none' }); return }
-		if (d.status != 1) { uni.showToast({ title: `藏品${statusText.value}，暂不能寄售`, icon: 'none' }); return }
-		if (!d.enableResell) { uni.showToast({ title: '该藏品暂不支持寄售', icon: 'none' }); return }
+		if (cur.status == 7) { uni.showToast({ title: '已在寄售中，可在藏品集市「我的交易」取消', icon: 'none' }); return }
+		if (cur.status != 1) { uni.showToast({ title: `藏品${statusText.value}，暂不能寄售`, icon: 'none' }); return }
+		if (!cur.enableResell) { uni.showToast({ title: '该藏品暂不支持寄售', icon: 'none' }); return }
 		if (!requireRealName()) return
 		showSheet.value = true
 	}
@@ -215,14 +227,14 @@
 
 	// 开启藏品（盲盒类）：确认后开启 1 份，完成后刷新
 	const onOpen = () => {
-		const d = detail.value
-		if (d == null) return
+		const cur = detail.value
+		if (cur == null) return
 		uni.showModal({
 			title: '开启藏品',
 			content: '开启后该藏品将被消耗，确定开启吗？',
 			success: (res) => {
 				if (!res.confirm) return
-				openOwnedCollection(d.collectionId, 1).then((_) => {
+				openOwnedCollection(cur.collectionId, 1).then((_) => {
 					uni.showToast({ title: '开启成功，请到藏品库查看', icon: 'none' })
 					uni.$emit('collection:changed', null)
 					load()
@@ -254,38 +266,44 @@
 </script>
 
 <style lang="scss">
-	.page { background-color: $color-stage-bottom; padding-bottom: 60rpx; }
+	.page { background-color: $v2-bg; padding-bottom: 60rpx; }
 	.nav { position: fixed; top: 0; left: 0; right: 0; z-index: 90; }
 	.nav-bar { flex-direction: row; align-items: center; height: 88rpx; }
 	.back { width: 88rpx; height: 88rpx; align-items: center; justify-content: center; }
 	.back-img { width: 30rpx; height: 42rpx; }
 	.nav-title { flex: 1; font-size: $font-lg; color: $color-white; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-right: 30rpx; }
 	.state { align-items: center; }
-	.state-text { font-size: $font-base; color: $color-stage-text-sub; }
+	.state-text { font-size: $font-base; color: $v2-text-3; }
 
 	/* 展台 */
-	.stage { height: 1100rpx; padding-left: 40rpx; background-image: linear-gradient(to bottom, $color-stage-top, $color-stage-bottom); }
-	.chips { margin-top: 40rpx; flex-direction: row; align-items: center; }
-	.chip { padding: 4rpx 14rpx; border-radius: 6rpx; background-color: $color-stage-chip; font-size: 22rpx; color: $color-text; }
-	.state-tag { margin-left: 16rpx; font-size: 22rpx; color: $color-series-tag; }
-	.state-tag-warn { color: $color-detail-phase-active; }
-	.hold { margin-top: 16rpx; font-size: 22rpx; color: $color-stage-text-sub; }
-	.item-img { position: absolute; left: 95rpx; top: 380rpx; width: 480rpx; height: 480rpx; }
-	.actions { position: absolute; right: 26rpx; top: 400rpx; }
-	.action { align-items: center; margin-bottom: 36rpx; }
-	.action-circle { width: 78rpx; height: 78rpx; border-radius: 39rpx; background-color: $color-stage-btn; align-items: center; justify-content: center; }
+	.stage { height: 1500rpx; padding-left: 32rpx; background-image: linear-gradient(to bottom, $v3-stage-top, $v3-stage-bottom); }
+	.chips { margin-top: 16rpx; flex-direction: row; align-items: center; }
+	.chip { padding: 4rpx 14rpx; border-radius: 6rpx; border: 1rpx solid $v3-stage-line; font-size: 24rpx; color: $color-white; }
+	.state-tag { margin-left: 16rpx; padding: 4rpx 14rpx; border-radius: 6rpx; border: 1rpx solid $v3-stage-green; font-size: 24rpx; color: $v3-stage-green; }
+	.state-tag-warn { border-color: $color-detail-phase-active; color: $color-detail-phase-active; }
+	.hold-box { margin-top: 16rpx; flex-direction: row; }
+	.hold { padding: 4rpx 14rpx; border-radius: 6rpx; background-color: $v3-stage-btn; font-size: 22rpx; color: $color-white; }
+	.story-entry { position: absolute; right: 24rpx; top: 0; padding: 12rpx; border-radius: $v2-radius-card; background-color: $v3-stage-btn; border: 1rpx solid $v3-stage-line; align-items: center; }
+	.story-thumb { width: 96rpx; height: 72rpx; border-radius: 8rpx; }
+	.story-entry-text { margin-top: 8rpx; font-size: 22rpx; color: $color-white; }
+	.tip { position: absolute; left: 170rpx; right: 170rpx; bottom: 80rpx; height: 80rpx; border-radius: $radius-pill; background-color: $v3-stage-pill; align-items: center; justify-content: center; }
+	.tip-text { font-size: 26rpx; color: $color-white; }
+	.item-img { position: absolute; left: 60rpx; top: 480rpx; width: 520rpx; height: 520rpx; }
+	.actions { position: absolute; right: 24rpx; top: 360rpx; }
+	.action { align-items: center; margin-bottom: 32rpx; }
+	.action-circle { width: 96rpx; height: 96rpx; border-radius: 48rpx; background-color: $v3-stage-btn; border: 1rpx solid $v3-stage-line; align-items: center; justify-content: center; }
 	.action-icon { width: 46rpx; height: 46rpx; }
 	.action-text-icon { font-size: $font-md; color: $color-white; }
-	.action-label { margin-top: -10rpx; padding: 0 12rpx; border-radius: $radius-pill; background-color: $color-white; font-size: 22rpx; color: $color-text; }
+	.action-label { margin-top: 8rpx; font-size: 24rpx; color: $color-white; }
 
 	/* 信息块 */
-	.block { margin: 20rpx 18rpx 0; padding: 26rpx 24rpx 10rpx; background-color: $color-bg; border-radius: $radius-lg; }
-	.block-title { font-size: $font-md; font-weight: 700; color: $color-text; margin-bottom: 12rpx; }
+	.block { margin: 24rpx 24rpx 0; padding: 32rpx 32rpx 12rpx; background-color: $v2-card; border-radius: $v2-radius-lg; }
+	.block-title { font-size: 30rpx; font-weight: 700; color: $v2-text; margin-bottom: 16rpx; }
 	.story { width: 100%; padding-bottom: 16rpx; }
 	.story-text { font-size: $font-base; line-height: 44rpx; color: $color-text-2; padding-bottom: 16rpx; }
-	.row { flex-direction: row; align-items: center; height: 72rpx; border-top: 1rpx solid $color-bg-block; }
-	.row-label { width: 160rpx; font-size: $font-sm; color: $color-text-3; }
-	.row-value { flex: 1; font-size: $font-sm; color: $color-text; text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.row { flex-direction: row; align-items: center; height: 80rpx; margin-bottom: 12rpx; padding: 0 20rpx; border-radius: 12rpx; background-color: $v3-tile-bg; }
+	.row-label { width: 160rpx; font-size: $font-sm; color: $v2-text-2; }
+	.row-value { flex: 1; font-size: $font-sm; color: $v2-text; text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 	.row-value-mono { font-family: monospace; }
-	.row-copy { margin-left: 16rpx; font-size: 22rpx; color: $color-text-3; }
+	.row-copy { margin-left: 16rpx; font-size: 22rpx; color: $v2-text-2; }
 </style>
