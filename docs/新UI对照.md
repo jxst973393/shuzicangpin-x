@@ -47,7 +47,7 @@
 | 设计稿 | 页面 | 状态 |
 |---|---|---|
 | H15 / H16 集市列表 / 宫格（v3 藏品集市） | `pages/market/index` | ✅ 按 v3 |
-| H05 / H06 市场详情（v3 市场详情） | `pages/market/detail` | ✅ 按 v3：流转中心四宫格，走势移到成交详情 |
+| H05 / H06 市场详情（v3 藏品集市-1） | `pages/market/detail` | ✅ 按 v3 藏品集市-1：大图头部、发行数据、流转中心、公告、藏品详情、链上凭证，寄售 / 求购列表为底部弹层 |
 | H07 成交记录（v3 成交详情） | `pages/market/deals` | ✅ 按 v3：四统计卡 + 走势区间 + 成交记录 |
 | H08 / H09 批量购买、X_BATCH_PARAMS | `components/batch-sheet`、批量订单 | ⬜ |
 | H03 卖同款、H04 发布寄售、X_LISTING_*、X_LIST_*（v3 市场详情-1 / -2） | `pages/market/sell`、`components/consign-sheet` | ✅ 按 v3 |

@@ -1,31 +1,44 @@
 <template>
-	<!-- 市场详情（design/figma/v3 市场详情.png）：藏品信息 + 卖同款；「市场流转中心」四宫格（卖同款 / 成交详情 / 寄售列表 / 求购列表）；
-	     下方当前寄售 / 当前求购列表；底部 批量购买 + 立即购买（寄售）/ 发布求购（求购）。地板价走势已移到成交详情页
-	     参数 id = 藏品 ID；入口：集市首页、首页藏品集市、藏品详情「去集市看看」 -->
+	<!-- 市场详情（design/figma/v3 藏品集市-1.png）：大图头部（悬浮返回 / 喜欢，滚动后导航变白）、名称 + 创作者 + 发行总量 / 市场流通量 / 在售地板价；
+	     「市场流转中心」四宫格（卖同款 / 成交详情 / 寄售列表 / 求购列表，后两个打开底部列表弹层）、发行方公告、藏品详情（首发详情描述）、链上凭证与信息；
+	     底部：最低在售 / 最高求购 + 求购 + 立即购买。参数 id = 藏品 ID；入口：集市首页、首页藏品集市、藏品详情「去集市看看」 -->
 	<view class="page" :style="{ paddingBottom: (bottomPad + 150) + 'px' }">
-		<page-nav title="市场详情" />
-
-		<view v-if="info == null" class="state" @click="loadInfo">
+		<view v-if="info == null" class="state" :style="{ paddingTop: (statusBarHeight + 200) + 'px' }" @click="loadInfo">
 			<text class="state-text">{{ infoError ? '加载失败，点击重试' : '加载中…' }}</text>
 		</view>
 
 		<view v-else>
-			<!-- 藏品信息 -->
-			<view class="head">
-				<image class="head-img" :src="m.image" mode="aspectFill" />
-				<view class="head-info">
-					<view class="head-line">
-						<text class="head-name">{{ m.name }}</text>
-						<!-- 关注（喜欢）藏品：关注后出现在集市「我喜欢」里 -->
-						<text :class="m.followed ? 'like like-on' : 'like'" @click="onFollow">{{ m.followed ? '♥' : '♡' }}</text>
+			<!-- 大图 -->
+			<view class="hero">
+				<image class="hero-img" :src="m.image" mode="aspectFill" @click="previewCover" />
+				<view v-if="modelUrl != ''" class="btn-3d" @click="open3d"><text class="btn-3d-text">◎ 3D 鉴赏</text></view>
+			</view>
+
+			<!-- 名称、创作者、发行数据 -->
+			<view class="base">
+				<view class="name-line">
+					<text class="name">{{ m.name }}</text>
+					<text :class="m.followed ? 'like like-on' : 'like'" @click="onFollow">{{ m.followed ? '♥' : '♡' }}</text>
+				</view>
+				<view v-if="m.creatorName != ''" class="creator" @click="toCreator">
+					<image class="creator-avatar" :src="m.creatorAvatar" mode="aspectFill" />
+					<text class="creator-name">{{ m.creatorName }}</text>
+					<view class="fill" />
+					<text v-if="m.creatorId != ''" class="creator-link">个人主页 ›</text>
+				</view>
+				<view class="issue">
+					<view class="issue-item">
+						<text class="issue-label">发行总量</text>
+						<view class="issue-line"><text class="issue-value">{{ m.totalSupply }}</text><text class="issue-unit">份</text></view>
 					</view>
-					<text v-if="m.creatorName != ''" class="head-creator">创作者: {{ m.creatorName }}</text>
-					<view class="head-tags">
-						<limit-tag :count="m.totalSupply" />
-						<view class="tag-gap" />
-						<limit-tag label="流通" :count="m.circulation" :plain="true" />
+					<view class="issue-item">
+						<text class="issue-label">市场流通量</text>
+						<view class="issue-line"><text class="issue-value">{{ m.circulation }}</text><text class="issue-unit">份</text></view>
 					</view>
-					<view class="sell-same" @click="toSellSame"><text class="sell-same-text">卖同款</text></view>
+					<view class="issue-item issue-item-last">
+						<text class="issue-label">在售地板价</text>
+						<view class="issue-line"><text class="issue-unit issue-yen">¥</text><text class="issue-value">{{ dash(floorPrice) }}</text><text v-if="floorPrice != ''" class="issue-unit">起</text></view>
+					</view>
 				</view>
 			</view>
 
@@ -52,18 +65,18 @@
 						<text class="tile-name">成交详情</text>
 						<text class="tile-desc">近期交易与走势</text>
 					</view>
-					<view class="tile" @click="switchTab('sell')">
+					<view class="tile" @click="openList('sell')">
 						<view class="tile-top">
 							<view class="tile-icon"><text class="tile-icon-text">≡</text></view>
-							<text class="tile-meta">{{ m.consignCount }}件在售</text>
+							<text class="tile-meta">{{ consignments.length }}件在售</text>
 						</view>
 						<text class="tile-name">寄售列表</text>
-						<text class="tile-desc">最低挂单 ¥{{ dash(floorPrice) }}</text>
+						<text class="tile-desc">最低挂单 ¥{{ dash(floorPrice) }} · 筛选</text>
 					</view>
-					<view class="tile tile-right" @click="switchTab('want')">
+					<view class="tile tile-right" @click="openList('want')">
 						<view class="tile-top">
 							<view class="tile-icon"><text class="tile-icon-text">⌕</text></view>
-							<text class="tile-meta">最高 ¥{{ dash(m.highPrice) }}</text>
+							<text class="tile-meta">最高 ¥{{ dash(maxWant) }}</text>
 						</view>
 						<text class="tile-name">求购列表</text>
 						<text class="tile-desc">求购池{{ m.wantCount }}笔 · 可即时卖</text>
@@ -89,62 +102,103 @@
 				</view>
 			</view>
 
-			<!-- 当前寄售 / 当前求购 -->
-			<view class="card">
-				<view class="tabs">
-					<view class="tab" @click="switchTab('sell')">
-						<text :class="tab == 'sell' ? 'tab-text tab-text-active' : 'tab-text'">当前寄售</text>
-						<view :class="tab == 'sell' ? 'tab-line tab-line-on' : 'tab-line'" />
-					</view>
-					<view class="tab" @click="switchTab('want')">
-						<text :class="tab == 'want' ? 'tab-text tab-text-active' : 'tab-text'">当前求购</text>
-						<view :class="tab == 'want' ? 'tab-line tab-line-on' : 'tab-line'" />
-					</view>
-					<view class="tab-fill" />
-					<text v-if="tab == 'sell'" class="panel-sort" @click="togglePriceSort">价格{{ condition == 1 ? '↑' : '↓' }}</text>
+			<!-- 藏品详情（首发详情描述：HTML / 图片链接 / 纯文本） -->
+			<view v-if="desc != ''" class="detail">
+				<view class="section-title-row">
+					<view class="section-line" />
+					<text class="section-title">藏品详情</text>
+					<view class="section-line" />
 				</view>
-
-				<view v-if="tab == 'sell'">
-					<view v-for="c in consignments" :key="c.id" class="sell-row" @click="onBuyOne(c)">
-						<image class="sell-img" :src="c.image != '' ? c.image : m.image" mode="aspectFill" />
-						<view class="sell-info">
-							<text class="sell-name">{{ c.itemName != '' ? c.itemName : m.name }}</text>
-							<view class="sell-serial-box"><text class="sell-serial">{{ c.displaySerial }}</text></view>
-						</view>
-						<view class="sell-right">
-							<text class="sell-price">¥{{ c.price }}</text>
-							<view v-if="c.walletName != ''" class="wallet"><text class="wallet-text">{{ c.walletName }}</text></view>
-						</view>
-					</view>
-					<view v-if="sellStatus != 'done' || consignments.length == 0" class="panel-state">
-						<text class="state-text" @click="loadConsignments">{{ sellStatus == 'loading' ? '加载中…' : (sellStatus == 'error' ? '加载失败，点击重试' : '暂无寄售') }}</text>
-					</view>
+				<rich-text v-if="desc.includes('<')" class="desc-html" :nodes="desc"></rich-text>
+				<view v-else-if="descImgs.length > 0">
+					<fit-image v-for="(u, i) in descImgs" :key="i" :src="u" :width="750" />
 				</view>
+				<text v-else class="desc-text">{{ desc }}</text>
+			</view>
 
-				<view v-else>
-					<view v-for="w in wants" :key="w.id" class="want-row">
-						<view class="want-info">
-							<text class="want-label">目标价</text>
-							<view class="want-line">
-								<text class="want-price">¥{{ w.price }}</text>
-								<view v-if="w.walletName != ''" class="wallet wallet-gap"><text class="wallet-text">{{ w.walletName }}</text></view>
-							</view>
-						</view>
-						<text class="want-qty">求购 {{ w.quantity }} 份</text>
-						<view class="want-btn" @click="onSellToWant(w)"><text class="want-btn-text">出售</text></view>
-					</view>
-					<list-status :status="wantStatus" empty-text="暂无求购" @retry="loadWants(false)" />
+			<!-- 链上凭证与信息（有值的行才显示，点击复制） -->
+			<view v-if="chainRows.length > 0" class="card">
+				<text class="card-title">链上凭证与信息</text>
+				<view v-for="r in chainRows" :key="r.label" class="chain-row" @click="copy(r.value, r.label)">
+					<text class="chain-label">{{ r.label }}</text>
+					<text class="chain-value">{{ r.value }}</text>
+					<text v-if="r.copy" class="chain-copy">⧉</text>
 				</view>
 			</view>
 		</view>
 
-		<!-- 底部操作 -->
+		<!-- 顶部悬浮导航：滚动后变白底并显示标题 -->
+		<view :class="navSolid ? 'nav nav-solid' : 'nav'" :style="{ paddingTop: statusBarHeight + 'px' }">
+			<view class="nav-bar">
+				<view :class="navSolid ? 'nav-btn nav-btn-plain' : 'nav-btn'" @click="back"><image class="nav-back" src="/static/images/common/icon-back.png" mode="aspectFit" /></view>
+				<text v-if="navSolid" class="nav-title">{{ m.name }}</text>
+			</view>
+		</view>
+
+		<!-- 底部：最低在售 / 最高求购 + 求购 + 立即购买 -->
 		<view v-if="info != null" class="bottom" :style="{ paddingBottom: bottomPad + 'px' }">
-			<template v-if="tab == 'sell'">
-				<view class="btn btn-light" @click="openBatch"><text class="btn-text btn-text-dark">批量购买</text></view>
-				<view :class="consignments.length > 0 ? 'btn btn-navy' : 'btn btn-navy btn-disabled'" @click="onBuyCheapest"><text class="btn-text">立即购买</text></view>
-			</template>
-			<view v-else class="btn btn-navy btn-full" @click="openWant"><text class="btn-text">发布求购</text></view>
+			<view class="bottom-info">
+				<view class="bottom-line"><text class="bottom-label">最低在售</text><text class="bottom-yen">¥</text><text class="bottom-price">{{ dash(floorPrice) }}</text></view>
+				<text class="bottom-sub">最高求购 ¥{{ dash(maxWant) }}</text>
+			</view>
+			<view class="btn btn-light" @click="openWant"><text class="btn-text btn-text-dark">求购</text></view>
+			<view :class="consignments.length > 0 ? 'btn btn-navy' : 'btn btn-navy btn-disabled'" @click="onBuyCheapest"><text class="btn-text">立即购买</text></view>
+		</view>
+
+		<!-- 寄售 / 求购列表弹层 -->
+		<view v-if="showList" class="mask" @click="showList = false">
+			<view class="sheet" :style="{ paddingBottom: bottomPad + 'px' }" @click.stop="noop">
+				<view class="grip" />
+				<view class="tabs">
+					<view class="tab" @click="switchTab('sell')">
+						<text :class="tab == 'sell' ? 'tab-text tab-text-active' : 'tab-text'">寄售列表</text>
+						<view :class="tab == 'sell' ? 'tab-line tab-line-on' : 'tab-line'" />
+					</view>
+					<view class="tab" @click="switchTab('want')">
+						<text :class="tab == 'want' ? 'tab-text tab-text-active' : 'tab-text'">求购列表</text>
+						<view :class="tab == 'want' ? 'tab-line tab-line-on' : 'tab-line'" />
+					</view>
+					<view class="tab-fill" />
+					<text v-if="tab == 'sell'" class="panel-sort" @click="togglePriceSort">价格{{ condition == 1 ? '↑' : '↓' }}</text>
+					<text class="sheet-close" @click="showList = false">✕</text>
+				</view>
+				<scroll-view class="sheet-scroll" direction="vertical">
+					<view v-if="tab == 'sell'">
+						<view v-for="c in consignments" :key="c.id" class="sell-row" @click="onBuyOne(c)">
+							<image class="sell-img" :src="c.image != '' ? c.image : m.image" mode="aspectFill" />
+							<view class="sell-info">
+								<text class="sell-name">{{ c.itemName != '' ? c.itemName : m.name }}</text>
+								<view class="sell-serial-box"><text class="sell-serial">{{ c.displaySerial }}</text></view>
+							</view>
+							<view class="sell-right">
+								<text class="sell-price">¥{{ c.price }}</text>
+								<view v-if="c.walletName != ''" class="wallet"><text class="wallet-text">{{ c.walletName }}</text></view>
+							</view>
+						</view>
+						<view v-if="sellStatus != 'done' || consignments.length == 0" class="panel-state">
+							<text class="state-text" @click="loadConsignments">{{ sellStatus == 'loading' ? '加载中…' : (sellStatus == 'error' ? '加载失败，点击重试' : '暂无寄售') }}</text>
+						</view>
+					</view>
+					<view v-else>
+						<view v-for="w in wants" :key="w.id" class="want-row">
+							<view class="want-info">
+								<text class="want-label">目标价</text>
+								<view class="want-line">
+									<text class="want-price">¥{{ w.price }}</text>
+									<view v-if="w.walletName != ''" class="wallet wallet-gap"><text class="wallet-text">{{ w.walletName }}</text></view>
+								</view>
+							</view>
+							<text class="want-qty">求购 {{ w.quantity }} 份</text>
+							<view class="want-btn" @click="onSellToWant(w)"><text class="want-btn-text">出售</text></view>
+						</view>
+						<list-status :status="wantStatus" empty-text="暂无求购" @retry="loadWants(false)" />
+					</view>
+				</scroll-view>
+				<view class="sheet-foot">
+					<view v-if="tab == 'sell'" class="btn btn-light btn-wide" @click="openBatch"><text class="btn-text btn-text-dark">批量购买</text></view>
+					<view v-else class="btn btn-navy btn-wide" @click="openWant"><text class="btn-text">发布求购</text></view>
+				</view>
+			</view>
 		</view>
 
 		<!-- 藏品订单确认（design/藏品订单.png） -->
@@ -159,21 +213,59 @@
 </template>
 
 <script setup lang="uts">
-	import { IssuerNotice, MarketInfo, Consignment, WantOrder, PageResult, FloorTrend, FloorPoint } from '@/types/index.uts'
+	import { LaunchDetail, IssuerNotice, MarketInfo, Consignment, WantOrder, PageResult, FloorTrend, FloorPoint } from '@/types/index.uts'
+	import { getLaunchDetail } from '@/api/collection.uts'
+	import { descImages } from '@/utils/json.uts'
 	import { getIssuerNotice, getMarketInfo, getFloorTrend, toggleCollectionFollow, getConsignments, getWantOrders, buyConsignment, pushWant, sellToWant, preLockBatch } from '@/api/market.uts'
 	import { requireLogin, requireRealName } from '@/utils/auth.uts'
 	import { handleOrderResult } from '@/utils/order-actions.uts'
 	import { errorMessage } from '@/utils/validate.uts'
-	import { SAFE_BOTTOM, rpx } from '@/utils/device.uts'
+	import { STATUS_BAR_HEIGHT, SAFE_BOTTOM, rpx } from '@/utils/device.uts'
 
 	const bottomPad = SAFE_BOTTOM + rpx(16)
+	const statusBarHeight = STATUS_BAR_HEIGHT
+	// 链上信息行（copy：是否显示复制图标）
+	type ChainRow = { label: string, value: string, copy: boolean }
 	let collectionId = ''
 	const info = ref<MarketInfo | null>(null)
 	// 模板用的非空数据（info 为空时用空值占位，避免模板里强制解包 info! 在原生端崩溃）
-	const EMPTY_INFO = { id: '', name: '', image: '', creatorName: '', creatorAvatar: '', totalSupply: 0, circulation: 0, totalVolume: '', dayVolume: '', dayChange: '', highPrice: '', lowPrice: '', consignCount: 0, wantCount: 0, lastDealPrice: '', lastDealSerial: '', lastDealTime: '', followed: false } as MarketInfo
+	const EMPTY_INFO = { id: '', name: '', image: '', creatorName: '', creatorAvatar: '', totalSupply: 0, circulation: 0, totalVolume: '', dayVolume: '', dayChange: '', highPrice: '', lowPrice: '', consignCount: 0, wantCount: 0, lastDealPrice: '', lastDealSerial: '', lastDealTime: '', followed: false, creatorId: '', txHash: '', chainAddress: '', protocol: '', secondCreation: '' } as MarketInfo
 	const m = computed((): MarketInfo => info.value ?? EMPTY_INFO)
 	const infoError = ref(false)
 	const tab = ref('sell')
+
+	// 藏品详情描述 / 3D 模型：取首发详情（没有首发信息时不显示）
+	const desc = ref('')
+	const modelUrl = ref('')
+	const descImgs = computed((): string[] => descImages(desc.value))
+	async function loadLaunch(): Promise<void> {
+		try {
+			const d: LaunchDetail = await getLaunchDetail(collectionId)
+			desc.value = d.description
+			modelUrl.value = d.modelUrl
+		} catch (e) {}
+	}
+
+	// 链上凭证与信息（只显示有值的行）
+	const chainRows = computed((): ChainRow[] => {
+		const i = m.value
+		const rows: ChainRow[] = [
+			{ label: '交易hash', value: i.txHash, copy: true },
+			{ label: '区块链地址', value: i.chainAddress, copy: true },
+			{ label: '合约协议', value: i.protocol, copy: false },
+			{ label: '二次创作', value: i.secondCreation, copy: false }
+		]
+		return rows.filter((r: ChainRow): boolean => r.value != '')
+	})
+
+	// 滚过大图后导航变白
+	const navSolid = ref(false)
+	onPageScroll((e: OnPageScrollOptions) => { navSolid.value = e.scrollTop > rpx(560) })
+
+	// 寄售 / 求购列表弹层
+	const showList = ref(false)
+	// 阻止点击弹层内容时关闭
+	const noop = () => {}
 
 	// 发行方公告（没有时为 null，不显示）
 	const notice = ref<IssuerNotice | null>(null)
@@ -197,6 +289,15 @@
 	const wantStatus = ref('more')
 	let wantPage = 1
 	let wantLoaded = false
+	// 求购池最高目标价（已加载的求购单里取最大）
+	const maxWant = computed((): string => {
+		let max = -1
+		wants.value.forEach((w: WantOrder) => {
+			const n = parseFloat(w.price)
+			if (!isNaN(n) && n > max) max = n
+		})
+		return max >= 0 ? max.toFixed(2) : ''
+	})
 	// 正在下单，防止重复点击
 	let buying = false
 
@@ -264,6 +365,22 @@
 		}
 	}
 
+	// 返回
+	const back = () => { uni.navigateBack({}) }
+	// 大图预览
+	const previewCover = () => { if (m.value.image != '') uni.previewImage({ urls: [m.value.image], current: 0 }) }
+	// 3D 鉴赏
+	const open3d = () => {
+		if (modelUrl.value == '') return
+		uni.navigateTo({ url: `/pages/common/model3d?src=${encodeURIComponent(modelUrl.value)}&poster=${encodeURIComponent(m.value.image)}&title=${encodeURIComponent(m.value.name)}` })
+	}
+	// 创作者主页
+	const toCreator = () => { if (m.value.creatorId != '') uni.navigateTo({ url: `/pages/user/home?userId=${m.value.creatorId}` }) }
+	// 复制链上信息
+	const copy = (v: string, label: string) => {
+		uni.setClipboardData({ data: v, success: (_) => { uni.showToast({ title: `${label}已复制`, icon: 'none' }) } })
+	}
+
 	// 切换 寄售 / 求购（求购首次切换时加载）
 	const switchTab = (t: string) => {
 		tab.value = t
@@ -271,6 +388,12 @@
 			wantLoaded = true
 			loadWants(true)
 		}
+	}
+
+	// 打开寄售 / 求购列表弹层
+	const openList = (t: string) => {
+		switchTab(t)
+		showList.value = true
 	}
 
 	// 寄售价格排序切换（低→高 / 高→低），重新请求
@@ -451,7 +574,11 @@
 		loadInfo()
 		loadTrend()
 		loadNotice()
+		loadLaunch()
 		loadConsignments()
+		// 底部「最高求购」需要求购列表，进入时就加载
+		wantLoaded = true
+		loadWants(true)
 	})
 	onPullDownRefresh(() => { refresh() })
 	onReachBottom(() => { if (tab.value == 'want') loadWants(false) })
@@ -459,23 +586,44 @@
 
 <style lang="scss">
 	.page { background-color: $v2-bg; }
-	.state { padding: 120rpx 0; align-items: center; }
+	.state { align-items: center; }
 	.state-text { font-size: $font-base; color: $v2-text-3; }
+	.fill { flex: 1; }
 
-	.head { flex-direction: row; padding: 24rpx 32rpx 32rpx; }
-	.head-img { width: 280rpx; height: 280rpx; border-radius: $v2-radius-card; }
-	.head-info { flex: 1; margin-left: 24rpx; }
-	.head-line { flex-direction: row; align-items: center; }
-	.head-name { flex: 1; font-size: 34rpx; font-weight: 500; color: $v2-text; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-	.like { margin-left: 12rpx; font-size: 36rpx; color: $v2-text-3; }
+	/* 顶部悬浮导航 */
+	.nav { position: fixed; top: 0; left: 0; right: 0; z-index: 90; }
+	.nav-solid { background-color: $v2-card; box-shadow: $v2-shadow-card; }
+	.nav-bar { height: 88rpx; flex-direction: row; align-items: center; padding: 0 20rpx; }
+	.nav-btn { width: 64rpx; height: 64rpx; border-radius: 32rpx; background-color: $color-nav-float-bg; align-items: center; justify-content: center; }
+	.nav-btn-plain { background-color: $v2-card; }
+	.nav-back { width: 24rpx; height: 34rpx; }
+	.nav-title { flex: 1; margin-left: 16rpx; font-size: 32rpx; font-weight: 700; color: $v2-text; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+	/* 大图 + 基本信息 */
+	.hero { width: 750rpx; height: 620rpx; background-color: $v2-dark; }
+	.hero-img { width: 750rpx; height: 620rpx; }
+	.btn-3d { position: absolute; right: 32rpx; bottom: 64rpx; height: 60rpx; padding: 0 24rpx; border-radius: $radius-pill; background-color: $v3-stage-pill; justify-content: center; }
+	.btn-3d-text { font-size: 24rpx; color: $color-white; }
+	.base { margin-top: -32rpx; padding: 36rpx 32rpx 28rpx; border-top-left-radius: $v2-radius-lg; border-top-right-radius: $v2-radius-lg; background-color: $v2-card; }
+	.name-line { flex-direction: row; align-items: center; }
+	.name { flex: 1; font-size: 38rpx; font-weight: 700; color: $v2-text; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.like { margin-left: 16rpx; font-size: 40rpx; color: $v2-text-3; }
 	.like-on { color: $v3-up; }
-	.head-creator { margin-top: 12rpx; font-size: 26rpx; color: $v2-text-2; }
-	.head-tags { margin-top: 36rpx; flex-direction: row; }
-	.tag-gap { width: 16rpx; }
-	.sell-same { margin-top: 12rpx; width: 196rpx; height: 64rpx; border-radius: $v2-radius-card; background-color: $v3-black; justify-content: center; align-items: center; }
-	.sell-same-text { font-size: 30rpx; font-weight: 700; color: $color-white; }
+	.creator { flex-direction: row; align-items: center; margin-top: 20rpx; padding: 16rpx 20rpx; border-radius: $v2-radius-card; background-color: $v3-tile-bg; }
+	.creator-avatar { width: 48rpx; height: 48rpx; border-radius: 24rpx; background-color: $v2-line; }
+	.creator-name { margin-left: 14rpx; font-size: 26rpx; color: $v2-text; }
+	.creator-link { font-size: 22rpx; color: $v2-text-3; }
+	.issue { flex-direction: row; margin-top: 28rpx; }
+	.issue-item { flex: 1; border-right: 1rpx solid $v2-line; padding-left: 8rpx; }
+	.issue-item-last { border-right-width: 0; }
+	.issue-label { font-size: 24rpx; color: $v2-text-3; }
+	.issue-line { flex-direction: row; align-items: flex-end; margin-top: 8rpx; }
+	.issue-value { font-size: 34rpx; font-weight: 700; color: $v2-text; }
+	.issue-unit { margin-left: 4rpx; margin-bottom: 4rpx; font-size: 20rpx; color: $v2-text-2; }
+	.issue-yen { margin-left: 0; margin-right: 2rpx; }
 
-	.card { margin: 0 24rpx 24rpx; padding: 32rpx; background-color: $v2-card; border-radius: $v2-radius-lg; }
+	/* 卡片 */
+	.card { margin: 24rpx 24rpx 0; padding: 32rpx; background-color: $v2-card; border-radius: $v2-radius-lg; }
 	.card-head { flex-direction: row; align-items: center; justify-content: space-between; }
 	.card-title { font-size: 30rpx; font-weight: 700; color: $v2-text; }
 	.card-sub { font-size: 22rpx; color: $v2-text-3; }
@@ -490,15 +638,60 @@
 	.tile-meta { font-size: 24rpx; color: $v2-text-2; white-space: nowrap; }
 	.tile-name { margin-top: 20rpx; font-size: 30rpx; font-weight: 700; color: $v2-text; }
 	.tile-desc { margin-top: 6rpx; font-size: 20rpx; color: $v2-text-3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.notice-head { flex-direction: row; align-items: center; }
+	.notice-badge { margin-left: 12rpx; padding: 2rpx 12rpx; border-radius: 6rpx; background-color: $v3-wallet-bg; }
+	.notice-badge-text { font-size: 20rpx; color: $v3-wallet-text; }
+	.notice-box { margin-top: 20rpx; padding: 24rpx; border-radius: $v2-radius-card; background-color: $v3-tile-bg; }
+	.notice-title { font-size: 28rpx; font-weight: 700; color: $v2-text; line-height: 42rpx; }
+	.notice-content { margin-top: 12rpx; font-size: 24rpx; line-height: 40rpx; color: $v2-text-2; }
+	.notice-foot { margin-top: 16rpx; padding-top: 14rpx; border-top: 1rpx solid $v2-line; }
+	.notice-no { font-size: 20rpx; color: $v2-text-3; }
 
-	.tabs { flex-direction: row; align-items: center; }
+	/* 藏品详情 */
+	.detail { margin-top: 32rpx; background-color: $v2-card; padding-top: 32rpx; }
+	.section-title-row { flex-direction: row; align-items: center; justify-content: center; margin-bottom: 24rpx; }
+	.section-line { width: 60rpx; height: 2rpx; margin: 0 20rpx; background-color: $v2-text-3; }
+	.section-title { font-size: 30rpx; font-weight: 700; color: $v2-text; }
+	.desc-html { width: 750rpx; }
+	.desc-text { padding: 0 32rpx 32rpx; font-size: 26rpx; line-height: 44rpx; color: $v2-text-2; }
+
+	/* 链上凭证 */
+	.chain-row { flex-direction: row; align-items: center; height: 80rpx; margin-top: 16rpx; padding: 0 24rpx; border-radius: 12rpx; background-color: $v3-tile-bg; }
+	.chain-label { width: 180rpx; font-size: 24rpx; color: $v2-text-2; }
+	.chain-value { flex: 1; text-align: right; font-size: 24rpx; color: $v2-text; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.chain-copy { margin-left: 12rpx; font-size: 24rpx; color: $v2-text-3; }
+
+	/* 底部 */
+	.bottom { position: fixed; left: 0; right: 0; bottom: 0; z-index: 80; flex-direction: row; align-items: center; padding: 20rpx 32rpx 0; background-color: $v2-card; border-top: 1rpx solid $v2-line; }
+	.bottom-info { flex: 1; }
+	.bottom-line { flex-direction: row; align-items: flex-end; }
+	.bottom-label { margin-bottom: 6rpx; font-size: 22rpx; color: $v2-text-2; }
+	.bottom-yen { margin-left: 8rpx; margin-bottom: 6rpx; font-size: 24rpx; font-weight: 700; color: $v2-text; }
+	.bottom-price { font-size: 44rpx; font-weight: 700; color: $v2-text; }
+	.bottom-sub { margin-top: 2rpx; font-size: 20rpx; color: $v2-text-3; }
+	.btn { height: 88rpx; padding: 0 40rpx; margin-left: 16rpx; border-radius: $radius-pill; align-items: center; justify-content: center; }
+	.btn-light { background-color: $v3-tile-bg; border: 1rpx solid $v2-line; }
+	.btn-navy { background-color: $v3-navy; }
+	.btn-disabled { opacity: 0.5; }
+	.btn-wide { flex: 1; margin-left: 0; }
+	.btn-text { font-size: 30rpx; font-weight: 700; color: $color-white; white-space: nowrap; }
+	.btn-text-dark { color: $v2-text; }
+
+	/* 列表弹层 */
+	.mask { position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 200; background-color: $color-sheet-mask; justify-content: flex-end; }
+	.sheet { height: 1000rpx; padding: 16rpx 32rpx 0; background-color: $v2-card; border-top-left-radius: $v2-radius-lg; border-top-right-radius: $v2-radius-lg; }
+	.grip { align-self: center; width: 72rpx; height: 8rpx; border-radius: 4rpx; background-color: $v2-line; }
+	.tabs { flex-direction: row; align-items: center; height: 88rpx; border-bottom: 1rpx solid $v2-line; }
 	.tab { margin-right: 40rpx; align-items: center; }
 	.tab-text { font-size: 30rpx; color: $v2-text-3; }
 	.tab-text-active { color: $v2-text; font-weight: 700; }
 	.tab-line { margin-top: 8rpx; width: 40rpx; height: 6rpx; border-radius: 3rpx; }
 	.tab-line-on { background-color: $v2-text; }
 	.tab-fill { flex: 1; }
-	.panel-sort { font-size: 24rpx; color: $v2-text-2; }
+	.panel-sort { font-size: 24rpx; color: $v2-text-2; margin-right: 24rpx; }
+	.sheet-close { font-size: 30rpx; color: $v2-text-3; padding: 8rpx; }
+	.sheet-scroll { flex: 1; }
+	.sheet-foot { flex-direction: row; padding-top: 16rpx; }
 	.panel-state { padding: 40rpx 0; align-items: center; }
 	.sell-row { flex-direction: row; align-items: center; padding: 24rpx 0; border-bottom: 1rpx solid $v2-line; }
 	.sell-img { width: 96rpx; height: 96rpx; border-radius: $v2-radius-card; }
@@ -519,21 +712,4 @@
 	.want-qty { font-size: 24rpx; color: $v2-text-2; white-space: nowrap; }
 	.want-btn { margin-left: 20rpx; height: 60rpx; padding: 0 32rpx; border-radius: $radius-pill; background-color: $v3-navy; justify-content: center; }
 	.want-btn-text { font-size: 26rpx; color: $color-white; }
-
-	.bottom { position: fixed; left: 0; right: 0; bottom: 0; flex-direction: row; padding: 24rpx 32rpx 0; background-color: $v2-card; border-top: 1rpx solid $v2-line; }
-	.btn { flex: 1; height: 96rpx; border-radius: $radius-pill; align-items: center; justify-content: center; }
-	.btn-light { background-color: $v3-tile-bg; border: 1rpx solid $v2-line; margin-right: 32rpx; }
-	.btn-navy { background-color: $v3-navy; }
-	.btn-disabled { opacity: 0.5; }
-	.btn-full { margin-right: 0; }
-	.btn-text { font-size: 32rpx; font-weight: 700; color: $color-white; }
-	.btn-text-dark { color: $v2-text; }
-	.notice-head { flex-direction: row; align-items: center; }
-	.notice-badge { margin-left: 12rpx; padding: 2rpx 12rpx; border-radius: 6rpx; background-color: $v3-wallet-bg; }
-	.notice-badge-text { font-size: 20rpx; color: $v3-wallet-text; }
-	.notice-box { margin-top: 20rpx; padding: 24rpx; border-radius: $v2-radius-card; background-color: $v3-tile-bg; }
-	.notice-title { font-size: 28rpx; font-weight: 700; color: $v2-text; line-height: 42rpx; }
-	.notice-content { margin-top: 12rpx; font-size: 24rpx; line-height: 40rpx; color: $v2-text-2; }
-	.notice-foot { margin-top: 16rpx; padding-top: 14rpx; border-top: 1rpx solid $v2-line; }
-	.notice-no { font-size: 20rpx; color: $v2-text-3; }
 </style>

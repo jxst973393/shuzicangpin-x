@@ -98,7 +98,7 @@
 	let name = ''
 	const info = ref<MarketInfo | null>(null)
 	// 模板用的非空数据（避免模板里强制解包）
-	const EMPTY_INFO = { id: '', name: '', image: '', creatorName: '', creatorAvatar: '', totalSupply: 0, circulation: 0, totalVolume: '', dayVolume: '', dayChange: '', highPrice: '', lowPrice: '', consignCount: 0, wantCount: 0, lastDealPrice: '', lastDealSerial: '', lastDealTime: '', followed: false } as MarketInfo
+	const EMPTY_INFO = { id: '', name: '', image: '', creatorName: '', creatorAvatar: '', totalSupply: 0, circulation: 0, totalVolume: '', dayVolume: '', dayChange: '', highPrice: '', lowPrice: '', consignCount: 0, wantCount: 0, lastDealPrice: '', lastDealSerial: '', lastDealTime: '', followed: false, creatorId: '', txHash: '', chainAddress: '', protocol: '', secondCreation: '' } as MarketInfo
 	const m = computed((): MarketInfo => info.value ?? EMPTY_INFO)
 	const records = ref<DealRecord[]>([])
 	const listStatus = ref('loading')

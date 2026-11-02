@@ -526,6 +526,11 @@ export type MarketInfo = {
 	lastDealSerial: string
 	lastDealTime: string
 	followed: boolean // 当前用户是否已关注（喜欢）该藏品
+	creatorId: string // 创作者用户 ID（字段待后端补，空则不跳主页）
+	txHash: string // 链上凭证：交易 hash（字段待后端补，空不显示）
+	chainAddress: string // 区块链地址
+	protocol: string // 合约协议，如 ERC-721
+	secondCreation: string // 二次创作：是 / 否
 }
 
 // 发行方公告（市场详情，接口待后端补：GET /api/market/issuerNotice?collectionId=）

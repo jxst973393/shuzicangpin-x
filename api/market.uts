@@ -110,7 +110,7 @@ export async function toggleCollectionFollow(collectionId: string): Promise<void
 // 市场藏品详情
 export async function getMarketInfo(collectionId: string): Promise<MarketInfo> {
 	const demo = (): MarketInfo => {
-		return { id: collectionId, name: '西汉青铜器', image: MOCK_IMG, creatorName: '小红设计师', creatorAvatar: '/static/images/common/avatar-xiaohong.png', totalSupply: 20034, circulation: 20034, totalVolume: '23', dayVolume: '23', dayChange: '+2.3%', highPrice: '230.00', lowPrice: '150.00', consignCount: 6, wantCount: 5, lastDealPrice: '199.00', lastDealSerial: '#13143', lastDealTime: '2026-09-12 12:12:32', followed: false } as MarketInfo
+		return { id: collectionId, name: '西汉青铜器', image: MOCK_IMG, creatorName: '小红设计师', creatorAvatar: '/static/images/common/avatar-xiaohong.png', totalSupply: 20034, circulation: 20034, totalVolume: '23', dayVolume: '23', dayChange: '+2.3%', highPrice: '230.00', lowPrice: '150.00', consignCount: 6, wantCount: 5, lastDealPrice: '199.00', lastDealSerial: '#13143', lastDealTime: '2026-09-12 12:12:32', followed: false, creatorId: '', txHash: '124872***0214872', chainAddress: 'did:ddjpaodjpaipafjap', protocol: 'ERC-721 / 文昌链', secondCreation: '否' } as MarketInfo
 	}
 	if (MOCK_MARKET) return await delay<MarketInfo>(demo())
 	return await orDemo<MarketInfo>(async (): Promise<MarketInfo> => await fetchMarketInfo(collectionId), (v: MarketInfo): boolean => v.name == '', demo)
@@ -137,7 +137,12 @@ async function fetchMarketInfo(collectionId: string): Promise<MarketInfo> {
 		lastDealPrice: jStrAny(o, ['lastDealPrice', 'latestPrice', 'lastPrice']),
 		lastDealSerial: jStrAny(o, ['lastDealSerial', 'displaySerial']),
 		lastDealTime: jStrAny(o, ['lastDealTime', 'dealTime']),
-		followed: jBoolAny(o, ['followed', 'isFollowed', 'isFollow'], false)
+		followed: jBoolAny(o, ['followed', 'isFollowed', 'isFollow'], false),
+		creatorId: jStrAny(o, ['creatorId', 'authorId']),
+		txHash: jStrAny(o, ['txHash', 'transactionHash', 'hash']),
+		chainAddress: jStrAny(o, ['chainAddress', 'contractAddress', 'blockchainAddress']),
+		protocol: jStrAny(o, ['protocol', 'contractProtocol']),
+		secondCreation: jStrAny(o, ['secondCreation', 'allowSecondCreation'])
 	} as MarketInfo
 }
 
