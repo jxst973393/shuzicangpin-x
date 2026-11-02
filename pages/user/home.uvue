@@ -3,53 +3,46 @@
 	     参数 userId：不传或为本人 → 我的主页（显示【编辑资料】）；他人 → 显示【关注】
 	     Tab：商城（认证商户一级售卖）/ 动态 / 发布藏品（二级市场寄售中的数字凭证，两列卡片）；他人主页有「店铺资质」、IP 属地、藏馆横幅 -->
 	<view class="page">
-		<!-- 头图区：背景为临时模糊图，叠加暗色遮罩保证文字可读 -->
-		<view class="header">
-			<image class="header-bg" src="/static/images/user/header-bg.jpg" mode="aspectFill" />
-			<view class="header-mask" />
-			<view class="back" :style="{ top: statusBarHeight + 'px' }" @click="back">
-				<image class="back-img" src="/static/images/common/icon-back-white.png" mode="aspectFit" />
+		<!-- 头部（design/figma/v3 用户信息-*.png）：浅色暖调渐变底，大头像 + 昵称 / 花藏号 / 钱包地址，简介，粉丝 / 关注数 + 操作按钮 -->
+		<view class="header" :style="{ paddingTop: statusBarHeight + 'px' }">
+			<view class="nav-bar">
+				<view class="back" @click="back"><image class="back-img" src="/static/images/common/icon-back.png" mode="aspectFit" /></view>
 			</view>
 			<view v-if="user != null" class="profile">
 				<view class="profile-row">
-					<image class="avatar" :src="user!.avatar" mode="aspectFill" />
+					<image class="avatar" :src="h.avatar" mode="aspectFill" />
 					<view class="profile-info">
-						<text class="nickname">{{ user!.nickname }}</text>
-						<view v-if="user!.verified" class="verified">
-							<image class="verified-icon" src="/static/images/common/icon-verified.png" mode="aspectFit" />
-							<text class="verified-text">实名认证</text>
+						<view class="name-line">
+							<text class="nickname">{{ h.nickname }}</text>
+							<image v-if="h.verified" class="verified-icon" src="/static/images/common/icon-verified.png" mode="aspectFit" />
+							<view class="fill" />
+							<!-- 藏馆入口：本人进入自己的藏馆 -->
+							<text class="hall-link" @click="toHall">藏馆 ›</text>
 						</view>
-					</view>
-					<view class="actions">
-						<!-- 本人：编辑资料；他人：店铺资质 + 关注 / 已关注 -->
-						<view v-if="!isSelf" class="action-btn action-btn-outline action-gap" @click="showQualification">
-							<text class="action-text">店铺资质</text>
-						</view>
-						<view v-if="isSelf" class="action-btn action-btn-outline" @click="toEdit">
-							<text class="action-text">编辑资料</text>
-						</view>
-						<view v-else :class="user!.followed ? 'action-btn action-btn-outline' : 'action-btn'" @click="onFollow">
-							<text class="action-text">{{ user!.followed ? '已关注' : '关注' }}</text>
-						</view>
+						<text v-if="h.uid != ''" class="meta" @click="copy(h.uid, '花藏号')">花藏号：{{ h.uid }}</text>
+						<text v-if="h.wallet != ''" class="meta" @click="copy(h.wallet, '钱包地址')">钱包地址：{{ shorten(h.wallet) }}</text>
 					</view>
 				</view>
-				<!-- 个人简介：后端有 signature 等字段时显示，否则显示花藏号 -->
-				<text v-if="user!.bio != ''" class="bio">{{ user!.bio }}</text>
-				<text v-else-if="user!.uid != ''" class="bio">花藏号：{{ user!.uid }}</text>
+				<text v-if="h.bio != ''" class="bio">{{ h.bio }}</text>
 				<view class="counts">
-					<text class="count-label" @click="toFollows('followers')">粉丝</text>
-					<text class="count-value" @click="toFollows('followers')">{{ formatCount(user!.followerCount) }}</text>
-					<text class="count-label count-gap" @click="toFollows('follows')">关注</text>
-					<text class="count-value" @click="toFollows('follows')">{{ formatCount(user!.followCount) }}</text>
-					<text v-if="isSelf" class="count-label count-gap" @click="toFavorites">收藏</text>
-					<view class="counts-space" />
-					<text v-if="user!.ipLocation != ''" class="ip">IP属地：{{ user!.ipLocation }}</text>
+					<view class="count" @click="toFollows('followers')">
+						<text class="count-value">{{ formatCount(h.followerCount) }}</text>
+						<text class="count-label">粉丝</text>
+					</view>
+					<view class="count" @click="toFollows('follows')">
+						<text class="count-value">{{ formatCount(h.followCount) }}</text>
+						<text class="count-label">关注</text>
+					</view>
+					<view class="fill" />
+					<!-- 本人：收藏 + 编辑资料；他人：店铺资质 + 关注 / 已关注 -->
+					<view v-if="isSelf" class="act act-outline act-gap" @click="toFavorites"><text class="act-text act-text-dark">收藏</text></view>
+					<view v-if="isSelf" class="act" @click="toEdit"><text class="act-text">编辑资料</text></view>
+					<view v-if="!isSelf" class="act act-outline act-gap" @click="showQualification"><text class="act-text act-text-dark">店铺资质</text></view>
+					<view v-if="!isSelf" :class="h.followed ? 'act act-outline' : 'act'" @click="onFollow"><text :class="h.followed ? 'act-text act-text-dark' : 'act-text'">{{ h.followed ? '已关注' : '♡ 关注' }}</text></view>
 				</view>
+				<text v-if="h.ipLocation != ''" class="ip">IP属地：{{ h.ipLocation }}</text>
 			</view>
 		</view>
-
-		<!-- 藏馆横幅（design 他人个人主页）：点击进入藏馆（他人藏馆接口待补，本人进入自己的藏馆） -->
-		<image class="hall" src="/static/images/user/temp-hall-banner.png" mode="aspectFill" @click="toHall" />
 
 		<!-- 内容区 -->
 		<view class="panel">
@@ -78,14 +71,11 @@
 			</view>
 			<!-- 藏品：寄售中的数字凭证；本人走「我的挂售 - 寄售中」，他人走 getUserConsignments（后端待补） -->
 			<view v-else>
-				<view class="grid">
-					<view v-for="c in consigns" :key="c.id" class="consign" @click="openConsign(c)">
-						<image class="consign-img" :src="c.image" mode="aspectFill" />
-						<text class="consign-name">{{ c.name }}</text>
-						<view class="consign-line">
-							<text class="consign-sub">{{ c.serial }}</text>
-							<text class="consign-price">{{ c.price }}</text>
-						</view>
+				<view class="grid grid-4">
+					<view v-for="c in consigns" :key="c.id" class="cell" @click="openConsign(c)">
+						<image class="cell-img" :src="c.image" mode="aspectFill" />
+						<text class="cell-name">{{ c.name }}</text>
+						<text class="cell-sub">{{ c.price != '' ? '¥' + c.price : c.serial }}</text>
 					</view>
 				</view>
 				<list-status :status="consignStatus" empty-text="暂无寄售藏品" @retry="loadConsigns" />
@@ -122,7 +112,7 @@
 	const tabs: TabOption[] = [
 		{ label: '商城', value: 'shop' },
 		{ label: '动态', value: 'posts' },
-		{ label: '发布藏品', value: 'collections' }
+		{ label: '藏品', value: 'collections' }
 	]
 	const tab = ref('posts')
 
@@ -131,6 +121,23 @@
 	const listStatus = ref('more')
 	let page = 1
 	let reqId = 0
+
+	// 头部显示用的非空数据（避免模板里强制解包 user!，iOS 会闪退）
+	type HeadView = { avatar: string, nickname: string, verified: boolean, uid: string, wallet: string, bio: string, ipLocation: string, followerCount: number, followCount: number, followed: boolean }
+	const h = computed((): HeadView => {
+		const u = user.value
+		return {
+			avatar: u?.avatar ?? '', nickname: u?.nickname ?? '', verified: u?.verified ?? false, uid: u?.uid ?? '',
+			wallet: u?.walletAddress ?? '', bio: u?.bio ?? '', ipLocation: u?.ipLocation ?? '',
+			followerCount: u?.followerCount ?? 0, followCount: u?.followCount ?? 0, followed: u?.followed ?? false
+		} as HeadView
+	})
+	// 长字符串中间省略
+	const shorten = (v: string): string => v.length > 14 ? `${v.substring(0, 6)}…${v.substring(v.length - 4)}` : v
+	// 复制花藏号 / 钱包地址
+	const copy = (v: string, label: string) => {
+		uni.setClipboardData({ data: v, success: (_) => { uni.showToast({ title: `${label}已复制`, icon: 'none' }) } })
+	}
 
 	// 返回上一页
 	const back = () => { uni.navigateBack({}) }
@@ -320,44 +327,48 @@
 </script>
 
 <style lang="scss">
-	.grid { flex-direction: row; flex-wrap: wrap; justify-content: space-between; padding: 20rpx 18rpx 0; }
-	.consign { width: 348rpx; margin-bottom: 18rpx; border-radius: $radius-md; overflow: hidden; background-color: $color-bg; box-shadow: $shadow-card; }
-	.consign-img { width: 348rpx; height: 300rpx; }
-	.consign-name { margin: 12rpx 16rpx 0; font-size: $font-base; color: $color-text; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-	.consign-line { flex-direction: row; align-items: center; justify-content: space-between; padding: 8rpx 16rpx 16rpx; }
-	.consign-sub { font-size: 20rpx; color: $color-verified; }
-	.consign-price { font-size: $font-md; color: $color-text; font-weight: 500; }
-	.hall { position: relative; z-index: 2; margin: -70rpx 18rpx 0; width: 714rpx; height: 148rpx; border-radius: $radius-md; }
-	.ip { font-size: 22rpx; color: $color-white-80; }
-	.actions { flex-direction: row; align-items: center; }
-	.action-gap { margin-right: 16rpx; }
-	.page { background-color: $color-bg; }
+	.page { background-color: $v2-card; }
+	.fill { flex: 1; }
 
-	/* 头图 */
-	.header { height: 560rpx; }
-	.header-bg { position: absolute; left: 0; top: 0; width: 750rpx; height: 560rpx; }
-	.header-mask { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background-color: $color-profile-mask; }
-	.back { position: absolute; left: 0; width: 96rpx; height: 88rpx; align-items: center; justify-content: center; }
+	/* 头部 */
+	.header { padding-bottom: 32rpx; background-image: linear-gradient(to bottom, $v3-profile-top, $v2-card); }
+	.nav-bar { height: 88rpx; flex-direction: row; align-items: center; }
+	.back { width: 96rpx; height: 88rpx; align-items: center; justify-content: center; }
 	.back-img { width: 30rpx; height: 42rpx; }
-	.profile { position: absolute; left: 18rpx; right: 22rpx; top: 218rpx; }
+	.profile { padding: 24rpx 32rpx 0; }
 	.profile-row { flex-direction: row; align-items: center; }
-	.avatar { width: 112rpx; height: 112rpx; border-radius: 56rpx; border: 2rpx solid $color-white-60; }
-	.profile-info { flex: 1; margin-left: 16rpx; }
-	.nickname { font-size: $font-xl; font-weight: 500; color: $color-white; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 520rpx; }
-	.verified { flex-direction: row; align-items: center; align-self: flex-start; margin-top: 6rpx; background-color: $color-verified-bg; border-radius: 6rpx; padding-right: 8rpx; }
-	.verified-icon { width: 34rpx; height: 34rpx; }
-	.verified-text { font-size: $font-xs; color: $color-verified; white-space: nowrap; }
-	.bio { margin-top: 30rpx; font-size: $font-base; line-height: 44rpx; color: $color-white; }
-	.counts { margin-top: 40rpx; flex-direction: row; align-items: center; }
-	.count-label { font-size: $font-base; color: $color-white-60; }
-	.count-gap { margin-left: 56rpx; }
-	.count-value { margin-left: 12rpx; font-size: $font-lg; color: $color-white; font-weight: 500; }
-	.counts-space { flex: 1; }
-	.action-btn { height: 56rpx; padding: 0 28rpx; border-radius: $radius-pill; background-color: $color-follow; justify-content: center; }
-	.action-btn-outline { background-color: $color-profile-mask; border: 1rpx solid $color-white-60; }
-	.action-text { font-size: $font-sm; color: $color-white; white-space: nowrap; }
+	.avatar { width: 160rpx; height: 160rpx; border-radius: 80rpx; border: 4rpx solid $v2-card; }
+	.profile-info { flex: 1; margin-left: 28rpx; }
+	.name-line { flex-direction: row; align-items: center; }
+	.nickname { font-size: 36rpx; font-weight: 700; color: $v2-text; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 300rpx; }
+	.verified-icon { margin-left: 8rpx; width: 32rpx; height: 32rpx; }
+	.hall-link { font-size: 24rpx; color: $v2-text-3; }
+	.meta { margin-top: 10rpx; font-size: 24rpx; color: $v2-text-3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.bio { margin-top: 28rpx; font-size: 26rpx; line-height: 42rpx; color: $v2-text-2; }
+	.counts { margin-top: 36rpx; flex-direction: row; align-items: center; }
+	.count { margin-right: 64rpx; }
+	.count-value { font-size: 34rpx; font-weight: 700; color: $v2-text; }
+	.count-label { margin-top: 4rpx; font-size: 22rpx; color: $v2-text-3; }
+	.act { height: 68rpx; padding: 0 36rpx; border-radius: $radius-pill; background-color: $v3-black; justify-content: center; }
+	.act-outline { background-color: $v2-card; border: 1rpx solid $v2-line; }
+	.act-gap { margin-right: 16rpx; }
+	.act-text { font-size: 28rpx; color: $color-white; white-space: nowrap; }
+	.act-text-dark { color: $v2-text; }
+	.ip { margin-top: 16rpx; font-size: 22rpx; color: $v2-text-3; }
 
 	/* 内容 */
-	.panel { margin-top: 0; background-color: $color-bg; border-top-left-radius: $radius-xl; border-top-right-radius: $radius-xl; min-height: 800rpx; }
-	.tabs { padding: 0 30rpx; border-bottom: 1rpx solid $color-bg-block; }
+	.panel { background-color: $v2-card; min-height: 800rpx; border-top: 1rpx solid $v2-line; }
+	.tabs { padding: 0 30rpx; border-bottom: 1rpx solid $v2-line; }
+	.grid { flex-direction: row; flex-wrap: wrap; justify-content: space-between; padding: 24rpx 32rpx 0; }
+	.grid-4 { justify-content: flex-start; }
+	.consign { width: 335rpx; margin-bottom: 24rpx; border-radius: $v2-radius-card; overflow: hidden; background-color: $v2-card; box-shadow: $v2-shadow-card; }
+	.consign-img { width: 335rpx; height: 300rpx; }
+	.consign-name { margin: 12rpx 16rpx 0; font-size: 26rpx; color: $v2-text; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.consign-line { flex-direction: row; align-items: center; justify-content: space-between; padding: 8rpx 16rpx 16rpx; }
+	.consign-sub { font-size: 20rpx; color: $v2-text-3; }
+	.consign-price { font-size: 28rpx; color: $v2-price; font-weight: 500; }
+	.cell { width: 158rpx; margin-right: 12rpx; margin-bottom: 24rpx; }
+	.cell-img { width: 158rpx; height: 158rpx; border-radius: $v2-radius-card; }
+	.cell-name { margin-top: 10rpx; font-size: 24rpx; font-weight: 500; color: $v2-text; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.cell-sub { margin-top: 2rpx; font-size: 20rpx; color: $v2-text-3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 </style>
