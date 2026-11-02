@@ -1,5 +1,5 @@
 <template>
-	<!-- 数字藏品详情（首发，新版 design/v2 M04，旧版 design/数字藏品详情-(1).png；逻辑见 docs/产品逻辑.md 第 3 节）：
+	<!-- 数字藏品详情（首发，design/figma/v3 藏品集市-3.png，前版 design/v2 M04；逻辑见 docs/产品逻辑.md 第 3 节）：
 	     封面、价格（右侧已售进度）/ 名称 / 限量、发售阶段步骤条（点开发售历程）、特色条、发行信息、去集市（最近成交）、作者、藏品详情、购买须知；
 	     底部固定：价格 + 寄售 + 主按钮（文案与可用状态由后端 buttonStatusCode 决定）
 	     入口：商城商品、花藏精选、发售日历；参数 id = 藏品 ID -->
@@ -22,9 +22,9 @@
 		<view v-else>
 			<!-- 封面：正方形铺满到顶部，导航按钮悬浮其上（圆形半透明底保证看得清）；点击可预览原图 -->
 			<view class="cover-wrap">
-				<image class="cover" :src="detail!.cover" mode="aspectFill" @click="previewCover" />
+				<image class="cover" :src="d.cover" mode="aspectFill" @click="previewCover" />
 				<!-- 3D：后端返回模型地址时显示 -->
-				<view v-if="detail!.modelUrl != ''" class="btn-3d" @click="open3d"><text class="btn-3d-text">3D</text></view>
+				<view v-if="d.modelUrl != ''" class="btn-3d" @click="open3d"><text class="btn-3d-text">◎ 3D 鉴赏</text></view>
 			</view>
 
 			<!-- 价格、名称、简介 -->
@@ -32,34 +32,34 @@
 				<view class="price-row">
 					<text class="price-unit">¥</text>
 					<text class="price">{{ currentPrice }}</text>
+					<view v-if="currentLimit > 0" class="stock"><text class="stock-text">每人限购{{ currentLimit }}件</text></view>
 					<view class="price-space" />
-					<text v-if="detail!.soldPercent > 0" class="sold">已售 {{ soldText }}%</text>
+					<text v-if="d.soldPercent > 0" class="sold">已售 {{ soldText }}%</text>
 				</view>
 				<view class="name-row">
-					<text class="name">{{ detail!.name }}</text>
-					<limit-tag :count="detail!.totalSupply" />
+					<text class="name">{{ d.name }}</text>
+					<limit-tag :count="d.totalSupply" />
 				</view>
 				<text v-if="briefDesc != ''" class="brief">{{ briefDesc }}</text>
 				<!-- 发售阶段步骤条（design：①②③ + 第 N 期限量售卖 X 份 + 本期），点击查看发售历程 -->
-				<view v-if="detail!.salePhases.length > 0" class="steps" @click="showPhases = true">
-					<view v-for="(p, i) in detail!.salePhases" :key="p.id" :class="i == currentPhaseIndex ? 'step step-active' : 'step'">
+				<view v-if="d.salePhases.length > 0" class="steps" @click="showPhases = true">
+					<view v-for="(p, i) in d.salePhases" :key="p.id" :class="i == currentPhaseIndex ? 'step step-active' : 'step'">
 						<text :class="i == currentPhaseIndex ? 'step-num step-num-active' : 'step-num'">{{ i + 1 }}</text>
 					</view>
 					<view class="step-info">
 						<text class="step-title">{{ currentPhaseTitle }}</text>
-						<text class="step-sub">{{ currentPhase != null ? phaseText(currentPhase!) : '' }}</text>
+						<text class="step-sub">{{ currentPhaseSub }}</text>
 					</view>
-					<view class="step-tag"><text class="step-tag-text">本期</text></view>
+					<view class="step-tag"><text class="step-tag-text">本期限量 {{ d.totalSupply }} 份</text></view>
 				</view>
 			</view>
 
 			<!-- 特色条（design/v2 M04）：3D 体验 / 实物权益 / 藏品图鉴 / 购买须知 -->
 			<view class="features">
-				<image class="feature-icon" src="/static/images/collection/icon-guarantee.png" mode="aspectFit" />
-				<text class="feature">3D 体验</text>
-				<text class="feature">实物权益</text>
-				<text class="feature">藏品图鉴</text>
-				<text class="feature" @click="openBuyPolicy">购买须知</text>
+				<text class="feature" @click="open3d">◈ 3D体验</text>
+				<text class="feature">◎ 实物权益</text>
+				<text class="feature">◉ 藏品图鉴</text>
+				<text class="feature" @click="openBuyPolicy">◷ 购买须知</text>
 			</view>
 
 			<!-- 发行信息 -->
@@ -67,7 +67,7 @@
 				<view class="stats">
 					<image class="row-icon" src="/static/images/collection/icon-issue.png" mode="aspectFit" />
 					<view class="stat">
-						<text class="stat-value">{{ detail!.totalSupply }}份</text>
+						<text class="stat-value">{{ d.totalSupply }}份</text>
 						<text class="stat-label">发行量</text>
 					</view>
 					<view class="stat">
@@ -99,33 +99,37 @@
 				</view>
 				<!-- 最近成交（集市详情接口，有数据时显示） -->
 				<view v-if="marketLine != ''" class="deal">
-					<image class="deal-img" :src="detail!.cover" mode="aspectFill" />
+					<image class="deal-img" :src="d.cover" mode="aspectFill" />
 					<text class="deal-text">{{ marketLine }}</text>
 				</view>
 			</view>
 
 			<!-- 作者 / 发行方 -->
-			<view v-if="detail!.creatorName != ''" class="block block-row" @click="toAuthor">
-				<image v-if="detail!.creatorAvatar != ''" class="author-avatar" :src="detail!.creatorAvatar" mode="aspectFill" />
+			<view v-if="d.creatorName != ''" class="block block-row" @click="toAuthor">
+				<image v-if="d.creatorAvatar != ''" class="author-avatar" :src="d.creatorAvatar" mode="aspectFill" />
 				<!-- 后端没给作者头像时显示名字首字 -->
-				<view v-else class="author-avatar author-avatar-text"><text class="author-initial">{{ detail!.creatorName.substring(0, 1) }}</text></view>
+				<view v-else class="author-avatar author-avatar-text"><text class="author-initial">{{ d.creatorName.substring(0, 1) }}</text></view>
 				<view class="author-info">
-					<text class="author-name">{{ detail!.creatorName }}</text>
-					<text v-if="detail!.publisherName != ''" class="author-sub">发行方：{{ detail!.publisherName }}</text>
+					<text class="author-name">{{ d.creatorName }}</text>
+					<text v-if="d.publisherName != ''" class="author-sub">发行方：{{ d.publisherName }}</text>
 				</view>
 				<text class="row-link">进入主页 ›</text>
 			</view>
 
 			<!-- 藏品详情：description 为 HTML 时用 rich-text，否则按纯文本 -->
 			<view class="block">
-				<text class="section-title">藏品详情</text>
-				<rich-text v-if="isHtml" class="desc-html" :nodes="detail!.description"></rich-text>
+				<view class="section-title-row">
+					<view class="section-line" />
+					<text class="section-title">藏品详情</text>
+					<view class="section-line" />
+				</view>
+				<rich-text v-if="isHtml" class="desc-html" :nodes="d.description"></rich-text>
 				<!-- 后台把详情配成图片链接时显示图片 -->
 				<view v-else-if="descImgs.length > 0">
 					<fit-image v-for="(u, i) in descImgs" :key="i" :src="u" :width="706" />
 				</view>
-				<text v-else-if="detail!.description != ''" class="desc">{{ detail!.description }}</text>
-				<view class="desc-img"><fit-image :src="detail!.cover" :width="706" /></view>
+				<text v-else-if="d.description != ''" class="desc">{{ d.description }}</text>
+				<view class="desc-img"><fit-image :src="d.cover" :width="706" /></view>
 			</view>
 
 			<view class="block block-row" @click="openBuyPolicy">
@@ -158,7 +162,7 @@
 		<view v-if="showPhases && detail != null" class="phase-mask" @click="showPhases = false">
 			<view class="phase-pop" @click.stop="noop">
 				<text class="phase-pop-title">发售历程</text>
-				<view v-for="(p, i) in detail!.salePhases" :key="p.id" class="phase-row">
+				<view v-for="(p, i) in d.salePhases" :key="p.id" class="phase-row">
 					<view :class="i == currentPhaseIndex ? 'phase-dot phase-dot-active' : 'phase-dot'" />
 					<view class="phase-row-info">
 						<view class="phase-row-line">
@@ -205,6 +209,9 @@
 
 	let collectionId = ''
 	const detail = ref<LaunchDetail | null>(null)
+	// 模板用的非空数据（detail 为空时用空值占位，避免模板里强制解包 detail! 在 iOS 崩溃）
+	const EMPTY_DETAIL = { id: '', name: '', description: '', cover: '', totalSupply: 0, creatorId: '', creatorName: '', creatorAvatar: '', publisherName: '', publisherAvatar: '', favorited: false, modelUrl: '', buttonStatusCode: 0, buttonStatus: '', price: '', salePhases: [] as SalePhase[], phaseId: '', soldPercent: 0 } as LaunchDetail
+	const d = computed((): LaunchDetail => detail.value ?? EMPTY_DETAIL)
 	// 加载状态（list-status 用）：loading | error
 	const loadStatus = ref('loading')
 	// 当前时间，每秒更新驱动阶段倒计时
@@ -291,6 +298,12 @@
 		if (p.endTime > 0 && t >= p.endTime) return '已结束'
 		return '进行中'
 	}
+
+	// 步骤条副标题：当前阶段倒计时 / 进行中 / 已结束（模板里不强制解包 currentPhase）
+	const currentPhaseSub = computed((): string => {
+		const p = currentPhase.value
+		return p != null ? phaseText(p) : ''
+	})
 
 	// 阶段名称：后端 phaseName 优先，否则「第 N 期 优先购 / 公开售卖」
 	const phaseLabel = (p: SalePhase, i: number): string => {
@@ -495,27 +508,29 @@
 	.state { align-items: center; }
 	.cover-wrap { background-color: $color-detail-cover-bg; align-items: center; }
 	.cover { width: 750rpx; height: 750rpx; }
-	.btn-3d { position: absolute; right: 32rpx; bottom: 32rpx; height: 56rpx; padding: 0 22rpx; border-radius: $radius-pill; background-color: $v2-mask; justify-content: center; }
+	.btn-3d { position: absolute; right: 32rpx; bottom: 48rpx; height: 60rpx; padding: 0 24rpx; border-radius: $radius-pill; background-color: $v3-stage-pill; justify-content: center; }
 	.btn-3d-text { font-size: 24rpx; color: $color-white; }
 
-	.base { margin: -24rpx 24rpx 0; padding: 28rpx 28rpx 24rpx; border-radius: $v2-radius-lg; background-color: $v2-card; box-shadow: $v2-shadow-card; }
+	.base { padding: 32rpx 32rpx 28rpx; margin-top: -24rpx; border-top-left-radius: $v2-radius-lg; border-top-right-radius: $v2-radius-lg; background-color: $v2-card; }
 	.price-row { flex-direction: row; align-items: flex-end; }
-	.price-unit { font-size: 30rpx; color: $v2-price; margin-bottom: 10rpx; font-weight: 700; }
-	.price { font-size: 60rpx; font-weight: 700; color: $v2-price; }
+	.price-unit { font-size: 30rpx; color: $v2-text; margin-bottom: 8rpx; font-weight: 700; }
+	.price { font-size: 52rpx; font-weight: 700; color: $v2-text; }
 	.name-row { margin-top: 10rpx; flex-direction: row; align-items: center; }
-	.name { font-size: 36rpx; font-weight: 700; color: $v2-text; margin-right: 16rpx; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 480rpx; }
+	.name { font-size: 34rpx; font-weight: 700; color: $v2-text; margin-right: 16rpx; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 480rpx; }
 	.price-space { flex: 1; }
-	.sold { margin-bottom: 12rpx; font-size: 22rpx; color: $v2-text-3; }
-	.steps { margin-top: 20rpx; height: 84rpx; flex-direction: row; align-items: center; padding-left: 16rpx; border-radius: $v2-radius-card; background-image: linear-gradient(to right, $v2-bg, $v2-gold-bg); }
-	.step { width: 44rpx; height: 44rpx; margin-right: 22rpx; border-radius: 22rpx; border: 1rpx solid $color-text-4; align-items: center; justify-content: center; }
-	.step-active { border-color: $v2-gold; background-color: $v2-gold; }
-	.step-num { font-size: 22rpx; color: $color-text-4; }
+	.sold { margin-bottom: 10rpx; font-size: 24rpx; color: $v2-text-3; }
+	.stock { margin-left: 16rpx; margin-bottom: 10rpx; padding: 2rpx 12rpx; border-radius: 6rpx; background-color: $v3-up-bg; }
+	.stock-text { font-size: 22rpx; color: $v3-up; }
+	.steps { margin-top: 24rpx; height: 72rpx; flex-direction: row; align-items: center; padding-left: 16rpx; border-radius: 12rpx; background-color: $v3-steps-bg; }
+	.step { width: 40rpx; height: 40rpx; margin-right: 28rpx; border-radius: 20rpx; border: 1rpx solid $v3-steps-line; align-items: center; justify-content: center; }
+	.step-active { border-color: $v3-navy; background-color: $v3-navy; }
+	.step-num { font-size: 22rpx; color: $v3-steps-line; }
 	.step-num-active { color: $color-white; }
 	.step-info { flex: 1; align-items: flex-end; padding-right: 16rpx; }
 	.step-title { font-size: 22rpx; color: $color-text-3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 	.step-sub { margin-top: 4rpx; font-size: 20rpx; color: $color-text-4; }
-	.step-tag { height: 84rpx; padding: 0 26rpx; border-top-right-radius: $v2-radius-card; border-bottom-right-radius: $v2-radius-card; background-color: $v2-gold-light; justify-content: center; }
-	.step-tag-text { font-size: 26rpx; color: $v2-text; font-weight: 700; }
+	.step-tag { height: 72rpx; padding: 0 24rpx; border-top-right-radius: 12rpx; border-bottom-right-radius: 12rpx; background-color: $v3-step-tag-bg; justify-content: center; }
+	.step-tag-text { font-size: 22rpx; color: $v3-step-tag-text; white-space: nowrap; }
 	.feature-icon { width: 30rpx; height: 30rpx; }
 	.row-icon { width: 34rpx; height: 34rpx; margin-right: 18rpx; }
 	.deal { margin-top: 18rpx; flex-direction: row; align-items: center; }
@@ -523,15 +538,15 @@
 	.deal-text { flex: 1; margin-left: 16rpx; padding: 10rpx 16rpx; border-left: 4rpx solid $v2-gold; border-radius: 8rpx; background-color: $v2-bg; font-size: 22rpx; color: $v2-text-2; }
 	.brief { margin-top: 12rpx; font-size: 24rpx; color: $v2-text-2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-	.features { flex-direction: row; justify-content: space-around; align-items: center; height: 72rpx; margin: 20rpx 24rpx 0; padding: 0 16rpx; border-radius: $v2-radius-card; background-color: $v2-gold-bg; }
-	.feature { font-size: 24rpx; color: $v2-text; }
+	.features { flex-direction: row; justify-content: space-between; align-items: center; height: 80rpx; padding: 0 32rpx; background-color: $v3-tile-bg; border-top: 1rpx solid $v2-line; border-bottom: 1rpx solid $v2-line; }
+	.feature { font-size: 24rpx; color: $v2-text-2; }
 
-	.block { margin: 20rpx 24rpx 0; padding: 28rpx 28rpx; border-radius: $v2-radius-lg; background-color: $v2-card; box-shadow: $v2-shadow-card; }
+	.block { margin: 20rpx 24rpx 0; padding: 28rpx 28rpx; border-radius: $v2-radius-lg; background-color: $v2-card; }
 	.block-row { flex-direction: row; align-items: center; }
 	.stats { flex-direction: row; align-items: center; }
 	.stat { flex: 1; align-items: center; }
-	.stat-value { font-size: 30rpx; color: $v2-text; font-weight: 700; white-space: nowrap; }
-	.stat-label { margin-top: 8rpx; font-size: 22rpx; color: $v2-text-3; }
+	.stat-value { font-size: 32rpx; color: $v2-text; font-weight: 700; white-space: nowrap; }
+	.stat-label { margin-top: 8rpx; font-size: 24rpx; color: $v2-text-2; }
 	.deposit { margin-top: 24rpx; padding: 16rpx 18rpx; border-radius: $v2-radius-card; background-color: $v2-bg; flex-direction: row; align-items: center; }
 	.deposit-title { font-size: $font-sm; color: $color-text; font-weight: 500; }
 	.deposit-desc { margin-left: 16rpx; font-size: $font-sm; color: $color-text-3; }
@@ -544,7 +559,9 @@
 	.author-info { flex: 1; margin-left: 16rpx; }
 	.author-name { font-size: 30rpx; font-weight: 700; color: $v2-text; }
 	.author-sub { margin-top: 6rpx; font-size: 22rpx; color: $color-text-4; }
-	.section-title { font-size: 32rpx; font-weight: 700; color: $v2-text; margin-bottom: 20rpx; text-align: center; }
+	.section-title-row { flex-direction: row; align-items: center; justify-content: center; margin-bottom: 24rpx; }
+	.section-line { width: 60rpx; height: 2rpx; margin: 0 20rpx; background-color: $v2-text-3; }
+	.section-title { font-size: 30rpx; font-weight: 700; color: $v2-text; }
 	.desc { font-size: 26rpx; line-height: 44rpx; color: $v2-text-2; }
 	.desc-html { width: 100%; }
 	.desc-img { margin-top: 20rpx; }
@@ -563,14 +580,14 @@
 	.phase-row-name-active { color: $color-text; font-weight: 700; }
 	.phase-row-state { font-size: $font-sm; color: $color-text-3; white-space: nowrap; }
 	.phase-row-sub { margin-top: 6rpx; font-size: 22rpx; color: $color-text-4; }
-	.bar { flex-direction: row; align-items: center; padding: 18rpx 20rpx 0; }
+	.bar { flex-direction: row; align-items: center; padding: 20rpx 32rpx 0; }
 	/* 价格不参与压缩、不换行；主按钮占剩余宽度，文字过长时省略 */
 	.bar-price { flex-direction: row; align-items: flex-end; flex-shrink: 0; margin-right: 8rpx; }
 	.bar-unit { font-size: $font-sm; color: $color-text; margin-bottom: 6rpx; white-space: nowrap; }
-	.bar-value { font-size: 44rpx; color: $v2-text; font-weight: 700; white-space: nowrap; }
-	.bar-btn { height: 84rpx; border-radius: $radius-pill; padding: 0 32rpx; justify-content: center; align-items: center; margin-left: 12rpx; flex-shrink: 0; }
+	.bar-value { font-size: 48rpx; color: $v2-text; font-weight: 700; white-space: nowrap; }
+	.bar-btn { height: 88rpx; border-radius: $radius-pill; padding: 0 32rpx; justify-content: center; align-items: center; margin-left: 12rpx; flex-shrink: 0; }
 	.bar-btn-gray { background-color: $v2-card; border: 1rpx solid $v2-line; }
-	.bar-btn-main { flex: 1; flex-shrink: 1; min-width: 200rpx; padding: 0 20rpx; background-color: $v2-text; }
+	.bar-btn-main { flex: 1; flex-shrink: 1; min-width: 200rpx; padding: 0 20rpx; background-color: $v3-navy; }
 	.bar-btn-disabled { flex: 1; flex-shrink: 1; min-width: 200rpx; padding: 0 20rpx; background-color: $color-text-4; }
 	.bar-btn-text { font-size: 30rpx; font-weight: 700; color: $color-white; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 	.bar-btn-text-gray { color: $v2-text; font-weight: 400; }
