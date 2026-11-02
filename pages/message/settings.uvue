@@ -52,6 +52,6 @@
 </script>
 
 <style lang="scss">
-	.page { flex: 1; background-color: $color-bg-page; }
-	.card { margin: 20rpx 18rpx 0; background-color: $color-bg; border-radius: $radius-lg; overflow: hidden; }
+	.page { flex: 1; background-color: $v2-bg; }
+	.card { margin: 20rpx 24rpx 0; background-color: $v2-card; border-radius: $v2-radius-lg; overflow: hidden; }
 </style>
