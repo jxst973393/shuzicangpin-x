@@ -1,14 +1,18 @@
 <template>
-	<!-- 卖同款（design/寄售弹窗1.png）：列出我持有的这款藏品的所有编号，持有中 →「去寄售」，寄售中 →「取消寄售」
+	<!-- 卖同款（design/figma/v3 市场详情-1.png，前版 design/寄售弹窗1.png）：列出我持有的这款藏品的所有编号，持有中 →「去寄售」，寄售中 →「取消寄售」
 	     参数 id = 藏品 ID，name / image / floor（当前地板价）用于寄售弹窗展示；入口：市场详情「卖同款」 -->
 	<view class="page">
 		<page-nav title="卖同款" />
-		<text class="count">藏品（{{ total }}）</text>
+		<view class="count-row">
+			<text class="count">我的藏品</text>
+			<view class="count-tag"><text class="count-tag-text">共 {{ total }} 件</text></view>
+		</view>
 		<view v-for="it in items" :key="it.id" class="row">
 			<image class="img" :src="image" mode="aspectFill" />
 			<view class="info">
 				<text class="name">{{ it.itemName != '' ? it.itemName : name }}</text>
-				<text class="serial">{{ it.displaySerial }}</text>
+				<view class="serial-box"><text class="serial">{{ it.displaySerial }}</text></view>
+				<view v-if="floor != ''" class="ref"><text class="ref-label">参考低价</text><text class="ref-price">¥ {{ floor }}</text></view>
 			</view>
 			<view v-if="it.status == 7" class="btn btn-gray" @click="onCancel(it)"><text class="btn-text btn-text-dark">取消寄售</text></view>
 			<view v-else-if="it.status == 1" class="btn btn-red" @click="onConsign(it)"><text class="btn-text">去寄售</text></view>
@@ -133,17 +137,24 @@
 </script>
 
 <style lang="scss">
-	.page { background-color: $color-bg; padding-bottom: 60rpx; }
-	.count { padding: 20rpx 18rpx 10rpx; font-size: $font-md; color: $color-text; }
-	.row { flex-direction: row; align-items: center; height: 112rpx; margin: 0 18rpx; border-bottom: 1rpx solid $color-bg-block; }
-	.img { width: 72rpx; height: 72rpx; border-radius: $radius-sm; }
-	.info { flex: 1; margin-left: 16rpx; }
-	.name { font-size: $font-sm; color: $color-text; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-	.serial { margin-top: 6rpx; font-size: 22rpx; color: $color-verified; }
-	.btn { width: 132rpx; height: 58rpx; border-radius: $radius-pill; align-items: center; justify-content: center; }
-	.btn-red { background-color: $color-primary; }
-	.btn-gray { background-color: $color-bg-block; }
-	.btn-text { font-size: $font-sm; color: $color-white; }
-	.btn-text-dark { color: $color-text; }
-	.status { font-size: $font-sm; color: $color-text-3; }
+	.page { background-color: $v2-card; padding-bottom: 60rpx; }
+	.count-row { flex-direction: row; align-items: center; padding: 16rpx 32rpx 8rpx; }
+	.count { font-size: 30rpx; font-weight: 700; color: $v2-text; }
+	.count-tag { margin-left: 16rpx; padding: 4rpx 14rpx; border-radius: 8rpx; background-color: $v3-chip-bg; }
+	.count-tag-text { font-size: 22rpx; color: $v2-text-2; }
+	.row { flex-direction: row; align-items: center; padding: 28rpx 0; margin: 0 32rpx; border-bottom: 1rpx solid $v2-line; }
+	.img { width: 124rpx; height: 124rpx; border-radius: $v2-radius-card; }
+	.info { flex: 1; margin-left: 20rpx; }
+	.name { font-size: 28rpx; color: $v2-text; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.serial-box { margin-top: 8rpx; flex-direction: row; }
+	.serial { padding: 2rpx 12rpx; border-radius: 6rpx; background-color: $v3-chip-bg; font-size: 22rpx; color: $v2-text-2; }
+	.ref { margin-top: 8rpx; flex-direction: row; align-items: center; }
+	.ref-label { font-size: 22rpx; color: $v2-text-3; }
+	.ref-price { margin-left: 8rpx; font-size: 28rpx; font-weight: 700; color: $v2-text; }
+	.btn { width: 176rpx; height: 64rpx; border-radius: $radius-pill; align-items: center; justify-content: center; }
+	.btn-red { background-color: $v3-consign-red; }
+	.btn-gray { background-color: $v3-tile-bg; border: 1rpx solid $v2-line; }
+	.btn-text { font-size: 26rpx; font-weight: 700; color: $color-white; }
+	.btn-text-dark { color: $v2-text; }
+	.status { font-size: 24rpx; color: $v2-text-3; }
 </style>

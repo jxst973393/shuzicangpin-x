@@ -1,31 +1,48 @@
 <template>
-	<!-- 寄售弹窗（design/寄售弹窗2.png）：藏品信息 + 当前地板价、寄售价格输入、平台手续费 / 预计收益、协议勾选、确认寄售
+	<!-- 寄售弹窗（design/figma/v3 市场详情-2.png「发布寄售」，前版 design/寄售弹窗2.png）：藏品信息 + 当前地板价、寄售价格输入、平台手续费 / 预计收益、协议勾选、确认寄售
 	     确认后 emit('confirm', 价格)，由父页面弹出支付密码并调用 consignItem
 	     收款账户：后端寄售接口没有钱包参数，暂不显示选择（TODO 确认收款方式） -->
 	<view v-if="show" class="mask" @click="close">
 		<view class="sheet" :style="{ paddingBottom: bottomPad + 'px' }" @click.stop="noop">
-			<view class="card">
-				<view class="info">
-					<image class="img" :src="image" mode="aspectFill" />
-					<view class="info-right">
-						<text class="name">{{ name }}</text>
-						<text class="serial">{{ serial }}</text>
-						<view v-if="floorPrice != ''" class="floor"><text class="floor-label">当前寄售地板价</text><text class="floor-value">¥{{ floorPrice }}</text></view>
-					</view>
+			<view class="grip" />
+			<view class="head">
+				<text class="head-title">发布寄售</text>
+				<text class="head-close" @click="close">✕</text>
+			</view>
+			<view class="info">
+				<image class="img" :src="image" mode="aspectFill" />
+				<view class="info-right">
+					<text class="name">{{ name }}</text>
+					<view v-if="serial != ''" class="serial-box"><text class="serial">{{ serial }}</text></view>
 				</view>
+			</view>
+			<view v-if="floorPrice != ''" class="floor">
+				<text class="floor-label">● 当前寄售地板价</text>
+				<text class="floor-value">¥ {{ floorPrice }}</text>
+			</view>
+			<view class="label-row">
 				<text class="label">寄售价格</text>
-				<view class="price-line">
-					<text class="yen">¥</text>
-					<input class="price-input" type="digit" :value="price" placeholder="0.00" placeholder-class="placeholder" @input="onInput" />
+				<text class="label-hint">输入你的寄售单价</text>
+			</view>
+			<view class="price-line">
+				<input class="price-input" type="digit" :value="price" placeholder="0.00" placeholder-class="placeholder" @input="onInput" />
+				<text class="yen">元</text>
+			</view>
+			<view class="calc">
+				<view class="row"><text class="row-label">平台技术服务费 ({{ feePercent }}%)</text><text class="row-value">- {{ feeText }}</text></view>
+				<view class="row row-income">
+					<view class="income-left">
+						<text class="income-label">预计收益</text>
+						<view class="income-tag"><text class="income-tag-text">成交后实时到账</text></view>
+					</view>
+					<text class="income-value">{{ incomeText }}</text>
 				</view>
-				<view class="row"><text class="row-label">平台手续费{{ feePercent }}%</text><text class="row-value">{{ feeText }}</text></view>
-				<view class="row"><text class="row-label">预计收益</text><text class="row-value">{{ incomeText }}</text></view>
 			</view>
 			<view class="agree" @click="agreed = !agreed">
 				<view :class="agreed ? 'check check-on' : 'check'"><text v-if="agreed" class="check-mark">✓</text></view>
 				<text class="agree-text">点击继续，即表示你同意寄售规则，寄售期间藏品不可转赠</text>
 			</view>
-			<view :class="valid ? 'btn' : 'btn btn-disabled'" @click="submit"><text class="btn-text">确认寄售</text></view>
+			<view :class="valid ? 'btn' : 'btn btn-disabled'" @click="submit"><text class="btn-text">确认寄售{{ priceNum > 0 ? ` ¥${priceNum.toFixed(2)}` : '' }}</text></view>
 		</view>
 	</view>
 </template>
@@ -92,30 +109,43 @@
 
 <style lang="scss">
 	.mask { position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 300; background-color: $color-sheet-mask; justify-content: flex-end; }
-	.sheet { background-color: $color-bg-page; border-top-left-radius: $radius-xl; border-top-right-radius: $radius-xl; padding: 30rpx 24rpx 0; }
-	.card { background-color: $color-bg; border-radius: $radius-lg; padding: 20rpx 22rpx 10rpx; }
-	.info { flex-direction: row; }
-	.img { width: 220rpx; height: 220rpx; border-radius: $radius-md; }
-	.info-right { flex: 1; margin-left: 22rpx; padding-top: 16rpx; }
-	.name { font-size: $font-lg; font-weight: 700; color: $color-text; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-	.serial { margin-top: 12rpx; font-size: $font-sm; color: $color-text-3; }
-	.floor { margin-top: 24rpx; height: 60rpx; padding: 0 20rpx; border-radius: $radius-sm; background-color: $color-primary-light; flex-direction: row; align-items: center; justify-content: space-between; }
-	.floor-label { font-size: 22rpx; color: $color-text-2; }
-	.floor-value { font-size: 22rpx; color: $color-text; }
-	.label { margin-top: 28rpx; font-size: $font-md; color: $color-text; }
-	.price-line { flex-direction: row; align-items: center; height: 90rpx; border-bottom: 1rpx solid $color-border; }
-	.yen { font-size: $font-sm; color: $color-text; margin-right: 12rpx; }
-	.price-input { flex: 1; height: 90rpx; font-size: $font-xl; color: $color-text; }
-	.placeholder { color: $color-placeholder; }
-	.row { flex-direction: row; justify-content: space-between; height: 52rpx; align-items: center; }
-	.row-label { font-size: 22rpx; color: $color-text-3; }
-	.row-value { font-size: 22rpx; color: $color-text-2; }
-	.agree { margin-top: 28rpx; flex-direction: row; align-items: center; justify-content: center; }
-	.check { width: 26rpx; height: 26rpx; border: 1rpx solid $color-primary; border-radius: 4rpx; align-items: center; justify-content: center; }
-	.check-on { background-color: $color-primary; }
-	.check-mark { font-size: 18rpx; color: $color-white; }
-	.agree-text { margin-left: 10rpx; font-size: 22rpx; color: $color-text-3; }
-	.btn { margin-top: 20rpx; height: 90rpx; border-radius: $radius-pill; background-color: $color-text; align-items: center; justify-content: center; }
-	.btn-disabled { background-color: $color-disabled; }
-	.btn-text { font-size: $font-md; color: $color-white; font-weight: 500; }
+	.sheet { background-color: $v2-card; border-top-left-radius: $v2-radius-lg; border-top-right-radius: $v2-radius-lg; padding: 16rpx 32rpx 0; }
+	.grip { align-self: center; width: 72rpx; height: 8rpx; border-radius: 4rpx; background-color: $v2-line; }
+	.head { flex-direction: row; align-items: center; justify-content: space-between; height: 88rpx; border-bottom: 1rpx solid $v2-line; }
+	.head-title { font-size: 30rpx; font-weight: 700; color: $v2-text; }
+	.head-close { font-size: 32rpx; color: $v2-text-3; padding: 10rpx; }
+	.info { flex-direction: row; margin-top: 28rpx; }
+	.img { width: 152rpx; height: 152rpx; border-radius: $v2-radius-card; }
+	.info-right { flex: 1; margin-left: 24rpx; padding-top: 8rpx; }
+	.name { font-size: 32rpx; font-weight: 500; color: $v2-text; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.serial-box { margin-top: 12rpx; flex-direction: row; }
+	.serial { padding: 2rpx 12rpx; border-radius: 6rpx; background-color: $v3-chip-bg; font-size: 22rpx; color: $v2-text-2; }
+	.floor { margin-top: 28rpx; height: 88rpx; padding: 0 24rpx; border-radius: $v2-radius-card; background-color: $v3-tile-bg; flex-direction: row; align-items: center; justify-content: space-between; }
+	.floor-label { font-size: 26rpx; color: $v2-text; }
+	.floor-value { font-size: 28rpx; font-weight: 700; color: $v2-text; }
+	.label-row { margin-top: 32rpx; flex-direction: row; align-items: center; justify-content: space-between; }
+	.label { font-size: 30rpx; color: $v2-text; }
+	.label-hint { font-size: 24rpx; color: $v2-text-3; }
+	.price-line { margin-top: 16rpx; flex-direction: row; align-items: center; height: 96rpx; padding: 0 24rpx; border-radius: $v2-radius-card; background-color: $v3-tile-bg; }
+	.price-input { flex: 1; height: 96rpx; font-size: 36rpx; color: $v2-text; }
+	.yen { font-size: 24rpx; color: $v2-text-3; }
+	.placeholder { color: $v2-text-3; }
+	.calc { margin-top: 24rpx; padding: 8rpx 24rpx; border-radius: $v2-radius-card; border: 1rpx solid $v2-line; }
+	.row { flex-direction: row; justify-content: space-between; align-items: center; height: 72rpx; }
+	.row-income { border-top: 1rpx solid $v2-line; height: 88rpx; }
+	.row-label { font-size: 24rpx; color: $v2-text-2; }
+	.row-value { font-size: 24rpx; color: $v2-text; }
+	.income-left { flex-direction: row; align-items: center; }
+	.income-label { font-size: 28rpx; color: $v2-text; }
+	.income-tag { margin-left: 12rpx; padding: 2rpx 12rpx; border-radius: 6rpx; background-color: $v3-down-bg; }
+	.income-tag-text { font-size: 20rpx; color: $v3-down; }
+	.income-value { font-size: 34rpx; font-weight: 700; color: $v2-text; }
+	.agree { margin-top: 28rpx; flex-direction: row; align-items: center; }
+	.check { width: 32rpx; height: 32rpx; border: 1rpx solid $v2-text; border-radius: 6rpx; align-items: center; justify-content: center; }
+	.check-on { background-color: $v3-black; }
+	.check-mark { font-size: 20rpx; color: $color-white; }
+	.agree-text { flex: 1; margin-left: 12rpx; font-size: 22rpx; color: $v2-text-2; }
+	.btn { margin-top: 24rpx; height: 96rpx; border-radius: $radius-pill; background-color: $v3-black; align-items: center; justify-content: center; }
+	.btn-disabled { background-color: $v2-text-3; }
+	.btn-text { font-size: 32rpx; color: $color-white; font-weight: 500; }
 </style>
