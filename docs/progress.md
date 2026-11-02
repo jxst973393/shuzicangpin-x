@@ -191,3 +191,8 @@
 - [x] 阶段 2 第 1 轮 藏品集市：集市首页 `pages/market/index`、市场详情 `pages/market/detail`、购买寄售；入口统一走 `utils/market.uts`（受 `FEATURE_MARKET` 控制）；下单结果处理统一为 `utils/order-actions.uts` 的 handleOrderResult
 - [ ] 设置页及侧边栏其余菜单页面
 - 鸿蒙：`manifest.json` 的 `app-harmony.distribute.bundleName` 待填；`.hbuilderx/launch.json` 鸿蒙输出目录已设为工程内 `unpackage/dist/*/app-harmony`
+
+## 2026-11-02 新 UI 第二版（design/figma/v3）
+- 设计稿已放入 design/figma/v3（只有 PNG，无 SVG / 切图）；新增 $v3-* 样式变量。
+- 已按 v3 完成：市场详情（流转中心四宫格，地板价走势移到成交详情）、成交详情。
+- 待确认：v3 底部导航为 首页 / 分类 / 订单 / 我的，社区入口去哪里。
