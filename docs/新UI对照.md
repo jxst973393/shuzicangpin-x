@@ -36,7 +36,7 @@
 | M02 商城 | `pages/mall/index` |✅ |
 | H10 / M04 数字藏品详情、M10 发售历程、X_MEDIA_VIEW（v3 藏品集市-3） | `pages/collection/detail` | ✅ 按 v3 |
 | M03 实物藏品详情、M06 文脉藏品详情 | `pages/goods/detail` | ✅ 价格 / 按钮按 v3 |
-| M05 文脉专区、M07 确认文脉兑换、X_POINTS 文脉积分记录 | `pages/wenmai/*` | ⬜ |
+| M05 文脉专区、M07 确认文脉兑换、X_POINTS 文脉积分记录（v3 文脉积分记录） | `pages/wenmai/*` | ⬜ 后端无文脉接口，暂不改 |
 | M11 品牌专区 | `pages/product/list` | ⬜ |
 | M08 确认订单、M09 购物车、X_CART_* | `pages/cart/index`、下单确认 | ✅ |
 | X_PAY_*、X_PASSWORD_PAY*、X_SUCCESS_* | 支付密码弹窗、支付结果页 | ⬜（结果页 ➕） |
@@ -72,7 +72,7 @@
 | U03 优惠券 | `pages/coupon/index` | ⬜ |
 | U05 邀请好友、X_INVITE_RECORDS | `pages/invite/index` | ⬜（邀请记录 ➕） |
 | U17 榜单 | `pages/rank/index` | ⬜ |
-| X_RACK_* 展台（藏馆） | `pages/museum/index` | ⬜ |
+| X_RACK_* 展台（藏馆，v3 藏馆） | `pages/museum/index` | ✅ 顶部和网格按 v3；展台底座仍为临时图 |
 | X_UTIL_* NFC / 托管 / 权益 | `pages/verify`、`pages/ship` 等 | ⬜ |
 | X_ACCOUNT_KYC* 实名 | `pages/user/realname` | ⬜ |
 
@@ -80,10 +80,10 @@
 
 | 设计稿 | 页面 | 状态 |
 |---|---|---|
-| C03 社区、X_FEED_FOLLOW / HOT | `pages/community/index` |✅ |
+| C03 社区、X_FEED_FOLLOW / HOT（v3 动态） | `pages/community/index`、`components/post-item` | ✅ 按 v3（无底部导航，左上返回首页） |
 | C01 / C02 帖子详情、X_COMMENT_*、X_IMAGE_PREVIEW* | `pages/community/detail` | ⬜ |
-| C04 话题、X_TOPIC_LATEST、C05 话题选择 | `pages/topic/*`、`components/topic-sheet` | ⬜ |
-| C06 发布、X_PUBLISH_* | `pages/community/publish` | ⬜ |
+| C04 话题、X_TOPIC_LATEST（v3 话题专区）、C05 话题选择 | `pages/topic/*`、`components/topic-sheet` | ✅ 话题页按 v3；话题选择弹层待改 |
+| C06 发布、X_PUBLISH_*（v3 发布动态） | `pages/community/publish` | ✅ 按 v3 |
 
 ## ⑦ 设置
 
