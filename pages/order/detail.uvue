@@ -13,36 +13,36 @@
 			<!-- 数字藏品默认寄存（design/订单详情02.png）；取消原因、超时提示放在说明里 -->
 			<view class="card deposit">
 				<view class="deposit-line"><view class="deposit-dot" /><text class="deposit-title">寄存</text></view>
-				<text v-if="order!.status == 0 && remainMs > 0" class="status-desc">请在 {{ remainText }} 内完成支付，超时订单将自动取消</text>
-				<text v-else-if="order!.status == 0" class="status-desc">订单已超时，将自动取消</text>
-				<text v-else-if="isCancelled && order!.cancelReason != ''" class="status-desc">取消原因：{{ order!.cancelReason }}</text>
+				<text v-if="ov.status == 0 && remainMs > 0" class="status-desc">请在 {{ remainText }} 内完成支付，超时订单将自动取消</text>
+				<text v-else-if="ov.status == 0" class="status-desc">订单已超时，将自动取消</text>
+				<text v-else-if="isCancelled && ov.cancelReason != ''" class="status-desc">取消原因：{{ ov.cancelReason }}</text>
 				<text v-else class="status-desc">数字藏品支付成功后放入藏品库，可在「我的 - 藏品」查看</text>
 			</view>
 
 			<!-- 藏品 -->
 			<view class="card">
 				<view class="goods">
-					<image class="goods-img" :src="order!.collectionImage" mode="aspectFill" />
+					<image class="goods-img" :src="ov.collectionImage" mode="aspectFill" />
 					<view class="goods-info">
 						<view class="goods-row">
-							<text class="goods-name">{{ order!.collectionName }}</text>
-							<text class="goods-price">¥{{ order!.unitPrice != '' ? order!.unitPrice : order!.totalAmount }}</text>
+							<text class="goods-name">{{ ov.collectionName }}</text>
+							<text class="goods-price">¥{{ ov.unitPrice != '' ? ov.unitPrice : ov.totalAmount }}</text>
 						</view>
-						<text class="goods-sub">{{ order!.orderType == 2 ? '市场购买' : '首发购买' }}</text>
-						<text class="goods-sub">共{{ order!.quantity }}件</text>
+						<text class="goods-sub">{{ ov.orderType == 2 ? '市场购买' : '首发购买' }}</text>
+						<text class="goods-sub">共{{ ov.quantity }}件</text>
 					</view>
 				</view>
 				<view class="line">
 					<text class="line-label">商品总价</text>
-					<text class="line-value">¥{{ order!.totalAmount }}</text>
+					<text class="line-value">¥{{ ov.totalAmount }}</text>
 				</view>
-				<view v-if="order!.platformFee != '' && order!.platformFee != '0' && order!.platformFee != '0.00'" class="line">
+				<view v-if="ov.platformFee != '' && ov.platformFee != '0' && ov.platformFee != '0.00'" class="line">
 					<text class="line-label">平台手续费</text>
-					<text class="line-value">¥{{ order!.platformFee }}</text>
+					<text class="line-value">¥{{ ov.platformFee }}</text>
 				</view>
 				<view class="line">
-					<text class="line-label">{{ order!.status == 1 ? '实付款' : '需付款' }}</text>
-					<text class="line-value line-value-strong">¥{{ order!.totalAmount }}</text>
+					<text class="line-label">{{ ov.status == 1 ? '实付款' : '需付款' }}</text>
+					<text class="line-value line-value-strong">¥{{ ov.totalAmount }}</text>
 				</view>
 			</view>
 
@@ -51,37 +51,37 @@
 				<view class="line">
 					<text class="line-label">订单编号</text>
 					<view class="line-right">
-						<text class="line-value">{{ order!.orderNo }}</text>
+						<text class="line-value">{{ ov.orderNo }}</text>
 						<text class="copy" @click="copyOrderNo">复制</text>
 					</view>
 				</view>
-				<view v-if="order!.createTime != ''" class="line">
+				<view v-if="ov.createTime != ''" class="line">
 					<text class="line-label">下单时间</text>
-					<text class="line-value">{{ order!.createTime }}</text>
+					<text class="line-value">{{ ov.createTime }}</text>
 				</view>
-				<view v-if="order!.payTime != ''" class="line">
+				<view v-if="ov.payTime != ''" class="line">
 					<text class="line-label">支付时间</text>
-					<text class="line-value">{{ order!.payTime }}</text>
+					<text class="line-value">{{ ov.payTime }}</text>
 				</view>
-				<view v-if="order!.cancelTime != ''" class="line">
+				<view v-if="ov.cancelTime != ''" class="line">
 					<text class="line-label">取消时间</text>
-					<text class="line-value">{{ order!.cancelTime }}</text>
+					<text class="line-value">{{ ov.cancelTime }}</text>
 				</view>
 			</view>
 		</view>
 
 		<!-- 底部操作：待付款显示 取消订单 / 去支付（含倒计时）；其他状态显示 再买一单 -->
 		<view v-if="order != null" class="bottom" :style="{ paddingBottom: bottomPad + 'px' }">
-			<view v-if="order!.status == 0" class="bottom-btn bottom-btn-gray" @click="onCancel">
+			<view v-if="ov.status == 0" class="bottom-btn bottom-btn-gray" @click="onCancel">
 				<text class="bottom-btn-text bottom-btn-text-gray">取消订单</text>
 			</view>
-			<view v-if="order!.status == 0" class="bottom-btn bottom-btn-main" @click="onPay">
+			<view v-if="ov.status == 0" class="bottom-btn bottom-btn-main" @click="onPay">
 				<text class="bottom-btn-text">{{ remainMs > 0 ? `去支付 ${remainText}` : '去支付' }}</text>
 			</view>
-			<view v-if="order!.status != 0 && !isCancelled" class="bottom-btn bottom-btn-gray" @click="onAftersale">
+			<view v-if="ov.status != 0 && !isCancelled" class="bottom-btn bottom-btn-gray" @click="onAftersale">
 				<text class="bottom-btn-text bottom-btn-text-gray">申请售后</text>
 			</view>
-			<view v-if="order!.status != 0" class="bottom-btn bottom-btn-main" @click="onRebuy">
+			<view v-if="ov.status != 0" class="bottom-btn bottom-btn-main" @click="onRebuy">
 				<text class="bottom-btn-text">再买一单</text>
 			</view>
 		</view>
@@ -97,6 +97,9 @@
 	import { openShop } from '@/utils/shop.uts'
 
 	const order = ref<CollectionOrder | null>(null)
+	// 模板用的非空数据（order 为空时用空值占位，避免模板里强制解包 order! 在 iOS 崩溃）
+	const EMPTY_ORDER = { id: '', orderNo: '', orderType: 1, collectionId: '', collectionName: '', collectionImage: '', quantity: 0, unitPrice: '', totalAmount: '', platformFee: '', status: 0, payTime: '', cancelTime: '', cancelReason: '', expireTime: '', createTime: '' } as CollectionOrder
+	const ov = computed((): CollectionOrder => order.value ?? EMPTY_ORDER)
 	// 加载状态（list-status 组件用）：loading | error
 	const loadStatus = ref('loading')
 	// 待付款剩余毫秒数（每秒更新）
@@ -169,31 +172,31 @@
 </script>
 
 <style lang="scss">
-	.page { background-color: $color-order-bg; padding-bottom: 180rpx; }
+	.page { background-color: $v2-bg; padding-bottom: 180rpx; }
 	.state { padding-top: 100rpx; }
-	.content { padding: 10rpx 18rpx 0; }
+	.content { padding: 0 0 0; }
 	.deposit-line { flex-direction: row; align-items: center; }
-	.deposit-dot { width: 16rpx; height: 16rpx; border-radius: 8rpx; margin-right: 18rpx; background-color: $color-primary; }
-	.deposit-title { font-size: $font-md; color: $color-text; font-weight: 500; }
-	.status-desc { margin-top: 10rpx; margin-left: 34rpx; font-size: $font-sm; color: $color-order-status; }
-	.card { background-color: $color-bg; border-radius: $radius-lg; padding: 24rpx 20rpx 10rpx; margin-bottom: 20rpx; }
+	.deposit-dot { width: 16rpx; height: 16rpx; border-radius: 8rpx; margin-right: 18rpx; background-color: $v2-gold; }
+	.deposit-title { font-size: 30rpx; color: $v2-text; font-weight: 700; }
+	.status-desc { margin-top: 10rpx; margin-left: 34rpx; margin-bottom: 16rpx; font-size: 24rpx; color: $v2-text-2; }
+	.card { margin: 20rpx 24rpx 0; padding: 28rpx 28rpx 12rpx; background-color: $v2-card; border-radius: $v2-radius-lg; }
 	.goods { flex-direction: row; margin-bottom: 20rpx; }
-	.goods-img { width: 160rpx; height: 160rpx; border-radius: $radius-md; }
-	.goods-info { flex: 1; margin-left: 14rpx; }
+	.goods-img { width: 160rpx; height: 160rpx; border-radius: $v2-radius-card; }
+	.goods-info { flex: 1; margin-left: 20rpx; }
 	.goods-row { flex-direction: row; justify-content: space-between; align-items: center; }
-	.goods-name { flex: 1; font-size: $font-md; font-weight: 500; color: $color-text; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-	.goods-price { margin-left: 12rpx; font-size: $font-md; color: $color-text; white-space: nowrap; }
-	.goods-sub { margin-top: 10rpx; font-size: $font-sm; color: $color-text-4; }
-	.line { flex-direction: row; justify-content: space-between; align-items: center; height: 64rpx; }
-	.line-label { font-size: $font-base; color: $color-text-2; white-space: nowrap; }
+	.goods-name { flex: 1; font-size: 30rpx; font-weight: 500; color: $v2-text; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.goods-price { margin-left: 12rpx; font-size: 30rpx; font-weight: 700; color: $v2-text; white-space: nowrap; }
+	.goods-sub { margin-top: 10rpx; font-size: 24rpx; color: $v2-text-3; }
+	.line { flex-direction: row; justify-content: space-between; align-items: center; height: 72rpx; border-top: 1rpx solid $v2-line; }
+	.line-label { font-size: 26rpx; color: $v2-text-2; white-space: nowrap; }
 	.line-right { flex-direction: row; align-items: center; }
-	.line-value { font-size: $font-base; color: $color-text; white-space: nowrap; }
-	.line-value-strong { color: $color-order-status; font-weight: 700; }
-	.copy { margin-left: 16rpx; padding-left: 16rpx; border-left: 1rpx solid $color-border; font-size: $font-sm; color: $color-text-3; }
-	.bottom { position: fixed; left: 0; right: 0; bottom: 0; flex-direction: row; justify-content: flex-end; padding: 20rpx 26rpx 0; background-color: $color-bg; }
-	.bottom-btn { height: 84rpx; border-radius: $radius-pill; padding: 0 44rpx; justify-content: center; margin-left: 20rpx; }
-	.bottom-btn-gray { background-color: $color-bg-block; }
-	.bottom-btn-main { background-color: $color-text; }
+	.line-value { font-size: 26rpx; color: $v2-text; white-space: nowrap; }
+	.line-value-strong { font-size: 32rpx; color: $v2-text; font-weight: 700; }
+	.copy { margin-left: 16rpx; padding: 2rpx 14rpx; border-radius: $radius-pill; border: 1rpx solid $v2-line; font-size: 22rpx; color: $v2-text-2; }
+	.bottom { position: fixed; left: 0; right: 0; bottom: 0; flex-direction: row; justify-content: flex-end; padding: 20rpx 32rpx 0; background-color: $v2-card; border-top: 1rpx solid $v2-line; }
+	.bottom-btn { height: 80rpx; border-radius: $radius-pill; padding: 0 44rpx; justify-content: center; margin-left: 20rpx; }
+	.bottom-btn-gray { background-color: $v2-card; border: 1rpx solid $v2-line; }
+	.bottom-btn-main { background-color: $v3-navy; }
 	.bottom-btn-text { font-size: $font-base; color: $color-white; white-space: nowrap; }
-	.bottom-btn-text-gray { color: $color-text-2; }
+	.bottom-btn-text-gray { color: $v2-text; }
 </style>
