@@ -1,5 +1,5 @@
 <template>
-	<!-- 侧边栏（design/侧边栏.png + docs/产品逻辑.md 第 6 节「侧边栏集合所有入口」）：四个一级页面左上角图标打开；点击右侧遮罩关闭；
+	<!-- 侧边栏（design/侧边栏.png，样式统一为新版：暖灰底 + 白色大圆角分组 + docs/产品逻辑.md 第 6 节「侧边栏集合所有入口」）：四个一级页面左上角图标打开；点击右侧遮罩关闭；
 	     选中菜单通过 select 事件交给页面，页面统一调用 utils/drawer.uts 的 handleDrawerSelect 处理 -->
 	<view v-if="show" class="drawer">
 		<view class="panel" :style="{ paddingTop: panelTop + 'px' }">
@@ -75,13 +75,13 @@
 
 <style lang="scss">
 	.drawer { position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 200; flex-direction: row; }
-	.panel { width: $drawer-width; height: 100%; background-color: $color-drawer-bg; padding-left: 26rpx; padding-right: 26rpx; }
+	.panel { width: $drawer-width; height: 100%; background-color: $v2-bg; padding-left: 24rpx; padding-right: 24rpx; }
 	.mask { flex: 1; height: 100%; background-color: $color-drawer-mask; }
-	.group { background-color: $color-bg; border-radius: $radius-lg; margin-bottom: 26rpx; padding: 0 18rpx 0 24rpx; }
+	.group { background-color: $v2-card; border-radius: $v2-radius-lg; margin-bottom: 24rpx; padding: 0 20rpx 0 24rpx; }
 	.item { flex-direction: row; align-items: center; height: 90rpx; }
-	.item-line { border-bottom: 1rpx solid $color-bg-block; }
+	.item-line { border-bottom: 1rpx solid $v2-line; }
 	.icon { width: 40rpx; height: 40rpx; }
-	.label { flex: 1; margin-left: 30rpx; font-size: $font-md; color: $color-text; white-space: nowrap; }
-	.tip { font-size: $font-sm; color: $color-text-3; white-space: nowrap; margin-right: 10rpx; }
-	.arrow { font-size: $font-lg; color: $color-text-2; }
+	.label { flex: 1; margin-left: 24rpx; font-size: 28rpx; color: $v2-text; white-space: nowrap; }
+	.tip { font-size: 22rpx; color: $v2-gold; white-space: nowrap; margin-right: 10rpx; }
+	.arrow { font-size: 30rpx; color: $v2-text-3; }
 </style>
