@@ -57,9 +57,9 @@
 </script>
 
 <style lang="scss">
-	.page { background-color: $color-bg; }
+	.page { background-color: $v2-card; }
 	.body { padding: 20rpx 40rpx 0; }
-	.tip { font-size: $font-sm; line-height: 40rpx; color: $color-text-3; }
+	.tip { font-size: $font-sm; line-height: 40rpx; color: $v2-text-3; }
 	.form { margin-top: 24rpx; border-top: 1rpx solid $color-line-login; }
 	.btn { margin-top: 80rpx; height: 88rpx; border-radius: $radius-pill; background-color: $v2-text; align-items: center; justify-content: center; }
 	.btn-disabled { background-color: $color-disabled; }

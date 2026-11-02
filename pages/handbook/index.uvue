@@ -174,7 +174,7 @@
 	.series-text-active { font-size: $font-lg; font-weight: 700; }
 
 	.state { height: 800rpx; align-items: center; justify-content: center; }
-	.state-text { font-size: $font-base; color: $color-text-3; }
+	.state-text { font-size: $font-base; color: $v2-text-3; }
 
 	/* 图鉴卡片 */
 	.cards { margin-top: 70rpx; height: 860rpx; }
@@ -187,6 +187,6 @@
 	.unlit-text { font-size: $font-lg; color: $color-handbook-text; }
 	.enter { position: absolute; bottom: 30rpx; width: 104rpx; height: 104rpx; background-color: $color-handbook-btn; border: 3rpx solid $color-handbook-gold-light; transform: rotate(45deg); align-items: center; justify-content: center; }
 	.enter-text { font-size: $font-md; color: $color-white; transform: rotate(-45deg); }
-	.own { margin-top: 20rpx; text-align: center; font-size: $font-md; color: $color-text; }
-	.lit { margin-top: 14rpx; text-align: center; font-size: $font-sm; color: $color-text-3; }
+	.own { margin-top: 20rpx; text-align: center; font-size: $font-md; color: $v2-text; }
+	.lit { margin-top: 14rpx; text-align: center; font-size: $font-sm; color: $v2-text-3; }
 </style>

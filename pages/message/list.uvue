@@ -67,11 +67,11 @@
 </script>
 
 <style lang="scss">
-	.page { background-color: $color-bg-page; padding-bottom: 40rpx; }
-	.card { margin: 20rpx 18rpx 0; padding: 24rpx; background-color: $color-bg; border-radius: $radius-lg; }
+	.page { background-color: $v2-bg; padding-bottom: 40rpx; }
+	.card { margin: 20rpx 24rpx 0; padding: 24rpx; background-color: $v2-card; border-radius: $v2-radius-lg; }
 	.line { flex-direction: row; align-items: center; }
 	.dot { width: 14rpx; height: 14rpx; border-radius: 7rpx; background-color: $color-badge; margin-right: 10rpx; }
-	.title { flex: 1; font-size: $font-md; font-weight: 700; color: $color-text; }
-	.time { font-size: 22rpx; color: $color-text-4; }
-	.content { margin-top: 12rpx; font-size: $font-sm; color: $color-text-2; line-height: 40rpx; }
+	.title { flex: 1; font-size: $font-md; font-weight: 700; color: $v2-text; }
+	.time { font-size: 22rpx; color: $v2-text-3; }
+	.content { margin-top: 12rpx; font-size: $font-sm; color: $v2-text-2; line-height: 40rpx; }
 </style>

@@ -84,17 +84,17 @@
 </script>
 
 <style lang="scss">
-	.page { flex: 1; background-color: $color-bg; padding-bottom: 40rpx; }
+	.page { flex: 1; background-color: $v2-card; padding-bottom: 40rpx; }
 	.tabs { padding: 0 18rpx; }
-	.row { flex-direction: row; align-items: center; margin: 0 24rpx; padding: 24rpx 0; border-bottom: 1rpx solid $color-bg-block; }
+	.row { flex-direction: row; align-items: center; margin: 0 24rpx; padding: 24rpx 0; border-bottom: 1rpx solid $v3-tile-bg; }
 	.avatar { width: 88rpx; height: 88rpx; border-radius: 44rpx; }
 	.info { flex: 1; margin-left: 20rpx; }
 	.name-line { flex-direction: row; align-items: center; }
-	.name { font-size: $font-base; color: $color-text; font-weight: 500; }
+	.name { font-size: $font-base; color: $v2-text; font-weight: 500; }
 	.tag { margin-left: 10rpx; padding: 2rpx 10rpx; border-radius: 4rpx; background-color: $color-verified-bg; font-size: 20rpx; color: $color-verified; }
-	.sub { margin-top: 6rpx; font-size: 22rpx; color: $color-text-4; }
+	.sub { margin-top: 6rpx; font-size: 22rpx; color: $v2-text-3; }
 	.btn { height: 56rpx; padding: 0 26rpx; border-radius: $radius-pill; background-color: $color-follow; align-items: center; justify-content: center; }
-	.btn-off { background-color: $color-bg-block; }
+	.btn-off { background-color: $v3-tile-bg; }
 	.btn-text { font-size: $font-sm; color: $color-white; }
-	.btn-text-off { color: $color-text-3; }
+	.btn-text-off { color: $v2-text-3; }
 </style>

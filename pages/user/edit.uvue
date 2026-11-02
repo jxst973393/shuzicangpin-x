@@ -83,15 +83,15 @@
 </script>
 
 <style lang="scss">
-	.page { background-color: $color-bg; }
+	.page { background-color: $v2-card; }
 	.avatar-wrap { align-items: center; padding: 40rpx 0 30rpx; }
-	.avatar { width: 160rpx; height: 160rpx; border-radius: 80rpx; background-color: $color-bg-block; }
-	.avatar-tip { margin-top: 16rpx; font-size: $font-sm; color: $color-text-3; }
+	.avatar { width: 160rpx; height: 160rpx; border-radius: 80rpx; background-color: $v3-tile-bg; }
+	.avatar-tip { margin-top: 16rpx; font-size: $font-sm; color: $v2-text-3; }
 	.form { margin: 0 40rpx; border-top: 1rpx solid $color-line-login; }
 	.row { flex-direction: row; align-items: center; height: 112rpx; border-bottom: 1rpx solid $color-line-login; }
-	.label { width: 140rpx; font-size: $font-md; color: $color-text; white-space: nowrap; }
-	.input { flex: 1; height: 100%; font-size: $font-md; color: $color-text; }
-	.value { flex: 1; font-size: $font-md; color: $color-text-3; }
+	.label { width: 140rpx; font-size: $font-md; color: $v2-text; white-space: nowrap; }
+	.input { flex: 1; height: 100%; font-size: $font-md; color: $v2-text; }
+	.value { flex: 1; font-size: $font-md; color: $v2-text-3; }
 	.btn { margin: 80rpx 40rpx 0; height: 88rpx; border-radius: $radius-pill; background-color: $v2-text; align-items: center; justify-content: center; }
 	.btn-disabled { background-color: $color-disabled; }
 	.btn-text { font-size: $font-md; color: $color-white; font-weight: 500; }

@@ -109,19 +109,19 @@
 </script>
 
 <style lang="scss">
-	.page { background-color: $color-bg; }
+	.page { background-color: $v2-card; }
 	.body { padding: 20rpx 40rpx 0; }
-	.tip { font-size: $font-sm; line-height: 40rpx; color: $color-text-3; }
+	.tip { font-size: $font-sm; line-height: 40rpx; color: $v2-text-3; }
 	.form { margin-top: 40rpx; border-top: 1rpx solid $color-line-login; }
 	.row { flex-direction: row; align-items: center; height: 112rpx; border-bottom: 1rpx solid $color-line-login; }
-	.label { width: 160rpx; font-size: $font-md; color: $color-text; white-space: nowrap; }
-	.input { flex: 1; height: 100%; font-size: $font-md; color: $color-text; }
+	.label { width: 160rpx; font-size: $font-md; color: $v2-text; white-space: nowrap; }
+	.input { flex: 1; height: 100%; font-size: $font-md; color: $v2-text; }
 	.btn { margin-top: 80rpx; height: 88rpx; border-radius: $radius-pill; background-color: $v2-text; align-items: center; justify-content: center; }
 	.btn-disabled { background-color: $color-disabled; }
 	.btn-text { font-size: $font-md; color: $color-white; font-weight: 500; }
-	.skip { margin-top: 32rpx; text-align: center; font-size: $font-base; color: $color-text-3; padding: 10rpx; }
+	.skip { margin-top: 32rpx; text-align: center; font-size: $font-base; color: $v2-text-3; padding: 10rpx; }
 	.done { align-items: center; padding-top: 160rpx; }
-	.done-icon { width: 120rpx; height: 120rpx; line-height: 120rpx; border-radius: 60rpx; background-color: $color-primary; text-align: center; font-size: 64rpx; color: $color-white; }
-	.done-title { margin-top: 32rpx; font-size: $font-lg; font-weight: 700; color: $color-text; }
-	.done-desc { margin-top: 12rpx; font-size: $font-base; color: $color-text-3; }
+	.done-icon { width: 120rpx; height: 120rpx; line-height: 120rpx; border-radius: 60rpx; background-color: $v2-gold; text-align: center; font-size: 64rpx; color: $color-white; }
+	.done-title { margin-top: 32rpx; font-size: $font-lg; font-weight: 700; color: $v2-text; }
+	.done-desc { margin-top: 12rpx; font-size: $font-base; color: $v2-text-3; }
 </style>

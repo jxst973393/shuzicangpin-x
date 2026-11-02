@@ -72,16 +72,16 @@
 </script>
 
 <style lang="scss">
-	.page { flex: 1; background-color: $color-bg; }
+	.page { flex: 1; background-color: $v2-card; }
 	.state { padding: 160rpx 0; align-items: center; }
-	.state-text { font-size: $font-base; color: $color-text-4; }
+	.state-text { font-size: $font-base; color: $v2-text-3; }
 	.cover { width: 750rpx; height: 400rpx; }
 	.body { padding: 30rpx; }
-	.title { font-size: $font-xl; font-weight: 700; color: $color-text; }
-	.time { margin-top: 12rpx; font-size: $font-sm; color: $color-text-3; }
+	.title { font-size: $font-xl; font-weight: 700; color: $v2-text; }
+	.time { margin-top: 12rpx; font-size: $font-sm; color: $v2-text-3; }
 	.content { margin-top: 24rpx; width: 100%; }
-	.empty { margin-top: 40rpx; font-size: $font-base; color: $color-text-4; }
-	.bottom { position: fixed; left: 0; right: 0; bottom: 0; padding: 16rpx 30rpx 0; background-color: $color-bg; }
-	.btn { height: 96rpx; border-radius: $radius-pill; background-color: $color-text; align-items: center; justify-content: center; }
+	.empty { margin-top: 40rpx; font-size: $font-base; color: $v2-text-3; }
+	.bottom { position: fixed; left: 0; right: 0; bottom: 0; padding: 16rpx 30rpx 0; background-color: $v2-card; }
+	.btn { height: 96rpx; border-radius: $radius-pill; background-color: $v3-black; align-items: center; justify-content: center; }
 	.btn-text { font-size: $font-md; color: $color-white; }
 </style>

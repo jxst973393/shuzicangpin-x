@@ -77,18 +77,18 @@
 </script>
 
 <style lang="scss">
-	.page { flex: 1; background-color: $color-bg-page; padding-bottom: 40rpx; }
+	.page { flex: 1; background-color: $v2-bg; padding-bottom: 40rpx; }
 	.tabs { padding: 0 18rpx; }
-	.coupon { flex-direction: row; height: 210rpx; margin: 20rpx 18rpx 0; }
+	.coupon { flex-direction: row; height: 210rpx; margin: 20rpx 24rpx 0; }
 	.coupon-off { opacity: 0.5; }
-	.left { flex: 1; flex-direction: row; align-items: center; padding: 0 16rpx; background-color: $color-bg; border-top-left-radius: $radius-md; border-bottom-left-radius: $radius-md; }
-	.img { width: 170rpx; height: 170rpx; border-radius: $radius-sm; background-color: $color-bg-page; }
+	.left { flex: 1; flex-direction: row; align-items: center; padding: 0 16rpx; background-color: $v2-card; border-top-left-radius: $v2-radius-card; border-bottom-left-radius: $v2-radius-card; }
+	.img { width: 170rpx; height: 170rpx; border-radius: $radius-sm; background-color: $v2-bg; }
 	.info { flex: 1; margin-left: 16rpx; }
 	.name-line { flex-direction: row; align-items: center; }
 	.tag { padding: 2rpx 8rpx; border-radius: 4rpx; background-color: $color-tag-green-bg; font-size: 20rpx; color: $color-tag-green; }
-	.name { margin-left: 12rpx; font-size: $font-base; color: $color-text; }
-	.expire { margin-top: 14rpx; font-size: 20rpx; color: $color-text-4; }
-	.right { width: 210rpx; background-color: $color-text; border-radius: $radius-md; align-items: center; justify-content: center; }
+	.name { margin-left: 12rpx; font-size: $font-base; color: $v2-text; }
+	.expire { margin-top: 14rpx; font-size: 20rpx; color: $v2-text-3; }
+	.right { width: 210rpx; background-color: $v2-text; border-radius: $v2-radius-card; align-items: center; justify-content: center; }
 	.amount-line { flex-direction: row; align-items: flex-end; }
 	.yen { font-size: $font-sm; color: $color-white; margin-bottom: 8rpx; }
 	.amount { font-size: 48rpx; color: $color-white; font-weight: 500; }

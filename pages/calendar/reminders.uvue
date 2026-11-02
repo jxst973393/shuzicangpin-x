@@ -75,6 +75,6 @@
 </script>
 
 <style lang="scss">
-	.page { background-color: $color-bg; padding-bottom: 60rpx; }
-	.card-wrap { margin: 20rpx 18rpx 0; }
+	.page { background-color: $v2-card; padding-bottom: 60rpx; }
+	.card-wrap { margin: 20rpx 24rpx 0; }
 </style>

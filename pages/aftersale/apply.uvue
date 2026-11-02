@@ -219,29 +219,29 @@
 </script>
 
 <style lang="scss">
-	.page { background-color: $color-bg-page; }
-	.card { margin: 20rpx 18rpx 0; padding: 6rpx 24rpx; background-color: $color-bg; border-radius: $radius-lg; }
+	.page { background-color: $v2-bg; }
+	.card { margin: 20rpx 24rpx 0; padding: 6rpx 24rpx; background-color: $v2-card; border-radius: $v2-radius-lg; }
 	.row { flex-direction: row; align-items: center; height: 76rpx; }
-	.label { font-size: $font-base; color: $color-text; }
-	.value { flex: 1; text-align: right; font-size: $font-sm; color: $color-text; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-left: 20rpx; }
-	.value-placeholder { color: $color-text-4; }
-	.arrow { margin-left: 10rpx; font-size: $font-lg; color: $color-text-3; }
-	.amount { flex: 1; text-align: right; font-size: $font-lg; color: $color-text; }
+	.label { font-size: $font-base; color: $v2-text; }
+	.value { flex: 1; text-align: right; font-size: $font-sm; color: $v2-text; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-left: 20rpx; }
+	.value-placeholder { color: $v2-text-3; }
+	.arrow { margin-left: 10rpx; font-size: $font-lg; color: $v2-text-3; }
+	.amount { flex: 1; text-align: right; font-size: $font-lg; color: $v2-text; }
 	.stepper { flex: 1; flex-direction: row; align-items: center; justify-content: flex-end; }
-	.step { width: 44rpx; height: 44rpx; border-radius: 22rpx; background-color: $color-bg-block; align-items: center; justify-content: center; }
-	.step-text { font-size: $font-md; color: $color-text; }
-	.qty { width: 70rpx; text-align: center; font-size: $font-md; color: $color-text; }
-	.textarea { width: 100%; height: 240rpx; padding: 20rpx; border-radius: $radius-md; background-color: $color-bg-page; font-size: $font-sm; color: $color-text; }
-	.placeholder { color: $color-text-4; }
-	.tip { margin-top: 20rpx; font-size: 22rpx; color: $color-text-4; }
+	.step { width: 44rpx; height: 44rpx; border-radius: 22rpx; background-color: $v3-tile-bg; align-items: center; justify-content: center; }
+	.step-text { font-size: $font-md; color: $v2-text; }
+	.qty { width: 70rpx; text-align: center; font-size: $font-md; color: $v2-text; }
+	.textarea { width: 100%; height: 240rpx; padding: 20rpx; border-radius: $v2-radius-card; background-color: $v2-bg; font-size: $font-sm; color: $v2-text; }
+	.placeholder { color: $v2-text-3; }
+	.tip { margin-top: 20rpx; font-size: 22rpx; color: $v2-text-3; }
 	.images { flex-direction: row; flex-wrap: wrap; padding: 16rpx 0 20rpx; }
 	.img-wrap { width: 154rpx; height: 154rpx; margin-right: 34rpx; margin-bottom: 16rpx; }
-	.img { width: 154rpx; height: 154rpx; border-radius: $radius-md; }
-	.img-del { position: absolute; right: 0; top: 0; width: 44rpx; height: 44rpx; border-top-right-radius: $radius-md; background-color: $color-text; align-items: center; justify-content: center; }
+	.img { width: 154rpx; height: 154rpx; border-radius: $v2-radius-card; }
+	.img-del { position: absolute; right: 0; top: 0; width: 44rpx; height: 44rpx; border-top-right-radius: $v2-radius-card; background-color: $v2-text; align-items: center; justify-content: center; }
 	.img-del-text { font-size: $font-md; color: $color-white; }
-	.img-add { width: 154rpx; height: 154rpx; border-radius: $radius-md; border: 2rpx solid $color-border; align-items: center; justify-content: center; }
-	.img-add-text { font-size: 64rpx; color: $color-text-3; }
-	.bottom { position: fixed; left: 0; right: 0; bottom: 0; padding: 16rpx 30rpx 0; background-color: $color-bg-page; }
-	.btn { height: 96rpx; border-radius: $radius-pill; background-color: $color-text; align-items: center; justify-content: center; }
+	.img-add { width: 154rpx; height: 154rpx; border-radius: $v2-radius-card; border: 2rpx solid $v2-line; align-items: center; justify-content: center; }
+	.img-add-text { font-size: 64rpx; color: $v2-text-3; }
+	.bottom { position: fixed; left: 0; right: 0; bottom: 0; padding: 16rpx 30rpx 0; background-color: $v2-bg; }
+	.btn { height: 96rpx; border-radius: $radius-pill; background-color: $v3-black; align-items: center; justify-content: center; }
 	.btn-text { font-size: $font-md; color: $color-white; }
 </style>

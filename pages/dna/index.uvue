@@ -104,24 +104,24 @@
 </script>
 
 <style lang="scss">
-	.page { flex: 1; background-color: $color-bg-page; padding-bottom: 60rpx; }
-	.hero { align-items: center; padding: 40rpx 0 30rpx; background-image: linear-gradient(to bottom, $color-primary-light, $color-bg-page); }
+	.page { flex: 1; background-color: $v2-bg; padding-bottom: 60rpx; }
+	.hero { align-items: center; padding: 40rpx 0 30rpx; background-image: linear-gradient(to bottom, $color-primary-light, $v2-bg); }
 	.avatar { width: 140rpx; height: 140rpx; border-radius: 70rpx; border: 4rpx solid $color-white; }
-	.nickname { margin-top: 16rpx; font-size: $font-lg; font-weight: 700; color: $color-text; }
-	.dna-title { margin-top: 8rpx; font-size: $font-sm; color: $color-primary; }
+	.nickname { margin-top: 16rpx; font-size: $font-lg; font-weight: 700; color: $v2-text; }
+	.dna-title { margin-top: 8rpx; font-size: $font-sm; color: $v2-gold; }
 	.tags { flex-direction: row; flex-wrap: wrap; justify-content: center; margin-top: 16rpx; }
-	.tag { margin: 6rpx 8rpx; padding: 6rpx 20rpx; border-radius: $radius-pill; background-color: $color-white; font-size: 22rpx; color: $color-text-2; }
-	.stats { flex-direction: row; margin: 0 18rpx; padding: 24rpx 0; background-color: $color-bg; border-radius: $radius-lg; }
+	.tag { margin: 6rpx 8rpx; padding: 6rpx 20rpx; border-radius: $radius-pill; background-color: $color-white; font-size: 22rpx; color: $v2-text-2; }
+	.stats { flex-direction: row; margin: 0 18rpx; padding: 24rpx 0; background-color: $v2-card; border-radius: $v2-radius-lg; }
 	.stat { flex: 1; align-items: center; }
-	.stat-value { font-size: $font-xl; font-weight: 700; color: $color-text; }
-	.stat-label { margin-top: 4rpx; font-size: 22rpx; color: $color-text-3; }
-	.card { margin: 20rpx 18rpx 0; padding: 24rpx; background-color: $color-bg; border-radius: $radius-lg; }
-	.card-title { font-size: $font-md; font-weight: 700; color: $color-text; margin-bottom: 10rpx; }
+	.stat-value { font-size: $font-xl; font-weight: 700; color: $v2-text; }
+	.stat-label { margin-top: 4rpx; font-size: 22rpx; color: $v2-text-3; }
+	.card { margin: 20rpx 24rpx 0; padding: 24rpx; background-color: $v2-card; border-radius: $v2-radius-lg; }
+	.card-title { font-size: $font-md; font-weight: 700; color: $v2-text; margin-bottom: 10rpx; }
 	.bar-row { flex-direction: row; align-items: center; height: 60rpx; }
-	.bar-name { width: 200rpx; font-size: $font-sm; color: $color-text-2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.bar-name { width: 200rpx; font-size: $font-sm; color: $v2-text-2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 	.bar-track { flex: 1; height: 20rpx; }
-	.bar { height: 20rpx; border-radius: 10rpx; background-color: $color-primary; }
-	.bar-count { width: 60rpx; text-align: right; font-size: $font-sm; color: $color-text; }
-	.btn { margin: 40rpx 30rpx 0; height: 96rpx; border-radius: $radius-pill; background-color: $color-text; align-items: center; justify-content: center; }
+	.bar { height: 20rpx; border-radius: 10rpx; background-color: $v2-gold; }
+	.bar-count { width: 60rpx; text-align: right; font-size: $font-sm; color: $v2-text; }
+	.btn { margin: 40rpx 30rpx 0; height: 96rpx; border-radius: $radius-pill; background-color: $v3-black; align-items: center; justify-content: center; }
 	.btn-text { font-size: $font-md; color: $color-white; }
 </style>

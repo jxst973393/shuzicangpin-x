@@ -137,17 +137,17 @@
 </script>
 
 <style lang="scss">
-	.page { background-color: $color-bg-page; min-height: 100%; padding-bottom: 40rpx; }
-	.tabs { padding: 0 26rpx; background-color: $color-bg; }
-	.row { flex-direction: row; align-items: center; margin: 20rpx 20rpx 0; padding: 20rpx; border-radius: $radius-lg; background-color: $color-bg; }
-	.img { width: 120rpx; height: 120rpx; border-radius: $radius-md; background-color: $color-bg-block; }
+	.page { background-color: $v2-bg; min-height: 100%; padding-bottom: 40rpx; }
+	.tabs { padding: 0 26rpx; background-color: $v2-card; }
+	.row { flex-direction: row; align-items: center; margin: 20rpx 20rpx 0; padding: 20rpx; border-radius: $v2-radius-lg; background-color: $v2-card; }
+	.img { width: 120rpx; height: 120rpx; border-radius: $v2-radius-card; background-color: $v3-tile-bg; }
 	.info { flex: 1; margin-left: 20rpx; }
-	.name { font-size: $font-base; font-weight: 700; color: $color-text; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-	.sub { margin-top: 8rpx; font-size: $font-xs; color: $color-text-3; }
-	.win { margin-top: 8rpx; font-size: $font-sm; color: $color-primary; }
+	.name { font-size: $font-base; font-weight: 700; color: $v2-text; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.sub { margin-top: 8rpx; font-size: $font-xs; color: $v2-text-3; }
+	.win { margin-top: 8rpx; font-size: $font-sm; color: $v2-gold; }
 	.side { align-items: flex-end; }
-	.status { font-size: $font-sm; color: $color-text-2; }
+	.status { font-size: $font-sm; color: $v2-text-2; }
 	.ops { flex-direction: row; margin-top: 12rpx; }
-	.op { margin-left: 12rpx; padding: 6rpx 16rpx; border-radius: $radius-pill; border: 1rpx solid $color-border; font-size: $font-xs; color: $color-text-2; }
-	.op-main { border: 1rpx solid $color-text; background-color: $color-text; color: $color-white; }
+	.op { margin-left: 12rpx; padding: 6rpx 16rpx; border-radius: $radius-pill; border: 1rpx solid $v2-line; font-size: $font-xs; color: $v2-text-2; }
+	.op-main { border: 1rpx solid $v2-text; background-color: $v2-text; color: $color-white; }
 </style>

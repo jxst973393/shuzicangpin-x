@@ -132,15 +132,15 @@
 </script>
 
 <style lang="scss">
-	.page { background-color: $color-bg; padding-bottom: 60rpx; }
+	.page { background-color: $v2-card; padding-bottom: 60rpx; }
 	.tabs { padding: 0 18rpx; }
-	.row { flex-direction: row; align-items: center; padding: 22rpx 0; margin: 0 18rpx; border-bottom: 1rpx solid $color-bg-block; }
+	.row { flex-direction: row; align-items: center; padding: 22rpx 0; margin: 0 18rpx; border-bottom: 1rpx solid $v3-tile-bg; }
 	.img { width: 110rpx; height: 110rpx; border-radius: $radius-sm; }
 	.info { flex: 1; margin-left: 18rpx; }
-	.name { font-size: $font-base; color: $color-text; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-	.serial { margin-top: 6rpx; font-size: 22rpx; color: $color-text-2; }
-	.time { margin-top: 6rpx; font-size: 22rpx; color: $color-text-4; }
-	.price { font-size: $font-md; font-weight: 700; color: $color-text; }
-	.btn { height: 56rpx; padding: 0 22rpx; border-radius: $radius-pill; background-color: $color-bg-block; align-items: center; justify-content: center; }
-	.btn-text { font-size: $font-sm; color: $color-text; }
+	.name { font-size: $font-base; color: $v2-text; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.serial { margin-top: 6rpx; font-size: 22rpx; color: $v2-text-2; }
+	.time { margin-top: 6rpx; font-size: 22rpx; color: $v2-text-3; }
+	.price { font-size: $font-md; font-weight: 700; color: $v2-text; }
+	.btn { height: 56rpx; padding: 0 22rpx; border-radius: $radius-pill; background-color: $v3-tile-bg; align-items: center; justify-content: center; }
+	.btn-text { font-size: $font-sm; color: $v2-text; }
 </style>

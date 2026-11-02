@@ -133,27 +133,27 @@
 </script>
 
 <style lang="scss">
-	.page { background-color: $color-bg-page; }
-	.card { margin: 20rpx 18rpx 0; padding: 22rpx; background-color: $color-bg; border-radius: $radius-lg; }
+	.page { background-color: $v2-bg; }
+	.card { margin: 20rpx 24rpx 0; padding: 22rpx; background-color: $v2-card; border-radius: $v2-radius-lg; }
 	.info { flex-direction: row; }
-	.img { width: 220rpx; height: 220rpx; border-radius: $radius-md; }
+	.img { width: 220rpx; height: 220rpx; border-radius: $v2-radius-card; }
 	.info-right { flex: 1; margin-left: 22rpx; padding-top: 10rpx; }
-	.name { font-size: $font-lg; font-weight: 700; color: $color-text; margin-bottom: 14rpx; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.name { font-size: $font-lg; font-weight: 700; color: $v2-text; margin-bottom: 14rpx; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 	.row { flex-direction: row; justify-content: space-between; height: 42rpx; align-items: center; }
-	.row-label { font-size: 22rpx; color: $color-text-4; }
-	.row-value { font-size: 22rpx; color: $color-text-4; }
-	.row-label-dark { color: $color-text; }
-	.row-value-dark { color: $color-text; }
-	.count { font-size: $font-md; color: $color-text; margin-bottom: 6rpx; }
-	.item { flex-direction: row; align-items: center; height: 80rpx; border-bottom: 1rpx solid $color-bg-block; }
-	.item-name { font-size: $font-base; color: $color-text; font-weight: 500; }
+	.row-label { font-size: 22rpx; color: $v2-text-3; }
+	.row-value { font-size: 22rpx; color: $v2-text-3; }
+	.row-label-dark { color: $v2-text; }
+	.row-value-dark { color: $v2-text; }
+	.count { font-size: $font-md; color: $v2-text; margin-bottom: 6rpx; }
+	.item { flex-direction: row; align-items: center; height: 80rpx; border-bottom: 1rpx solid $v3-tile-bg; }
+	.item-name { font-size: $font-base; color: $v2-text; font-weight: 500; }
 	.item-serial { flex: 1; margin-left: 16rpx; font-size: 22rpx; color: $color-verified; }
-	.item-price { font-size: $font-base; color: $color-text; font-weight: 500; }
-	.item-del { margin-left: 40rpx; width: 40rpx; text-align: center; font-size: $font-lg; color: $color-text-2; }
+	.item-price { font-size: $font-base; color: $v2-text; font-weight: 500; }
+	.item-del { margin-left: 40rpx; width: 40rpx; text-align: center; font-size: $font-lg; color: $v2-text-2; }
 	.state { padding: 40rpx 0; align-items: center; }
-	.state-text { font-size: $font-sm; color: $color-text-4; }
-	.bottom { position: fixed; left: 0; right: 0; bottom: 0; padding: 16rpx 18rpx 0; background-color: $color-bg-page; }
-	.btn { height: 96rpx; border-radius: $radius-pill; background-color: $color-text; align-items: center; justify-content: center; }
+	.state-text { font-size: $font-sm; color: $v2-text-3; }
+	.bottom { position: fixed; left: 0; right: 0; bottom: 0; padding: 16rpx 18rpx 0; background-color: $v2-bg; }
+	.btn { height: 96rpx; border-radius: $radius-pill; background-color: $v3-black; align-items: center; justify-content: center; }
 	.btn-disabled { background-color: $color-disabled; }
 	.btn-text { font-size: $font-md; color: $color-white; font-weight: 500; }
 </style>

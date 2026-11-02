@@ -80,13 +80,13 @@
 </script>
 
 <style lang="scss">
-	.page { background-color: $color-settings-bg; padding-bottom: 60rpx; }
+	.page { background-color: $v2-bg; padding-bottom: 60rpx; }
 	.list { padding: 20rpx 18rpx 0; }
-	.item { flex-direction: row; align-items: center; padding: 26rpx 24rpx; margin-bottom: 16rpx; background-color: $color-bg; border-radius: $radius-lg; }
+	.item { flex-direction: row; align-items: center; padding: 26rpx 24rpx; margin-bottom: 16rpx; background-color: $v2-card; border-radius: $v2-radius-lg; }
 	.item-info { flex: 1; }
-	.item-name { font-size: $font-md; color: $color-text; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-	.item-sub { margin-top: 8rpx; font-size: $font-sm; color: $color-text-3; }
+	.item-name { font-size: $font-md; color: $v2-text; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.item-sub { margin-top: 8rpx; font-size: $font-sm; color: $v2-text-3; }
 	.status { font-size: $font-sm; color: $color-tag-green; white-space: nowrap; }
-	.status-other { color: $color-primary; }
-	.arrow { margin-left: 12rpx; font-size: $font-lg; color: $color-text-3; }
+	.status-other { color: $v2-gold; }
+	.arrow { margin-left: 12rpx; font-size: $font-lg; color: $v2-text-3; }
 </style>

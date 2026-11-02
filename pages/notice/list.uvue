@@ -57,6 +57,6 @@
 </script>
 
 <style lang="scss">
-	.page { background-color: $color-bg; padding-bottom: 60rpx; }
+	.page { background-color: $v2-card; padding-bottom: 60rpx; }
 	.list { padding: 0 30rpx 0 34rpx; }
 </style>

@@ -55,13 +55,13 @@
 </script>
 
 <style lang="scss">
-	.page { background-color: $color-bg; padding-bottom: 80rpx; }
+	.page { background-color: $v2-card; padding-bottom: 80rpx; }
 	.body { padding: 20rpx 34rpx 0; }
-	.title { font-size: $font-xl - 4rpx; font-weight: 700; color: $color-text; line-height: 56rpx; }
+	.title { font-size: $font-xl - 4rpx; font-weight: 700; color: $v2-text; line-height: 56rpx; }
 	.meta { margin-top: 20rpx; flex-direction: row; align-items: center; }
-	.author { font-size: $font-base; color: $color-text-3; }
-	.time { margin-left: 24rpx; font-size: $font-sm; color: $color-text-4; white-space: nowrap; }
-	.cover { margin-top: 32rpx; width: 682rpx; height: 400rpx; border-radius: $radius-md; }
+	.author { font-size: $font-base; color: $v2-text-3; }
+	.time { margin-left: 24rpx; font-size: $font-sm; color: $v2-text-3; white-space: nowrap; }
+	.cover { margin-top: 32rpx; width: 682rpx; height: 400rpx; border-radius: $v2-radius-card; }
 	.content-html { margin-top: 32rpx; width: 100%; }
-	.content { margin-top: 32rpx; font-size: $font-md - 2rpx; line-height: 52rpx; color: $color-text-2; }
+	.content { margin-top: 32rpx; font-size: $font-md - 2rpx; line-height: 52rpx; color: $v2-text-2; }
 </style>

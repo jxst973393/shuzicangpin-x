@@ -91,22 +91,22 @@
 </script>
 
 <style lang="scss">
-	.page { background-color: $color-bg-page; min-height: 100%; padding-bottom: 40rpx; }
+	.page { background-color: $v2-bg; min-height: 100%; padding-bottom: 40rpx; }
 	.state { padding: 120rpx 0; align-items: center; }
-	.state-text { font-size: $font-sm; color: $color-text-3; }
-	.cover { width: 750rpx; height: 420rpx; background-color: $color-bg-block; }
-	.block { margin: 20rpx 20rpx 0; padding: 24rpx; border-radius: $radius-lg; background-color: $color-bg; }
-	.name { font-size: $font-lg; font-weight: 700; color: $color-text; }
-	.time { margin-top: 8rpx; font-size: $font-sm; color: $color-text-3; }
+	.state-text { font-size: $font-sm; color: $v2-text-3; }
+	.cover { width: 750rpx; height: 420rpx; background-color: $v3-tile-bg; }
+	.block { margin: 20rpx 20rpx 0; padding: 24rpx; border-radius: $v2-radius-lg; background-color: $v2-card; }
+	.name { font-size: $font-lg; font-weight: 700; color: $v2-text; }
+	.time { margin-top: 8rpx; font-size: $font-sm; color: $v2-text-3; }
 	.plan-head { flex-direction: row; align-items: center; justify-content: space-between; margin-bottom: 10rpx; }
-	.plan-title { font-size: $font-md; font-weight: 700; color: $color-text; }
-	.btn { height: 56rpx; padding: 0 24rpx; border-radius: $radius-pill; background-color: $color-text; justify-content: center; }
-	.btn-off { background-color: $color-text-4; }
+	.plan-title { font-size: $font-md; font-weight: 700; color: $v2-text; }
+	.btn { height: 56rpx; padding: 0 24rpx; border-radius: $radius-pill; background-color: $v3-black; justify-content: center; }
+	.btn-off { background-color: $v2-text-3; }
 	.btn-text { font-size: $font-sm; color: $color-white; }
 	.part { flex-direction: row; align-items: center; margin-top: 14rpx; }
-	.part-img { width: 80rpx; height: 80rpx; border-radius: $radius-sm; background-color: $color-bg-block; }
-	.part-name { flex: 1; margin-left: 16rpx; font-size: $font-base; color: $color-text; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-	.part-tag { font-size: $font-sm; color: $color-text-3; }
-	.part-tag-out { color: $color-primary; font-weight: 700; }
+	.part-img { width: 80rpx; height: 80rpx; border-radius: $radius-sm; background-color: $v3-tile-bg; }
+	.part-name { flex: 1; margin-left: 16rpx; font-size: $font-base; color: $v2-text; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.part-tag { font-size: $font-sm; color: $v2-text-3; }
+	.part-tag-out { color: $v2-gold; font-weight: 700; }
 	.details { margin-top: 12rpx; }
 </style>

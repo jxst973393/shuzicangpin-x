@@ -56,16 +56,16 @@
 </script>
 
 <style lang="scss">
-	.page { flex: 1; background-color: $color-bg; }
-	.nav-text { font-size: $font-sm; color: $color-text; padding: 0 14rpx; }
+	.page { flex: 1; background-color: $v2-card; }
+	.nav-text { font-size: $font-sm; color: $v2-text; padding: 0 14rpx; }
 	.row { flex-direction: row; align-items: center; padding: 0 18rpx; height: 144rpx; }
 	.icon-wrap { width: 84rpx; height: 84rpx; overflow: visible; }
 	.icon { width: 84rpx; height: 84rpx; border-radius: 42rpx; }
 	.badge { position: absolute; right: -8rpx; top: -6rpx; min-width: 32rpx; height: 32rpx; padding: 0 8rpx; border-radius: 16rpx; background-color: $color-badge; align-items: center; justify-content: center; }
 	.badge-text { font-size: 20rpx; color: $color-white; }
-	.info { flex: 1; margin-left: 20rpx; height: 144rpx; justify-content: center; border-bottom: 1rpx solid $color-bg-block; }
+	.info { flex: 1; margin-left: 20rpx; height: 144rpx; justify-content: center; border-bottom: 1rpx solid $v3-tile-bg; }
 	.line { flex-direction: row; align-items: center; }
-	.title { flex: 1; font-size: $font-md; font-weight: 700; color: $color-text; }
-	.time { font-size: $font-sm; color: $color-text-4; }
-	.content { margin-top: 8rpx; font-size: $font-sm; color: $color-text-3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.title { flex: 1; font-size: $font-md; font-weight: 700; color: $v2-text; }
+	.time { font-size: $font-sm; color: $v2-text-3; }
+	.content { margin-top: 8rpx; font-size: $font-sm; color: $v2-text-3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 </style>

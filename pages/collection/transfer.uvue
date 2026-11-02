@@ -117,31 +117,31 @@
 </script>
 
 <style lang="scss">
-	.nav-text { font-size: $font-sm; color: $color-text; padding: 0 14rpx; }
-	.page { background-color: $color-settings-bg; padding-bottom: 200rpx; }
+	.nav-text { font-size: $font-sm; color: $v2-text; padding: 0 14rpx; }
+	.page { background-color: $v2-bg; padding-bottom: 200rpx; }
 	.state { padding-top: 120rpx; align-items: center; }
-	.state-text { font-size: $font-base; color: $color-text-4; }
+	.state-text { font-size: $font-base; color: $v2-text-3; }
 	.body { padding: 20rpx 18rpx 0; }
-	.goods { flex-direction: row; padding: 20rpx; background-color: $color-bg; border-radius: $radius-lg; }
-	.goods-img { width: 140rpx; height: 140rpx; border-radius: $radius-md; }
+	.goods { flex-direction: row; padding: 20rpx; background-color: $v2-card; border-radius: $v2-radius-lg; }
+	.goods-img { width: 140rpx; height: 140rpx; border-radius: $v2-radius-card; }
 	.goods-info { flex: 1; margin-left: 20rpx; justify-content: center; }
-	.goods-name { font-size: $font-md; color: $color-text; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-	.goods-sub { margin-top: 10rpx; font-size: $font-sm; color: $color-text-3; }
-	.form { margin-top: 20rpx; padding: 26rpx 24rpx; background-color: $color-bg; border-radius: $radius-lg; }
-	.label { font-size: $font-base; color: $color-text; font-weight: 500; }
-	.input { margin-top: 16rpx; height: 84rpx; padding: 0 20rpx; border-radius: $radius-md; background-color: $color-bg-block; font-size: $font-md; color: $color-text; }
-	.hint { margin-top: 12rpx; font-size: 22rpx; color: $color-text-4; }
-	.warn { margin-top: 20rpx; padding: 24rpx; background-color: $color-verified-bg; border-radius: $radius-lg; }
-	.warn-title { font-size: $font-base; color: $color-primary; font-weight: 500; margin-bottom: 8rpx; }
-	.warn-text { font-size: $font-sm; line-height: 40rpx; color: $color-text-2; }
+	.goods-name { font-size: $font-md; color: $v2-text; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.goods-sub { margin-top: 10rpx; font-size: $font-sm; color: $v2-text-3; }
+	.form { margin-top: 20rpx; padding: 26rpx 24rpx; background-color: $v2-card; border-radius: $v2-radius-lg; }
+	.label { font-size: $font-base; color: $v2-text; font-weight: 500; }
+	.input { margin-top: 16rpx; height: 84rpx; padding: 0 20rpx; border-radius: $v2-radius-card; background-color: $v3-tile-bg; font-size: $font-md; color: $v2-text; }
+	.hint { margin-top: 12rpx; font-size: 22rpx; color: $v2-text-3; }
+	.warn { margin-top: 20rpx; padding: 24rpx; background-color: $color-verified-bg; border-radius: $v2-radius-lg; }
+	.warn-title { font-size: $font-base; color: $v2-gold; font-weight: 500; margin-bottom: 8rpx; }
+	.warn-text { font-size: $font-sm; line-height: 40rpx; color: $v2-text-2; }
 	.agree { margin-top: 24rpx; flex-direction: row; align-items: center; padding-left: 8rpx; }
-	.check { width: 32rpx; height: 32rpx; border-radius: 6rpx; border: 1rpx solid $color-text-4; align-items: center; justify-content: center; margin-right: 12rpx; }
+	.check { width: 32rpx; height: 32rpx; border-radius: 6rpx; border: 1rpx solid $v2-text-3; align-items: center; justify-content: center; margin-right: 12rpx; }
 	.check-on { background-color: $v2-text; border-color: $v2-text; }
 	.check-mark { font-size: 20rpx; color: $color-white; }
-	.agree-text { font-size: $font-sm; color: $color-text-2; }
-	.bottom { position: fixed; left: 0; right: 0; bottom: 0; padding: 20rpx 30rpx 0; background-color: $color-bg; }
-	.btn { height: 92rpx; border-radius: $radius-pill; background-color: $color-text; align-items: center; justify-content: center; }
-	.btn-disabled { background-color: $color-bg-block; }
+	.agree-text { font-size: $font-sm; color: $v2-text-2; }
+	.bottom { position: fixed; left: 0; right: 0; bottom: 0; padding: 20rpx 30rpx 0; background-color: $v2-card; }
+	.btn { height: 92rpx; border-radius: $radius-pill; background-color: $v3-black; align-items: center; justify-content: center; }
+	.btn-disabled { background-color: $v3-tile-bg; }
 	.btn-text { font-size: $font-md; color: $color-white; }
-	.btn-text-disabled { color: $color-text-4; }
+	.btn-text-disabled { color: $v2-text-3; }
 </style>

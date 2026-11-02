@@ -179,28 +179,28 @@
 </script>
 
 <style lang="scss">
-	.page { flex: 1; background-color: $color-bg-page; padding-bottom: 60rpx; }
-	.card { margin: 20rpx 18rpx 0; padding: 0 0 26rpx; background-color: $color-bg; border-radius: $radius-lg; overflow: hidden; }
-	.map { height: 240rpx; margin: 16rpx 16rpx 0; border-radius: $radius-md; background-color: $color-bg-block; align-items: center; justify-content: center; }
-	.map-icon { font-size: 60rpx; color: $color-text-3; }
-	.map-text { margin-top: 8rpx; font-size: $font-sm; color: $color-text-3; }
+	.page { flex: 1; background-color: $v2-bg; padding-bottom: 60rpx; }
+	.card { margin: 20rpx 24rpx 0; padding: 0 0 26rpx; background-color: $v2-card; border-radius: $v2-radius-lg; overflow: hidden; }
+	.map { height: 240rpx; margin: 16rpx 16rpx 0; border-radius: $v2-radius-card; background-color: $v3-tile-bg; align-items: center; justify-content: center; }
+	.map-icon { font-size: 60rpx; color: $v2-text-3; }
+	.map-text { margin-top: 8rpx; font-size: $font-sm; color: $v2-text-3; }
 	.field { flex-direction: row; align-items: center; height: 92rpx; padding: 0 22rpx; }
-	.label { width: 140rpx; font-size: $font-md; color: $color-text; }
-	.input { flex: 1; height: 92rpx; font-size: $font-sm; color: $color-text; }
+	.label { width: 140rpx; font-size: $font-md; color: $v2-text; }
+	.input { flex: 1; height: 92rpx; font-size: $font-sm; color: $v2-text; }
 	.area { flex: 1; flex-direction: row; align-items: center; }
-	.area-text { flex: 1; font-size: $font-base; color: $color-text; font-weight: 700; }
-	.area-placeholder { color: $color-text-4; font-weight: 400; }
-	.area-arrow { font-size: $font-lg; color: $color-text-4; }
+	.area-text { flex: 1; font-size: $font-base; color: $v2-text; font-weight: 700; }
+	.area-placeholder { color: $v2-text-3; font-weight: 400; }
+	.area-arrow { font-size: $font-lg; color: $v2-text-3; }
 	.input-strong { font-size: $font-md; font-weight: 700; }
-	.placeholder { color: $color-placeholder; }
-	.btn { margin: 10rpx 22rpx 0; height: 80rpx; border-radius: $radius-pill; background-color: $color-text; align-items: center; justify-content: center; }
+	.placeholder { color: $v2-text-3; }
+	.btn { margin: 10rpx 22rpx 0; height: 80rpx; border-radius: $radius-pill; background-color: $v3-black; align-items: center; justify-content: center; }
 	.btn-text { font-size: $font-md; color: $color-white; }
-	.list { margin: 20rpx 18rpx 0; padding: 10rpx 22rpx; background-color: $color-bg; border-radius: $radius-lg; }
-	.row { flex-direction: row; align-items: center; height: 120rpx; border-bottom: 1rpx solid $color-bg-block; }
+	.list { margin: 20rpx 24rpx 0; padding: 10rpx 22rpx; background-color: $v2-card; border-radius: $v2-radius-lg; }
+	.row { flex-direction: row; align-items: center; height: 120rpx; border-bottom: 1rpx solid $v3-tile-bg; }
 	.avatar { width: 50rpx; height: 50rpx; border-radius: 25rpx; background-color: $color-limit-gold-bg; align-items: center; justify-content: center; }
 	.avatar-text { font-size: $font-sm; color: $color-limit-gold; }
 	.row-info { flex: 1; margin-left: 18rpx; }
-	.row-addr { font-size: $font-base; color: $color-text; }
-	.row-sub { margin-top: 4rpx; font-size: 22rpx; color: $color-text-3; }
-	.edit { font-size: $font-lg; color: $color-text-3; padding-left: 20rpx; }
+	.row-addr { font-size: $font-base; color: $v2-text; }
+	.row-sub { margin-top: 4rpx; font-size: 22rpx; color: $v2-text-3; }
+	.edit { font-size: $font-lg; color: $v2-text-3; padding-left: 20rpx; }
 </style>

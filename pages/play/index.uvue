@@ -213,31 +213,31 @@
 </script>
 
 <style lang="scss">
-	.page { background-color: $color-bg-page; min-height: 100%; padding-bottom: 40rpx; }
-	.nav-link { font-size: $font-sm; color: $color-text; padding: 0 14rpx; }
-	.tabs { padding: 0 26rpx; background-color: $color-bg; }
-	.card { flex-direction: row; align-items: center; margin: 20rpx 20rpx 0; padding: 20rpx; border-radius: $radius-lg; background-color: $color-bg; }
-	.cover { width: 160rpx; height: 160rpx; border-radius: $radius-md; background-color: $color-bg-block; }
+	.page { background-color: $v2-bg; min-height: 100%; padding-bottom: 40rpx; }
+	.nav-link { font-size: $font-sm; color: $v2-text; padding: 0 14rpx; }
+	.tabs { padding: 0 26rpx; background-color: $v2-card; }
+	.card { flex-direction: row; align-items: center; margin: 20rpx 20rpx 0; padding: 20rpx; border-radius: $v2-radius-lg; background-color: $v2-card; }
+	.cover { width: 160rpx; height: 160rpx; border-radius: $v2-radius-card; background-color: $v3-tile-bg; }
 	.info { flex: 1; margin: 0 20rpx; }
-	.name { font-size: $font-base; font-weight: 700; color: $color-text; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-	.sub { margin-top: 8rpx; font-size: $font-xs; color: $color-text-3; }
-	.progress { margin-top: 14rpx; width: 400rpx; height: 10rpx; border-radius: 5rpx; background-color: $color-bg-block; }
-	.progress-bar { height: 10rpx; border-radius: 5rpx; background-color: $color-primary; }
+	.name { font-size: $font-base; font-weight: 700; color: $v2-text; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.sub { margin-top: 8rpx; font-size: $font-xs; color: $v2-text-3; }
+	.progress { margin-top: 14rpx; width: 400rpx; height: 10rpx; border-radius: 5rpx; background-color: $v3-tile-bg; }
+	.progress-bar { height: 10rpx; border-radius: 5rpx; background-color: $v2-gold; }
 	.row { flex-direction: row; align-items: center; justify-content: space-between; margin-top: 12rpx; }
-	.price { font-size: $font-md; font-weight: 700; color: $color-primary; }
+	.price { font-size: $font-md; font-weight: 700; color: $v2-gold; }
 	.price-line { flex-direction: row; align-items: flex-end; }
-	.unit { font-size: $font-xs; color: $color-text-3; font-weight: 400; }
-	.count { font-size: $font-xs; color: $color-text-3; }
-	.btn { height: 56rpx; padding: 0 24rpx; border-radius: $radius-pill; background-color: $color-text; justify-content: center; }
-	.btn-off { background-color: $color-text-4; }
+	.unit { font-size: $font-xs; color: $v2-text-3; font-weight: 400; }
+	.count { font-size: $font-xs; color: $v2-text-3; }
+	.btn { height: 56rpx; padding: 0 24rpx; border-radius: $radius-pill; background-color: $v3-black; justify-content: center; }
+	.btn-off { background-color: $v2-text-3; }
 	.btn-text { font-size: $font-sm; color: $color-white; }
-	.pool { margin: 20rpx 20rpx 0; padding: 20rpx; border-radius: $radius-lg; background-color: $color-bg; }
-	.pool-cover { width: 670rpx; height: 300rpx; border-radius: $radius-md; background-color: $color-bg-block; }
-	.pool-name { margin-top: 16rpx; font-size: $font-md; font-weight: 700; color: $color-text; }
-	.pool-desc { margin-top: 8rpx; font-size: $font-sm; color: $color-text-3; }
+	.pool { margin: 20rpx 20rpx 0; padding: 20rpx; border-radius: $v2-radius-lg; background-color: $v2-card; }
+	.pool-cover { width: 670rpx; height: 300rpx; border-radius: $v2-radius-card; background-color: $v3-tile-bg; }
+	.pool-name { margin-top: 16rpx; font-size: $font-md; font-weight: 700; color: $v2-text; }
+	.pool-desc { margin-top: 8rpx; font-size: $font-sm; color: $v2-text-3; }
 	.draw-btns { flex-direction: row; justify-content: space-between; margin-top: 20rpx; }
-	.draw-btn { width: 210rpx; height: 72rpx; border-radius: $radius-pill; border: 1rpx solid $color-text; align-items: center; justify-content: center; }
-	.draw-btn-main { background-color: $color-text; }
-	.draw-btn-text { font-size: $font-base; color: $color-text; }
+	.draw-btn { width: 210rpx; height: 72rpx; border-radius: $radius-pill; border: 1rpx solid $v2-text; align-items: center; justify-content: center; }
+	.draw-btn-main { background-color: $v2-text; }
+	.draw-btn-text { font-size: $font-base; color: $v2-text; }
 	.draw-btn-text-main { color: $color-white; }
 </style>

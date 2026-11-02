@@ -38,14 +38,14 @@
 </script>
 
 <style lang="scss">
-	.page { flex: 1; background-color: $color-bg-page; }
-	.card { margin: 20rpx 18rpx 0; padding: 0 24rpx; background-color: $color-bg; border-radius: $radius-lg; }
+	.page { flex: 1; background-color: $v2-bg; }
+	.card { margin: 20rpx 24rpx 0; padding: 0 24rpx; background-color: $v2-card; border-radius: $v2-radius-lg; }
 	.row { flex-direction: row; align-items: center; padding: 30rpx 0; }
-	.row-line { border-bottom: 1rpx solid $color-bg-block; }
+	.row-line { border-bottom: 1rpx solid $v3-tile-bg; }
 	.row-main { flex: 1; }
 	.title-line { flex-direction: row; align-items: center; }
-	.icon { width: 36rpx; height: 36rpx; line-height: 34rpx; text-align: center; border: 2rpx solid $color-primary; border-radius: 18rpx; font-size: 22rpx; color: $color-primary; }
-	.title { margin-left: 16rpx; font-size: $font-lg; color: $color-text; }
-	.desc { margin-top: 8rpx; margin-left: 52rpx; font-size: $font-sm; color: $color-text-4; }
-	.arrow { font-size: $font-lg; color: $color-text-3; }
+	.icon { width: 36rpx; height: 36rpx; line-height: 34rpx; text-align: center; border: 2rpx solid $v2-gold; border-radius: 18rpx; font-size: 22rpx; color: $v2-gold; }
+	.title { margin-left: 16rpx; font-size: $font-lg; color: $v2-text; }
+	.desc { margin-top: 8rpx; margin-left: 52rpx; font-size: $font-sm; color: $v2-text-3; }
+	.arrow { font-size: $font-lg; color: $v2-text-3; }
 </style>

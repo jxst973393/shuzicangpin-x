@@ -62,20 +62,20 @@
 </script>
 
 <style lang="scss">
-	.page { flex: 1; background-color: $color-bg-page; }
+	.page { flex: 1; background-color: $v2-bg; }
 	.state { padding: 160rpx 0; align-items: center; }
-	.state-text { font-size: $font-base; color: $color-text-4; }
-	.card { margin: 30rpx 30rpx 0; padding: 40rpx 30rpx; align-items: center; border-radius: $radius-lg; background-color: $color-bg; }
-	.name { font-size: $font-lg; font-weight: 700; color: $color-text; }
-	.tip { margin-top: 10rpx; font-size: $font-sm; color: $color-text-3; }
+	.state-text { font-size: $font-base; color: $v2-text-3; }
+	.card { margin: 30rpx 30rpx 0; padding: 40rpx 30rpx; align-items: center; border-radius: $v2-radius-lg; background-color: $v2-card; }
+	.name { font-size: $font-lg; font-weight: 700; color: $v2-text; }
+	.tip { margin-top: 10rpx; font-size: $font-sm; color: $v2-text-3; }
 	.qr { margin-top: 30rpx; width: 400rpx; height: 400rpx; }
-	.qr-fail { background-color: $color-bg-block; border-radius: $radius-md; align-items: center; justify-content: center; }
-	.qr-fail-text { font-size: $font-sm; line-height: 40rpx; text-align: center; color: $color-text-3; }
+	.qr-fail { background-color: $v3-tile-bg; border-radius: $v2-radius-card; align-items: center; justify-content: center; }
+	.qr-fail-text { font-size: $font-sm; line-height: 40rpx; text-align: center; color: $v2-text-3; }
 	.row { margin-top: 30rpx; flex-direction: row; align-items: center; }
-	.label { font-size: $font-base; color: $color-text-3; }
-	.value { margin-left: 16rpx; font-size: $font-md; color: $color-text; }
-	.copy { margin-left: 16rpx; font-size: $font-sm; color: $color-primary; }
-	.btn { margin-top: 40rpx; width: 100%; height: 90rpx; border-radius: $radius-pill; background-color: $color-text; align-items: center; justify-content: center; }
+	.label { font-size: $font-base; color: $v2-text-3; }
+	.value { margin-left: 16rpx; font-size: $font-md; color: $v2-text; }
+	.copy { margin-left: 16rpx; font-size: $font-sm; color: $v2-gold; }
+	.btn { margin-top: 40rpx; width: 100%; height: 90rpx; border-radius: $radius-pill; background-color: $v3-black; align-items: center; justify-content: center; }
 	.btn-text { font-size: $font-md; color: $color-white; }
-	.sub { margin-top: 20rpx; font-size: 22rpx; color: $color-text-4; }
+	.sub { margin-top: 20rpx; font-size: 22rpx; color: $v2-text-3; }
 </style>

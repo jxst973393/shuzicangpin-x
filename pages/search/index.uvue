@@ -234,30 +234,30 @@
 </script>
 
 <style lang="scss">
-	.page { flex: 1; background-color: $color-bg; padding-bottom: 60rpx; }
-	.bar { background-color: $color-bg; }
+	.page { flex: 1; background-color: $v2-card; padding-bottom: 60rpx; }
+	.bar { background-color: $v2-card; }
 	.bar-inner { height: 100rpx; flex-direction: row; align-items: center; padding: 0 18rpx 0 10rpx; }
 	.back { width: 72rpx; height: 88rpx; align-items: center; justify-content: center; }
 	.back-img { width: 30rpx; height: 42rpx; }
-	.input-wrap { flex: 1; height: 72rpx; flex-direction: row; align-items: center; padding: 0 20rpx; border-radius: $radius-pill; background-color: $color-bg-block; }
+	.input-wrap { flex: 1; height: 72rpx; flex-direction: row; align-items: center; padding: 0 20rpx; border-radius: $radius-pill; background-color: $v3-tile-bg; }
 	.input-icon { width: 30rpx; height: 30rpx; }
-	.input { flex: 1; height: 72rpx; margin-left: 10rpx; font-size: $font-sm; color: $color-text; }
-	.placeholder { color: $color-placeholder; }
-	.clear { font-size: $font-lg; color: $color-text-3; padding-left: 10rpx; }
-	.go { margin-left: 20rpx; font-size: $font-base; color: $color-text; }
+	.input { flex: 1; height: 72rpx; margin-left: 10rpx; font-size: $font-sm; color: $v2-text; }
+	.placeholder { color: $v2-text-3; }
+	.clear { font-size: $font-lg; color: $v2-text-3; padding-left: 10rpx; }
+	.go { margin-left: 20rpx; font-size: $font-base; color: $v2-text; }
 	.suggest { padding: 10rpx 18rpx; }
 	.sec { margin-top: 20rpx; }
 	.sec-head { flex-direction: row; justify-content: space-between; align-items: center; }
-	.sec-title { font-size: $font-md; font-weight: 700; color: $color-text; }
-	.sec-op { font-size: $font-sm; color: $color-text-3; }
+	.sec-title { font-size: $font-md; font-weight: 700; color: $v2-text; }
+	.sec-op { font-size: $font-sm; color: $v2-text-3; }
 	.chips { flex-direction: row; flex-wrap: wrap; margin-top: 10rpx; }
-	.chip { margin: 12rpx 16rpx 0 0; padding: 10rpx 24rpx; border-radius: $radius-pill; background-color: $color-bg-block; font-size: $font-sm; color: $color-text-2; }
-	.chip-hot { background-color: $color-primary-light; color: $color-primary; }
+	.chip { margin: 12rpx 16rpx 0 0; padding: 10rpx 24rpx; border-radius: $radius-pill; background-color: $v3-tile-bg; font-size: $font-sm; color: $v2-text-2; }
+	.chip-hot { background-color: $color-primary-light; color: $v2-gold; }
 	.tabs { padding: 0 18rpx; }
-	.row { flex-direction: row; align-items: center; margin: 0 18rpx; padding: 20rpx 0; border-bottom: 1rpx solid $color-bg-block; }
+	.row { flex-direction: row; align-items: center; margin: 0 18rpx; padding: 20rpx 0; border-bottom: 1rpx solid $v3-tile-bg; }
 	.row-img { width: 110rpx; height: 110rpx; border-radius: $radius-sm; }
 	.row-info { flex: 1; margin-left: 18rpx; }
-	.row-name { font-size: $font-base; color: $color-text; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-	.row-sub { margin-top: 6rpx; font-size: 22rpx; color: $color-text-3; }
-	.row-price { font-size: $font-md; color: $color-text; font-weight: 700; }
+	.row-name { font-size: $font-base; color: $v2-text; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.row-sub { margin-top: 6rpx; font-size: 22rpx; color: $v2-text-3; }
+	.row-price { font-size: $font-md; color: $v2-text; font-weight: 700; }
 </style>
