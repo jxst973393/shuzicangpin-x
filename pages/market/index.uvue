@@ -1,30 +1,36 @@
 <template>
-	<!-- 藏品集市首页（design/藏品集市.png 列表样式、藏品集市1.png 宫格样式；docs/产品逻辑.md 第 2 节）：
-	     系列分类（文字 Tab）、筛选胶囊、列表（白色卡片）/ 宫格切换（新版 design/v2 H15 / H16）；点藏品进入市场详情。地板价、成交量、24h 涨跌幅来自新版集市列表接口，排序和「我喜欢」由后端筛选 -->
+	<!-- 藏品集市首页（design/figma/v3 藏品集市.png；docs/产品逻辑.md 第 2 节）：
+	     顶部 全部 / 甄选 / 活动 / 自由（接口 marketType 0/1/2/3）；胶囊 关注（marketType 999）+ 系列分类；右上筛选（排序）、搜索、宫格 / 列表切换。
+	     宫格卡片：图、名称、发行量 / 总成交 / 24H 涨跌幅、地板价 + 喜欢。点藏品进入市场详情 -->
 	<view class="page">
 		<page-nav title="藏品集市">
 			<template v-slot:right>
-				<image class="nav-img" :src="grid ? '/static/images/market/icon-list.png' : '/static/images/market/icon-grid.png'" mode="aspectFit" @click="grid = !grid" />
+				<image class="nav-img" src="/static/images/mine/icon-filter.png" mode="aspectFit" @click="chooseSort" />
 				<image class="nav-img" src="/static/images/mall/icon-search.png" mode="aspectFit" @click="toSearch" />
+				<image class="nav-img" :src="grid ? '/static/images/market/icon-list.png' : '/static/images/market/icon-grid.png'" mode="aspectFit" @click="grid = !grid" />
 				<text class="nav-mine" @click="toWiki">百科</text>
 				<text class="nav-mine" @click="toMine">我的</text>
 			</template>
 		</page-nav>
 
-		<!-- 系列分类 -->
-		<scroll-view class="cats" direction="horizontal" :show-scrollbar="false">
-			<view v-for="c in categories" :key="c.id" class="cat" @click="selectCat(c.id)">
-				<text :class="c.id == currentCat ? 'cat-name cat-name-active' : 'cat-name'">{{ c.name }}</text>
-				<view v-if="c.id == currentCat" class="cat-line" />
-			</view>
-		</scroll-view>
-
-		<!-- 排序 -->
-		<view class="sorts">
-			<view v-for="s in sorts" :key="s.value" :class="sort == s.value ? 'sort sort-active' : 'sort'" @click="selectSort(s.value)">
-				<text :class="sort == s.value ? 'sort-text sort-text-active' : 'sort-text'">{{ s.label }}</text>
+		<!-- 专区：全部 / 甄选 / 活动 / 自由 -->
+		<view class="types">
+			<view v-for="t in types" :key="t.value" class="type" @click="selectType(t.value)">
+				<text :class="mtype == t.value ? 'type-name type-name-active' : 'type-name'">{{ t.label }}</text>
+				<view :class="mtype == t.value ? 'type-line type-line-on' : 'type-line'" />
 			</view>
 		</view>
+
+		<!-- 关注 + 系列分类 -->
+		<scroll-view class="cats" direction="horizontal" :show-scrollbar="false">
+			<view class="cats-track">
+				<view :class="liked ? 'cat cat-on' : 'cat'" @click="selectLiked"><text :class="liked ? 'cat-name cat-name-on' : 'cat-name'">关注</text></view>
+				<view v-for="c in categories" :key="c.id" :class="!liked && c.id == currentCat ? 'cat cat-on' : 'cat'" @click="selectCat(c.id)">
+					<text :class="!liked && c.id == currentCat ? 'cat-name cat-name-on' : 'cat-name'">{{ c.name }}</text>
+				</view>
+			</view>
+		</scroll-view>
+		<text v-if="sort != 'default'" class="sort-tip" @click="chooseSort">排序：{{ sortLabel }} ›</text>
 
 		<view v-if="status == 'loading'" class="state"><text class="state-text">加载中…</text></view>
 		<view v-else-if="status == 'error'" class="state" @click="loadGoods"><text class="state-text">加载失败，点击重试</text></view>
@@ -50,16 +56,24 @@
 			</view>
 		</view>
 
-		<!-- 宫格样式 -->
+		<!-- 宫格样式（v3 卡片） -->
 		<view v-else class="grid">
 			<view v-for="(g, i) in sortedGoods" :key="g.id" :class="i % 2 == 1 ? 'card card-right' : 'card'" @click="openDetail(g)">
 				<image class="card-img" :src="g.image" mode="aspectFill" />
-				<view v-if="g.totalSupply > 0" class="card-limit"><limit-tag :count="g.totalSupply" /></view>
-				<text class="card-name">{{ g.name }}</text>
-				<view class="card-bottom">
-					<text v-if="g.price == ''" class="card-off">已退市</text>
-					<view v-else class="card-space" />
-					<text class="card-price">{{ g.price != '' ? `¥${g.price}` : '' }}</text>
+				<view class="card-body">
+					<text class="card-name">{{ g.name }}</text>
+					<view class="stats">
+						<view class="stat"><text class="stat-label">发行量</text><text class="stat-value">{{ g.totalSupply > 0 ? `${g.totalSupply}份` : '--' }}</text></view>
+						<view class="stat stat-right"><text class="stat-label">总成交</text><text class="stat-value">{{ g.volume != '' ? `${g.volume}份` : '--' }}</text></view>
+					</view>
+					<view class="stat stat-wide"><text class="stat-label">24H涨跌幅</text><text :class="gridChangeClass(g.change)">{{ g.change != '' ? g.change : '--' }}</text></view>
+					<view class="price-box">
+						<view class="price-info">
+							<text class="price-label">最新价格（地板价）</text>
+							<text class="price-value">{{ g.price != '' ? g.price : '已退市' }}</text>
+						</view>
+						<text class="heart" @click.stop="onLike(g)">♡</text>
+					</view>
 				</view>
 			</view>
 		</view>
@@ -68,7 +82,8 @@
 
 <script setup lang="uts">
 	import { MarketCategory, MarketGoods, TabOption } from '@/types/index.uts'
-	import { getMarketCategories, getMarketGoods } from '@/api/market.uts'
+	import { getMarketCategories, getMarketGoods, toggleCollectionFollow } from '@/api/market.uts'
+	import { errorMessage } from '@/utils/validate.uts'
 	import { openMarketDetail } from '@/utils/market.uts'
 	import { requireLogin } from '@/utils/auth.uts'
 
@@ -78,27 +93,63 @@
 	// 加载状态：loading | done | error
 	const status = ref('loading')
 	// 宫格样式（false 为列表样式）
-	const grid = ref(false)
+	const grid = ref(true)
+	// 专区：0 全部 1 甄选 2 活动 3 自由（接口 marketType）
+	const types: TabOption[] = [{ label: '全部', value: '0' }, { label: '甄选', value: '1' }, { label: '活动', value: '2' }, { label: '自由', value: '3' }]
+	const mtype = ref('0')
+	// 只看关注（喜欢）的藏品（接口 marketType 999）
+	const liked = ref(false)
 	let reqId = 0
 
-	// 排序 / 筛选（后端处理）：全部 / 地板价升降 / 24H 涨幅 / 我喜欢的（需登录）
+	// 排序（后端处理）：默认 / 地板价升降 / 24H 涨幅
 	const sorts: TabOption[] = [
-		{ label: '全部', value: 'default' },
-		{ label: '价格↑', value: 'priceAsc' },
-		{ label: '价格↓', value: 'priceDesc' },
-		{ label: '涨幅', value: 'change' },
-		{ label: '我喜欢', value: 'liked' }
+		{ label: '默认排序', value: 'default' },
+		{ label: '地板价从低到高', value: 'priceAsc' },
+		{ label: '地板价从高到低', value: 'priceDesc' },
+		{ label: '24H 涨幅最高', value: 'change' }
 	]
 	const sort = ref('default')
 
 	// 列表即后端排序结果
 	const sortedGoods = computed((): MarketGoods[] => goods.value)
 
-	// 切换排序 / 筛选后重新请求
-	const selectSort = (v: string) => {
-		if (v == 'liked' && !requireLogin()) return
-		sort.value = v
+	// 当前排序名称
+	const sortLabel = computed((): string => {
+		const f = sorts.find((x: TabOption): boolean => x.value == sort.value)
+		return f != null ? f.label : ''
+	})
+	// 右上筛选：选择排序后重新请求
+	const chooseSort = () => {
+		uni.showActionSheet({
+			itemList: sorts.map((x: TabOption): string => x.label),
+			success: (res) => {
+				sort.value = sorts[res.tapIndex].value
+				loadGoods()
+			}
+		})
+	}
+	// 切换专区
+	const selectType = (v: string) => {
+		if (mtype.value == v) return
+		mtype.value = v
 		loadGoods()
+	}
+	// 只看关注（需要登录）
+	const selectLiked = () => {
+		if (liked.value || !requireLogin()) return
+		liked.value = true
+		loadGoods()
+	}
+	// 喜欢 / 取消喜欢（切换式接口，列表接口不返回是否已喜欢，只提示结果）
+	const onLike = (g: MarketGoods) => {
+		if (!requireLogin()) return
+		toggleCollectionFollow(g.id).then(() => {
+			uni.showToast({ title: '已更新，可在「关注」里查看', icon: 'none' })
+			if (liked.value) loadGoods()
+		}).catch((e) => {
+			const msg = errorMessage(e)
+			uni.showToast({ title: msg != '' ? msg : '操作失败', icon: 'none' })
+		})
 	}
 
 	// 涨跌幅颜色：正数红、负数绿、空灰
@@ -106,6 +157,13 @@
 		if (c.startsWith('+')) return 'row-change row-change-rise'
 		if (c.startsWith('-')) return 'row-change row-change-fall'
 		return 'row-change'
+	}
+
+	// 宫格卡片涨跌幅颜色：正数红、负数绿、空灰
+	const gridChangeClass = (c: string): string => {
+		if (c.startsWith('+')) return 'stat-value stat-rise'
+		if (c.startsWith('-')) return 'stat-value stat-fall'
+		return 'stat-value'
 	}
 
 	// 未开发功能提示
@@ -128,7 +186,7 @@
 		status.value = 'loading'
 		try {
 			const s = sort.value
-			const marketType = s == 'liked' ? '999' : '0'
+			const marketType = liked.value ? '999' : mtype.value
 			const field = s == 'priceAsc' || s == 'priceDesc' ? 'floorPrice' : (s == 'change' ? 'changeRate24h' : '')
 			const order = s == 'priceAsc' ? 'asc' : (field != '' ? 'desc' : '')
 			const list = await getMarketGoods(currentCat.value, marketType, field, order)
@@ -142,7 +200,8 @@
 
 	// 切换系列
 	const selectCat = (id: string) => {
-		if (id == currentCat.value) return
+		if (id == currentCat.value && !liked.value) return
+		liked.value = false
 		currentCat.value = id
 		loadGoods()
 	}
@@ -175,18 +234,21 @@
 	.page { background-color: $v2-bg; padding-bottom: 60rpx; }
 	.nav-mine { font-size: 24rpx; color: $v2-text; padding: 0 14rpx; }
 	.nav-img { width: 40rpx; height: 40rpx; margin: 0 14rpx; }
-	/* 系列：文字 Tab + 下划线 */
-	.cats { width: 750rpx; height: 88rpx; flex-direction: row; padding: 0 16rpx; background-color: $v2-card; }
-	.cat { height: 88rpx; padding: 0 16rpx; margin-right: 24rpx; justify-content: center; align-items: center; }
-	.cat-name { font-size: 30rpx; color: $v2-text-3; white-space: nowrap; }
-	.cat-name-active { color: $v2-text; font-weight: 700; }
-	.cat-line { position: absolute; bottom: 8rpx; width: 40rpx; height: 6rpx; border-radius: 3rpx; background-color: $v2-text; }
-	/* 筛选胶囊 */
-	.sorts { flex-direction: row; padding: 24rpx 32rpx 20rpx; }
-	.sort { height: 56rpx; padding: 0 30rpx; margin-right: 16rpx; border-radius: $radius-pill; background-color: $v2-card; justify-content: center; }
-	.sort-active { background-color: $v2-text; }
-	.sort-text { font-size: 24rpx; color: $v2-text-2; white-space: nowrap; }
-	.sort-text-active { color: $color-white; }
+	/* 专区 Tab */
+	.types { flex-direction: row; height: 88rpx; padding: 0 16rpx; background-color: $v2-bg; }
+	.type { flex: 1; align-items: center; justify-content: center; }
+	.type-name { font-size: 32rpx; color: $v2-text-3; }
+	.type-name-active { color: $v2-text; font-weight: 700; }
+	.type-line { margin-top: 8rpx; width: 48rpx; height: 6rpx; border-radius: 3rpx; }
+	.type-line-on { background-color: $v2-text; }
+	/* 关注 + 系列胶囊 */
+	.cats { width: 750rpx; height: 104rpx; }
+	.cats-track { flex-direction: row; align-items: center; padding: 0 32rpx; height: 104rpx; }
+	.cat { height: 60rpx; padding: 0 32rpx; margin-right: 16rpx; border-radius: $radius-pill; background-color: $v3-chip-bg; justify-content: center; }
+	.cat-on { background-color: $v3-black; }
+	.cat-name { font-size: 28rpx; color: $v2-text; white-space: nowrap; }
+	.cat-name-on { color: $color-white; }
+	.sort-tip { padding: 0 32rpx 12rpx; font-size: 22rpx; color: $v2-text-2; }
 	.state { padding: 120rpx 0; align-items: center; }
 	.state-text { font-size: 26rpx; color: $v2-text-3; }
 
@@ -210,15 +272,24 @@
 	.row-change-rise { color: $color-rise; }
 	.row-change-fall { color: $color-fall; }
 
-	/* 宫格 */
+	/* 宫格（v3 卡片） */
 	.grid { flex-direction: row; flex-wrap: wrap; padding: 0 32rpx; }
-	.card { width: 332rpx; margin-bottom: 22rpx; background-color: $v2-card; border-radius: $v2-radius-lg; overflow: hidden; box-shadow: $v2-shadow-card; }
+	.card { width: 332rpx; margin-bottom: 24rpx; background-color: $v2-card; border-radius: $v2-radius-lg; overflow: hidden; box-shadow: $v2-shadow-card; }
 	.card-right { margin-left: 22rpx; }
-	.card-img { width: 332rpx; height: 332rpx; background-color: $v2-line; }
-	.card-limit { position: absolute; left: 12rpx; top: 12rpx; }
-	.card-name { margin: 16rpx 18rpx 0; font-size: 28rpx; color: $v2-text; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-	.card-bottom { flex-direction: row; align-items: center; padding: 10rpx 18rpx 20rpx; }
-	.card-off { flex: 1; font-size: 24rpx; color: $v2-text-3; }
-	.card-space { flex: 1; }
-	.card-price { font-size: 30rpx; font-weight: 700; color: $v2-text; }
+	.card-img { width: 332rpx; height: 270rpx; background-color: $v2-line; }
+	.card-body { padding: 16rpx 16rpx 20rpx; }
+	.card-name { font-size: 30rpx; color: $v2-text; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.stats { flex-direction: row; margin-top: 14rpx; }
+	.stat { flex: 1; flex-direction: row; align-items: center; justify-content: space-between; height: 40rpx; padding: 0 8rpx; border-radius: 6rpx; background-color: $v3-tile-bg; }
+	.stat-right { margin-left: 8rpx; }
+	.stat-wide { flex: 0; margin-top: 8rpx; }
+	.stat-label { font-size: 18rpx; color: $v2-text-3; white-space: nowrap; }
+	.stat-value { font-size: 18rpx; color: $v2-text; white-space: nowrap; }
+	.stat-rise { color: $color-rise; }
+	.stat-fall { color: $color-fall; }
+	.price-box { flex-direction: row; align-items: center; margin-top: 12rpx; padding: 12rpx 16rpx; border-radius: $v2-radius-card; background-color: $v3-tile-bg; }
+	.price-info { flex: 1; }
+	.price-label { font-size: 20rpx; color: $v2-text-3; }
+	.price-value { margin-top: 4rpx; font-size: 30rpx; font-weight: 700; color: $v2-text; }
+	.heart { font-size: 34rpx; color: $v2-text; padding-left: 12rpx; }
 </style>
