@@ -764,6 +764,9 @@ export type HallItem = {
 	displaySerial: string
 	status: number // 2 运行中 3 停机 4 到期
 	dailyOutput: string // 日收益（按速度倍数估算，接口无单件字段时为空）
+	boostRate: string // 放置增益，如「+20%」（字段待后端补，空不显示）
+	remainDays: string // 剩余天数（字段待后端补）
+	expectIncome: string // 预计收益（字段待后端补）
 }
 
 // 兑换实物信息（GET /api/exchange/info?collectionItemId=，后端暂无）

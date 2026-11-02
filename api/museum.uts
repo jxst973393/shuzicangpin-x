@@ -61,14 +61,17 @@ export async function getMuseumItems(page: number, pageSize: number): Promise<Pa
 			image: jStrAny(o, ['minerTypeImage', 'image']),
 			displaySerial: jStr(o, 'displaySerial'),
 			status: jNumAny(o, ['status'], 2),
-			dailyOutput: jStrAny(o, ['dailyOutput', 'speedMultiplier'])
+			dailyOutput: jStrAny(o, ['dailyOutput', 'speedMultiplier']),
+			boostRate: jStrAny(o, ['boostRate', 'bonusRate']),
+			remainDays: jStrAny(o, ['remainDays', 'leftDays']),
+			expectIncome: jStrAny(o, ['expectIncome', 'expectedReward', 'totalReward'])
 		} as HallItem
 	})
 	return fillPage<HallItem>({ list: list, total: raw.total, page: page, pageSize: pageSize } as PageResult<HallItem>, (): PageResult<HallItem> => {
 		// 演示：两件已上架藏品
 		const demo: HallItem[] = [
-			{ id: 'demo1', name: '素雅青花瓶', image: '/static/images/goods/temp-vase.png', displaySerial: '#12/2340', status: 2, dailyOutput: '0.3' } as HallItem,
-			{ id: 'demo2', name: '西汉青铜器', image: '/static/images/calendar/sale-bronze.png', displaySerial: '#28/2340', status: 2, dailyOutput: '0.3' } as HallItem
+			{ id: 'demo1', name: '素雅青花瓶', image: '/static/images/goods/temp-vase.png', displaySerial: '#12/2340', status: 2, dailyOutput: '0.3', boostRate: '+20%', remainDays: '1', expectIncome: '23.67' } as HallItem,
+			{ id: 'demo2', name: '西汉青铜器', image: '/static/images/calendar/sale-bronze.png', displaySerial: '#28/2340', status: 2, dailyOutput: '0.3', boostRate: '+20%', remainDays: '1', expectIncome: '23.67' } as HallItem
 		]
 		return { list: demo, total: demo.length, page: page, pageSize: pageSize } as PageResult<HallItem>
 	})

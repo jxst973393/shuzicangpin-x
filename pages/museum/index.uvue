@@ -48,7 +48,11 @@
 				<image v-if="s.image != ''" class="cell-img" :src="s.image" mode="aspectFit" />
 				<view v-else :class="s.kind == 'locked' ? 'cell-mark cell-mark-locked' : 'cell-mark'"><text class="cell-mark-text">{{ s.kind == 'locked' ? '🔒' : '+' }}</text></view>
 				<image :class="s.kind == 'locked' ? 'stand stand-locked' : 'stand'" src="/static/images/museum/temp-stand.png" mode="aspectFit" />
-				<view v-if="s.kind == 'item'" class="label label-info"><text class="label-text">{{ s.label }}</text></view>
+				<!-- 已放置：收益信息面板（只有日收益时显示一行） -->
+				<view v-if="s.kind == 'item'" class="info">
+					<view class="info-row"><text class="info-text">基础收益 {{ s.daily }}</text><text v-if="s.boost != ''" class="info-text">增益 {{ s.boost }}</text></view>
+					<view v-if="s.remain != '' || s.expect != ''" class="info-row"><text class="info-text">{{ s.remain != '' ? `剩余 ${s.remain} 天` : '' }}</text><text class="info-text">{{ s.expect != '' ? `预计 ${s.expect}` : '' }}</text></view>
+				</view>
 				<view v-else-if="s.kind == 'empty'" class="label label-red"><text class="label-text">添加藏品</text></view>
 				<view v-else class="label label-dark"><text class="label-text">持有{{ s.need }}份即可解锁</text></view>
 			</view>
@@ -65,7 +69,7 @@
 	import { STATUS_BAR_HEIGHT } from '@/utils/device.uts'
 
 	// 一个展位格子：item 已上架 / empty 已解锁空位 / locked 未解锁
-	type MuseumCell = { key: string, kind: string, item: HallItem | null, need: number, image: string, label: string }
+	type MuseumCell = { key: string, kind: string, item: HallItem | null, need: number, image: string, label: string, daily: string, boost: string, remain: string, expect: string }
 
 	const statusBarHeight = STATUS_BAR_HEIGHT
 	const summary = ref<MuseumSummary | null>(null)
@@ -83,10 +87,10 @@
 		for (let i = 0; i < total; i++) {
 			if (i < items.value.length) {
 				const it = items.value[i]
-				list.push({ key: `i${i}`, kind: 'item', item: it, need: 0, image: it.image, label: it.dailyOutput != '' ? `日收益 ${it.dailyOutput}` : it.displaySerial } as MuseumCell)
+				list.push({ key: `i${i}`, kind: 'item', item: it, need: 0, image: it.image, label: it.displaySerial, daily: it.dailyOutput != '' ? it.dailyOutput : '--', boost: it.boostRate, remain: it.remainDays, expect: it.expectIncome } as MuseumCell)
 			}
-			else if (i < unlocked) list.push({ key: `e${i}`, kind: 'empty', item: null, need: 0, image: '', label: '' } as MuseumCell)
-			else list.push({ key: `l${i}`, kind: 'locked', item: null, need: i + 1, image: '', label: '' } as MuseumCell)
+			else if (i < unlocked) list.push({ key: `e${i}`, kind: 'empty', item: null, need: 0, image: '', label: '', daily: '', boost: '', remain: '', expect: '' } as MuseumCell)
+			else list.push({ key: `l${i}`, kind: 'locked', item: null, need: i + 1, image: '', label: '', daily: '', boost: '', remain: '', expect: '' } as MuseumCell)
 		}
 		return list
 	})
@@ -233,4 +237,7 @@
 	.label-info { background-color: $color-hall-red; border: 1rpx solid $color-hall-gold; }
 	.label-dark { background-color: $v3-hall-lock; }
 	.label-text { font-size: 20rpx; color: $color-white; white-space: nowrap; }
+	.info { position: absolute; bottom: 8rpx; left: 18rpx; right: 18rpx; padding: 6rpx 10rpx; border-radius: 8rpx; background-color: $color-hall-red; border: 1rpx solid $color-hall-gold; }
+	.info-row { flex-direction: row; justify-content: space-between; }
+	.info-text { font-size: 18rpx; line-height: 28rpx; color: $color-white; white-space: nowrap; }
 </style>
