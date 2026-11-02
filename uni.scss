@@ -207,3 +207,16 @@ $v2-tabbar-bg: rgba(255, 255, 255, 0.94);
 $v2-radius-card: 16rpx;       // 卡片圆角（8px）
 $v2-radius-lg: 24rpx;         // 大卡片圆角（12px）
 $v2-shadow-card: 0 4rpx 16rpx rgba(31, 26, 23, 0.06);
+
+// ===== 新版 UI 第二版（design/figma/v3，Figma 导出，375px 宽，1px = 2rpx）=====
+$v3-navy: #141A26;            // 深藏青主按钮（立即购买、批量寄售）
+$v3-tile-bg: #F4F5F7;         // 浅灰功能块 / 统计块底
+$v3-tile-icon-bg: #FFFFFF;    // 功能块里的圆形图标底
+$v3-chip-bg: #EEF0F2;         // 浅灰标签底（编号、区间切换）
+$v3-up: #E5483D;              // 涨（红）
+$v3-up-bg: #FDECEA;
+$v3-down: #16A06C;            // 跌（绿）
+$v3-down-bg: #E5F6EF;
+$v3-wallet-bg: #F1E2C6;       // 「智付钱包」金色标签底
+$v3-wallet-text: #8A6A3A;
+$v3-black: #000000;           // 纯黑小按钮（卖同款）

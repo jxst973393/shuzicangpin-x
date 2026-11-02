@@ -1,96 +1,158 @@
 <template>
-	<!-- 成交详情（design/成交记录.png）：平均价 / 最低价 / 最高价 / 成交量 + 价格走势 + 成交记录列表
-	     统计取市场详情接口；走势和成交记录来自 getDealRecords（MOCK_DEALS 切换假数据 / 真实接口）
-	     参数 id = 藏品 ID，name 藏品名；入口：市场详情「成交详情 - 查看更多」 -->
+	<!-- 成交详情（design/figma/v3 成交详情.png）：四个统计卡（总成交量 / 24h 成交量 / 成交最高价 / 最新成交价）
+	     + 价格走势（地板价走势接口，24H / 7天 / 30天）+ 最新成交记录
+	     统计取市场详情接口；走势取 getFloorTrend；成交记录来自 getDealRecords
+	     参数 id = 藏品 ID，name 藏品名；入口：市场详情「成交详情」 -->
 	<view class="page">
 		<page-nav title="成交详情" />
-		<view class="box">
-			<view class="stats">
-				<view class="stat stat-1"><text class="stat-label">● 平均价格</text><text class="stat-value">{{ avgText }}</text></view>
-				<view class="stat stat-2"><text class="stat-label">● 最低价格</text><text class="stat-value">{{ minText }}</text></view>
-				<view class="stat stat-3"><text class="stat-label">● 最高价格</text><text class="stat-value">{{ dash(info?.highPrice ?? '') }}</text></view>
-				<view class="stat stat-4"><text class="stat-label">● 成交量</text><text class="stat-value">{{ dash(info?.totalVolume ?? '') }}</text></view>
+
+		<!-- 统计卡 -->
+		<view class="stats">
+			<view class="stat">
+				<text class="stat-label">总成交量</text>
+				<view class="stat-line"><text class="stat-value">{{ dash(m.totalVolume) }}</text><text class="stat-unit">份</text></view>
+				<text class="stat-desc">二级累计流转</text>
 			</view>
-			<!-- 价格走势：无接口，用成交记录价格画简易柱状 -->
-			<view class="chart">
-				<view v-for="b in bars" :key="b.id" class="bar-wrap">
-					<view class="bar" :style="{ height: b.height + 'rpx' }" />
+			<view class="stat stat-right">
+				<view class="stat-top">
+					<text class="stat-label">24h 成交量</text>
+					<text v-if="m.dayChange != ''" :class="isDown ? 'badge badge-down' : 'badge badge-up'">{{ m.dayChange }}</text>
 				</view>
-				<text v-if="bars.length == 0" class="chart-empty">暂无走势数据</text>
+				<view class="stat-line"><text class="stat-value">{{ dash(m.dayVolume) }}</text><text class="stat-unit">份</text></view>
+				<text class="stat-desc">换手活跃度</text>
+			</view>
+			<view class="stat">
+				<text class="stat-label">成交最高价</text>
+				<view class="stat-line"><text class="stat-yen">¥</text><text class="stat-value">{{ dash(m.highPrice) }}</text></view>
+				<text class="stat-desc">历史成交峰值</text>
+			</view>
+			<view class="stat stat-right">
+				<text class="stat-label">最新成交价</text>
+				<view class="stat-line"><text class="stat-yen">¥</text><text class="stat-value">{{ dash(latestPrice) }}</text></view>
+				<text class="stat-desc">{{ m.lastDealTime != '' ? m.lastDealTime : '最近一笔成交' }}</text>
 			</view>
 		</view>
 
-		<text class="title">成交记录</text>
-		<view v-for="r in records" :key="r.id" class="row">
-			<view class="row-info">
-				<view class="row-line">
-					<text class="row-name">{{ r.name }}</text>
-					<text class="row-serial">{{ r.displaySerial }}</text>
+		<view class="card">
+			<!-- 价格走势 -->
+			<view class="trend-head">
+				<text class="card-title">价格走势</text>
+				<text class="card-unit">(单位: 元)</text>
+				<view class="fill" />
+				<view class="ranges">
+					<text v-for="r in ranges" :key="r.value" :class="range == r.value ? 'range range-on' : 'range'" @click="selectRange(r.value)">{{ r.label }}</text>
 				</view>
-				<text class="row-time">{{ r.time }}</text>
 			</view>
-			<text class="row-price">¥{{ r.price }}</text>
+			<view class="chart">
+				<view class="chart-sum">
+					<text class="chart-sum-text">区间最高 ¥{{ dash(trend.maxPrice) }}</text>
+					<text class="chart-sum-text">区间均价 ¥{{ dash(trend.avgPrice) }}</text>
+				</view>
+				<view v-if="trend.points.length > 0">
+					<view class="bars">
+						<view v-for="(p, i) in trend.points" :key="i" class="bar-col">
+							<view class="bar" :style="{ height: barHeight(p.price) + 'rpx' }" />
+						</view>
+					</view>
+					<view class="bar-labels">
+						<text class="bar-label">{{ trend.points[0].label }}</text>
+						<text class="bar-label">{{ trend.points[trend.points.length - 1].label }}</text>
+					</view>
+				</view>
+				<text v-else class="chart-empty">{{ trendLoading ? '加载中…' : '暂无走势数据' }}</text>
+			</view>
+			<text class="chart-note">* 地板价按区间末统计，数据来自平台撮合成交</text>
+
+			<!-- 最新成交记录 -->
+			<view class="rec-head">
+				<text class="card-title">最新成交记录</text>
+				<view class="live"><text class="live-text">实时划转</text></view>
+			</view>
+			<view class="rec-th">
+				<text class="rec-th-text">藏品</text>
+				<text class="rec-th-text">价格</text>
+			</view>
+			<view v-for="r in records" :key="r.id" class="row">
+				<view class="row-info">
+					<text class="row-name">{{ r.name }}</text>
+					<view class="row-serial-box"><text class="row-serial">{{ r.displaySerial }}</text></view>
+				</view>
+				<view class="row-right">
+					<text class="row-price">¥ {{ r.price }}</text>
+					<text class="row-time">{{ r.time }}</text>
+				</view>
+			</view>
+			<list-status :status="listStatus" empty-text="暂无成交记录" @retry="load" />
 		</view>
-		<list-status :status="listStatus" empty-text="暂无成交记录" @retry="load" />
 	</view>
 </template>
 
 <script setup lang="uts">
-	import { MarketInfo, DealRecord } from '@/types/index.uts'
-	import { getMarketInfo, getDealRecords } from '@/api/market.uts'
+	import { MarketInfo, DealRecord, FloorTrend, FloorPoint, TabOption } from '@/types/index.uts'
+	import { getMarketInfo, getDealRecords, getFloorTrend } from '@/api/market.uts'
 	import { errorMessage } from '@/utils/validate.uts'
 
-	// 走势柱
-	type Bar = { id: string, height: number }
-
-	const CHART_HEIGHT = 200
+	// 柱子最大高度（rpx）
+	const BAR_MAX = 220
 	let collectionId = ''
 	let name = ''
 	const info = ref<MarketInfo | null>(null)
+	// 模板用的非空数据（避免模板里强制解包）
+	const EMPTY_INFO = { id: '', name: '', image: '', creatorName: '', creatorAvatar: '', totalSupply: 0, circulation: 0, totalVolume: '', dayVolume: '', dayChange: '', highPrice: '', lowPrice: '', consignCount: 0, wantCount: 0, lastDealPrice: '', lastDealSerial: '', lastDealTime: '', followed: false } as MarketInfo
+	const m = computed((): MarketInfo => info.value ?? EMPTY_INFO)
 	const records = ref<DealRecord[]>([])
 	const listStatus = ref('loading')
 
+	// 走势区间、数据、加载中
+	const ranges: TabOption[] = [{ label: '24H', value: '24h' }, { label: '7天', value: '7d' }, { label: '30天', value: '30d' }]
+	const range = ref('7d')
+	const trend = ref<FloorTrend>({ maxPrice: '', avgPrice: '', points: [] as FloorPoint[] } as FloorTrend)
+	const trendLoading = ref(false)
+
 	// 空值显示 --
 	const dash = (v: string): string => v != '' ? v : '--'
+	// 24h 涨跌幅是否为跌（以「-」开头）
+	const isDown = computed((): boolean => m.value.dayChange.startsWith('-'))
+	// 最新成交价：优先市场详情的最近成交价，没有时取成交记录第一条
+	const latestPrice = computed((): string => {
+		if (m.value.lastDealPrice != '') return m.value.lastDealPrice
+		return records.value.length > 0 ? records.value[0].price : ''
+	})
+	// 走势中的最高价（柱高按它等比缩放）
+	const trendTop = computed((): number => {
+		let top = 0
+		trend.value.points.forEach((p: FloorPoint) => { if (p.price > top) top = p.price })
+		return top
+	})
+	// 某个点的柱高（至少 6rpx，保证 0 价也能看见）
+	const barHeight = (price: number): number => trendTop.value > 0 ? Math.max(6, Math.round(price / trendTop.value * BAR_MAX)) : 6
 
-	// 成交价数组
-	const prices = computed((): number[] => records.value.map((r: DealRecord): number => {
-		const n = parseFloat(r.price)
-		return isNaN(n) ? 0 : n
-	}))
-	// 平均价（由成交记录计算）
-	const avgText = computed((): string => {
-		if (prices.value.length == 0) return '--'
-		let t = 0
-		prices.value.forEach((n: number) => { t += n })
-		return (t / prices.value.length).toFixed(2)
-	})
-	// 最低价（由成交记录计算）
-	const minText = computed((): string => {
-		if (prices.value.length == 0) return '--'
-		let m = prices.value[0]
-		prices.value.forEach((n: number) => { if (n < m) m = n })
-		return m.toFixed(2)
-	})
-	// 走势柱高度：按最高价归一化，时间从早到晚
-	const bars = computed((): Bar[] => {
-		let max = 0
-		prices.value.forEach((n: number) => { if (n > max) max = n })
-		if (max <= 0) return []
-		const list: Bar[] = []
-		for (let i = records.value.length - 1; i >= 0; i--) {
-			list.push({ id: records.value[i].id, height: Math.max(10, Math.round(prices.value[i] / max * CHART_HEIGHT)) } as Bar)
+	// 加载地板价走势（失败只显示「暂无走势数据」）
+	async function loadTrend(): Promise<void> {
+		trendLoading.value = true
+		try {
+			trend.value = await getFloorTrend(collectionId, range.value)
+		} catch (e) {
+			trend.value = { maxPrice: '', avgPrice: '', points: [] as FloorPoint[] } as FloorTrend
 		}
-		return list
-	})
+		trendLoading.value = false
+	}
+
+	// 切换走势区间
+	const selectRange = (v: string) => {
+		if (range.value == v) return
+		range.value = v
+		loadTrend()
+	}
 
 	// 加载统计和记录
 	async function load(): Promise<void> {
 		listStatus.value = 'loading'
 		// 统计（市场详情）和成交记录分别请求，统计失败不影响记录
 		try {
-			info.value = await getMarketInfo(collectionId)
-			if (name == '') name = info.value!.name
+			const i = await getMarketInfo(collectionId)
+			info.value = i
+			if (name == '') name = i.name
 		} catch (e) {
 			console.log('[成交详情] 统计失败', errorMessage(e))
 		}
@@ -107,30 +169,56 @@
 		collectionId = options['id'] ?? ''
 		name = decodeURIComponent(options['name'] ?? '')
 		load()
+		loadTrend()
 	})
 </script>
 
 <style lang="scss">
-	.page { background-color: $color-bg; padding-bottom: 60rpx; }
-	.box { margin: 10rpx 18rpx 0; padding: 24rpx 20rpx; border: 2rpx solid $color-text; border-radius: $radius-lg; }
-	.stats { flex-direction: row; justify-content: space-between; }
-	.stat { width: 150rpx; height: 84rpx; border-radius: $radius-sm; align-items: center; justify-content: center; }
-	.stat-1 { background-color: $color-stat-1; }
-	.stat-2 { background-color: $color-stat-2; }
-	.stat-3 { background-color: $color-stat-3; }
-	.stat-4 { background-color: $color-stat-4; }
-	.stat-label { font-size: 22rpx; color: $color-text-2; }
-	.stat-value { margin-top: 4rpx; font-size: 22rpx; color: $color-text-2; }
-	.chart { margin-top: 30rpx; height: 220rpx; flex-direction: row; align-items: flex-end; justify-content: space-around; border-bottom: 1rpx solid $color-border; }
-	.bar-wrap { flex: 1; align-items: center; }
-	.bar { width: 24rpx; border-top-left-radius: 6rpx; border-top-right-radius: 6rpx; background-color: $color-stat-3; }
-	.chart-empty { font-size: $font-sm; color: $color-text-4; margin-bottom: 90rpx; }
-	.title { margin: 36rpx 18rpx 10rpx; font-size: $font-md; font-weight: 700; color: $color-text; }
-	.row { flex-direction: row; align-items: center; margin: 0 18rpx; padding: 20rpx 0; border-bottom: 1rpx solid $color-bg-block; }
+	.page { background-color: $v2-bg; padding-bottom: 60rpx; }
+	.stats { flex-direction: row; flex-wrap: wrap; padding: 8rpx 32rpx 0; }
+	.stat { width: 335rpx; margin-bottom: 16rpx; padding: 24rpx; background-color: $v2-card; border-radius: $v2-radius-lg; }
+	.stat-right { margin-left: 16rpx; }
+	.stat-top { flex-direction: row; align-items: center; justify-content: space-between; }
+	.stat-label { font-size: 28rpx; color: $v2-text; }
+	.badge { padding: 2rpx 10rpx; border-radius: 6rpx; font-size: 20rpx; }
+	.badge-up { color: $v3-up; background-color: $v3-up-bg; }
+	.badge-down { color: $v3-down; background-color: $v3-down-bg; }
+	.stat-line { flex-direction: row; align-items: flex-end; margin-top: 10rpx; }
+	.stat-value { font-size: 40rpx; font-weight: 700; color: $v2-text; }
+	.stat-unit { margin-left: 6rpx; margin-bottom: 6rpx; font-size: 22rpx; color: $v2-text-2; }
+	.stat-yen { margin-right: 4rpx; margin-bottom: 6rpx; font-size: 26rpx; font-weight: 700; color: $v2-text; }
+	.stat-desc { margin-top: 6rpx; font-size: 20rpx; color: $v2-text-3; }
+
+	.card { margin: 8rpx 32rpx 0; padding: 32rpx; background-color: $v2-card; border-radius: $v2-radius-lg; }
+	.card-title { font-size: 30rpx; font-weight: 700; color: $v2-text; }
+	.card-unit { margin-left: 8rpx; font-size: 22rpx; color: $v2-text-3; }
+	.fill { flex: 1; }
+	.trend-head { flex-direction: row; align-items: center; }
+	.ranges { flex-direction: row; padding: 4rpx; border-radius: 10rpx; background-color: $v3-tile-bg; }
+	.range { padding: 4rpx 16rpx; border-radius: 8rpx; font-size: 22rpx; color: $v2-text-3; }
+	.range-on { color: $v2-text; background-color: $v2-card; }
+	.chart { margin-top: 24rpx; padding: 24rpx; border-radius: $v2-radius-card; background-color: $v3-tile-bg; }
+	.chart-sum { flex-direction: row; justify-content: space-between; }
+	.chart-sum-text { font-size: 22rpx; color: $v2-text-2; }
+	.bars { flex-direction: row; align-items: flex-end; height: 230rpx; margin-top: 16rpx; border-bottom: 1rpx solid $v2-line; }
+	.bar-col { flex: 1; align-items: center; justify-content: flex-end; height: 230rpx; }
+	.bar { width: 60%; border-top-left-radius: 4rpx; border-top-right-radius: 4rpx; background-color: $v3-down; opacity: 0.75; }
+	.bar-labels { flex-direction: row; justify-content: space-between; margin-top: 8rpx; }
+	.bar-label { font-size: 20rpx; color: $v2-text-3; }
+	.chart-empty { padding: 80rpx 0; font-size: $font-sm; color: $v2-text-3; text-align: center; }
+	.chart-note { margin-top: 16rpx; font-size: 20rpx; color: $v2-text-3; }
+
+	.rec-head { flex-direction: row; align-items: center; margin-top: 40rpx; padding-top: 32rpx; border-top: 1rpx solid $v2-line; }
+	.live { margin-left: 12rpx; padding: 2rpx 12rpx; border-radius: 6rpx; background-color: $v3-chip-bg; }
+	.live-text { font-size: 20rpx; color: $v2-text-2; }
+	.rec-th { flex-direction: row; justify-content: space-between; margin-top: 20rpx; padding: 16rpx 20rpx; border-radius: 8rpx; background-color: $v3-tile-bg; }
+	.rec-th-text { font-size: 24rpx; color: $v2-text-3; }
+	.row { flex-direction: row; align-items: center; padding: 24rpx 0; border-bottom: 1rpx solid $v2-line; }
 	.row-info { flex: 1; }
-	.row-line { flex-direction: row; align-items: center; }
-	.row-name { font-size: $font-base; color: $color-text; }
-	.row-serial { margin-left: 10rpx; font-size: 22rpx; color: $color-text-2; }
-	.row-time { margin-top: 6rpx; font-size: 22rpx; color: $color-text-4; }
-	.row-price { font-size: $font-md; color: $color-text; }
+	.row-name { font-size: 28rpx; font-weight: 700; color: $v2-text; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.row-serial-box { margin-top: 10rpx; flex-direction: row; }
+	.row-serial { padding: 2rpx 12rpx; border-radius: 6rpx; background-color: $v3-chip-bg; font-size: 22rpx; color: $v2-text-2; }
+	.row-right { align-items: flex-end; margin-left: 16rpx; }
+	.row-price { font-size: 28rpx; font-weight: 700; color: $v2-text; white-space: nowrap; }
+	.row-time { margin-top: 10rpx; font-size: 22rpx; color: $v2-text-3; }
 </style>
