@@ -1,5 +1,5 @@
 <template>
-	<!-- 藏品百科（design/藏品百科.png、藏品百科-筛选.png）：两列瀑布流展示全部藏品，右上角筛选 / 搜索
+	<!-- 藏品百科（design/figma/v3 藏品百科.png；筛选沿用 design/藏品百科-筛选.png）：两列等高白卡展示全部藏品，右上角筛选 / 搜索
 	     后端没有百科接口，数据来自集市分类 + 分类下藏品（price 为空即已退市）；
 	     设计稿「选择创作者」后端无字段，改为按系列筛选；「即将退市」无字段暂不提供
 	     入口：藏品集市右上角「百科」；点藏品进入市场详情 -->
@@ -17,7 +17,7 @@
 		<view class="cols">
 			<view v-for="col in columns" :key="col.key" class="col">
 				<view v-for="g in col.items" :key="g.id" class="card" @click="toDetail(g)">
-					<image :class="g.tall ? 'img img-tall' : 'img'" :src="g.goods.image" mode="aspectFill" />
+					<image class="img" :src="g.goods.image" mode="aspectFill" />
 					<view class="body">
 						<view class="name-line">
 							<text class="name">{{ g.goods.name }}</text>
@@ -150,34 +150,33 @@
 </script>
 
 <style lang="scss">
-	.page { background-color: $color-bg-page; padding-bottom: 60rpx; }
+	.page { background-color: $v2-bg; padding-bottom: 60rpx; }
 	.nav-img { width: 40rpx; height: 40rpx; margin: 0 14rpx; }
 	.search { padding: 10rpx 18rpx; }
-	.search-input { height: 72rpx; padding: 0 24rpx; border-radius: $radius-pill; background-color: $color-bg; font-size: $font-sm; }
+	.search-input { height: 72rpx; padding: 0 24rpx; border-radius: $radius-pill; background-color: $v2-card; font-size: $font-sm; }
 	.placeholder { color: $color-placeholder; }
-	.cols { flex-direction: row; justify-content: space-between; padding: 10rpx 18rpx 0; }
-	.col { width: 348rpx; }
-	.card { margin-bottom: 16rpx; background-color: $color-bg; border-radius: $radius-md; overflow: hidden; }
-	.img { width: 348rpx; height: 340rpx; }
-	.img-tall { height: 440rpx; }
-	.body { padding: 14rpx 16rpx 18rpx; }
+	.cols { flex-direction: row; justify-content: space-between; padding: 16rpx 32rpx 0; }
+	.col { width: 328rpx; }
+	.card { margin-bottom: 30rpx; background-color: $v2-card; border-radius: $v2-radius-lg; overflow: hidden; }
+	.img { width: 328rpx; height: 328rpx; }
+		.body { padding: 20rpx 16rpx 24rpx; }
 	.name-line { flex-direction: row; align-items: center; }
-	.name { font-size: $font-base; font-weight: 700; color: $color-text; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.name { flex: 1; font-size: 28rpx; font-weight: 500; color: $v2-text; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 	.tag { margin-left: 10rpx; padding: 2rpx 8rpx; font-size: 20rpx; color: $color-tag-green; background-color: $color-tag-green-bg; border-radius: 4rpx; }
 	.tag-off { color: $color-text-3; background-color: $color-bg-block; }
 	.limit { margin-top: 10rpx; flex-direction: row; }
-	.price { margin-top: 10rpx; font-size: $font-sm; color: $color-primary; }
+	.price { margin-top: 12rpx; font-size: 24rpx; color: $v2-text-2; }
 
 	.mask { position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 300; background-color: $color-sheet-mask; align-items: flex-end; }
-	.drawer { width: 570rpx; height: 100%; background-color: $color-bg-page; padding-left: 26rpx; padding-right: 26rpx; }
+	.drawer { width: 570rpx; height: 100%; background-color: $v2-bg; padding-left: 26rpx; padding-right: 26rpx; }
 	.drawer-title { height: 100rpx; line-height: 100rpx; font-size: $font-lg; font-weight: 700; color: $color-text; }
 	.drawer-scroll { flex: 1; }
 	.group { margin-top: 20rpx; font-size: $font-md; color: $color-text; }
 	.chips { flex-direction: row; flex-wrap: wrap; justify-content: space-between; }
-	.chip { width: 244rpx; height: 72rpx; line-height: 72rpx; margin-top: 24rpx; text-align: center; border-radius: $radius-pill; background-color: $color-bg; font-size: $font-sm; color: $color-text-2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.chip { border: 1rpx solid $v2-line; width: 244rpx; height: 72rpx; line-height: 72rpx; margin-top: 24rpx; text-align: center; border-radius: $radius-pill; background-color: $v2-card; font-size: $font-sm; color: $v2-text-2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 	.chip-on { background-color: $v2-text; color: $color-white; }
 	.drawer-btns { flex-direction: row; justify-content: space-between; padding-top: 20rpx; }
-	.dbtn { width: 244rpx; height: 90rpx; border-radius: $radius-pill; background-color: $color-text; align-items: center; justify-content: center; }
+	.dbtn { width: 244rpx; height: 90rpx; border-radius: $radius-pill; background-color: $v3-navy; align-items: center; justify-content: center; }
 	.dbtn-gray { background-color: $color-disabled; }
 	.dbtn-text { font-size: $font-md; color: $color-white; }
 	.dbtn-text-dark { color: $color-text; }
