@@ -9,3 +9,29 @@ unpackage/
 
 # 接口探测结果（含账号数据，仅本地使用）
 docs/api/samples/
+
+# 环境变量 / 密钥 / 证书（绝不提交）
+.env
+.env.*
+*.keystore
+*.jks
+*.p12
+*.mobileprovision
+*.pem
+*.key
+*.cer
+
+# Python / 依赖环境
+.venv/
+venv/
+__pycache__/
+
+# 大数据文件 / 打包产物
+*.db
+*.sqlite
+*.dump
+*.apk
+*.aab
+*.ipa
+*.hap
+*.zip
