@@ -218,3 +218,4 @@
 - 新增 `utils/device.uts`：`duoState`、`statusBarTop()`、`tabbarSpaceOf()`、`onDuoResize()`；24 个页面 / 组件的 `STATUS_BAR_HEIGHT` 改为 `statusBarTop()`（普通手机数值不变）。
 - 模拟器验证：Duo 外屏、内屏竖放、内屏横放正常；iPhone 18 Pro 不受影响（仍是底部导航）。验证时用的是本地改成 iOS 27.2 SDK 标记的测试基座（不入库）。
 - 已知限制：① 标准基座 / 云打包是 iOS 26 SDK，Duo 上实际以带黑边的手机窗口运行，本适配要等打包 SDK ≥ 27.1 才生效；② 内屏很宽时 rpx 按实际宽度放大，文字图片偏大，`rpxCalcMaxDeviceWidth` 在 App 端无效，待定方案；③ 展开 / 合上时已打开的二级页（非 page-nav）顶部边距要重新进入页面才更新。
+- 2026-11-09 决定：Duo 内屏横放字偏大先不改。原因：App 端 rpx 固定按屏宽换算，`rpxCalcMaxDeviceWidth` 等只支持 Web（uni-app x 官方文档）；只对 Duo 生效的修法不存在，全局改 px 会影响所有手机。等打包 SDK ≥ iOS 27.1（Duo 才会铺满）时再评估，届时看 DCloud 是否支持 App 端限制 rpx。
