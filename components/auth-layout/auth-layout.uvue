@@ -26,14 +26,14 @@
 </template>
 
 <script setup lang="uts">
-	import { STATUS_BAR_HEIGHT, SAFE_BOTTOM, rpx } from '@/utils/device.uts'
+	import { statusBarTop, SAFE_BOTTOM, rpx } from '@/utils/device.uts'
 
 	// showAgreement：是否显示底部协议勾选（找回密码页不需要）
 	withDefaults(defineProps<{ agreed: boolean, showBack?: boolean, showAgreement?: boolean }>(), { showBack: true, showAgreement: true })
 	const emit = defineEmits<{ (e: 'update:agreed', v: boolean): void }>()
 
 	const windowHeight = uni.getWindowInfo().windowHeight
-	const statusBarHeight = STATUS_BAR_HEIGHT
+	const statusBarHeight = statusBarTop()
 	const footerBottom = SAFE_BOTTOM + rpx(60)
 
 	// 左上角返回：有上一页就返回，没有（登录页为栈底）则回首页

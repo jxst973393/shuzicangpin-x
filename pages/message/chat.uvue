@@ -29,9 +29,9 @@
 	import { getChatMessages, sendChatMessage } from '@/api/message.uts'
 	import { authState } from '@/utils/auth.uts'
 	import { errorMessage } from '@/utils/validate.uts'
-	import { STATUS_BAR_HEIGHT, SAFE_BOTTOM, rpx } from '@/utils/device.uts'
+	import { statusBarTop, SAFE_BOTTOM, rpx } from '@/utils/device.uts'
 
-	const navHeight = STATUS_BAR_HEIGHT + rpx(88)
+	const navHeight = statusBarTop() + rpx(88)
 	const bottomPad = SAFE_BOTTOM + rpx(16)
 	let userId = ''
 	const name = ref('')

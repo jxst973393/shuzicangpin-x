@@ -50,10 +50,10 @@
 	import { Invitee, PageResult } from '@/types/index.uts'
 	import { getInvitees } from '@/api/invite.uts'
 	import { authState } from '@/utils/auth.uts'
-	import { STATUS_BAR_HEIGHT, SAFE_BOTTOM, rpx } from '@/utils/device.uts'
+	import { statusBarTop, SAFE_BOTTOM, rpx } from '@/utils/device.uts'
 
 	const PAGE_SIZE = 20
-	const statusBarHeight = STATUS_BAR_HEIGHT
+	const statusBarHeight = statusBarTop()
 	const bottomPad = SAFE_BOTTOM + rpx(20)
 
 	// 邀请码取用户编号（userCode），二维码取用户信息的 qrCode

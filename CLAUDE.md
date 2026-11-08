@@ -159,7 +159,14 @@
 ### 页面约定
 
 - 顶部统一用自定义导航栏：二级页用 `components/page-nav`，一级页带侧边栏和消息入口。
-- 状态栏高度、底部安全区用 `utils/device.uts`。
+- 状态栏高度、底部安全区用 `utils/device.uts`。顶部上边距用 `statusBarTop()`（不要再直接用 `STATUS_BAR_HEIGHT`），兼容 iPhone Duo。
+- **iPhone Duo 适配**（只对 Duo 生效，`utils/device.uts` 的 `duoState`）：
+  - 判断依据：iOS 手机且系统右侧安全区 ≥ 40（Duo 的状态栏 / 摄像头在右侧竖列）；普通 iPhone 锁竖屏，右侧安全区为 0，不受影响。
+  - Duo 外屏、内屏横放：底部导航改为右侧竖排（在状态栏下方），顶部导航和页面内容右侧让位；内屏竖放：导航回到底部，顶部按系统安全区让出状态栏。
+  - App 端没有 `uni.onWindowResize`，且展开 / 合上后 `getWindowInfo` 的宽高、`statusBarHeight` 不更新（安全区会更新）；尺寸变化靠 `tab-bar` / `page-nav` / `nav-search` 里的页面级 `onResize` 调 `onDuoResize()`。
+  - 新增一级页面用 `tabbarSpaceOf()`、`duoState.side`；固定在顶部的导航加 `right: duoState.navRight`。
+  - 已知限制：内屏很宽时 rpx 按实际宽度放大，文字图片偏大；`pages.json` 的 `rpxCalcMaxDeviceWidth` 在 App 端实测无效。
+  - 标准基座和云打包目前是 iOS 26 SDK，Duo 上会以带黑边的手机窗口运行，这套适配要等打包 SDK ≥ iOS 27.1 才会生效。
 - 底部导航用 `components/tab-bar`（贴底白条：首页 / 分类（商城页）/ 订单（打开我的订单，普通页面）/ 我的），原生 TabBar 已隐藏。社区仍是原生 Tab 页，但不在底部导航里，入口在首页「花藏社区」卡片，社区页左上角返回首页。
 - 列表页统一用 `components/list-status`，并处理：下拉刷新、上拉加载、空状态、加载失败重试。
   - 用 `reqId` 丢弃过期的请求结果。

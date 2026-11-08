@@ -22,7 +22,7 @@
 </template>
 
 <script setup lang="uts">
-	import { STATUS_BAR_HEIGHT, rpx } from '@/utils/device.uts'
+	import { statusBarTop, rpx } from '@/utils/device.uts'
 
 	// 菜单项：key 同时对应图标文件名 static/images/drawer/icon-<key>.png
 	type DrawerItem = { key: string, label: string, tip: string }
@@ -38,7 +38,7 @@
 		(e: 'select', key: string): void
 	}>()
 
-	const panelTop = STATUS_BAR_HEIGHT + rpx(30)
+	const panelTop = statusBarTop() + rpx(30)
 
 	// 菜单分组：榜单 / 任务；藏品相关（PPT 新增）；邀请与服务；退出（未登录时不显示）
 	const groups = computed((): DrawerItem[][] => {

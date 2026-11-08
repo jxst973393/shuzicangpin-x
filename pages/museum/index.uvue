@@ -66,12 +66,12 @@
 	import { getMyCollections } from '@/api/user.uts'
 	import { getOwnedItems } from '@/api/collection.uts'
 	import { errorMessage } from '@/utils/validate.uts'
-	import { STATUS_BAR_HEIGHT } from '@/utils/device.uts'
+	import { statusBarTop } from '@/utils/device.uts'
 
 	// 一个展位格子：item 已上架 / empty 已解锁空位 / locked 未解锁
 	type MuseumCell = { key: string, kind: string, item: HallItem | null, need: number, image: string, label: string, daily: string, boost: string, remain: string, expect: string }
 
-	const statusBarHeight = STATUS_BAR_HEIGHT
+	const statusBarHeight = statusBarTop()
 	const summary = ref<MuseumSummary | null>(null)
 	const slots = ref<MuseumSlots | null>(null)
 	const items = ref<HallItem[]>([])

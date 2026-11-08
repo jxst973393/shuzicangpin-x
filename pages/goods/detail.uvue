@@ -115,9 +115,9 @@
 	import { handleShopOrderResult, pickCoupon } from '@/utils/shop.uts'
 	import { errorMessage } from '@/utils/validate.uts'
 	import { requireLogin } from '@/utils/auth.uts'
-	import { STATUS_BAR_HEIGHT, SAFE_BOTTOM, rpx } from '@/utils/device.uts'
+	import { statusBarTop, SAFE_BOTTOM, rpx } from '@/utils/device.uts'
 
-	const statusBarHeight = STATUS_BAR_HEIGHT
+	const statusBarHeight = statusBarTop()
 	const bottomPad = SAFE_BOTTOM + rpx(16)
 	let goodsId = ''
 	const kind = ref('physical')

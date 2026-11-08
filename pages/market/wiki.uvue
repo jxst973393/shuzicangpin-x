@@ -63,14 +63,14 @@
 	import { MarketCategory, MarketGoods, TabOption } from '@/types/index.uts'
 	import { getMarketCategories, getMarketGoods } from '@/api/market.uts'
 	import { openMarketDetail } from '@/utils/market.uts'
-	import { STATUS_BAR_HEIGHT, SAFE_BOTTOM, rpx } from '@/utils/device.uts'
+	import { statusBarTop, SAFE_BOTTOM, rpx } from '@/utils/device.uts'
 
 	// 带系列 ID 的藏品
 	type WikiGoods = { id: string, catId: string, goods: MarketGoods, tall: boolean }
 	// 瀑布流的一列
 	type WikiColumn = { key: string, items: WikiGoods[] }
 
-	const statusBarHeight = STATUS_BAR_HEIGHT
+	const statusBarHeight = statusBarTop()
 	const bottomPad = SAFE_BOTTOM + rpx(20)
 	const marketOptions: TabOption[] = [{ label: '流通中', value: 'on' }, { label: '已退市', value: 'off' }]
 

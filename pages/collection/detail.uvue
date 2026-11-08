@@ -201,10 +201,10 @@
 	import { formatCountdown, formatMonthDayTime } from '@/utils/time.uts'
 	import { errorMessage } from '@/utils/validate.uts'
 	import { handleOrderResult } from '@/utils/order-actions.uts'
-	import { STATUS_BAR_HEIGHT, SAFE_BOTTOM, rpx } from '@/utils/device.uts'
+	import { statusBarTop, SAFE_BOTTOM, rpx } from '@/utils/device.uts'
 	import { descImages } from '@/utils/json.uts'
 
-	const statusBarHeight = STATUS_BAR_HEIGHT
+	const statusBarHeight = statusBarTop()
 	const bottomPad = SAFE_BOTTOM + rpx(16)
 
 	let collectionId = ''

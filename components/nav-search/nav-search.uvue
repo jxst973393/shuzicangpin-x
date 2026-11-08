@@ -1,6 +1,6 @@
 <template>
 	<!-- 顶部搜索导航：状态栏占位 + 侧边栏按钮 + 搜索框 + 扫码 + 消息。solid 为 true 时显示白底 -->
-	<view :class="solid ? 'nav nav-solid' : 'nav'" :style="{ paddingTop: statusBarHeight + 'px' }">
+	<view :class="solid ? 'nav nav-solid' : 'nav'" :style="{ paddingTop: statusBarHeight + 'px', right: duoState.navRight + 'px' }">
 		<view class="bar">
 			<image class="icon-menu" src="/static/images/mine/icon-layers.png" mode="aspectFit" @click="emit('menu')" />
 			<view :class="solid ? 'search search-solid' : 'search'" @click="emit('search')">
@@ -15,7 +15,7 @@
 </template>
 
 <script setup lang="uts">
-	import { STATUS_BAR_HEIGHT } from '@/utils/device.uts'
+	import { duoState, onDuoResize } from '@/utils/device.uts'
 
 	withDefaults(defineProps<{ placeholder?: string, solid?: boolean }>(), { placeholder: '搜索你想要的商品', solid: false })
 	const emit = defineEmits<{
@@ -24,7 +24,13 @@
 		(e: 'scan'): void
 		(e: 'message'): void
 	}>()
-	const statusBarHeight = STATUS_BAR_HEIGHT
+	// 顶部上边距：随 iPhone Duo 展开 / 合上变化（普通手机 = 状态栏高度）
+	const statusBarHeight = computed((): number => duoState.top)
+
+	// iPhone Duo 展开 / 合上 / 旋转时页面尺寸变化，重新计算右侧竖列（见 utils/device.uts）
+	onResize((_) => { onDuoResize() })
+	// 回到页面时也重算一次（在别的页面期间可能已展开或合上）
+	onShow(() => { onDuoResize() })
 </script>
 
 <style lang="scss">

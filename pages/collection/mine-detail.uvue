@@ -103,12 +103,12 @@
 	import { openShop } from '@/utils/shop.uts'
 	import { FEATURE_MARKET } from '@/config/env.uts'
 	import { errorMessage } from '@/utils/validate.uts'
-	import { STATUS_BAR_HEIGHT } from '@/utils/device.uts'
+	import { statusBarTop } from '@/utils/device.uts'
 
 	// 链上信息行
 	type ChainRow = { label: string, value: string }
 
-	const statusBarHeight = STATUS_BAR_HEIGHT
+	const statusBarHeight = statusBarTop()
 	let itemId = ''
 	const detail = ref<OwnedItemDetail | null>(null)
 	// 模板用的非空数据（detail 为空时用空值占位，避免模板里强制解包 detail! 在 iOS 崩溃）

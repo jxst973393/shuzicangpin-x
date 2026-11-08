@@ -21,9 +21,9 @@
 <script setup lang="uts">
 	import { Agreement } from '@/types/index.uts'
 	import { getAgreement } from '@/api/common.uts'
-	import { STATUS_BAR_HEIGHT } from '@/utils/device.uts'
+	import { statusBarTop } from '@/utils/device.uts'
 
-	const statusBarHeight = STATUS_BAR_HEIGHT
+	const statusBarHeight = statusBarTop()
 	const data = ref<Agreement | null>(null)
 	const status = ref('loading')
 	let type = 'terms'

@@ -30,12 +30,12 @@
 	import { CollectionOrder, PageResult, TabOption } from '@/types/index.uts'
 	import { getOrders } from '@/api/order.uts'
 	import { cancelOrder, payOrder, rebuyOrder } from '@/utils/order-actions.uts'
-	import { STATUS_BAR_HEIGHT, rpx } from '@/utils/device.uts'
+	import { statusBarTop, rpx } from '@/utils/device.uts'
 
 	const PAGE_SIZE = 10
-	const statusBarHeight = STATUS_BAR_HEIGHT
+	const statusBarHeight = statusBarTop()
 	// 导航高度：状态栏 + 标题栏 100rpx + Tab 88rpx
-	const navHeight = STATUS_BAR_HEIGHT + rpx(188)
+	const navHeight = statusBarTop() + rpx(188)
 
 	// Tab 的 value 即接口 status 查询值：'' 全部 | '0' 待付款 | '1' 已完成 | '4' 已取消
 	const tabs: TabOption[] = [

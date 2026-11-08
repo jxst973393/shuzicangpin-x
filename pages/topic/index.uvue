@@ -40,10 +40,10 @@
 	import { getTopic, getTopicPosts } from '@/api/topic.uts'
 	import { togglePostLike } from '@/utils/post-actions.uts'
 	import { requireLogin } from '@/utils/auth.uts'
-	import { STATUS_BAR_HEIGHT } from '@/utils/device.uts'
+	import { statusBarTop } from '@/utils/device.uts'
 
 	const PAGE_SIZE = 10
-	const statusBarHeight = STATUS_BAR_HEIGHT
+	const statusBarHeight = statusBarTop()
 	let topicId = ''
 	const name = ref('')
 	const topic = ref<TopicInfo | null>(null)

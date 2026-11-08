@@ -1,7 +1,7 @@
 <template>
 	<!-- 我的（design/figma/v3 个人中心.png）：未登录只显示品牌与登录入口；已登录显示用户信息、会员中心（任务 / 签到）、实名认证、我的资产、
 	     购买 / 出售订单入口、服务功能、我的动态 / 藏品库 -->
-	<view class="page" :style="{ paddingBottom: tabbarSpace + 'px' }">
+	<view class="page" :style="{ paddingBottom: tabbarSpace + 'px', paddingRight: sideSpace + 'px' }">
 		<!-- 未登录：只显示品牌和登录入口，不展示任何账户相关内容 -->
 		<view v-if="!loggedIn" class="guest" :style="{ height: guestHeight + 'px' }">
 			<view class="guest-logo"><text class="guest-logo-text">花藏</text></view>
@@ -201,12 +201,12 @@
 		</view>
 
 		<!-- 吸顶 Tab 副本 -->
-		<view v-if="tabsFixed" class="panel-tabs panel-tabs-fixed" :style="{ top: navHeight + 'px' }">
+		<view v-if="tabsFixed" class="panel-tabs panel-tabs-fixed" :style="{ top: navHeight + 'px', right: sideSpace + 'px' }">
 			<tab-switch v-model="tab" :tabs="tabs" :center="true" @change="onTabChange" />
 		</view>
 
 		<!-- 顶部操作栏 -->
-		<view v-if="loggedIn" :class="navSolid ? 'nav nav-solid' : 'nav'" :style="{ paddingTop: statusBarHeight + 'px' }">
+		<view v-if="loggedIn" :class="navSolid ? 'nav nav-solid' : 'nav'" :style="{ paddingTop: statusBarHeight + 'px', right: navRight + 'px' }">
 			<view class="nav-bar">
 				<image class="nav-icon" src="/static/images/mine/icon-layers.png" mode="aspectFit" @click="showDrawer = true" />
 				<view class="nav-right">
@@ -226,7 +226,7 @@
 <script setup lang="uts">
 	import { UserInfo, Moment, CollectionItem, PageResult, TabOption } from '@/types/index.uts'
 	import { getUserInfo, getMyMoments, getMyCollections, deleteMoment } from '@/api/user.uts'
-	import { STATUS_BAR_HEIGHT, TABBAR_SPACE, rpx } from '@/utils/device.uts'
+	import { TABBAR_SPACE, rpx, duoState, tabbarSpaceOf } from '@/utils/device.uts'
 	import { authState, requireLogin, updateUser } from '@/utils/auth.uts'
 	import { handleDrawerSelect, openMessages } from '@/utils/drawer.uts'
 	import { openShop } from '@/utils/shop.uts'
@@ -238,9 +238,15 @@
 	type OrderEntry = { key: string, label: string }
 
 	const ASSETS_KEY = 'mine_show_assets'
-	const statusBarHeight = STATUS_BAR_HEIGHT
-	const navHeight = STATUS_BAR_HEIGHT + rpx(96)
-	const tabbarSpace = TABBAR_SPACE
+	// 顶部上边距、导航高度：随 iPhone Duo 展开 / 合上变化（普通手机按状态栏高度）
+	const statusBarHeight = computed((): number => duoState.top)
+	const navHeight = computed((): number => duoState.top + rpx(96))
+	// 底部导航占位（px）：普通手机为底部导航高度；iPhone Duo 导航在右侧，只留安全区
+	const tabbarSpace = computed((): number => tabbarSpaceOf())
+	// iPhone Duo 右侧竖列宽度（px），普通手机为 0：页面内容和吸顶元素右侧让出这一列
+	const sideSpace = computed((): number => duoState.side)
+	// iPhone Duo 顶部导航右侧让位（含状态栏胶囊），普通手机为 0
+	const navRight = computed((): number => duoState.navRight)
 
 	const user = ref<UserInfo | null>(null)
 	// 是否已登录：随 authState 响应式变化（登录、退出、token 失效都会触发）
@@ -548,7 +554,7 @@
 	// 切换 动态/藏品展示：已吸顶时回到 Tab 位置，并按需首次加载
 	const onTabChange = (_: string) => {
 		if (tabsFixed.value && tabsTop > 0) {
-			uni.pageScrollTo({ scrollTop: tabsTop - navHeight, duration: 0 })
+			uni.pageScrollTo({ scrollTop: tabsTop - navHeight.value, duration: 0 })
 		}
 		ensureTabLoaded()
 	}
@@ -635,7 +641,7 @@
 		scrollTop = e.scrollTop
 		const solid = scrollTop > 20
 		if (solid != navSolid.value) navSolid.value = solid
-		const fixed = tabsTop > 0 && scrollTop + navHeight >= tabsTop
+		const fixed = tabsTop > 0 && scrollTop + navHeight.value >= tabsTop
 		if (fixed != tabsFixed.value) tabsFixed.value = fixed
 	})
 </script>

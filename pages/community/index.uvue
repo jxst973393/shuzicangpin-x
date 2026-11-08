@@ -55,13 +55,13 @@
 	import { openActivity } from '@/utils/link.uts'
 	import { getPostList, getActivities, followUser } from '@/api/community.uts'
 	import { togglePostLike } from '@/utils/post-actions.uts'
-	import { STATUS_BAR_HEIGHT, SAFE_BOTTOM, rpx } from '@/utils/device.uts'
+	import { statusBarTop, SAFE_BOTTOM, rpx } from '@/utils/device.uts'
 	import { authState, requireLogin } from '@/utils/auth.uts'
 
 	const ACTIVITY_AFTER = 2
 	const PAGE_SIZE = 6
-	const statusBarHeight = STATUS_BAR_HEIGHT
-	const navHeight = STATUS_BAR_HEIGHT + rpx(120)
+	const statusBarHeight = statusBarTop()
+	const navHeight = statusBarTop() + rpx(120)
 	// 本页没有底部导航：底部只留安全区
 	const tabbarSpace = SAFE_BOTTOM + rpx(40)
 	const publishBottom = SAFE_BOTTOM + rpx(60)

@@ -1,7 +1,14 @@
 <template>
 	<!-- 自定义底部导航（design/figma/v3 Nav.png）：贴底通栏白条，首页 / 分类 / 订单 / 我的；选中金色图标 + 深色粗体文字
-	     「订单」不是 Tab 页，点击打开我的订单（普通页面）；社区入口在首页 -->
-	<view class="wrap" :style="{ paddingBottom: bottom + 'px' }">
+	     「订单」不是 Tab 页，点击打开我的订单（普通页面）；社区入口在首页
+	     iPhone Duo（右侧有状态栏竖列时，见 utils/device.uts duoState）：改成右侧竖排，放在状态栏 / 摄像头下方，与系统导航的位置一致 -->
+	<view v-if="side > 0" class="side" :style="{ width: side + 'px', paddingTop: duoState.statusTop + 'px', paddingBottom: duoState.bottom + 'px' }">
+		<view v-for="t in tabs" :key="t.key" class="side-item" @click="go(t)">
+			<image class="side-icon" :src="iconOf(t)" mode="aspectFit" />
+			<text :class="current == t.key ? 'side-text text-active' : 'side-text'">{{ t.text }}</text>
+		</view>
+	</view>
+	<view v-else class="wrap" :style="{ paddingBottom: bottom + 'px' }">
 		<view class="bar">
 			<view v-for="t in tabs" :key="t.key" :class="current == t.key ? 'item item-active' : 'item'" @click="go(t)">
 				<image class="icon" :src="iconOf(t)" mode="aspectFit" />
@@ -12,7 +19,7 @@
 </template>
 
 <script setup lang="uts">
-	import { SAFE_BOTTOM, rpx } from '@/utils/device.uts'
+	import { SAFE_BOTTOM, rpx, duoState, onDuoResize } from '@/utils/device.uts'
 	import { requireLogin } from '@/utils/auth.uts'
 
 	// isTab：是否原生 Tab 页（是用 switchTab，否用 navigateTo）
@@ -27,6 +34,9 @@
 		{ key: 'mine', text: '我的', path: '/pages/mine/index', isTab: true }
 	]
 	const bottom = SAFE_BOTTOM + rpx(8)
+
+	// iPhone Duo 右侧竖列宽度（px）；0 表示普通手机，用底部导航
+	const side = computed((): number => duoState.side)
 
 	// Tab 图标路径：选中用 <key>-active.png（金色），未选中用 <key>.png（灰色线框）
 	const iconOf = (t: Tab): string => `/static/tabbar/${t.key}${props.current == t.key ? '-active' : ''}.png`
@@ -43,6 +53,11 @@
 	onMounted(() => {
 		uni.hideTabBar({ animation: false, fail: (_) => {} })
 	})
+
+	// iPhone Duo 展开 / 合上 / 旋转时页面尺寸变化，重新计算右侧竖列（见 utils/device.uts）
+	onResize((_) => { onDuoResize() })
+	// 回到页面时也重算一次（在别的页面期间可能已展开或合上）
+	onShow(() => { onDuoResize() })
 </script>
 
 <style lang="scss">
@@ -53,4 +68,9 @@
 	.icon { width: 52rpx; height: 52rpx; }
 	.text { margin-top: 4rpx; white-space: nowrap; font-size: 22rpx; color: $v2-text-3; }
 	.text-active { color: $v2-text; font-weight: 700; }
+	/* iPhone Duo 右侧竖排：尺寸用 px（内屏很宽时 rpx 会被放大），宽度由脚本按右侧安全区绑定 */
+	.side { position: fixed; top: 0; right: 0; bottom: 0; z-index: 99; background-color: $v2-card; border-left: 1px solid $v2-line; align-items: center; }
+	.side-item { width: 64px; height: 64px; margin-top: 8px; align-items: center; justify-content: center; }
+	.side-icon { width: 26px; height: 26px; }
+	.side-text { margin-top: 3px; white-space: nowrap; font-size: 11px; color: $v2-text-3; }
 </style>

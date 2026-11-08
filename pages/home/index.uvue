@@ -1,7 +1,7 @@
 <template>
 	<!-- 首页（design/figma/v3 首页-出行.png）：头图轮播（标题 + 副标题叠在图上）；左「发售日历」竖排卡 + 右「藏品百科 / 藏馆」两块；
 	     花藏社区入口（底部导航不再有社区，入口放首页）；后台专区活动（横向卡片，有才显示）；收藏集市（深色卡片）；文章流；顶部搜索栏、侧边栏、底部导航 -->
-	<view class="page" :style="{ paddingBottom: tabbarSpace + 'px' }">
+	<view class="page" :style="{ paddingBottom: tabbarSpace + 'px', paddingRight: sideSpace + 'px' }">
 		<view v-if="loadError && home == null" class="state" :style="{ paddingTop: navHeight + 'px' }">
 			<list-status status="error" @retry="loadHome" />
 		</view>
@@ -143,13 +143,17 @@
 	import { baseHome, loadHomeCalendar, loadHomeBanners, loadLatestNotice, loadHomeMarket, getHomeMuseums, loadHomeZones, getArticleList, getArticleCategories } from '@/api/home.uts'
 	import { errorMessage } from '@/utils/validate.uts'
 	import { demoEnabled } from '@/utils/demo.uts'
-	import { STATUS_BAR_HEIGHT, TABBAR_SPACE, rpx } from '@/utils/device.uts'
+	import { TABBAR_SPACE, rpx, duoState, tabbarSpaceOf } from '@/utils/device.uts'
 
 	const MUSEUM_AFTER = 3
 	const PAGE_SIZE = 6
 
-	const tabbarSpace = TABBAR_SPACE
-	const navHeight = STATUS_BAR_HEIGHT + rpx(112)
+	// 底部导航占位（px）：普通手机为底部导航高度；iPhone Duo 导航在右侧，只留安全区
+	const tabbarSpace = computed((): number => tabbarSpaceOf())
+	// iPhone Duo 右侧竖列宽度（px），普通手机为 0：页面内容和吸顶元素右侧让出这一列
+	const sideSpace = computed((): number => duoState.side)
+	// 顶部导航高度、头图文字位置：随 iPhone Duo 展开 / 合上变化（普通手机按状态栏高度）
+	const navHeight = computed((): number => duoState.top + rpx(112))
 
 	const home = ref<HomeData | null>(null)
 	const loadError = ref(false)
@@ -165,7 +169,7 @@
 	const noticeTime = ref('')
 	const navSolid = ref(false)
 	// 头图文字的位置：状态栏 + 搜索栏下方
-	const heroTextTop = STATUS_BAR_HEIGHT + rpx(130)
+	const heroTextTop = computed((): number => duoState.top + rpx(130))
 
 	// 固定的活动入口（后台专区不足时补齐）：藏品百科、藏馆
 	const FIXED_ACTIVITIES: Zone[] = [

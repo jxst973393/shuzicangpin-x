@@ -60,9 +60,9 @@
 	import { handleShopOrderResult } from '@/utils/shop.uts'
 	import { requireRealName } from '@/utils/auth.uts'
 	import { errorMessage } from '@/utils/validate.uts'
-	import { STATUS_BAR_HEIGHT, SAFE_BOTTOM, rpx } from '@/utils/device.uts'
+	import { statusBarTop, SAFE_BOTTOM, rpx } from '@/utils/device.uts'
 
-	const statusBarHeight = STATUS_BAR_HEIGHT
+	const statusBarHeight = statusBarTop()
 	const bottomPad = SAFE_BOTTOM + rpx(16)
 	const services = ['3D体验', '兑换实物', '藏品图鉴', '七天无理由']
 	let itemId = ''

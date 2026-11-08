@@ -100,10 +100,10 @@
 	import { WenmaiGoods } from '@/types/index.uts'
 	import { authState, requireLogin } from '@/utils/auth.uts'
 	import { togglePostLike } from '@/utils/post-actions.uts'
-	import { STATUS_BAR_HEIGHT } from '@/utils/device.uts'
+	import { statusBarTop } from '@/utils/device.uts'
 
 	const PAGE_SIZE = 10
-	const statusBarHeight = STATUS_BAR_HEIGHT
+	const statusBarHeight = statusBarTop()
 
 	// 主页所属用户 ID（空表示本人）；isSelf 本人查看
 	let userId = ''

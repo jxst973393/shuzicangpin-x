@@ -1,7 +1,7 @@
 <template>
 	<!-- 二级页面通用顶部导航（design/发售日历.png 等）：状态栏占位 + 返回箭头 + 左对齐大标题 + 右侧插槽（right）；固定在顶部并自带等高占位 -->
 	<view>
-		<view class="nav" :style="{ paddingTop: statusBarHeight + 'px' }">
+		<view class="nav" :style="{ paddingTop: statusBarHeight + 'px', right: duoState.navRight + 'px' }">
 			<view class="bar">
 				<view class="back" @click="back">
 					<image class="back-icon" src="/static/images/common/icon-back.png" mode="aspectFit" />
@@ -17,19 +17,25 @@
 </template>
 
 <script setup lang="uts">
-	import { STATUS_BAR_HEIGHT, rpx } from '@/utils/device.uts'
+	import { rpx, duoState, onDuoResize } from '@/utils/device.uts'
 
 	defineProps<{ title: string }>()
 
-	const statusBarHeight = STATUS_BAR_HEIGHT
+	// 顶部上边距：随 iPhone Duo 展开 / 合上变化（普通手机 = 状态栏高度）
+	const statusBarHeight = computed((): number => duoState.top)
 	// 导航总高度：状态栏 + 导航栏 100rpx（页面里如需知道导航高度，用同样算法）
-	const navHeight = STATUS_BAR_HEIGHT + rpx(100)
+	const navHeight = computed((): number => duoState.top + rpx(100))
 
 	// 返回：有上一页就返回；直接打开（如分享、推送进入）没有上一页则回首页
 	const back = () => {
 		if (getCurrentPages().length > 1) uni.navigateBack({})
 		else uni.switchTab({ url: '/pages/home/index' })
 	}
+
+	// iPhone Duo 展开 / 合上 / 旋转时页面尺寸变化，重新计算右侧竖列（见 utils/device.uts）
+	onResize((_) => { onDuoResize() })
+	// 回到页面时也重算一次（在别的页面期间可能已展开或合上）
+	onShow(() => { onDuoResize() })
 </script>
 
 <style lang="scss">

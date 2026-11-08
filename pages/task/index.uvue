@@ -81,10 +81,10 @@
 <script setup lang="uts">
 	import { SignInfo, SignDay, TaskItem } from '@/types/index.uts'
 	import { getSignInfo, doSign, getTasks, claimTask } from '@/api/task.uts'
-	import { STATUS_BAR_HEIGHT } from '@/utils/device.uts'
+	import { statusBarTop } from '@/utils/device.uts'
 	import { toast, errorMessage } from '@/utils/validate.uts'
 
-	const statusBarHeight = STATUS_BAR_HEIGHT
+	const statusBarHeight = statusBarTop()
 	const info = ref<SignInfo | null>(null)
 	const loadError = ref(false)
 	const signing = ref(false)

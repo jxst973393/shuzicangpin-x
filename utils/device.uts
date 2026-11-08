@@ -14,3 +14,67 @@ export const TABBAR_SPACE: number = uni.rpx2px(180) + win.safeAreaInsets.bottom
 
 // 登录注册卡片距顶部：设计稿 508rpx，矮屏（如 iPhone SE）按屏高 28% 收缩，避免表单被挤出屏幕
 export const LOGIN_CARD_TOP: number = Math.min(uni.rpx2px(508), win.windowHeight * 0.28)
+
+// ============ iPhone Duo 适配 ============
+// Duo 的状态栏和摄像头是屏幕右侧的一条竖列（外屏，以及内屏横放时），系统会返回 safeAreaInsets.right > 0。
+// 普通 iPhone 本 App 锁竖屏，right 恒为 0；所以「iOS 手机 + 右侧安全区 ≥ 40」只会在 Duo 上成立，其他机型不受影响。
+// 此模式下：底部导航改成右侧竖排（放在状态栏下方），顶部导航和页面内容右侧让出这条竖列。
+// 展开 / 合上 / 旋转 Duo 时窗口尺寸会变：页面级 onResize 里调用 onDuoResize 重新计算（App 端没有 uni.onWindowResize）
+
+type DuoLayout = {
+	side: number // 右侧竖列宽度（px），0 表示不是 Duo 模式
+	statusTop: number // 右侧竖列里状态栏 / 摄像头占用的高度（px），右侧导航从这里往下排
+	bottom: number // 底部安全区（px）
+	navRight: number // 顶部导航右侧让位（px）：状态栏胶囊比竖列更宽，顶部要多让一些，避免盖住消息等按钮
+	top: number // 顶部导航的上边距（px）：普通手机 = 状态栏高度；Duo 展开竖放时状态栏在顶部，取系统安全区 top
+}
+
+// 计算当前窗口是否处于 Duo 右侧竖列模式；只在 iOS 手机上生效
+function calcDuoLayout(): DuoLayout {
+	const w = uni.getWindowInfo()
+	const d = uni.getDeviceInfo()
+	const isIOSPhone = (d.platform ?? '') == 'ios' && (d.deviceType ?? '') == 'phone'
+	const right = w.safeAreaInsets.right
+	const side = isIOSPhone && right >= 40 ? right : 0
+	// Duo 折叠 / 展开后 statusBarHeight 不会更新（实测一直是合上时的 2），安全区会更新；
+	// 只在 iOS 手机且安全区明显高于状态栏时（Duo 展开竖放）改用安全区 top，普通 iPhone 两者相等，不受影响
+	const safeTop = w.safeAreaInsets.top
+	const top = isIOSPhone && safeTop - STATUS_BAR_HEIGHT >= 20 ? safeTop : STATUS_BAR_HEIGHT
+	return { side: side, statusTop: side > 0 ? 165 : 0, bottom: w.safeAreaInsets.bottom, navRight: side > 0 ? side + 48 : 0, top: top } as DuoLayout
+}
+
+// 全局响应式状态：tab-bar、page-nav、nav-search 和一级页面读取它决定布局
+export const duoState = reactive(calcDuoLayout())
+
+// 重新计算并写回 duoState（窗口尺寸变化时调用）
+export function refreshDuoLayout() {
+	const l = calcDuoLayout()
+	duoState.side = l.side
+	duoState.statusTop = l.statusTop
+	duoState.bottom = l.bottom
+	duoState.navRight = l.navRight
+	duoState.top = l.top
+}
+
+// 启动时计算一次（App.uvue onLaunch 调用）。uni-app x 的 App 端没有 uni.onWindowResize，
+// 展开 / 合上 / 旋转由页面级 onResize 触发：tab-bar、page-nav、nav-search 组件里调用 refreshDuoLayout
+export function initDuoLayout() {
+	refreshDuoLayout()
+}
+
+// 页面尺寸变化时调用：立即算一次，系统安全区可能稍后才更新，延迟再算一次
+export function onDuoResize() {
+	refreshDuoLayout()
+	setTimeout(() => { refreshDuoLayout() }, 300)
+}
+
+// 顶部导航上边距（px）：替代 STATUS_BAR_HEIGHT，兼容 iPhone Duo 展开后状态栏位置变化；
+// 页面在 setup 里读一次即可（打开页面时的值），一直常驻的页面用 computed 读 duoState.top
+export function statusBarTop(): number {
+	return duoState.top
+}
+
+// 一级页面（带底部导航）底部需要留出的高度：Duo 模式导航在右侧，只留安全区
+export function tabbarSpaceOf(): number {
+	return duoState.side > 0 ? duoState.bottom + uni.rpx2px(24) : TABBAR_SPACE
+}

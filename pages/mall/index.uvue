@@ -1,7 +1,7 @@
 <template>
 	<!-- 商城（design/v2 M02）：顶部标题栏、轮播（标题叠在图上）、文脉专区 / 品牌专区两张卡、花藏精选（横向卡片）、
 	     花藏推荐（分类 Tab 吸顶 + 两列商品卡）；购物车需要登录 -->
-	<view class="page" :style="{ paddingTop: navHeight + 'px', paddingBottom: tabbarSpace + 'px' }">
+	<view class="page" :style="{ paddingTop: navHeight + 'px', paddingBottom: tabbarSpace + 'px', paddingRight: sideSpace + 'px' }">
 		<view v-if="loadError && mall == null" class="state">
 			<list-status status="error" @retry="loadMall" />
 		</view>
@@ -97,12 +97,12 @@
 		</view>
 
 		<!-- 吸顶分类副本 -->
-		<view v-if="tabsFixed" class="tabs tabs-fixed" :style="{ top: navHeight + 'px' }">
+		<view v-if="tabsFixed" class="tabs tabs-fixed" :style="{ top: navHeight + 'px', right: sideSpace + 'px' }">
 			<tab-switch v-model="category" :tabs="categories" @change="onCategoryChange" />
 		</view>
 
 		<!-- 顶部导航：侧边栏 + 「花藏」标题 + 购物车 + 搜索 -->
-		<view class="nav" :style="{ paddingTop: statusBarHeight + 'px' }">
+		<view class="nav" :style="{ paddingTop: statusBarHeight + 'px', right: navRight + 'px' }">
 			<view class="nav-bar">
 				<image class="icon-menu" src="/static/images/mine/icon-layers.png" mode="aspectFit" @click="showDrawer = true" />
 				<text class="nav-title">花藏</text>
@@ -126,13 +126,19 @@
 	import { openShop } from '@/utils/shop.uts'
 	import { errorMessage } from '@/utils/validate.uts'
 	import { baseMall, loadMallBanners, loadMallFeatured, loadMallWenmai, loadMallArt, loadCartCount, getGoodsList } from '@/api/mall.uts'
-	import { STATUS_BAR_HEIGHT, TABBAR_SPACE, rpx } from '@/utils/device.uts'
+	import { TABBAR_SPACE, rpx, duoState, tabbarSpaceOf } from '@/utils/device.uts'
 	import { authState } from '@/utils/auth.uts'
 
 	const PAGE_SIZE = 10
-	const statusBarHeight = STATUS_BAR_HEIGHT
-	const navHeight = STATUS_BAR_HEIGHT + rpx(100)
-	const tabbarSpace = TABBAR_SPACE
+	// 顶部上边距、导航高度：随 iPhone Duo 展开 / 合上变化（普通手机按状态栏高度）
+	const statusBarHeight = computed((): number => duoState.top)
+	const navHeight = computed((): number => duoState.top + rpx(100))
+	// 底部导航占位（px）：普通手机为底部导航高度；iPhone Duo 导航在右侧，只留安全区
+	const tabbarSpace = computed((): number => tabbarSpaceOf())
+	// iPhone Duo 右侧竖列宽度（px），普通手机为 0：页面内容和吸顶元素右侧让出这一列
+	const sideSpace = computed((): number => duoState.side)
+	// iPhone Duo 顶部导航右侧让位（含状态栏胶囊），普通手机为 0
+	const navRight = computed((): number => duoState.navRight)
 
 	const mall = ref<MallHome | null>(null)
 	const loadError = ref(false)
@@ -224,7 +230,7 @@
 	const toAllGoods = () => {
 		category.value = 'all'
 		onCategoryChange('all')
-		if (tabsTop > 0) uni.pageScrollTo({ scrollTop: tabsTop - navHeight, duration: 300 })
+		if (tabsTop > 0) uni.pageScrollTo({ scrollTop: tabsTop - navHeight.value, duration: 300 })
 	}
 
 	// 实体藏品：实物商品详情（实物商品列表无接口，暂进入示例商品）
@@ -299,7 +305,7 @@
 	// 切换分类：已吸顶时回到分类栏位置，避免停留在列表中间
 	const onCategoryChange = (_: string) => {
 		if (tabsFixed.value && tabsTop > 0) {
-			uni.pageScrollTo({ scrollTop: tabsTop - navHeight, duration: 0 })
+			uni.pageScrollTo({ scrollTop: tabsTop - navHeight.value, duration: 0 })
 		}
 		loadGoods(true)
 	}
@@ -325,7 +331,7 @@
 
 	onPageScroll((e: OnPageScrollOptions) => {
 		scrollTop = e.scrollTop
-		const fixed = tabsTop > 0 && scrollTop + navHeight >= tabsTop
+		const fixed = tabsTop > 0 && scrollTop + navHeight.value >= tabsTop
 		if (fixed != tabsFixed.value) tabsFixed.value = fixed
 	})
 </script>

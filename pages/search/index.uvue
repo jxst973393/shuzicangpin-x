@@ -74,12 +74,12 @@
 	import { togglePostLike } from '@/utils/post-actions.uts'
 	import { openMarketDetail } from '@/utils/market.uts'
 	import { FEATURE_MARKET } from '@/config/env.uts'
-	import { STATUS_BAR_HEIGHT } from '@/utils/device.uts'
+	import { statusBarTop } from '@/utils/device.uts'
 
 	const HISTORY_KEY = 'search_history'
 	const HISTORY_MAX = 10
 	const HOT_MAX = 8
-	const statusBarHeight = STATUS_BAR_HEIGHT
+	const statusBarHeight = statusBarTop()
 
 	// 集市关闭时不显示集市 Tab
 	const tabs: TabOption[] = FEATURE_MARKET
