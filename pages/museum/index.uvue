@@ -45,16 +45,16 @@
 
 		<view class="grid">
 			<view v-for="s in cells" :key="s.key" class="cell" @click="onCell(s)">
+				<!-- 展台（v3 藏馆，设计稿裁剪的临时图）：空位为红色展台（自带 + 和「添加藏品」），未解锁为银色展台（自带锁，文字由下方标签显示）；
+				     已放置的藏品立在红色展台上，收益面板盖住展台前沿 -->
+				<image :class="s.kind == 'locked' ? 'stand stand-locked' : 'stand'" :src="s.kind == 'locked' ? '/static/images/museum/temp-stand-locked.png' : '/static/images/museum/temp-stand-empty.png'" mode="aspectFit" />
 				<image v-if="s.image != ''" class="cell-img" :src="s.image" mode="aspectFit" />
-				<view v-else :class="s.kind == 'locked' ? 'cell-mark cell-mark-locked' : 'cell-mark'"><text class="cell-mark-text">{{ s.kind == 'locked' ? '🔒' : '+' }}</text></view>
-				<image :class="s.kind == 'locked' ? 'stand stand-locked' : 'stand'" src="/static/images/museum/temp-stand.png" mode="aspectFit" />
 				<!-- 已放置：收益信息面板（只有日收益时显示一行） -->
 				<view v-if="s.kind == 'item'" class="info">
 					<view class="info-row"><text class="info-text">基础收益 {{ s.daily }}</text><text v-if="s.boost != ''" class="info-text">增益 {{ s.boost }}</text></view>
 					<view v-if="s.remain != '' || s.expect != ''" class="info-row"><text class="info-text">{{ s.remain != '' ? `剩余 ${s.remain} 天` : '' }}</text><text class="info-text">{{ s.expect != '' ? `预计 ${s.expect}` : '' }}</text></view>
 				</view>
-				<view v-else-if="s.kind == 'empty'" class="label label-red"><text class="label-text">添加藏品</text></view>
-				<view v-else class="label label-dark"><text class="label-text">持有{{ s.need }}份即可解锁</text></view>
+				<view v-else-if="s.kind == 'locked'" class="label label-dark"><text class="label-text">持有{{ s.need }}份即可解锁</text></view>
 			</view>
 		</view>
 	</view>
@@ -225,14 +225,11 @@
 	.state { align-items: center; padding: 20rpx 0; }
 	.state-text { font-size: $font-sm; color: $v2-text-3; }
 	.grid { flex-direction: row; flex-wrap: wrap; padding: 24rpx 22rpx 0; }
-	.cell { width: 235rpx; height: 300rpx; margin-bottom: 24rpx; align-items: center; justify-content: flex-end; }
-	.cell-img { position: absolute; top: 0; left: 47rpx; width: 140rpx; height: 190rpx; }
-	.cell-mark { position: absolute; top: 70rpx; left: 77rpx; width: 80rpx; height: 80rpx; border-radius: 40rpx; background-color: $v3-hall-plus; align-items: center; justify-content: center; }
-	.cell-mark-locked { background-color: $v3-hall-lock; }
-	.cell-mark-text { font-size: 40rpx; color: $color-white; }
-	.stand { width: 210rpx; height: 95rpx; }
-	.stand-locked { opacity: 0.4; }
-	.label { position: absolute; bottom: 20rpx; padding: 6rpx 16rpx; border-radius: 10rpx; }
+	.cell { width: 235rpx; height: 320rpx; margin-bottom: 16rpx; align-items: center; justify-content: flex-end; }
+	.cell-img { position: absolute; top: 0; left: 52rpx; width: 130rpx; height: 190rpx; }
+	.stand { width: 234rpx; height: 176rpx; }
+	.stand-locked { width: 218rpx; height: 196rpx; }
+	.label { position: absolute; bottom: 14rpx; padding: 6rpx 16rpx; border-radius: 10rpx; }
 	.label-red { background-color: $color-hall-red; }
 	.label-info { background-color: $color-hall-red; border: 1rpx solid $color-hall-gold; }
 	.label-dark { background-color: $v3-hall-lock; }

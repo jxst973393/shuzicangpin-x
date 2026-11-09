@@ -1,5 +1,5 @@
 <template>
-	<!-- 商城（design/v2 M02）：顶部标题栏、轮播（标题叠在图上）、文脉专区 / 品牌专区两张卡、花藏精选（横向卡片）、
+	<!-- 商城（design/figma/v3 花藏.png）：顶部标题栏、轮播（标题 + 副标题叠在图上）、文脉专区 / 品牌专区两张图片卡、
 	     花藏推荐（分类 Tab 吸顶 + 两列商品卡）；购物车需要登录 -->
 	<view class="page" :style="{ paddingTop: navHeight + 'px', paddingBottom: tabbarSpace + 'px', paddingRight: sideSpace + 'px' }">
 		<view v-if="loadError && mall == null" class="state">
@@ -25,55 +25,22 @@
 				</view>
 			</view>
 
-			<!-- 文脉专区（积分兑换）/ 品牌专区（实体藏品） -->
+			<!-- 文脉专区 / 品牌专区（v3 花藏：整张图片卡 + 标题 / 副标题 + 右下角箭头；背景为设计稿裁剪的临时图，待切图替换）
+			     v3 不再有「花藏精选」横向卡片，精选商品在下方「花藏推荐」中展示 -->
 			<view class="zones">
 				<view class="zone" @click="toWenmai">
-					<view class="zone-head">
-						<text class="zone-title">文脉专区</text>
-						<text class="zone-sub">积分兑换</text>
-						<text class="zone-arrow">›</text>
-					</view>
-					<view class="zone-body">
-						<view v-for="w in wenmaiShown" :key="w.id" class="zone-item">
-							<image class="zone-img" :src="w.cover" mode="aspectFill" />
-							<text class="zone-name">{{ w.author.name }}</text>
-						</view>
-					</view>
+					<image class="zone-bg" src="/static/images/mall/temp-zone-wenmai.png" mode="aspectFill" />
+					<text class="zone-title">文脉专区</text>
+					<text class="zone-sub">发现中华文明脉络</text>
+					<view class="zone-go"><text class="zone-go-text">↗</text></view>
 				</view>
 				<view class="zone" @click="toArt">
-					<view class="zone-head">
-						<text class="zone-title">品牌专区</text>
-						<text class="zone-sub">实体藏品</text>
-						<text class="zone-arrow">›</text>
-					</view>
-					<view class="zone-body">
-						<view v-for="a in artShown" :key="a.id" class="zone-item">
-							<image class="zone-img" :src="a.cover" mode="aspectFill" />
-							<text class="zone-name">{{ a.name }}</text>
-						</view>
-					</view>
+					<image class="zone-bg" src="/static/images/mall/temp-zone-brand.png" mode="aspectFill" />
+					<text class="zone-title">品牌专区</text>
+					<text class="zone-sub">匠心品牌精选</text>
+					<view class="zone-go"><text class="zone-go-text">↗</text></view>
 				</view>
 			</view>
-
-			<!-- 花藏精选：横向卡片（图 + 名称 + 类型标签 + 价格） -->
-			<view v-if="featuredReady && featured.length > 0" class="section-head">
-				<text class="section-title">花藏精选</text>
-				<text class="section-more" @click="toAllGoods">更多 ›</text>
-			</view>
-			<scroll-view v-if="featuredReady && featured.length > 0" class="featured" direction="horizontal" :show-scrollbar="false">
-				<view class="featured-track">
-					<view v-for="f in featured" :key="f.id" class="featured-card" @click="openDetail(f)">
-						<image class="featured-img" :src="f.cover" mode="aspectFill" />
-						<view class="featured-body">
-							<text class="featured-name">{{ f.name }}</text>
-							<view class="featured-row">
-								<text :class="f.type == 'physical' ? 'type-tag type-tag-gold' : 'type-tag'">{{ f.type == 'physical' ? '实物藏品' : '数字藏品' }}</text>
-								<price-text :price="f.price" :price-type="f.priceType" />
-							</view>
-						</view>
-					</view>
-				</view>
-			</scroll-view>
 
 			<!-- 花藏推荐：分类（滚动经过后由下方固定副本接替，模拟吸顶） -->
 			<view class="section-head">
@@ -125,7 +92,7 @@
 	import { MallHome, Goods, PageResult, TabOption, Banner, WenmaiZoneItem, ArtZoneItem } from '@/types/index.uts'
 	import { openShop } from '@/utils/shop.uts'
 	import { errorMessage } from '@/utils/validate.uts'
-	import { baseMall, loadMallBanners, loadMallFeatured, loadMallWenmai, loadMallArt, loadCartCount, getGoodsList } from '@/api/mall.uts'
+	import { baseMall, loadMallBanners, loadCartCount, getGoodsList } from '@/api/mall.uts'
 	import { TABBAR_SPACE, rpx, duoState, tabbarSpaceOf } from '@/utils/device.uts'
 	import { authState } from '@/utils/auth.uts'
 
@@ -223,8 +190,6 @@
 	const toWenmai = () => { openShop('/pages/wenmai/index') }
 
 	// 专区卡里各显示前两个
-	const wenmaiShown = computed((): WenmaiZoneItem[] => (mall.value?.wenmaiZone ?? ([] as WenmaiZoneItem[])).slice(0, 2))
-	const artShown = computed((): ArtZoneItem[] => (mall.value?.artZone ?? ([] as ArtZoneItem[])).slice(0, 2))
 
 	// 「更多」：切到推荐列表的「全部」并滚到分类处
 	const toAllGoods = () => {
@@ -268,17 +233,7 @@
 				measureTabs()
 			}, 50)
 		}).catch((e) => { console.log('[商城] 轮播失败', errorMessage(e)) })
-		loadMallFeatured().then((v: Goods[]) => {
-			featuredReady.value = false
-			setTimeout(() => {
-				featured.value = v
-				featuredIndex.value = 0
-				featuredKey.value++
-				featuredReady.value = true
-			}, 50)
-		}).catch((e) => { console.log('[商城] 花藏精选失败', errorMessage(e)) })
-		loadMallWenmai().then((v: WenmaiZoneItem[]) => { const m = mall.value; if (m != null) m.wenmaiZone = v }).catch((e) => { console.log('[商城] 文脉专区失败', errorMessage(e)) })
-		loadMallArt().then((v: ArtZoneItem[]) => { const m = mall.value; if (m != null) m.artZone = v }).catch((e) => { console.log('[商城] 原创艺术失败', errorMessage(e)) })
+		// v3 不再展示花藏精选、专区商品缩略图，不再请求这三个接口（loadMallFeatured / loadMallWenmai / loadMallArt）
 		loadCartCount().then((v: number) => { const m = mall.value; if (m != null) m.cartCount = v }).catch((e) => { console.log('[商城] 购物车数量失败', errorMessage(e)) })
 	}
 
@@ -365,15 +320,12 @@
 
 	/* 专区 */
 	.zones { flex-direction: row; justify-content: space-between; padding: 32rpx 32rpx 0; }
-	.zone { width: 332rpx; padding: 20rpx 20rpx 18rpx; border-radius: $v2-radius-lg; background-color: $v2-card; box-shadow: $v2-shadow-card; }
-	.zone-head { flex-direction: row; align-items: center; }
-	.zone-title { font-size: 30rpx; font-weight: 700; color: $v2-text; white-space: nowrap; }
-	.zone-sub { flex: 1; margin-left: 10rpx; font-size: 20rpx; color: $v2-text-3; white-space: nowrap; }
-	.zone-arrow { font-size: 30rpx; color: $v2-text-3; }
-	.zone-body { flex-direction: row; justify-content: space-between; margin-top: 18rpx; }
-	.zone-item { width: 140rpx; }
-	.zone-img { width: 140rpx; height: 132rpx; border-radius: 12rpx; background-color: $v2-line; }
-	.zone-name { margin-top: 8rpx; font-size: 20rpx; color: $v2-text-2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.zone { width: 332rpx; height: 260rpx; padding: 32rpx 28rpx; border-radius: $v2-radius-lg; overflow: hidden; }
+	.zone-bg { position: absolute; left: 0; top: 0; width: 332rpx; height: 260rpx; }
+	.zone-title { font-size: 32rpx; font-weight: 700; color: $color-white; white-space: nowrap; }
+	.zone-sub { margin-top: 10rpx; font-size: 22rpx; color: $color-white-60; white-space: nowrap; }
+	.zone-go { position: absolute; right: 16rpx; bottom: 16rpx; width: 44rpx; height: 44rpx; border-radius: 22rpx; background-color: $v2-white-80; align-items: center; justify-content: center; }
+	.zone-go-text { font-size: 24rpx; color: $v2-text; }
 
 	/* 分区标题 */
 	.section-head { flex-direction: row; align-items: center; padding: 40rpx 32rpx 20rpx; }

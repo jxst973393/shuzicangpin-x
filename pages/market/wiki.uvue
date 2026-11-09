@@ -24,7 +24,8 @@
 							<text :class="g.goods.price == '' ? 'tag tag-off' : 'tag'">{{ g.goods.price == '' ? '已退市' : '流通中' }}</text>
 						</view>
 						<view class="limit"><limit-tag :count="g.goods.totalSupply" /></view>
-						<text v-if="g.goods.price != ''" class="price">¥{{ g.goods.price }}</text>
+						<!-- 已退市也占一行（显示「暂无在售」），保证两列卡片等高 -->
+						<text class="price">{{ g.goods.price != '' ? `¥${g.goods.price}` : '暂无在售' }}</text>
 						<!-- 创作者（接口返回时显示） -->
 						<view v-if="g.goods.creatorName != ''" class="creator">
 							<image class="creator-avatar" :src="g.goods.creatorAvatar" mode="aspectFill" />
