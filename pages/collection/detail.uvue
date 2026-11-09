@@ -4,10 +4,11 @@
 	     底部固定：价格 + 寄售 + 主按钮（文案与可用状态由后端 buttonStatusCode 决定）
 	     入口：商城商品、花藏精选、发售日历；参数 id = 藏品 ID -->
 	<view class="page">
-		<!-- 顶部操作（悬浮在封面上） -->
-		<view :class="navSolid ? 'nav nav-solid' : 'nav'" :style="{ paddingTop: statusBarHeight + 'px' }">
+		<!-- 顶部导航（v3 藏品集市-3：白底，返回 + 「花藏」+ 购物车 / 收藏 / 分享），封面在导航下方 -->
+		<view class="nav nav-solid" :style="{ paddingTop: statusBarHeight + 'px' }">
 			<view class="nav-bar">
 				<view class="nav-btn" @click="back"><image class="nav-back" src="/static/images/common/icon-back.png" mode="aspectFit" /></view>
+				<text class="nav-title">花藏</text>
 				<view class="nav-space" />
 				<view class="nav-btn" @click="toCart"><image class="nav-img" src="/static/images/mall/icon-cart.png" mode="aspectFit" /></view>
 				<view class="nav-btn" @click="onFavorite"><image class="nav-img" :src="detail?.favorited == true ? '/static/images/common/icon-star-on.png' : '/static/images/common/icon-star.png'" mode="aspectFit" /></view>
@@ -21,7 +22,7 @@
 
 		<view v-else>
 			<!-- 封面：正方形铺满到顶部，导航按钮悬浮其上（圆形半透明底保证看得清）；点击可预览原图 -->
-			<view class="cover-wrap">
+			<view class="cover-wrap" :style="{ paddingTop: navHeight + 'px' }">
 				<image class="cover" :src="d.cover" mode="aspectFill" @click="previewCover" />
 				<!-- 3D：后端返回模型地址时显示 -->
 				<view v-if="d.modelUrl != ''" class="btn-3d" @click="open3d"><text class="btn-3d-text">◎ 3D 鉴赏</text></view>
@@ -31,14 +32,13 @@
 			<view class="base">
 				<view class="price-row">
 					<text class="price-unit">¥</text>
-					<text class="price">{{ currentPrice }}</text>
+					<text class="price">{{ shortPrice(currentPrice) }}</text>
 					<view v-if="currentLimit > 0" class="stock"><text class="stock-text">每人限购{{ currentLimit }}件</text></view>
 					<view class="price-space" />
 					<text v-if="d.soldPercent > 0" class="sold">已售 {{ soldText }}%</text>
 				</view>
 				<view class="name-row">
 					<text class="name">{{ d.name }}</text>
-					<limit-tag :count="d.totalSupply" />
 				</view>
 				<text v-if="briefDesc != ''" class="brief">{{ briefDesc }}</text>
 				<!-- 发售阶段步骤条（design：①②③ + 第 N 期限量售卖 X 份 + 本期），点击查看发售历程 -->
@@ -54,11 +54,11 @@
 				</view>
 			</view>
 
-			<!-- 特色条（design/v2 M04）：3D 体验 / 实物权益 / 藏品图鉴 / 购买须知 -->
+			<!-- 特色条（v3 藏品集市-3）：3D 体验 / 兑换实物 / 藏品图鉴 / 购买须知 -->
 			<view class="features">
 				<text class="feature" @click="open3d">◈ 3D体验</text>
-				<text class="feature">◎ 实物权益</text>
-				<text class="feature">◉ 藏品图鉴</text>
+				<text class="feature" @click="explainExchange">◎ 兑换实物</text>
+				<text class="feature" @click="toHandbook">◉ 藏品图鉴</text>
 				<text class="feature" @click="openBuyPolicy">◷ 购买须知</text>
 			</view>
 
@@ -71,7 +71,7 @@
 						<text class="stat-label">发行量</text>
 					</view>
 					<view class="stat">
-						<text class="stat-value">{{ currentPrice }}</text>
+						<text class="stat-value">{{ shortPrice(currentPrice) }}</text>
 						<text class="stat-label">发行单价</text>
 					</view>
 					<view class="stat">
@@ -143,7 +143,7 @@
 			<view class="bar">
 				<view class="bar-price">
 					<text class="bar-unit">¥</text>
-					<text class="bar-value">{{ currentPrice }}</text>
+					<text class="bar-value">{{ shortPrice(currentPrice) }}</text>
 				</view>
 				<view class="bar-btn bar-btn-gray" @click="toSell">
 					<text class="bar-btn-text bar-btn-text-gray">寄售</text>
@@ -375,8 +375,16 @@
 
 	// 封面大图预览
 	// 滚过封面一段距离后导航改为白底，避免按钮压在正文上
-	const navSolid = ref(false)
-	onPageScroll((e: OnPageScrollOptions) => { navSolid.value = e.scrollTop > rpx(500) })
+	// 导航总高度（状态栏 + 88rpx），封面从导航下方开始
+	const navHeight = statusBarHeight + rpx(88)
+	// 价格去掉末尾 .00（设计稿「¥188」）
+	const shortPrice = (p: string): string => p.endsWith('.00') ? p.substring(0, p.length - 3) : p
+	// 兑换实物说明：持有后在「我的藏品」详情里申请兑换（实物、物流见 pages/exchange）
+	const explainExchange = () => {
+		uni.showModal({ title: '兑换实物', content: '购买后可在「我的 → 藏品库」中打开该藏品，申请兑换对应实物（需支付运费）。', showCancel: false, confirmText: '知道了' })
+	}
+	// 藏品图鉴
+	const toHandbook = () => { uni.navigateTo({ url: '/pages/handbook/index' }) }
 
 	const previewCover = () => {
 		const d = detail.value
@@ -499,22 +507,23 @@
 	.page { background-color: $v2-bg; padding-bottom: 300rpx; }
 	.nav { position: fixed; top: 0; left: 0; right: 0; z-index: 90; }
 	.nav-bar { height: 88rpx; flex-direction: row; align-items: center; padding: 0 12rpx; }
-	.nav-solid { background-color: $v2-bg; box-shadow: $v2-shadow-card; }
-	.nav-btn { width: 64rpx; height: 64rpx; margin: 0 6rpx; border-radius: 32rpx; background-color: $color-nav-float-bg; align-items: center; justify-content: center; }
+	.nav-solid { background-color: $v2-card; }
+	.nav-btn { width: 64rpx; height: 64rpx; margin: 0 6rpx; align-items: center; justify-content: center; }
+	.nav-title { margin-left: 8rpx; font-size: 34rpx; font-weight: 700; color: $v2-text; }
 	.nav-img { width: 36rpx; height: 36rpx; }
 	.nav-back { width: 24rpx; height: 34rpx; }
 	.nav-space { flex: 1; }
 	.nav-icon { font-size: $font-xl; color: $color-text; }
 	.state { align-items: center; }
 	.cover-wrap { background-color: $color-detail-cover-bg; align-items: center; }
-	.cover { width: 750rpx; height: 750rpx; }
+	.cover { width: 750rpx; height: 600rpx; }
 	.btn-3d { position: absolute; right: 32rpx; bottom: 48rpx; height: 60rpx; padding: 0 24rpx; border-radius: $radius-pill; background-color: $v3-stage-pill; justify-content: center; }
 	.btn-3d-text { font-size: 24rpx; color: $color-white; }
 
 	.base { padding: 32rpx 32rpx 28rpx; margin-top: -24rpx; border-top-left-radius: $v2-radius-lg; border-top-right-radius: $v2-radius-lg; background-color: $v2-card; }
 	.price-row { flex-direction: row; align-items: flex-end; }
-	.price-unit { font-size: 30rpx; color: $v2-text; margin-bottom: 8rpx; font-weight: 700; }
-	.price { font-size: 52rpx; font-weight: 700; color: $v2-text; }
+	.price-unit { font-size: 26rpx; color: $v2-text; margin-bottom: 6rpx; font-weight: 700; }
+	.price { font-size: 44rpx; font-weight: 700; color: $v2-text; }
 	.name-row { margin-top: 10rpx; flex-direction: row; align-items: center; }
 	.name { font-size: 34rpx; font-weight: 700; color: $v2-text; margin-right: 16rpx; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 480rpx; }
 	.price-space { flex: 1; }
@@ -545,7 +554,7 @@
 	.block-row { flex-direction: row; align-items: center; }
 	.stats { flex-direction: row; align-items: center; }
 	.stat { flex: 1; align-items: center; }
-	.stat-value { font-size: 32rpx; color: $v2-text; font-weight: 700; white-space: nowrap; }
+	.stat-value { font-size: 30rpx; color: $v2-text; font-weight: 700; white-space: nowrap; }
 	.stat-label { margin-top: 8rpx; font-size: 24rpx; color: $v2-text-2; }
 	.deposit { margin-top: 24rpx; padding: 16rpx 18rpx; border-radius: $v2-radius-card; background-color: $v2-bg; flex-direction: row; align-items: center; }
 	.deposit-title { font-size: $font-sm; color: $color-text; font-weight: 500; }

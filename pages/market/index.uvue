@@ -25,6 +25,8 @@
 		<scroll-view class="cats" direction="horizontal" :show-scrollbar="false">
 			<view class="cats-track">
 				<view :class="liked ? 'cat cat-on' : 'cat'" @click="selectLiked"><text :class="liked ? 'cat-name cat-name-on' : 'cat-name'">关注</text></view>
+				<!-- 全部系列（v3 藏品集市：关注 / 全部 / 各系列），默认选中 -->
+				<view :class="!liked && currentCat == ALL_CAT ? 'cat cat-on' : 'cat'" @click="selectCat(ALL_CAT)"><text :class="!liked && currentCat == ALL_CAT ? 'cat-name cat-name-on' : 'cat-name'">全部</text></view>
 				<view v-for="c in categories" :key="c.id" :class="!liked && c.id == currentCat ? 'cat cat-on' : 'cat'" @click="selectCat(c.id)">
 					<text :class="!liked && c.id == currentCat ? 'cat-name cat-name-on' : 'cat-name'">{{ c.name }}</text>
 				</view>
@@ -192,6 +194,20 @@
 	// 进入市场详情
 	const openDetail = (g: MarketGoods) => { openMarketDetail(g.id) }
 
+	// 「全部」系列的分类 ID 占位（接口要求 categoryId，选「全部」时逐个系列请求再合并）
+	const ALL_CAT = '__all__'
+
+	// 取当前系列的藏品；「全部」时按系列顺序逐个请求并按藏品 ID 去重
+	async function fetchGoods(marketType: string, field: string, order: string): Promise<MarketGoods[]> {
+		if (currentCat.value != ALL_CAT) return await getMarketGoods(currentCat.value, marketType, field, order)
+		const all: MarketGoods[] = []
+		for (let i = 0; i < categories.value.length; i++) {
+			const list = await getMarketGoods(categories.value[i].id, marketType, field, order)
+			list.forEach((g: MarketGoods) => { if (!all.some((x: MarketGoods): boolean => x.id == g.id)) all.push(g) })
+		}
+		return all
+	}
+
 	// 加载当前分类的藏品
 	async function loadGoods(): Promise<void> {
 		const id = ++reqId
@@ -201,7 +217,7 @@
 			const marketType = liked.value ? '999' : mtype.value
 			const field = s == 'priceAsc' || s == 'priceDesc' ? 'floorPrice' : (s == 'change' ? 'changeRate24h' : '')
 			const order = s == 'priceAsc' ? 'asc' : (field != '' ? 'desc' : '')
-			const list = await getMarketGoods(currentCat.value, marketType, field, order)
+			const list = await fetchGoods(marketType, field, order)
 			if (id != reqId) return
 			goods.value = list
 			status.value = 'done'
@@ -224,7 +240,7 @@
 		try {
 			categories.value = await getMarketCategories()
 			if (categories.value.length == 0) { goods.value = []; status.value = 'done'; return }
-			currentCat.value = categories.value[0].id
+			currentCat.value = ALL_CAT
 			await loadGoods()
 		} catch (e) {
 			status.value = 'error'

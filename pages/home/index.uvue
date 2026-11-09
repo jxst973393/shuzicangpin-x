@@ -13,6 +13,8 @@
 					<swiper-item v-for="b in banners" :key="b.id">
 						<view class="hero-item" @click="onBanner(b)">
 							<image class="hero-img" :src="b.image" mode="aspectFill" />
+							<!-- 左侧浅色渐变：后台轮播图明暗不一，保证深色标题可读（设计稿头图为浅色底） -->
+							<view class="hero-shade" />
 							<view class="hero-text" :style="{ top: heroTextTop + 'px' }">
 								<text class="hero-title">{{ b.title }}</text>
 								<text v-if="b.subtitle != ''" class="hero-sub">{{ b.subtitle }}</text>
@@ -62,7 +64,7 @@
 						<text class="tile-sub">查看更多 ›</text>
 					</view>
 					<view class="fill" />
-					<text class="box-more" @click="toActivities">更多活动 ›</text>
+					<text class="box-more" @click="toActivities">查看更多 ›</text>
 				</view>
 			</view>
 
@@ -93,12 +95,26 @@
 					<text class="market-title">收藏集市</text>
 					<text class="market-more" @click="toMarket">查看更多 ›</text>
 				</view>
+				<!-- 成交滚动条（design 首页-出行：两行半透明胶囊，第二行错开）；没有成交记录时不显示 -->
+				<scroll-view v-if="tickerRows[0].length > 0" class="ticker-scroll" direction="horizontal" :show-scrollbar="false">
+					<view class="ticker-track">
+						<view v-for="(t, i) in tickerRows[0]" :key="i" class="ticker-chip"><text class="ticker-text">{{ t }}</text></view>
+					</view>
+				</scroll-view>
+				<scroll-view v-if="tickerRows[1].length > 0" class="ticker-scroll ticker-scroll-2" direction="horizontal" :show-scrollbar="false">
+					<view class="ticker-track ticker-track-2">
+						<view v-for="(t, i) in tickerRows[1]" :key="i" class="ticker-chip"><text class="ticker-text">{{ t }}</text></view>
+					</view>
+				</scroll-view>
 				<scroll-view class="market-scroll" direction="horizontal" :show-scrollbar="false">
 					<view class="market-track">
 						<view v-for="m in marketList" :key="m.id" class="market-item" @click="toMarket">
 							<image class="market-img" :src="m.cover" mode="aspectFill" />
 							<text class="market-name">{{ m.name }}</text>
-							<text v-if="m.desc != ''" class="market-desc">{{ m.desc }}</text>
+							<view class="market-row">
+								<text class="market-price">{{ m.price != '' ? `¥${shortPrice(m.price)}` : m.desc }}</text>
+								<text v-if="m.change != ''" :class="isRise(m.change) ? 'market-change market-up' : 'market-change market-down'">{{ changeText(m.change) }}</text>
+							</view>
 						</view>
 					</view>
 				</scroll-view>
@@ -140,7 +156,7 @@
 	import { handleDrawerSelect, openMessages } from '@/utils/drawer.uts'
 	import { authState, requireLogin } from '@/utils/auth.uts'
 	import { TabOption, ArticleCategory, HomeData, Article, PageResult, Zone, Banner, CalendarItem, MarketItem, MuseumItem } from '@/types/index.uts'
-	import { baseHome, loadHomeCalendar, loadHomeBanners, loadLatestNotice, loadHomeMarket, getHomeMuseums, loadHomeZones, getArticleList, getArticleCategories } from '@/api/home.uts'
+	import { baseHome, loadHomeCalendar, loadHomeBanners, loadLatestNotice, loadHomeMarket, loadHomeTicker, getHomeMuseums, loadHomeZones, getArticleList, getArticleCategories } from '@/api/home.uts'
 	import { errorMessage } from '@/utils/validate.uts'
 	import { demoEnabled } from '@/utils/demo.uts'
 	import { TABBAR_SPACE, rpx, duoState, tabbarSpaceOf } from '@/utils/device.uts'
@@ -207,17 +223,35 @@
 	// 收藏集市藏品 / 博物馆卡片（模板不直接强制解包 home!）
 	const marketList = computed((): MarketItem[] => home.value?.market ?? ([] as MarketItem[]))
 	const museums = computed((): MuseumItem[] => home.value?.museums ?? ([] as MuseumItem[]))
+	// 成交滚动条分两行（奇偶交替），对应设计稿上下两排胶囊
+	const tickerRows = computed((): string[][] => {
+		const all = home.value?.ticker ?? ([] as string[])
+		const a: string[] = []
+		const b: string[] = []
+		all.forEach((t: string, i: number) => { if (i % 2 == 0) a.push(t); else b.push(t) })
+		return [a, b]
+	})
+
+	// 卡片价格去掉末尾的 .00（设计稿「¥152」）
+	const shortPrice = (p: string): string => p.endsWith('.00') ? p.substring(0, p.length - 3) : p
+	// 涨跌幅是否为上涨（以 - 开头为下跌）
+	const isRise = (change: string): boolean => !change.startsWith('-')
+	// 涨跌幅显示：箭头 + 去掉正负号的百分比，如「↗ 1.3%」「↘ 1.3%」
+	const changeText = (change: string): string => {
+		const v = change.replace('+', '').replace('-', '')
+		return `${isRise(change) ? '↗' : '↘'} ${v.endsWith('%') ? v : v + '%'}`
+	}
 
 	// 花藏社区（仍在原生 tabBar 列表里，用 switchTab 进入）
 	const toCommunity = () => { uni.switchTab({ url: '/pages/community/index' }) }
 
-	// 发售日历卡片上方的时间「09-08 15:40」（saleTime 为毫秒时间戳字符串）
+	// 发售日历卡片上方的时间「2026-09-08 15:40」（saleTime 为毫秒时间戳字符串）
 	const calendarTime = (c: CalendarItem): string => {
 		const ts = parseInt(c.saleTime)
 		if (isNaN(ts) || ts <= 0) return ''
 		const d = new Date(ts)
 		const p = (n: number): string => n < 10 ? `0${n}` : `${n}`
-		return `${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`
+		return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`
 	}
 
 	// 更多活动「更多」：进合成活动 / 活动中心
@@ -295,7 +329,13 @@
 				noticeTime.value = n.publishTime.substring(0, 10)
 			}
 		}).catch((e) => { console.log('[首页] 公告失败', errorMessage(e)) })
-		loadHomeMarket().then((v: MarketItem[]) => { const h = home.value; if (h != null && v.length > 0) h.market = v }).catch((e) => { console.log('[首页] 集市失败', errorMessage(e)) })
+		loadHomeMarket().then((v: MarketItem[]) => {
+			const h = home.value
+			if (h == null || v.length == 0) return
+			h.market = v
+			// 集市藏品到了再取成交滚动条（依赖藏品 ID）
+			loadHomeTicker(v).then((t: string[]) => { const hh = home.value; if (hh != null && t.length > 0) hh.ticker = t }).catch((e) => { console.log('[首页] 成交滚动条失败', errorMessage(e)) })
+		}).catch((e) => { console.log('[首页] 集市失败', errorMessage(e)) })
 		getHomeMuseums().then((v: MuseumItem[]) => { const h = home.value; if (h != null) h.museums = v }).catch((e) => { console.log('[首页] 博物馆卡片失败', errorMessage(e)) })
 		loadHomeZones().then((v: Zone[]) => { const h = home.value; if (h != null && v.length > 0) h.zones = v }).catch((e) => { console.log('[首页] 专区失败', errorMessage(e)) })
 	}
@@ -369,6 +409,7 @@
 	.hero-swiper { height: 460rpx; }
 	.hero-item { width: 750rpx; height: 460rpx; }
 	.hero-img { position: absolute; left: 0; top: 0; width: 750rpx; height: 460rpx; }
+	.hero-shade { position: absolute; left: 0; top: 0; width: 560rpx; height: 460rpx; background-image: linear-gradient(to right, $v3-hero-shade, $v3-transparent); }
 	.hero-text { position: absolute; left: 32rpx; width: 440rpx; }
 	.hero-title { font-size: 36rpx; font-weight: 700; color: $v2-text; line-height: 50rpx; }
 	.hero-sub { margin-top: 12rpx; font-size: 26rpx; color: $v2-text-2; line-height: 36rpx; }
@@ -393,7 +434,7 @@
 	.cal-entry { margin-top: 16rpx; }
 	.cal-time-row { flex-direction: row; align-items: center; }
 	.cal-dot { width: 10rpx; height: 10rpx; border-radius: 5rpx; background-color: $v2-gold; }
-	.cal-time { margin-left: 12rpx; font-size: 22rpx; color: $v2-text-2; white-space: nowrap; }
+	.cal-time { margin-left: 12rpx; font-size: 24rpx; color: $v2-text-2; white-space: nowrap; }
 	.cal-row { flex-direction: row; margin-top: 12rpx; padding-left: 22rpx; border-left: 2rpx dashed $v2-gold-light; margin-left: 4rpx; }
 	.cal-img { width: 104rpx; height: 104rpx; border-radius: 12rpx; background-color: $v2-line; }
 	.cal-info { flex: 1; margin-left: 14rpx; height: 104rpx; justify-content: space-between; }
@@ -427,14 +468,25 @@
 	/* 收藏集市：深色卡片 */
 	.market { margin: 32rpx 32rpx 0; padding: 28rpx 0 28rpx; border-radius: $v2-radius-lg; background-color: $v2-dark; }
 	.market-head { flex-direction: row; align-items: center; justify-content: space-between; padding: 0 28rpx; }
-	.market-title { font-size: 36rpx; font-weight: 700; color: $color-white; letter-spacing: 4rpx; }
+	.market-title { font-size: 36rpx; font-weight: 700; color: $color-white; }
 	.market-more { font-size: 24rpx; color: $color-white; }
-	.market-scroll { width: 686rpx; height: 260rpx; margin-top: 24rpx; }
+	/* 成交滚动条：半透明胶囊两行，第二行向左错开 */
+	.ticker-scroll { width: 686rpx; height: 40rpx; margin-top: 20rpx; }
+	.ticker-scroll-2 { margin-top: 10rpx; }
+	.ticker-track { flex-direction: row; padding-left: 28rpx; }
+	.ticker-track-2 { padding-left: 0; }
+	.ticker-chip { height: 40rpx; margin-right: 14rpx; padding: 0 18rpx; border-radius: 20rpx; background-color: $v3-ticker-bg; justify-content: center; }
+	.ticker-text { font-size: 20rpx; color: $color-white-60; white-space: nowrap; }
+	.market-scroll { width: 686rpx; height: 252rpx; margin-top: 20rpx; }
 	.market-track { flex-direction: row; padding: 0 28rpx; }
-	.market-item { width: 168rpx; margin-right: 16rpx; padding: 8rpx 8rpx 12rpx; border-radius: 12rpx; background-color: $v2-white-80; }
+	.market-item { width: 172rpx; margin-right: 16rpx; padding: 10rpx 10rpx 12rpx; border-radius: 12rpx; background-color: $v2-white-80; }
 	.market-img { width: 152rpx; height: 152rpx; border-radius: 8rpx; }
-	.market-name { margin-top: 8rpx; font-size: 22rpx; color: $v2-text; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-	.market-desc { margin-top: 2rpx; font-size: 20rpx; color: $v2-text-2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.market-name { margin-top: 10rpx; font-size: 22rpx; color: $v2-text-2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.market-row { margin-top: 4rpx; flex-direction: row; align-items: center; justify-content: space-between; }
+	.market-price { font-size: 24rpx; color: $v2-text; white-space: nowrap; }
+	.market-change { font-size: 18rpx; white-space: nowrap; }
+	.market-up { color: $v3-up; }
+	.market-down { color: $v3-down; }
 
 	/* 文章 */
 	.article-tabs { width: 750rpx; height: 88rpx; margin-top: 24rpx; padding: 0 32rpx; }

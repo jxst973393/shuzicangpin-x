@@ -34,6 +34,7 @@
 				<!-- 会员中心：任务中心 / 签到中心 -->
 				<view class="member">
 					<view class="member-head" @click="go('/pages/task/index')">
+						<image class="member-v" src="/static/images/mine/temp-member-v.png" mode="aspectFit" />
 						<text class="member-title">会员中心</text>
 						<text class="member-sub">当前等级LV{{ h.level }}</text>
 						<view class="fill" />
@@ -43,10 +44,13 @@
 						<view class="member-tile member-tile-1" @click="go('/pages/task/index')">
 							<text class="member-tile-title">任务中心</text>
 							<text class="member-tile-sub">{{ taskOngoing > 0 ? `${taskOngoing}个进行中` : '完成任务领成长值' }}</text>
+							<!-- 插图为设计稿裁剪的临时图，待设计方切图替换 -->
+							<image class="member-art" src="/static/images/mine/temp-crown.png" mode="aspectFit" />
 						</view>
 						<view class="member-tile member-tile-2" @click="go('/pages/task/index')">
 							<text class="member-tile-title">签到中心</text>
 							<text class="member-tile-sub">{{ signDays > 0 ? `已连续签到${signDays}天` : '每日签到领积分' }}</text>
+							<image class="member-art" src="/static/images/mine/temp-badge.png" mode="aspectFit" />
 						</view>
 					</view>
 				</view>
@@ -61,6 +65,7 @@
 						</view>
 						<text class="rn-sub">购买数字证书 / 数字券前需完成实名认证</text>
 					</view>
+					<text v-if="h.verified && shortAddress != ''" class="rn-addr">{{ shortAddress }}</text>
 					<text class="arrow">›</text>
 				</view>
 
@@ -82,9 +87,12 @@
 							<text class="stat-label">{{ s.label }}</text>
 						</view>
 						<view class="wallet" @click="go('/pages/wallet/index')">
-							<text class="wallet-icon">▣</text>
+							<image class="wallet-icon" src="/static/images/mine/temp-wallet.png" mode="aspectFit" />
 							<text class="wallet-label">我的钱包</text>
-							<text class="wallet-addr">{{ shortAddress }}</text>
+							<view v-if="shortAddress != ''" class="wallet-addr-row" @click.stop="copy(h.wallet, '钱包地址')">
+								<text class="wallet-addr">{{ shortAddress }}</text>
+								<text class="meta-copy">⧉</text>
+							</view>
 						</view>
 					</view>
 				</view>
@@ -105,7 +113,7 @@
 					<view class="order-list">
 						<view v-for="(o, i) in orderEntries" :key="o.key" class="order" @click="onOrderEntry(o)">
 							<view class="order-icon-wrap">
-								<image class="order-icon" :src="`/static/images/mine/icon-order-${i}.png`" mode="aspectFit" />
+								<image class="order-icon" :src="`/static/images/mine/temp-order-${o.key}.png`" mode="aspectFit" />
 								<view v-if="orderCount(o.key) > 0" class="badge"><text class="badge-text">{{ orderCount(o.key) > 99 ? '99+' : `${orderCount(o.key)}` }}</text></view>
 							</view>
 							<text class="order-label">{{ o.label }}</text>
@@ -122,7 +130,7 @@
 					</view>
 					<view class="func-grid">
 						<view v-for="f in funcEntries" :key="f.key" class="func" @click="onFunc(f.key)">
-							<image class="func-icon" :src="`/static/images/drawer/icon-${f.icon}.png`" mode="aspectFit" />
+							<image class="func-icon" :src="`/static/images/mine/temp-svc-${f.icon}.png`" mode="aspectFit" />
 							<text class="func-label">{{ f.label }}</text>
 						</view>
 					</view>
@@ -180,19 +188,16 @@
 					</view>
 				</view>
 				<view class="grid">
-					<!-- 藏品卡片：封面 + 名称 + 持有数量，一行 3 个 -->
-					<view v-for="(c, i) in collections" :key="c.id" :class="i % 3 == 2 ? 'grid-item grid-item-last' : 'grid-item'" @click="openCollection(c)">
+					<!-- 藏品卡片（v3 个人中心）：封面 + 名称 + 编号（多份显示持有份数），一行 4 个 -->
+					<view v-for="(c, i) in collections" :key="c.id" :class="i % 4 == 3 ? 'grid-item grid-item-last' : 'grid-item'" @click="openCollection(c)">
 						<view class="grid-cover-box">
-							<image class="grid-cover" :src="c.cover" mode="aspectFit" />
+							<image class="grid-cover" :src="c.cover" mode="aspectFill" />
 							<!-- 持有数量角标 -->
 							<view v-if="c.count > 1" class="grid-badge"><text class="grid-badge-text">×{{ c.count }}</text></view>
 						</view>
 						<view class="grid-info">
 							<text class="grid-name">{{ c.name }}</text>
-							<view class="grid-meta">
-								<view class="grid-dot" />
-								<text class="grid-count">持有 {{ c.count }} 份</text>
-							</view>
+							<text class="grid-count">{{ c.count <= 1 && c.serialNo != '' ? c.serialNo : `持有 ${c.count} 份` }}</text>
 						</view>
 					</view>
 				</view>
@@ -275,23 +280,23 @@
 
 	// 功能区入口：key 交给侧边栏同一套处理（卡券对应优惠券）；icon 为 static/images/drawer 下的图标名
 	type FuncEntry = { key: string, label: string, icon: string }
+	// 按 v3 个人中心只放 4 个；卡券在「我的资产」卡券格进入，我的社群移到侧边栏
 	const funcEntries: FuncEntry[] = [
 		{ key: 'handbook', label: '藏品图鉴', icon: 'handbook' },
 		{ key: 'invite', label: '邀请好友', icon: 'invite' },
 		{ key: 'nfc', label: 'NFC验真', icon: 'nfc' },
-		{ key: 'ship', label: '寄回托管', icon: 'ship' },
-		{ key: 'coupon', label: '卡券', icon: 'coupon' },
-		{ key: 'group', label: '我的社群', icon: 'group' }
+		{ key: 'ship', label: '寄回托管', icon: 'ship' }
 	]
 	// 功能区点击：与侧边栏菜单同一套处理
 	const onFunc = (key: string) => { handleDrawerSelect(key, () => {}) }
 
+	// 订单入口按 v3 个人中心：待付款 / 待收货 / 退款售后（购买）+ 发布中 / 已卖出（出售）；图标 static/images/mine/temp-order-<key>.png
 	const orderEntries: OrderEntry[] = [
 		{ key: 'unpaid', label: '待付款' },
-		{ key: 'unshipped', label: '待发货' },
 		{ key: 'unreceived', label: '待收货' },
 		{ key: 'afterSale', label: '退款售后' },
-		{ key: 'listing', label: '发布中' }
+		{ key: 'listing', label: '发布中' },
+		{ key: 'sold', label: '已卖出' }
 	]
 
 	// 总资产四格数据；带 action 的格子可点击（文脉积分）
@@ -342,7 +347,8 @@
 		if (key == 'unshipped') return c.unshipped
 		if (key == 'unreceived') return c.unreceived
 		if (key == 'afterSale') return c.afterSale
-		return c.listing
+		if (key == 'listing') return c.listing
+		return 0
 	}
 
 	// 未开发功能的统一提示
@@ -375,7 +381,8 @@
 			})
 			return
 		}
-		if (o.key == 'listing') { openMarket('/pages/market/mine'); return }
+		if (o.key == 'listing') { openMarket('/pages/market/mine?tab=selling'); return }
+		if (o.key == 'sold') { openMarket('/pages/market/mine?tab=sold'); return }
 		const status = o.key == 'unshipped' ? 'unshipped' : (o.key == 'unreceived' ? 'unreceived' : 'aftersale')
 		openShop(`/pages/order/shop?status=${status}`)
 	}
@@ -687,12 +694,14 @@
 	/* 会员中心 */
 	.member { margin: 28rpx 24rpx 0; border-radius: $v2-radius-lg; background-color: $v2-card; overflow: hidden; box-shadow: $v2-shadow-card; }
 	.member-head { flex-direction: row; align-items: center; height: 80rpx; padding: 0 24rpx; background-image: linear-gradient(to right, $v3-member-top, $v2-gold-bg); }
+	.member-v { width: 36rpx; height: 36rpx; margin-right: 10rpx; }
 	.member-title { font-size: 28rpx; font-weight: 700; color: $v3-member-text; }
 	.member-sub { margin-left: 14rpx; font-size: 22rpx; color: $v3-member-text; }
 	.member-more { height: 40rpx; padding: 0 18rpx; border-radius: $radius-pill; background-color: $v2-white-80; justify-content: center; }
 	.member-more-text { font-size: 20rpx; color: $v3-member-text; }
 	.member-body { flex-direction: row; padding: 20rpx; }
-	.member-tile { flex: 1; height: 150rpx; padding: 28rpx 24rpx; border-radius: $v2-radius-card; }
+	.member-tile { flex: 1; height: 150rpx; padding: 28rpx 24rpx; border-radius: $v2-radius-card; overflow: hidden; }
+	.member-art { position: absolute; right: 12rpx; top: 18rpx; width: 116rpx; height: 116rpx; }
 	.member-tile-1 { margin-right: 16rpx; background-image: linear-gradient(to bottom right, $v3-member-tile-1, $v2-gold-bg); }
 	.member-tile-2 { background-image: linear-gradient(to bottom right, $v3-member-tile-2, $v2-gold-bg); }
 	.member-tile-title { font-size: 30rpx; font-weight: 700; color: $v2-text; }
@@ -719,6 +728,7 @@
 	.rn-badge-text { font-size: 20rpx; color: $v3-rn-text; }
 	.rn-badge-text-off { color: $v2-text-2; }
 	.rn-sub { margin-top: 6rpx; font-size: 22rpx; color: $v2-text-3; }
+	.rn-addr { margin-right: 8rpx; font-size: 24rpx; color: $v2-text; white-space: nowrap; }
 
 	.assets { flex-direction: row; align-items: center; }
 	.stat { flex: 1; align-items: center; }
@@ -727,9 +737,10 @@
 	.stat-unit { margin-left: 4rpx; margin-bottom: 4rpx; font-size: 20rpx; color: $v2-text-2; }
 	.stat-label { white-space: nowrap; margin-top: 8rpx; font-size: 22rpx; color: $v2-text-2; }
 	.wallet { width: 150rpx; align-items: center; border-left: 1rpx solid $v2-line; }
-	.wallet-icon { font-size: 36rpx; color: $v2-text; }
+	.wallet-icon { width: 44rpx; height: 44rpx; }
 	.wallet-label { margin-top: 4rpx; font-size: 22rpx; color: $v2-text-2; }
-	.wallet-addr { margin-top: 2rpx; font-size: 18rpx; color: $v2-text; white-space: nowrap; }
+	.wallet-addr-row { flex-direction: row; align-items: center; margin-top: 2rpx; }
+	.wallet-addr { font-size: 18rpx; color: $v2-text; white-space: nowrap; }
 
 	.trade-head { flex: 1; flex-direction: row; align-items: center; }
 	.trade-count { margin-left: 12rpx; font-size: 22rpx; color: $v2-text-3; white-space: nowrap; }
@@ -781,16 +792,16 @@
 	.search-input { flex: 1; font-size: $font-base; color: $color-text; }
 	.search-clear { font-size: $font-lg; color: $color-text-4; padding-left: 16rpx; }
 	.filter { width: 34rpx; height: 34rpx; }
-	.grid { flex-direction: row; flex-wrap: wrap; padding: 28rpx 26rpx 0; }
-	.grid-item { width: 222rpx; margin: 0 16rpx 20rpx 0; padding: 12rpx; border-radius: $radius-lg; background-color: $color-bg-block; }
-	.grid-cover-box { width: 198rpx; height: 198rpx; border-radius: $radius-md; background-color: $color-bg; overflow: hidden; align-items: center; justify-content: center; }
-	.grid-cover { width: 174rpx; height: 174rpx; }
+	.grid { flex-direction: row; flex-wrap: wrap; padding: 28rpx 24rpx 0; }
+	.grid-item { width: 156rpx; margin: 0 20rpx 24rpx 0; }
+	.grid-cover-box { width: 156rpx; height: 156rpx; border-radius: $v2-radius-card; background-color: $v2-line; overflow: hidden; }
+	.grid-cover { width: 156rpx; height: 156rpx; }
 	.grid-badge { position: absolute; right: 8rpx; top: 8rpx; height: 34rpx; padding: 0 12rpx; border-radius: $radius-pill; background-color: $color-badge-dark; justify-content: center; }
 	.grid-badge-text { font-size: $font-xs; color: $color-bg; font-weight: 700; }
-	.grid-info { padding: 14rpx 4rpx 4rpx; }
-	.grid-name { font-size: 26rpx; color: $color-text; font-weight: 700; line-height: 36rpx; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.grid-info { padding-top: 10rpx; }
+	.grid-name { font-size: 26rpx; color: $v2-text; line-height: 36rpx; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 	.grid-meta { flex-direction: row; align-items: center; margin-top: 8rpx; }
 	.grid-dot { width: 10rpx; height: 10rpx; border-radius: 5rpx; background-color: $color-primary; margin-right: 8rpx; }
-	.grid-count { font-size: $font-xs; color: $color-text-3; line-height: 28rpx; }
+	.grid-count { font-size: 22rpx; color: $v2-text-3; line-height: 30rpx; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 	.grid-item-last { margin-right: 0; }
 </style>

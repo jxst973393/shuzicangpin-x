@@ -29,15 +29,15 @@
 				<view class="issue">
 					<view class="issue-item">
 						<text class="issue-label">发行总量</text>
-						<view class="issue-line"><text class="issue-value">{{ m.totalSupply }}</text><text class="issue-unit">份</text></view>
+						<view class="issue-line"><text class="issue-value">{{ thousands(`${m.totalSupply}`) }}</text><text class="issue-unit">份</text></view>
 					</view>
 					<view class="issue-item">
 						<text class="issue-label">市场流通量</text>
-						<view class="issue-line"><text class="issue-value">{{ m.circulation }}</text><text class="issue-unit">份</text></view>
+						<view class="issue-line"><text class="issue-value">{{ thousands(`${m.circulation}`) }}</text><text class="issue-unit">份</text></view>
 					</view>
 					<view class="issue-item issue-item-last">
 						<text class="issue-label">在售地板价</text>
-						<view class="issue-line"><text class="issue-unit issue-yen">¥</text><text class="issue-value">{{ dash(floorPrice) }}</text><text v-if="floorPrice != ''" class="issue-unit">起</text></view>
+						<view class="issue-line"><text class="issue-unit issue-yen">¥</text><text class="issue-value">{{ floorPrice != '' ? thousands(floorPrice) : '--' }}</text><text v-if="floorPrice != ''" class="issue-unit">起</text></view>
 					</view>
 				</view>
 			</view>
@@ -59,7 +59,7 @@
 					</view>
 					<view class="tile tile-right" @click="toDeals">
 						<view class="tile-top">
-							<view class="tile-icon"><text class="tile-icon-text">⌁</text></view>
+							<image class="tile-img" src="/static/images/market/icon-trend.png" mode="aspectFit" />
 							<text class="tile-meta">均价 ¥{{ dash(trend.avgPrice) }}</text>
 						</view>
 						<text class="tile-name">成交详情</text>
@@ -67,7 +67,7 @@
 					</view>
 					<view class="tile" @click="openList('sell')">
 						<view class="tile-top">
-							<view class="tile-icon"><text class="tile-icon-text">≡</text></view>
+							<image class="tile-img" src="/static/images/market/icon-list-lines.png" mode="aspectFit" />
 							<text class="tile-meta">{{ consignments.length }}件在售</text>
 						</view>
 						<text class="tile-name">寄售列表</text>
@@ -75,7 +75,7 @@
 					</view>
 					<view class="tile tile-right" @click="openList('want')">
 						<view class="tile-top">
-							<view class="tile-icon"><text class="tile-icon-text">⌕</text></view>
+							<image class="tile-img" src="/static/images/market/icon-search-want.png" mode="aspectFit" />
 							<text class="tile-meta">最高 ¥{{ dash(maxWant) }}</text>
 						</view>
 						<text class="tile-name">求购列表</text>
@@ -95,9 +95,11 @@
 				</view>
 				<view class="notice-box">
 					<text class="notice-title">{{ noticeView.title }}</text>
-					<text class="notice-content">{{ noticeView.content }}</text>
+					<!-- 正文较长时只显示摘要，「查看全文」弹窗显示完整内容（v3 藏品集市-1） -->
+					<text class="notice-content">{{ noticeBrief }}</text>
 					<view class="notice-foot">
 						<text class="notice-no">{{ noticeView.noticeNo != '' ? `公告编号：${noticeView.noticeNo}` : '' }}</text>
+						<text class="notice-more" @click="showNotice">查看全文 ›</text>
 					</view>
 				</view>
 			</view>
@@ -138,8 +140,8 @@
 		<!-- 底部：最低在售 / 最高求购 + 求购 + 立即购买 -->
 		<view v-if="info != null" class="bottom" :style="{ paddingBottom: bottomPad + 'px' }">
 			<view class="bottom-info">
-				<view class="bottom-line"><text class="bottom-label">最低在售</text><text class="bottom-yen">¥</text><text class="bottom-price">{{ dash(floorPrice) }}</text></view>
-				<text class="bottom-sub">最高求购 ¥{{ dash(maxWant) }}</text>
+				<view class="bottom-line"><text class="bottom-label">最低在售</text><text class="bottom-yen">¥</text><text class="bottom-price">{{ floorPrice != '' ? thousands(floorPrice) : '--' }}</text></view>
+				<text class="bottom-sub">最高求购 ¥{{ maxWant != '' ? thousands(maxWant) : '--' }}</text>
 			</view>
 			<view class="btn btn-light" @click="openWant"><text class="btn-text btn-text-dark">求购</text></view>
 			<view :class="consignments.length > 0 ? 'btn btn-navy' : 'btn btn-navy btn-disabled'" @click="onBuyCheapest"><text class="btn-text">立即购买</text></view>
@@ -206,7 +208,7 @@
 		<!-- 批量下单弹窗 -->
 		<batch-sheet :show="showBatch" :name="info?.name ?? ''" :image="info?.image ?? ''" :floor-price="floorPrice" :max-num="consignments.length" @close="showBatch = false" @confirm="onBatchConfirm" />
 		<!-- 发布求购弹窗 -->
-		<want-sheet :show="showWant" :name="info?.name ?? ''" :image="info?.image ?? ''" :floor-price="floorPrice" @close="showWant = false" @confirm="onWantConfirm" />
+		<want-sheet :show="showWant" :name="info?.name ?? ''" :image="info?.image ?? ''" :floor-price="floorPrice" :creator="info?.creatorName ?? ''" @close="showWant = false" @confirm="onWantConfirm" />
 		<!-- 出售给求购：支付密码 -->
 		<pay-password :show="showPwd" title="出售给求购" :desc="pwdDesc" @close="showPwd = false" @confirm="onSellPwd" />
 	</view>
@@ -303,6 +305,30 @@
 
 	// 空值显示「--」
 	const dash = (v: string): string => v != '' ? v : '--'
+
+	// 数字加千分位，整数价格去掉末尾 .00（设计稿「20,034 份」「¥1,990 起」）
+	const thousands = (v: string): string => {
+		let s = v.endsWith('.00') ? v.substring(0, v.length - 3) : v
+		const dot = s.indexOf('.')
+		const intPart = dot >= 0 ? s.substring(0, dot) : s
+		const dec = dot >= 0 ? s.substring(dot) : ''
+		let out = ''
+		for (let i = 0; i < intPart.length; i++) {
+			if (i > 0 && (intPart.length - i) % 3 == 0) out += ','
+			out += intPart.charAt(i)
+		}
+		return out + dec
+	}
+
+	// 发行方公告摘要：超过 56 字截断加省略号，完整内容点「查看全文」
+	const noticeBrief = computed((): string => {
+		const c = noticeView.value.content
+		return c.length > 56 ? c.substring(0, 56) + '…' : c
+	})
+	// 查看公告全文（弹窗显示）
+	const showNotice = () => {
+		uni.showModal({ title: noticeView.value.title, content: noticeView.value.content, showCancel: false, confirmText: '知道了' })
+	}
 
 
 	// 加载近 7 天地板价走势（失败时均价显示「--」）
@@ -609,7 +635,7 @@
 	.name { flex: 1; font-size: 38rpx; font-weight: 700; color: $v2-text; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 	.like { margin-left: 16rpx; font-size: 40rpx; color: $v2-text-3; }
 	.like-on { color: $v3-up; }
-	.creator { flex-direction: row; align-items: center; margin-top: 20rpx; padding: 16rpx 20rpx; border-radius: $v2-radius-card; background-color: $v3-tile-bg; }
+	.creator { flex-direction: row; align-items: center; margin-top: 20rpx; }
 	.creator-avatar { width: 48rpx; height: 48rpx; border-radius: 24rpx; background-color: $v2-line; }
 	.creator-name { margin-left: 14rpx; font-size: 26rpx; color: $v2-text; }
 	.creator-link { font-size: 22rpx; color: $v2-text-3; }
@@ -618,7 +644,7 @@
 	.issue-item-last { border-right-width: 0; }
 	.issue-label { font-size: 24rpx; color: $v2-text-3; }
 	.issue-line { flex-direction: row; align-items: flex-end; margin-top: 8rpx; }
-	.issue-value { font-size: 34rpx; font-weight: 700; color: $v2-text; }
+	.issue-value { font-size: 30rpx; font-weight: 700; color: $v2-text; }
 	.issue-unit { margin-left: 4rpx; margin-bottom: 4rpx; font-size: 20rpx; color: $v2-text-2; }
 	.issue-yen { margin-left: 0; margin-right: 2rpx; }
 
@@ -628,12 +654,13 @@
 	.card-title { font-size: 30rpx; font-weight: 700; color: $v2-text; }
 	.card-sub { font-size: 22rpx; color: $v2-text-3; }
 	.grid { flex-direction: row; flex-wrap: wrap; margin-top: 12rpx; }
-	.tile { width: 300rpx; margin-top: 20rpx; padding: 24rpx; background-color: $v3-tile-bg; border-radius: $v2-radius-lg; border: 1rpx solid $v2-line; }
+	.tile { width: 308rpx; margin-top: 20rpx; padding: 24rpx; background-color: $v3-tile-bg; border-radius: $v2-radius-lg; border: 1rpx solid $v2-line; }
 	.tile-right { margin-left: 22rpx; }
 	.tile-top { flex-direction: row; align-items: center; justify-content: space-between; }
 	.tile-icon { width: 64rpx; height: 64rpx; border-radius: 32rpx; background-color: $v3-tile-icon-bg; align-items: center; justify-content: center; }
 	.tile-icon-dark { background-color: $v3-navy; }
 	.tile-icon-text { font-size: 32rpx; color: $v2-text; }
+	.tile-img { width: 44rpx; height: 44rpx; }
 	.tile-icon-text-light { color: $color-white; }
 	.tile-meta { font-size: 24rpx; color: $v2-text-2; white-space: nowrap; }
 	.tile-name { margin-top: 20rpx; font-size: 30rpx; font-weight: 700; color: $v2-text; }
@@ -644,7 +671,8 @@
 	.notice-box { margin-top: 20rpx; padding: 24rpx; border-radius: $v2-radius-card; background-color: $v3-tile-bg; }
 	.notice-title { font-size: 28rpx; font-weight: 700; color: $v2-text; line-height: 42rpx; }
 	.notice-content { margin-top: 12rpx; font-size: 24rpx; line-height: 40rpx; color: $v2-text-2; }
-	.notice-foot { margin-top: 16rpx; padding-top: 14rpx; border-top: 1rpx solid $v2-line; }
+	.notice-foot { flex-direction: row; align-items: center; justify-content: space-between; margin-top: 16rpx; padding-top: 14rpx; border-top: 1rpx solid $v2-line; }
+	.notice-more { font-size: 20rpx; color: $v2-text-2; }
 	.notice-no { font-size: 20rpx; color: $v2-text-3; }
 
 	/* 藏品详情 */
@@ -667,7 +695,7 @@
 	.bottom-line { flex-direction: row; align-items: flex-end; }
 	.bottom-label { margin-bottom: 6rpx; font-size: 22rpx; color: $v2-text-2; }
 	.bottom-yen { margin-left: 8rpx; margin-bottom: 6rpx; font-size: 24rpx; font-weight: 700; color: $v2-text; }
-	.bottom-price { font-size: 44rpx; font-weight: 700; color: $v2-text; }
+	.bottom-price { font-size: 40rpx; font-weight: 700; color: $v2-text; }
 	.bottom-sub { margin-top: 2rpx; font-size: 20rpx; color: $v2-text-3; }
 	.btn { height: 88rpx; padding: 0 40rpx; margin-left: 16rpx; border-radius: $radius-pill; align-items: center; justify-content: center; }
 	.btn-light { background-color: $v3-tile-bg; border: 1rpx solid $v2-line; }

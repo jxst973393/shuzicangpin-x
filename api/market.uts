@@ -168,11 +168,15 @@ export async function getIssuerNotice(collectionId: string): Promise<IssuerNotic
 }
 
 /**
- * 地板价走势：GET /api/market/floorTrend?collectionId=&range=（range 如 24h / 7d / 30d）
+ * 地板价走势：GET /api/market/floorTrend?collectionId=&range=（range 如 24h / 7d / 30d；「全部」传 all，需后端支持）
  * 返回 maxPrice、avgPrice、points[{ label, floorPrice, ... }]
  */
 export async function getFloorTrend(collectionId: string, range: string): Promise<FloorTrend> {
-	if (MOCK_MARKET) return await delay<FloorTrend>({ maxPrice: '', avgPrice: '', points: [] as FloorPoint[] } as FloorTrend)
+	if (MOCK_MARKET) {
+		const prices = [170, 182, 196, 190, 205, 188, 194]
+		const pts = prices.map((p: number, i: number): FloorPoint => { return { label: `06-${12 + i}`, price: p } as FloorPoint })
+		return await delay<FloorTrend>({ maxPrice: '205.00', avgPrice: '189.29', points: pts } as FloorTrend)
+	}
 	const o = asObj(await get(`/api/market/floorTrend?collectionId=${collectionId}&range=${range}`, null))
 	const points = jArr(o, 'points').map((x: any): FloorPoint => {
 		const p = asObj(x)
@@ -376,6 +380,8 @@ function toDeal(item: any, name: string): DealRecord {
 	return {
 		id: jStrAny(o, ['id', 'orderId']),
 		name: jStrAny(o, ['collectionName', 'itemName'], name),
+		buyer: jStrAny(o, ['buyerNickName', 'buyerName', 'nickName', 'userName']),
+		walletName: walletOf(o),
 		displaySerial: jStr(o, 'displaySerial'),
 		price: jStrAny(o, ['price', 'dealPrice', 'tradePrice', 'amount', 'payAmount']),
 		time: jStrAny(o, ['dealTime', 'tradeTime', 'payTime', 'createTime'])
@@ -386,7 +392,7 @@ function toDeal(item: any, name: string): DealRecord {
 export async function getDealRecords(collectionId: string, name: string): Promise<DealRecord[]> {
 	if (MOCK_DEALS) {
 		const list: DealRecord[] = []
-		for (let i = 0; i < 6; i++) list.push({ id: `${collectionId}-${i}`, name: name, displaySerial: `#1314${i}`, price: '199.00', time: '2026-09-12 12:12:32' } as DealRecord)
+		for (let i = 0; i < 6; i++) list.push({ id: `${collectionId}-${i}`, name: name, buyer: ['张三', '李四', '王五'][i % 3], walletName: '智付钱包', displaySerial: `#1314${i}`, price: '199.00', time: '2026-09-12 12:12:32' } as DealRecord)
 		return await delay<DealRecord[]>(list)
 	}
 	return rawPage(await get(`/api/market/tradeRecordList?collectionId=${collectionId}&current=1&size=50`, null)).items.map((x: any): DealRecord => toDeal(x, name))

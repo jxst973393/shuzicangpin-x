@@ -23,10 +23,10 @@
 <style lang="scss">
 	.item { flex-direction: row; align-items: center; padding: 24rpx 0; border-bottom: 1rpx solid $v2-line; }
 	.info { flex: 1; margin-right: 24rpx; }
-	.title { font-size: 30rpx; color: $v2-text; font-weight: 500; line-height: 42rpx; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-	.author { font-size: 26rpx; color: $v2-text-2; margin-top: 12rpx; line-height: 36rpx; }
+	.title { font-size: 28rpx; color: $v2-text; font-weight: 500; line-height: 42rpx; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.author { font-size: 24rpx; color: $v2-text-2; margin-top: 10rpx; line-height: 34rpx; }
 	.time { margin-top: 12rpx; flex-direction: row; }
-	.time-text { white-space: nowrap; font-size: 24rpx; color: $v2-text-3; }
+	.time-text { white-space: nowrap; font-size: 22rpx; color: $v2-text-3; }
 	.time-value { margin-left: 12rpx; }
 	.cover { width: 128rpx; height: 128rpx; border-radius: $v2-radius-card; background-color: $v2-line; }
 </style>

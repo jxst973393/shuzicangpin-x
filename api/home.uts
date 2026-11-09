@@ -6,7 +6,7 @@
  * MOCK_MALL 为 true 时发售日历也用 mock
  * 文章流：MOCK_ARTICLE 切换，真实接口 GET /api/article/page?current=&size=（后端暂无，字段约定同公告）
  */
-import { HomeData, Article, CalendarItem, LaunchItem, PageResult, Activity, Zone, CarouselItem, Banner, MarketItem, MarketGoods, MuseumItem, ArticleCategory, SaleItem } from '@/types/index.uts'
+import { HomeData, Article, CalendarItem, LaunchItem, PageResult, Activity, Zone, CarouselItem, Banner, MarketItem, MarketGoods, MuseumItem, ArticleCategory, SaleItem, DealRecord } from '@/types/index.uts'
 import { MOCK_MALL, MOCK_ARTICLE, FEATURE_GROUP } from '@/config/env.uts'
 import { get } from '@/utils/request.uts'
 import { asObj, jStr, rawPage, jStrAny } from '@/utils/json.uts'
@@ -16,7 +16,7 @@ import { getLaunchList, getCarousels } from '@/api/collection.uts'
 import { getNoticeList } from '@/api/notice.uts'
 import { demoEnabled } from '@/utils/demo.uts'
 import { getActivityList } from '@/api/activity.uts'
-import { getMarketCategories, getMarketGoods } from '@/api/market.uts'
+import { getMarketCategories, getMarketGoods, getDealRecords } from '@/api/market.uts'
 import { getSaleCalendar } from '@/api/calendar.uts'
 import { getGroups, getSynthesisList } from '@/api/play.uts'
 
@@ -46,6 +46,7 @@ export function baseHome(): HomeData {
 	home.calendar = [] as CalendarItem[]
 	home.zones = [] as Zone[]
 	home.market = [] as MarketItem[]
+	home.ticker = [] as string[]
 	home.museums = [] as MuseumItem[]
 	return home
 }
@@ -86,7 +87,20 @@ export async function loadHomeMarket(): Promise<MarketItem[]> {
 	for (let i = 0; i < cats.length && goods.length == 0; i++) {
 		goods = await getMarketGoods(cats[i].id)
 	}
-	return goods.slice(0, 6).map((g: MarketGoods): MarketItem => { return { id: parseInt(g.id), name: g.name, desc: g.price != '' ? `地板价 ¥${g.price}` : '已退市', cover: g.image } as MarketItem })
+	return goods.slice(0, 6).map((g: MarketGoods): MarketItem => { return { id: parseInt(g.id), name: g.name, desc: g.price != '' ? '' : '已退市', cover: g.image, price: g.price, change: g.change } as MarketItem })
+}
+
+// 收藏集市成交滚动条：取前 3 个藏品的最近成交（GET /api/market/tradeRecordList），每个最多 4 条，
+// 生成「张三成交了一个西汉青铜器」；买家昵称后端未返回时显示「藏友」。没有成交时返回空，滚动条不显示
+export async function loadHomeTicker(items: MarketItem[]): Promise<string[]> {
+	const list: string[] = []
+	for (let i = 0; i < items.length && i < 3; i++) {
+		try {
+			const deals = await getDealRecords(`${items[i].id}`, items[i].name)
+			deals.slice(0, 4).forEach((d: DealRecord) => { list.push(`${d.buyer != '' ? d.buyer : '藏友'}成交了一个${d.name}`) })
+		} catch (e) {}
+	}
+	return list
 }
 
 // 首页专区：后台配置的活动板块（api/activity.uts，position = home_zone）

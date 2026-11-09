@@ -56,6 +56,7 @@
 			],
 			[
 				{ key: 'invite', label: '邀请好友', tip: '' },
+				{ key: 'group', label: '我的社群', tip: '' },
 				{ key: 'service', label: '客服中心', tip: '' },
 				{ key: 'address', label: '收货地址', tip: '' },
 				{ key: 'coupon', label: '优惠券', tip: '' },

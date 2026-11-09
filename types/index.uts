@@ -50,6 +50,8 @@ export type MarketItem = {
 	name: string
 	desc: string
 	cover: string
+	price: string // 地板价（空表示已退市）
+	change: string // 24h 涨跌幅，如 "+1.3%" / "-0.8%"（后端无字段时为空，不显示）
 }
 
 export type MuseumItem = {
@@ -74,6 +76,7 @@ export type HomeData = {
 	calendar: CalendarItem[]
 	zones: Zone[]
 	market: MarketItem[]
+	ticker: string[] // 收藏集市成交滚动条：「张三成交了一个西汉青铜器」
 	museums: MuseumItem[]
 	noticeId: string // 最新公告（头图下方文字卡片显示），没有为空
 	noticeTitle: string
@@ -611,6 +614,8 @@ export type PreLockItem = {
 export type DealRecord = {
 	id: string
 	name: string
+	buyer: string // 买家昵称（字段待后端确认，空时显示「藏友」）
+	walletName: string // 成交使用的钱包（如 智付钱包），空时不显示
 	displaySerial: string
 	price: string
 	time: string
