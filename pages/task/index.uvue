@@ -12,7 +12,7 @@
 				<image class="coin" src="/static/images/task/coin.png" mode="aspectFit" />
 				<text class="points-label">我的积分</text>
 			</view>
-			<text class="points">{{ info != null ? info!.points : '--' }}</text>
+			<text class="points">{{ info != null ? infoV.points : '--' }}</text>
 			<image class="calendar" src="/static/images/task/calendar.png" mode="aspectFit" />
 		</view>
 
@@ -26,11 +26,11 @@
 			<view class="sign-card">
 				<view class="sign-title">
 					<text class="sign-title-text">已连续签到</text>
-					<text class="sign-title-num">{{ info!.continuousDays }}</text>
+					<text class="sign-title-num">{{ infoV.continuousDays }}</text>
 					<text class="sign-title-text">天</text>
 				</view>
 				<view class="days">
-					<view v-for="(d, i) in info!.days" :key="i" class="day">
+					<view v-for="(d, i) in infoV.days" :key="i" class="day">
 						<view :class="dayClass(d, i)">
 							<text :class="i == 6 ? 'day-reward day-reward-big' : 'day-reward'">+{{ d.reward }}</text>
 							<image class="day-coin" :src="dayCoin(d, i)" mode="aspectFit" />
@@ -52,10 +52,10 @@
 								<text class="task-reward-text">+{{ todayReward }}</text>
 							</view>
 						</view>
-						<text class="task-desc">{{ info!.todaySigned ? '今日已签到，明天再来' : '每天签到领取积分，连续签到奖励更多' }}</text>
+						<text class="task-desc">{{ infoV.todaySigned ? '今日已签到，明天再来' : '每天签到领取积分，连续签到奖励更多' }}</text>
 					</view>
-					<view :class="info!.todaySigned || signing ? 'task-btn task-btn-done' : 'task-btn'" @click="onSign">
-						<text :class="info!.todaySigned ? 'task-btn-text task-btn-text-done' : 'task-btn-text'">{{ info!.todaySigned ? '已完成' : (signing ? '签到中' : '去签到') }}</text>
+					<view :class="infoV.todaySigned || signing ? 'task-btn task-btn-done' : 'task-btn'" @click="onSign">
+						<text :class="infoV.todaySigned ? 'task-btn-text task-btn-text-done' : 'task-btn-text'">{{ infoV.todaySigned ? '已完成' : (signing ? '签到中' : '去签到') }}</text>
 					</view>
 				</view>
 				<view v-for="t in tasks" :key="t.id" class="task">
@@ -86,6 +86,8 @@
 
 	const statusBarHeight = statusBarTop()
 	const info = ref<SignInfo | null>(null)
+	// 模板用的非空数据（模板里禁止 info! 强制解包，iOS 会闪退；只在 info 不为空的 v-if 里使用）
+	const infoV = computed((): SignInfo => info.value ?? ({ points: 0, continuousDays: 0, todaySigned: false, days: [] as SignDay[] } as SignInfo))
 	const loadError = ref(false)
 	const signing = ref(false)
 

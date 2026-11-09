@@ -1,20 +1,28 @@
 <template>
-	<!-- 侧边栏（design/侧边栏.png，样式统一为新版：暖灰底 + 白色大圆角分组 + docs/产品逻辑.md 第 6 节「侧边栏集合所有入口」）：四个一级页面左上角图标打开；点击右侧遮罩关闭；
+	<!-- 侧边栏（design/figma/v3 用户信息-抽屉.png；docs/产品逻辑.md 第 6 节「侧边栏集合所有入口」）：白底，顶部头像 + 昵称（未登录显示登录入口），
+	     菜单列表（设计稿 5 项在前，其余入口在后，组间细分隔），底部「退出账号」；点击右侧遮罩关闭；
 	     选中菜单通过 select 事件交给页面，页面统一调用 utils/drawer.uts 的 handleDrawerSelect 处理 -->
 	<view v-if="show" class="drawer">
-		<view class="panel" :style="{ paddingTop: panelTop + 'px' }">
-			<view v-for="(group, gi) in groups" :key="gi" class="group">
-				<view
-					v-for="(item, i) in group"
-					:key="item.key"
-					:class="i < group.length - 1 ? 'item item-line' : 'item'"
-					@click="onSelect(item)"
-				>
-					<image class="icon" :src="`/static/images/drawer/icon-${item.key}.png`" mode="aspectFit" />
-					<text class="label">{{ item.label }}</text>
-					<text v-if="item.tip != ''" class="tip">{{ item.tip }}</text>
-					<text class="arrow">›</text>
+		<view class="panel" :style="{ paddingTop: panelTop + 'px', paddingBottom: panelBottom + 'px' }">
+			<view class="user" @click="onUser">
+				<image class="avatar" :src="avatar" mode="aspectFill" />
+				<text class="nickname">{{ loggedIn ? nickname : '登录 / 注册' }}</text>
+				<image v-if="loggedIn && verified" class="verified" src="/static/images/common/icon-verified.png" mode="aspectFit" />
+			</view>
+			<scroll-view class="list" direction="vertical" :show-scrollbar="false">
+				<view v-for="(group, gi) in groups" :key="gi" :class="gi > 0 ? 'group group-gap' : 'group'">
+					<view v-for="item in group" :key="item.key" class="item" @click="onSelect(item)">
+						<image class="icon" :src="`/static/images/drawer/icon-${item.key}.png`" mode="aspectFit" />
+						<text class="label">{{ item.label }}</text>
+						<text v-if="item.tip != ''" class="tip">{{ item.tip }}</text>
+						<text class="arrow">›</text>
+					</view>
 				</view>
+			</scroll-view>
+			<view v-if="loggedIn" class="logout" @click="onSelect(LOGOUT)">
+				<image class="icon" src="/static/images/drawer/icon-logout.png" mode="aspectFit" />
+				<text class="label">退出账号</text>
+				<text class="arrow">›</text>
 			</view>
 		</view>
 		<view class="mask" @click="emit('close')" />
@@ -22,7 +30,8 @@
 </template>
 
 <script setup lang="uts">
-	import { statusBarTop, rpx } from '@/utils/device.uts'
+	import { statusBarTop, rpx, SAFE_BOTTOM } from '@/utils/device.uts'
+	import { authState } from '@/utils/auth.uts'
 
 	// 菜单项：key 同时对应图标文件名 static/images/drawer/icon-<key>.png
 	type DrawerItem = { key: string, label: string, tip: string }
@@ -38,24 +47,39 @@
 		(e: 'select', key: string): void
 	}>()
 
-	const panelTop = statusBarTop() + rpx(30)
+	const panelTop = statusBarTop() + rpx(20)
+	const panelBottom = SAFE_BOTTOM + rpx(24)
+	const LOGOUT: DrawerItem = { key: 'logout', label: '退出账号', tip: '' }
+	// 顶部用户信息（未登录用默认头像，点击去登录）
+	const avatar = computed((): string => {
+		const a = authState.user?.avatar ?? ''
+		return a != '' ? a : '/static/images/common/avatar-default.png'
+	})
+	const nickname = computed((): string => authState.user?.nickname ?? '')
+	const verified = computed((): boolean => authState.user?.verified ?? false)
+	// 点击头部：已登录进个人主页，未登录去登录
+	const onUser = () => {
+		emit('close')
+		if (props.loggedIn) uni.navigateTo({ url: '/pages/user/home' })
+		else uni.navigateTo({ url: '/pages/login/index' })
+	}
 
-	// 菜单分组：榜单 / 任务；藏品相关（PPT 新增）；邀请与服务；退出（未登录时不显示）
+	// 菜单分组：设计稿 5 项（图鉴 / DNA / 邀请 / NFC / 托管）；榜单 / 任务 / 活动；社群与服务（退出账号单独放底部）
 	const groups = computed((): DrawerItem[][] => {
 		const list: DrawerItem[][] = [
+			[
+				{ key: 'handbook', label: '藏品图鉴', tip: '' },
+				{ key: 'dna', label: '藏品帮DNA', tip: '' },
+				{ key: 'invite', label: '邀请好友', tip: '' },
+				{ key: 'nfc', label: 'NFC验真', tip: '' },
+				{ key: 'ship', label: '寄回托管', tip: '' }
+			],
 			[
 				{ key: 'rank', label: '榜单', tip: props.rankTip },
 				{ key: 'task', label: '每日任务', tip: props.taskTip },
 				{ key: 'play', label: '合成活动', tip: '' }
 			],
 			[
-				{ key: 'handbook', label: '藏品图鉴', tip: '' },
-				{ key: 'dna', label: '藏品帮 DNA', tip: '' },
-				{ key: 'nfc', label: 'NFC 验真', tip: '' },
-				{ key: 'ship', label: '寄回托管', tip: '' }
-			],
-			[
-				{ key: 'invite', label: '邀请好友', tip: '' },
 				{ key: 'group', label: '我的社群', tip: '' },
 				{ key: 'service', label: '客服中心', tip: '' },
 				{ key: 'address', label: '收货地址', tip: '' },
@@ -63,7 +87,6 @@
 				{ key: 'settings', label: '设置', tip: '' }
 			]
 		]
-		if (props.loggedIn) list.push([{ key: 'logout', label: '退出账号', tip: '' }])
 		return list
 	})
 
@@ -76,13 +99,19 @@
 
 <style lang="scss">
 	.drawer { position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 200; flex-direction: row; }
-	.panel { width: $drawer-width; height: 100%; background-color: $v2-bg; padding-left: 24rpx; padding-right: 24rpx; }
+	.panel { width: $drawer-width; height: 100%; background-color: $v2-card; padding-left: 32rpx; padding-right: 32rpx; }
 	.mask { flex: 1; height: 100%; background-color: $color-drawer-mask; }
-	.group { background-color: $v2-card; border-radius: $v2-radius-lg; margin-bottom: 24rpx; padding: 0 20rpx 0 24rpx; }
-	.item { flex-direction: row; align-items: center; height: 90rpx; }
-	.item-line { border-bottom: 1rpx solid $v2-line; }
+	.user { flex-direction: row; align-items: center; height: 120rpx; border-bottom: 1rpx solid $v2-line; }
+	.avatar { width: 80rpx; height: 80rpx; border-radius: 40rpx; background-color: $v2-line; }
+	.nickname { margin-left: 24rpx; font-size: 30rpx; font-weight: 700; color: $v2-text; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 300rpx; }
+	.verified { margin-left: 10rpx; width: 28rpx; height: 28rpx; }
+	.list { flex: 1; }
+	.group { }
+	.group-gap { margin-top: 16rpx; border-top: 8rpx solid $v2-bg; }
+	.item { flex-direction: row; align-items: center; height: 100rpx; border-bottom: 1rpx solid $v2-line; }
 	.icon { width: 40rpx; height: 40rpx; }
 	.label { flex: 1; margin-left: 24rpx; font-size: 28rpx; color: $v2-text; white-space: nowrap; }
-	.tip { font-size: 22rpx; color: $v2-gold; white-space: nowrap; margin-right: 10rpx; }
+	.tip { font-size: 20rpx; color: $v2-gold; white-space: nowrap; margin-right: 10rpx; }
 	.arrow { font-size: 30rpx; color: $v2-text-3; }
+	.logout { flex-direction: row; align-items: center; height: 100rpx; margin-top: 20rpx; padding: 0 24rpx; border-radius: $v2-radius-card; background-color: $v2-bg; }
 </style>

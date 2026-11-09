@@ -1,13 +1,18 @@
 <template>
-	<!-- 社区帖子（design/figma/v3 动态.png）：作者 / 认证 / 描边关注 + 标题 + 正文 + 三张方图 + 「# 话题」与时间 + 评论 / 点赞 -->
+	<!-- 社区帖子（design/figma/v3 动态.png）：作者 / 认证 / 描边关注 + 标题 + 正文 + 三张方图 + 「# 话题」与时间 + 评论 / 点赞 / 分享
+	     profile = true（用户主页，v3 用户信息-动态）：作者名下方显示时间，右侧「···」（复制正文）代替关注按钮 -->
 	<view class="post" @click="emit('open', item)">
 		<view class="head">
 			<image class="avatar" :src="item.author.avatar" mode="aspectFill" @click.stop="emit('user', item.author)" />
-			<view class="author">
-				<text class="name">{{ item.author.name }}</text>
-				<image v-if="item.author.verified" class="verified-icon" src="/static/images/common/icon-verified.png" mode="aspectFit" />
+			<view class="author-col">
+				<view class="author">
+					<text class="name">{{ item.author.name }}</text>
+					<image v-if="item.author.verified" class="verified-icon" src="/static/images/common/icon-verified.png" mode="aspectFit" />
+				</view>
+				<text v-if="profile" class="head-time">{{ item.timeText }}</text>
 			</view>
-			<view v-if="!item.isSelf" :class="item.author.followed ? 'follow follow-done' : 'follow'" @click.stop="emit('follow', item.author)">
+			<text v-if="profile" class="more" @click.stop="onMore">···</text>
+			<view v-else-if="!item.isSelf" :class="item.author.followed ? 'follow follow-done' : 'follow'" @click.stop="emit('follow', item.author)">
 				<text :class="item.author.followed ? 'follow-text follow-text-done' : 'follow-text'">{{ item.author.followed ? '已关注' : '♡ 关注' }}</text>
 			</view>
 		</view>
@@ -35,6 +40,10 @@
 				<image class="action-icon" :src="item.liked ? '/static/images/community/icon-like-active.png' : '/static/images/community/icon-like.png'" mode="aspectFit" />
 				<text :class="item.liked ? 'action-num action-num-liked' : 'action-num'">{{ item.likeCount }}</text>
 			</view>
+			<view class="action" @click.stop="onShare">
+				<image class="action-icon" src="/static/images/community/icon-share.png" mode="aspectFit" />
+				<text class="action-num">分享</text>
+			</view>
 		</view>
 	</view>
 </template>
@@ -43,7 +52,7 @@
 	import { Post, Author } from '@/types/index.uts'
 
 	// showTimeInHead：设计稿第一条时间在话题行，其余在头部
-	const props = withDefaults(defineProps<{ item: Post, showTimeInHead?: boolean }>(), { showTimeInHead: false })
+	const props = withDefaults(defineProps<{ item: Post, showTimeInHead?: boolean, profile?: boolean }>(), { showTimeInHead: false, profile: false })
 	const emit = defineEmits<{
 		(e: 'open', item: Post): void
 		(e: 'user', author: Author): void
@@ -52,6 +61,26 @@
 		(e: 'comment', item: Post): void
 		(e: 'topic', item: Post): void
 	}>()
+
+	// 分享帖子：拉起系统分享面板（正文摘要）；不支持时复制正文
+	const onShare = () => {
+		const text = props.item.title != '' ? props.item.title : props.item.content
+		const summary = `${props.item.author.name} 在花藏发布：${text.length > 60 ? text.substring(0, 60) + '…' : text}`
+		uni.shareWithSystem({
+			type: 'text',
+			summary: summary,
+			fail: (_) => { uni.setClipboardData({ data: summary, success: (_) => { uni.showToast({ title: '内容已复制，可粘贴分享', icon: 'none' }) } }) }
+		})
+	}
+	// 「···」更多：复制正文
+	const onMore = () => {
+		uni.showActionSheet({
+			itemList: ['复制正文'],
+			success: (res) => {
+				if (res.tapIndex == 0) uni.setClipboardData({ data: props.item.content, success: (_) => { uni.showToast({ title: '已复制', icon: 'none' }) } })
+			}
+		})
+	}
 
 	// 点击帖子图片，全屏预览（可左右滑动）
 	const preview = (i: number) => {
@@ -63,7 +92,10 @@
 	.post { margin-bottom: 16rpx; padding: 32rpx 32rpx 0; background-color: $v2-card; }
 	.head { flex-direction: row; align-items: center; }
 	.avatar { width: 64rpx; height: 64rpx; border-radius: 32rpx; background-color: $v2-line; }
-	.author { flex: 1; flex-direction: row; align-items: center; margin-left: 16rpx; }
+	.author-col { flex: 1; margin-left: 16rpx; }
+	.author { flex-direction: row; align-items: center; }
+	.head-time { margin-top: 2rpx; font-size: 20rpx; color: $v2-text-3; }
+	.more { padding: 0 8rpx; font-size: 32rpx; font-weight: 700; color: $v2-text; }
 	.name { font-size: 30rpx; font-weight: 500; color: $v2-text; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 360rpx; }
 	.verified-icon { margin-left: 10rpx; width: 28rpx; height: 28rpx; }
 	.follow { height: 56rpx; padding: 0 24rpx; border-radius: $radius-pill; border: 1rpx solid $v2-text-3; background-color: $v3-tile-bg; align-items: center; justify-content: center; }

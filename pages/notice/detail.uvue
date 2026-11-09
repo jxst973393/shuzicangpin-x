@@ -4,15 +4,15 @@
 		<page-nav :title="kind == 'article' ? '文章详情' : '公告详情'" />
 
 		<view v-if="detail != null" class="body">
-			<text class="title">{{ detail!.title }}</text>
+			<text class="title">{{ detailV.title }}</text>
 			<view class="meta">
-				<text class="author">{{ detail!.author }}</text>
-				<text class="time">发布时间 {{ detail!.publishTime }}</text>
+				<text class="author">{{ detailV.author }}</text>
+				<text class="time">发布时间 {{ detailV.publishTime }}</text>
 			</view>
-			<image v-if="detail!.cover != ''" class="cover" :src="detail!.cover" mode="aspectFill" @click="previewCover" />
+			<image v-if="detailV.cover != ''" class="cover" :src="detailV.cover" mode="aspectFill" @click="previewCover" />
 			<!-- 正文：公告接口返回 HTML 用 rich-text 渲染；纯文本（mock 文章）按 \n 换行显示 -->
-			<rich-text v-if="detail!.content.includes('<')" class="content-html" :nodes="detail!.content"></rich-text>
-			<text v-else class="content">{{ detail!.content }}</text>
+			<rich-text v-if="detailV.content.includes('<')" class="content-html" :nodes="detailV.content"></rich-text>
+			<text v-else class="content">{{ detailV.content }}</text>
 		</view>
 		<list-status v-else :status="status" @retry="load" />
 	</view>
@@ -23,6 +23,8 @@
 	import { getNoticeDetail } from '@/api/notice.uts'
 
 	const detail = ref<NoticeDetail | null>(null)
+	// 模板用的非空数据（模板里禁止 detail! 强制解包，iOS 会闪退；只在 detail 不为空的 v-if 里使用）
+	const detailV = computed((): NoticeDetail => detail.value ?? ({ id: '', title: '', author: '', cover: '', publishTime: '', content: '' } as NoticeDetail))
 	// 加载状态：loading 加载中 | error 失败（list-status 组件显示重试）
 	const status = ref('loading')
 	let noticeId = ''

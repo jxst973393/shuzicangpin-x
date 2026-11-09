@@ -7,6 +7,10 @@
 		<view class="header" :style="{ paddingTop: statusBarHeight + 'px' }">
 			<view class="nav-bar">
 				<view class="back" @click="back"><image class="back-img" src="/static/images/common/icon-back.png" mode="aspectFit" /></view>
+				<view class="fill" />
+				<!-- 右上：分享主页 / 更多（侧边栏菜单，v3 用户信息-抽屉） -->
+				<view class="nav-btn" @click="shareProfile"><image class="nav-icon" src="/static/images/common/icon-share.png" mode="aspectFit" /></view>
+				<view class="nav-btn" @click="showDrawer = true"><text class="nav-more">···</text></view>
 			</view>
 			<view v-if="user != null" class="profile">
 				<view class="profile-row">
@@ -51,12 +55,12 @@
 		<!-- 内容区 -->
 		<view class="panel">
 			<view class="tabs">
-				<tab-switch v-model="tab" :tabs="tabs" />
+				<tab-switch v-model="tab" :tabs="tabs" :center="true" />
 			</view>
 
 			<!-- 动态：本人走「我的帖子」接口；他人走 getUserPosts（后端待补，MOCK_PENDING 时为空） -->
 			<view v-if="tab == 'posts'">
-				<post-item v-for="(p, i) in posts" :key="p.id" :item="p" :show-time-in-head="true" @open="openPost" @like="onLike" @comment="openPost" />
+				<post-item v-for="(p, i) in posts" :key="p.id" :item="p" :show-time-in-head="true" :profile="true" @open="openPost" @like="onLike" @comment="openPost" />
 				<list-status :status="listStatus" :empty-text="isSelf ? '还没有发布过动态' : '暂无动态'" @retry="loadPosts(false)" />
 			</view>
 			<!-- 商城：认证商户的在售商品（api/shop.uts getUserShopGoods，后端暂无接口，MOCK_SHOP 假数据） -->
@@ -85,6 +89,8 @@
 				<list-status :status="consignStatus" empty-text="暂无寄售藏品" @retry="loadConsigns" />
 			</view>
 		</view>
+		<!-- 侧边栏（右上「···」打开） -->
+		<side-drawer :show="showDrawer" :logged-in="loggedInNow" @close="showDrawer = false" @select="onDrawerSelect" />
 	</view>
 </template>
 
@@ -101,6 +107,7 @@
 	import { authState, requireLogin } from '@/utils/auth.uts'
 	import { togglePostLike } from '@/utils/post-actions.uts'
 	import { statusBarTop } from '@/utils/device.uts'
+	import { handleDrawerSelect } from '@/utils/drawer.uts'
 
 	const PAGE_SIZE = 10
 	const statusBarHeight = statusBarTop()
@@ -322,6 +329,21 @@
 	}
 
 	// 参数 userId：主页所属用户，不传或为本人时显示我的主页
+	// 侧边栏是否打开、当前是否登录
+	const showDrawer = ref(false)
+	const loggedInNow = computed((): boolean => authState.token != '')
+	// 侧边栏菜单点击：与其他一级页面同一套处理
+	const onDrawerSelect = (key: string) => { handleDrawerSelect(key, () => {}) }
+	// 分享主页：系统分享面板（昵称 + 花藏号），失败时复制
+	const shareProfile = () => {
+		const summary = `来花藏看看「${h.value.nickname}」的主页${h.value.uid != '' ? `（花藏号：${h.value.uid}）` : ''}`
+		uni.shareWithSystem({
+			type: 'text',
+			summary: summary,
+			fail: (_) => { uni.setClipboardData({ data: summary, success: (_) => { uni.showToast({ title: '已复制，可粘贴分享', icon: 'none' }) } }) }
+		})
+	}
+
 	onLoad((options: OnLoadOptions) => {
 		userId = options['userId'] ?? ''
 		const me = authState.user
@@ -337,6 +359,9 @@
 </script>
 
 <style lang="scss">
+	.nav-btn { width: 64rpx; height: 64rpx; align-items: center; justify-content: center; }
+	.nav-icon { width: 36rpx; height: 36rpx; }
+	.nav-more { font-size: 32rpx; font-weight: 700; color: $v2-text; }
 	.page { background-color: $v2-card; }
 	.fill { flex: 1; }
 

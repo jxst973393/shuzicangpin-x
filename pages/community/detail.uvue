@@ -4,7 +4,7 @@
 	<view class="page" :style="{ paddingBottom: (inputBarHeight + bottomPad) + 'px' }">
 		<page-nav title="详情">
 			<template v-slot:right>
-				<text v-if="post != null" :class="post!.favorited ? 'nav-icon nav-icon-on' : 'nav-icon'" @click="onFavorite">{{ post!.favorited ? '★' : '☆' }}</text>
+				<text v-if="post != null" :class="postV.favorited ? 'nav-icon nav-icon-on' : 'nav-icon'" @click="onFavorite">{{ postV.favorited ? '★' : '☆' }}</text>
 				<text v-if="post != null" class="nav-icon" @click="onMore">···</text>
 			</template>
 		</page-nav>
@@ -75,6 +75,8 @@
 
 	let postId = ''
 	const post = ref<Post | null>(null)
+	// 模板用的非空数据（模板里禁止 post! 强制解包，iOS 会闪退；只在 post 不为空的 v-if 里使用）
+	const postV = computed((): Post => post.value ?? ({ id: '', author: { id: '', name: '', avatar: '', verified: false, followed: false } as Author, title: '', content: '', images: [] as string[], topic: null, timeText: '', commentCount: 0, likeCount: 0, liked: false, favoriteCount: 0, favorited: false, hot: false, isSelf: false } as Post))
 	// 帖子加载状态（list-status 用）：loading | error
 	const loadStatus = ref('loading')
 

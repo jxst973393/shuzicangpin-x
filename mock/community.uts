@@ -30,7 +30,7 @@ function buildPosts(): Post[] {
 		content: CONTENT,
 		images: [img('post-bronze.png'), img('post-vase.png')],
 		topic: { id: 1, name: '话题' } as Topic,
-		timeText: '分布于3分钟前',
+		timeText: '3分钟前',
 		commentCount: 213,
 		likeCount: 213,
 		liked: false,

@@ -9,9 +9,9 @@
 			</view>
 		</view>
 		<view v-if="data != null" class="body">
-			<text v-if="data!.updateTime != ''" class="update">更新日期：{{ data!.updateTime }}</text>
+			<text v-if="dataV.updateTime != ''" class="update">更新日期：{{ dataV.updateTime }}</text>
 			<!-- 协议正文为后端下发的 HTML，用 rich-text 渲染 -->
-			<rich-text v-if="data!.content != ''" class="content" :nodes="data!.content"></rich-text>
+			<rich-text v-if="dataV.content != ''" class="content" :nodes="dataV.content"></rich-text>
 			<text v-else class="empty">暂无内容</text>
 		</view>
 		<list-status v-else :status="status" @retry="load" />
@@ -25,6 +25,8 @@
 
 	const statusBarHeight = statusBarTop()
 	const data = ref<Agreement | null>(null)
+	// 模板用的非空数据（模板里禁止 data! 强制解包，iOS 会闪退；只在 data 不为空的 v-if 里使用）
+	const dataV = computed((): Agreement => data.value ?? ({ title: '', content: '', updateTime: '' } as Agreement))
 	const status = ref('loading')
 	let type = 'terms'
 

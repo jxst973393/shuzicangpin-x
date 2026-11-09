@@ -5,17 +5,17 @@
 		<page-nav title="我的社群" />
 		<view v-if="info == null" class="state" @click="load"><text class="state-text">{{ loadError ? '加载失败，点击重试' : '加载中…' }}</text></view>
 		<view v-else class="card">
-			<text class="name">{{ info!.name != '' ? info!.name : '花藏官方社群' }}</text>
+			<text class="name">{{ infoV.name != '' ? infoV.name : '花藏官方社群' }}</text>
 			<text class="tip">加入官方社群，第一时间获取发售与活动消息</text>
-			<image v-if="info!.qrCode != '' && !qrFailed" class="qr" :src="info!.qrCode" mode="aspectFit" @click="previewQr" @error="qrFailed = true" />
+			<image v-if="infoV.qrCode != '' && !qrFailed" class="qr" :src="infoV.qrCode" mode="aspectFit" @click="previewQr" @error="qrFailed = true" />
 			<!-- 二维码图片加载失败（如图片域名证书过期）时提示，仍可用群号 / 一键加群 -->
 			<view v-else-if="qrFailed" class="qr qr-fail"><text class="qr-fail-text">二维码加载失败{{ '\n' }}请使用群号或一键加群</text></view>
-			<view v-if="info!.number != ''" class="row" @click="copyNumber">
+			<view v-if="infoV.number != ''" class="row" @click="copyNumber">
 				<text class="label">群号</text>
-				<text class="value">{{ info!.number }}</text>
+				<text class="value">{{ infoV.number }}</text>
 				<text class="copy">复制</text>
 			</view>
-			<view v-if="info!.url != ''" class="btn" @click="join"><text class="btn-text">一键加群</text></view>
+			<view v-if="infoV.url != ''" class="btn" @click="join"><text class="btn-text">一键加群</text></view>
 			<text class="sub">也可以长按二维码保存后扫码加入</text>
 		</view>
 	</view>
@@ -26,6 +26,8 @@
 	import { getGroupInfo } from '@/api/app.uts'
 
 	const info = ref<GroupInfo | null>(null)
+	// 模板用的非空数据（模板里禁止 info! 强制解包，iOS 会闪退；只在 info 不为空的 v-if 里使用）
+	const infoV = computed((): GroupInfo => info.value ?? ({ name: '', number: '', qrCode: '', url: '' } as GroupInfo))
 	const loadError = ref(false)
 	// 二维码图片是否加载失败
 	const qrFailed = ref(false)

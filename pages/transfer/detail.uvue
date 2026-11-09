@@ -10,29 +10,29 @@
 				<view class="who-line">
 					<view class="dot" />
 					<text class="who-title">{{ isOut ? '接收人' : '转赠人' }}</text>
-					<text class="who-name">{{ record!.counterpartName }}</text>
+					<text class="who-name">{{ recordV.counterpartName }}</text>
 				</view>
-				<text class="who-addr" @click="copy(record!.counterpartAddress)">区块链地址：{{ shorten(record!.counterpartAddress) }}</text>
+				<text class="who-addr" @click="copy(recordV.counterpartAddress)">区块链地址：{{ shorten(recordV.counterpartAddress) }}</text>
 			</view>
 			<view class="card">
 				<view class="head">
-					<text class="creator">{{ record!.creatorName }}</text>
+					<text class="creator">{{ recordV.creatorName }}</text>
 					<text class="status">{{ isOut ? '已转赠' : '已接收' }}</text>
 				</view>
 				<view class="goods">
-					<image class="img" :src="record!.image" mode="aspectFill" />
+					<image class="img" :src="recordV.image" mode="aspectFill" />
 					<view class="info">
 						<view class="name-line">
-							<text class="name">{{ record!.collectionName }}</text>
-							<text class="price">¥{{ record!.price }}</text>
+							<text class="name">{{ recordV.collectionName }}</text>
+							<text class="price">¥{{ recordV.price }}</text>
 						</view>
-						<text class="sub">编号：{{ record!.displaySerial }}</text>
+						<text class="sub">编号：{{ recordV.displaySerial }}</text>
 						<text class="sub">共1件</text>
 					</view>
 				</view>
-				<view class="row"><text class="label">商品总价</text><text class="value value-strong">¥{{ record!.price }}</text></view>
-				<view class="row"><text class="label">{{ isOut ? '转赠时间' : '接收时间' }}</text><text class="value">{{ record!.time }}</text></view>
-				<view class="row"><text class="label">订单编号</text><text class="value">{{ record!.orderNo }}</text><text class="copy" @click="copy(record!.orderNo)">复制</text></view>
+				<view class="row"><text class="label">商品总价</text><text class="value value-strong">¥{{ recordV.price }}</text></view>
+				<view class="row"><text class="label">{{ isOut ? '转赠时间' : '接收时间' }}</text><text class="value">{{ recordV.time }}</text></view>
+				<view class="row"><text class="label">订单编号</text><text class="value">{{ recordV.orderNo }}</text><text class="copy" @click="copy(recordV.orderNo)">复制</text></view>
 			</view>
 		</view>
 
@@ -53,6 +53,8 @@
 	let recordId = ''
 	const direction = ref('out')
 	const record = ref<TransferRecord | null>(null)
+	// 模板用的非空数据（模板里禁止 record! 强制解包，iOS 会闪退；只在 record 不为空的 v-if 里使用）
+	const recordV = computed((): TransferRecord => record.value ?? ({ id: '', direction: '', orderNo: '', counterpartName: '', counterpartAddress: '', creatorName: '', collectionName: '', itemId: '', displaySerial: '', image: '', price: '', time: '' } as TransferRecord))
 	const loadError = ref(false)
 
 	// 是否为转赠（否则为接收）

@@ -6,31 +6,31 @@
 		<page-nav title="验真结果" />
 		<view v-if="result == null" class="state" @click="load"><text class="state-text">{{ loadError ? '验真失败，点击重试' : '正在查询链上档案…' }}</text></view>
 		<view v-else>
-			<view :class="result!.valid ? 'banner banner-ok' : 'banner banner-bad'">
-				<text class="banner-icon">{{ result!.valid ? '✓' : '!' }}</text>
-				<text class="banner-title">{{ result!.valid ? '验真通过，链上档案一致' : '未查到该验真码' }}</text>
-				<text class="banner-sub">验真码：{{ result!.code }}</text>
+			<view :class="resultV.valid ? 'banner banner-ok' : 'banner banner-bad'">
+				<text class="banner-icon">{{ resultV.valid ? '✓' : '!' }}</text>
+				<text class="banner-title">{{ resultV.valid ? '验真通过，链上档案一致' : '未查到该验真码' }}</text>
+				<text class="banner-sub">验真码：{{ resultV.code }}</text>
 			</view>
-			<template v-if="result!.valid">
+			<template v-if="resultV.valid">
 				<view class="card goods">
-					<image class="img" :src="result!.image" mode="aspectFill" />
+					<image class="img" :src="resultV.image" mode="aspectFill" />
 					<view class="info">
-						<text class="name">{{ result!.name }}</text>
-						<text class="sub">编号：{{ result!.displaySerial }}</text>
-						<text class="sub">当前持有人：{{ result!.ownerName }}</text>
+						<text class="name">{{ resultV.name }}</text>
+						<text class="sub">编号：{{ resultV.displaySerial }}</text>
+						<text class="sub">当前持有人：{{ resultV.ownerName }}</text>
 					</view>
 				</view>
 				<view class="card">
 					<view class="row" @click="copyHash">
 						<text class="label">链上哈希</text>
-						<text class="value">{{ shorten(result!.chainHash) }}</text>
+						<text class="value">{{ shorten(resultV.chainHash) }}</text>
 						<text class="copy">复制</text>
 					</view>
 				</view>
 				<view class="card">
 					<text class="sec-title">流转记录</text>
-					<text v-for="(r, i) in result!.records" :key="i" class="record">{{ r }}</text>
-					<text v-if="result!.records.length == 0" class="record">暂无记录</text>
+					<text v-for="(r, i) in resultV.records" :key="i" class="record">{{ r }}</text>
+					<text v-if="resultV.records.length == 0" class="record">暂无记录</text>
 				</view>
 			</template>
 			<text v-else class="bad-tip">请核对验真码是否输入正确；如仍无法验证，可能为非官方实物，请联系客服。</text>
@@ -51,6 +51,8 @@
 	const bottomPad = SAFE_BOTTOM + rpx(20)
 	let code = ''
 	const result = ref<VerifyResult | null>(null)
+	// 模板用的非空数据（模板里禁止 result! 强制解包，iOS 会闪退；只在 result 不为空的 v-if 里使用）
+	const resultV = computed((): VerifyResult => result.value ?? ({ valid: false, code: '', collectionId: '', itemId: '', name: '', image: '', displaySerial: '', ownerName: '', chainHash: '', records: [] as string[] } as VerifyResult))
 	const loadError = ref(false)
 
 	// 长哈希省略

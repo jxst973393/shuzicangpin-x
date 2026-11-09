@@ -9,42 +9,42 @@
 			<view class="card">
 				<view class="line">
 					<view class="dot" />
-					<text class="line-title">{{ info!.estimate }}</text>
+					<text class="line-title">{{ infoV.estimate }}</text>
 				</view>
-				<text class="line-sub">快递预计从仓库发出，由{{ info!.company }}配送</text>
+				<text class="line-sub">快递预计从仓库发出，由{{ infoV.company }}配送</text>
 				<view class="line line-gap">
 					<view class="dot" />
-					<text class="line-title">{{ info!.address }}</text>
+					<text class="line-title">{{ infoV.address }}</text>
 				</view>
-				<text class="line-sub">{{ info!.receiverName }} {{ info!.receiverPhone }}</text>
+				<text class="line-sub">{{ infoV.receiverName }} {{ infoV.receiverPhone }}</text>
 			</view>
 
 			<view class="card">
 				<view class="head">
-					<text class="creator">{{ info!.creatorName }}</text>
-					<text class="status">{{ info!.statusText }}</text>
+					<text class="creator">{{ infoV.creatorName }}</text>
+					<text class="status">{{ infoV.statusText }}</text>
 				</view>
 				<view class="goods">
-					<image class="img" :src="info!.image" mode="aspectFill" />
+					<image class="img" :src="infoV.image" mode="aspectFill" />
 					<view class="goods-info">
 						<view class="name-line">
-							<text class="name">{{ info!.name }}</text>
-							<text class="price">¥{{ info!.price }}</text>
+							<text class="name">{{ infoV.name }}</text>
+							<text class="price">¥{{ infoV.price }}</text>
 						</view>
-						<text class="sub">编号：{{ info!.displaySerial }}</text>
+						<text class="sub">编号：{{ infoV.displaySerial }}</text>
 						<text class="sub">共1件</text>
 					</view>
 				</view>
 				<view class="actions">
-					<text v-if="info!.canCancel" class="action" @click="onCancel">取消订单</text>
+					<text v-if="infoV.canCancel" class="action" @click="onCancel">取消订单</text>
 					<text class="action action-red" @click="contact">联系商家</text>
 				</view>
 			</view>
 
-			<view v-if="info!.trackingNo != ''" class="card express">
+			<view v-if="infoV.trackingNo != ''" class="card express">
 				<view class="express-info">
-					<text class="express-company">{{ info!.company }}</text>
-					<text class="express-no">#{{ info!.trackingNo }}</text>
+					<text class="express-company">{{ infoV.company }}</text>
+					<text class="express-no">#{{ infoV.trackingNo }}</text>
 				</view>
 				<view class="express-ops">
 					<text class="phone" @click="call">☎</text>
@@ -54,14 +54,14 @@
 
 			<view class="card">
 				<text class="trace-title">途径点</text>
-				<view v-for="(t, i) in info!.traces" :key="i" class="trace">
+				<view v-for="(t, i) in infoV.traces" :key="i" class="trace">
 					<view :class="i == 0 ? 'trace-dot trace-dot-on' : 'trace-dot'" />
 					<view class="trace-body">
 						<text :class="i == 0 ? 'trace-desc trace-on' : 'trace-desc'">{{ t.status != '' ? `${t.status}  ` : '' }}{{ t.desc }}</text>
 						<text :class="i == 0 ? 'trace-time trace-on' : 'trace-time'">{{ t.time }}</text>
 					</view>
 				</view>
-				<text v-if="info!.traces.length == 0" class="state-text">暂无物流信息</text>
+				<text v-if="infoV.traces.length == 0" class="state-text">暂无物流信息</text>
 			</view>
 		</view>
 	</view>
@@ -75,6 +75,8 @@
 
 	let orderId = ''
 	const info = ref<LogisticsInfo | null>(null)
+	// 模板用的非空数据（模板里禁止 info! 强制解包，iOS 会闪退；只在 info 不为空的 v-if 里使用）
+	const infoV = computed((): LogisticsInfo => info.value ?? ({ orderId: '', statusText: '', estimate: '', receiverName: '', receiverPhone: '', address: '', creatorName: '', name: '', image: '', displaySerial: '', price: '', company: '', trackingNo: '', companyPhone: '', traces: [] as LogisticsTrace[], canCancel: false } as LogisticsInfo))
 	const loadError = ref(false)
 
 	// 加载物流

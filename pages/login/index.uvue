@@ -3,8 +3,8 @@
 	<auth-layout v-model:agreed="agreed">
 		<view v-if="info != null" class="main" :style="{ paddingTop: mainTop + 'px' }">
 			<view class="logo"><text class="logo-text">花藏</text></view>
-			<text class="phone">{{ info!.maskedPhone }}</text>
-			<text class="operator">认证服务由{{ info!.operator }}提供</text>
+			<text class="phone">{{ infoV.maskedPhone }}</text>
+			<text class="operator">认证服务由{{ infoV.operator }}提供</text>
 			<view :class="loading ? 'btn btn-disabled' : 'btn'" @click="submit">
 				<text class="btn-text">{{ loading ? '登录中…' : '本机号码一键登录' }}</text>
 			</view>
@@ -26,6 +26,8 @@
 	const agreed = ref(false)
 	const loading = ref(false)
 	const info = ref<OneKeyPreLogin | null>(null)
+	// 模板用的非空数据（模板里禁止 info! 强制解包，iOS 会闪退；只在 info 不为空的 v-if 里使用）
+	const infoV = computed((): OneKeyPreLogin => info.value ?? ({ available: false, maskedPhone: '', operator: '' } as OneKeyPreLogin))
 	let redirect = ''
 	// logo 距顶部：设计稿 534rpx，矮屏按比例收缩
 	const mainTop = LOGIN_CARD_TOP + rpx(26)

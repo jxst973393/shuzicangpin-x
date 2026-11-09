@@ -5,12 +5,12 @@
 		<view v-if="user != null">
 			<view class="group">
 				<setting-cell title="头像" value="修改" @select="go('/pages/user/edit')" />
-				<setting-cell title="昵称" :value="user!.nickname" :last="true" @select="go('/pages/user/edit')" />
+				<setting-cell title="昵称" :value="userV.nickname" :last="true" @select="go('/pages/user/edit')" />
 			</view>
 			<view class="group">
 				<setting-cell title="手机号" :value="maskedPhone" @select="onPhone" />
-				<setting-cell title="实名认证" :value="user!.verified ? '已认证' : '未认证'" @select="go('/pages/user/realname')" />
-				<setting-cell title="登录密码" :value="loginPwdText" @select="go(`/pages/login/reset?phone=${user!.phone}`)" />
+				<setting-cell title="实名认证" :value="userV.verified ? '已认证' : '未认证'" @select="go('/pages/user/realname')" />
+				<setting-cell title="登录密码" :value="loginPwdText" @select="go(`/pages/login/reset?phone=${userV.phone}`)" />
 				<setting-cell title="支付密码" value="设置 / 重置" @select="go('/pages/settings/pay-password')" />
 				<setting-cell title="账号注销" :danger="true" :last="true" @select="onDeleteAccount" />
 			</view>
@@ -25,6 +25,8 @@
 
 	// 当前用户（每次显示时重新读取，从编辑 / 认证页返回后能看到最新状态）
 	const user = ref<UserInfo | null>(authState.user)
+	// 模板用的非空数据（模板里禁止 user! 强制解包，iOS 会闪退；只在 user 不为空的 v-if 里使用）
+	const userV = computed((): UserInfo => user.value ?? ({ id: '', phone: '', followCount: 0, followerCount: 0, followed: false, inviteQrCode: '', invitePoster: '', hasPassword: null, nickname: '', level: 0, verified: false, avatar: '', uid: '', walletAddress: '', bio: '', ipLocation: '', assets: { collectionCount: 0, estimate: '', points: 0, balance: '', yieldRate: '', couponCount: 0, taskOngoing: 0, signDays: 0 } as UserAssets, orderCounts: { unpaid: 0, unshipped: 0, unreceived: 0, afterSale: 0, listing: 0 } as OrderCounts } as UserInfo))
 
 	// 脱敏手机号：159******25
 	const maskedPhone = computed((): string => {
