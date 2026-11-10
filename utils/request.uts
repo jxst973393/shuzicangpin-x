@@ -68,6 +68,28 @@ function maskToken(t: string): string {
 }
 
 // 取返回体里的 code，兼容字符串 "200" 和数字 200
+/**
+ * 把响应体统一转成 JSON 对象：本来就是对象直接用；是字符串时尝试 JSON.parse；
+ * 其他情况（HTML 错误页、纯文本、数组）返回 null，由调用方按错误处理（iOS 上直接对非对象调 get 会抛 TypeError）
+ */
+function toBody(raw: any | null): UTSJSONObject | null {
+	if (raw == null) return null
+	if (raw instanceof UTSJSONObject) return raw as UTSJSONObject
+	if (typeof raw == 'string') {
+		try {
+			const parsed = JSON.parse(raw as string)
+			if (parsed != null && parsed instanceof UTSJSONObject) return parsed as UTSJSONObject
+		} catch (e) {}
+	}
+	return null
+}
+
+// 非 JSON 返回是否像「路径不存在」的网关 / 服务器错误页
+function looksNotFound(text: string): boolean {
+	const t = text.toLowerCase()
+	return t.includes('not found') || t.includes('404') || t.includes('<html') || t.includes('whitelabel')
+}
+
 function codeOf(body: UTSJSONObject | null): string {
 	if (body == null) return ''
 	const c = body.get('code')
@@ -108,7 +130,21 @@ export function request(url: string, method: RequestMethod, data: UTSJSONObject 
 			success: (res) => {
 				// 回调内任何异常都要 reject，否则 Promise 永远不结束（页面一直转圈）
 				try {
-				const body = res.data
+				const body = toBody(res.data)
+				// 返回的不是 JSON 对象（HTML 错误页、纯文本、数组等）：404 或网关错误页按「接口不存在」，其余按格式错误
+				if (body == null) {
+					const text = res.data != null ? `${res.data}` : ''
+					if (API_LOG) console.log(`[API] ${method} ${url}`, data, `[token ${maskToken(token)}]`, '→', res.statusCode, '非 JSON 返回：', text.length > 200 ? text.substring(0, 200) : text)
+					if (res.statusCode == 404 || looksNotFound(text)) {
+						const key0 = `${method} ${url.split('?')[0]}`
+						if (!missingApis.includes(key0)) missingApis.push(key0)
+						console.log(`[缺失接口] ${key0}`)
+						reject(new Error(`接口不存在：${url.split('?')[0]}`))
+					} else {
+						reject(new Error(`响应格式错误（${res.statusCode}）`))
+					}
+					return
+				}
 				const code = codeOf(body)
 				if (API_LOG) console.log(`[API] ${method} ${url}`, data, `[token ${maskToken(token)}]`, '→', res.statusCode, body)
 
