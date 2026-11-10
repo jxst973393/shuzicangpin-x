@@ -164,7 +164,9 @@
 			await load()
 		} catch (e) {
 			const msg = errorMessage(e)
-			toast(msg != '' ? msg : '签到失败，请稍后重试')
+			// 后端异常时 msg 只有英文「error」之类，换成中文提示（原文见控制台 [API] 日志）
+			const generic = msg == '' || msg.toLowerCase() == 'error' || msg.toLowerCase().includes('exception')
+			toast(generic ? '签到失败（服务端异常），请稍后重试' : msg)
 		}
 		signing.value = false
 	}
