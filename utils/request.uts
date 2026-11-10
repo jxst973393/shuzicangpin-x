@@ -75,12 +75,12 @@ function maskToken(t: string): string {
 function toBody(raw: any | null): UTSJSONObject | null {
 	if (raw == null) return null
 	if (raw instanceof UTSJSONObject) return raw as UTSJSONObject
-	if (typeof raw == 'string') {
-		try {
-			const parsed = JSON.parse(raw as string)
-			if (parsed != null && parsed instanceof UTSJSONObject) return parsed as UTSJSONObject
-		} catch (e) {}
-	}
+	// 字符串：尝试按 JSON 解析；其他对象（iOS 上错误页可能是普通 JS 对象）：序列化后再解析成 UTSJSONObject
+	try {
+		const text = typeof raw == 'string' ? (raw as string) : JSON.stringify(raw)
+		const parsed = JSON.parse(text)
+		if (parsed != null && parsed instanceof UTSJSONObject) return parsed as UTSJSONObject
+	} catch (e) {}
 	return null
 }
 
@@ -133,7 +133,7 @@ export function request(url: string, method: RequestMethod, data: UTSJSONObject 
 				const body = toBody(res.data)
 				// 返回的不是 JSON 对象（HTML 错误页、纯文本、数组等）：404 或网关错误页按「接口不存在」，其余按格式错误
 				if (body == null) {
-					const text = res.data != null ? `${res.data}` : ''
+					const text = res.data != null ? (typeof res.data == 'string' ? (res.data as string) : (JSON.stringify(res.data) ?? '')) : ''
 					if (API_LOG) console.log(`[API] ${method} ${url}`, data, `[token ${maskToken(token)}]`, '→', res.statusCode, '非 JSON 返回：', text.length > 200 ? text.substring(0, 200) : text)
 					if (res.statusCode == 404 || looksNotFound(text)) {
 						const key0 = `${method} ${url.split('?')[0]}`
