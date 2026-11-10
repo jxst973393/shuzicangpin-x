@@ -24,7 +24,7 @@
 						<view class="user-row">
 							<text class="nickname" @click="go('/pages/user/home')">{{ h.nickname }}</text>
 							<!-- 等级：点击进入会员中心（等级 / 签到 / 任务，docs/产品逻辑.md 第 6 节） -->
-							<view class="level" @click="go('/pages/task/index')"><text class="level-text">◆ LV{{ h.level }}</text></view>
+							<view class="level" @click="go('/pages/member/index')"><text class="level-text">◆ LV{{ h.level }}</text></view>
 						</view>
 						<view class="meta-row" @click="copy(h.uid, '花藏号')"><text class="meta">花藏号：{{ h.uid }}</text><text class="meta-copy">⧉</text></view>
 						<view class="meta-row" @click="copy(h.wallet, '钱包地址')"><text class="meta">钱包地址：{{ shortAddress }}</text><text class="meta-copy">⧉</text></view>
@@ -33,7 +33,7 @@
 
 				<!-- 会员中心：任务中心 / 签到中心 -->
 				<view class="member">
-					<view class="member-head" @click="go('/pages/task/index')">
+					<view class="member-head" @click="go('/pages/member/index')">
 						<image class="member-v" src="/static/images/mine/temp-member-v.png" mode="aspectFit" />
 						<text class="member-title">会员中心</text>
 						<text class="member-sub">当前等级LV{{ h.level }}</text>

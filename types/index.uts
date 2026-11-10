@@ -724,6 +724,21 @@ export type MessageItem = {
 	link: string // 点击跳转的页面路径，可空
 }
 
+// 会员信息（GET /api/member/info，后端暂无，见 api/member.uts）
+export type MemberInfo = {
+	level: number // 当前等级
+	growth: number // 当前成长值
+	nextGrowth: number // 升到下一级需要的成长值（0 表示已满级或后端未返回）
+}
+
+// 会员等级说明（GET /api/member/levels，后端暂无）
+export type MemberLevel = {
+	level: number
+	name: string // 等级名称，如「青铜藏家」
+	growth: number // 达到该等级需要的成长值
+	rights: string[] // 该等级权益说明
+}
+
 // 私信消息（后端暂无，见 api/message.uts）
 export type ChatMessage = {
 	id: string

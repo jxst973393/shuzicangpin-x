@@ -1,0 +1,47 @@
+/**
+ * 会员中心接口（后端暂无，约定见 docs/缺失接口清单.md）
+ * MOCK_PENDING = true 用演示数据；后端出接口后改为 false 即可切换，页面不用改
+ *  - 会员信息  GET /api/member/info   → { level, growth, nextGrowth }
+ *  - 等级说明  GET /api/member/levels → [ { level, name, growth, rights: string[] } ]
+ * 接口不存在 / 失败时：会员信息退回到用户信息里的等级（成长值不显示），等级说明为空（页面显示「以平台公告为准」）
+ */
+import { MemberInfo, MemberLevel } from '@/types/index.uts'
+import { MOCK_PENDING } from '@/config/env.uts'
+import { get } from '@/utils/request.uts'
+import { asObj, jStr, jNumAny, jArrAny, rawPage } from '@/utils/json.uts'
+import { delay } from '@/mock/common.uts'
+
+// 会员信息；fallbackLevel 为用户信息里的等级，接口不可用时使用
+export async function getMemberInfo(fallbackLevel: number): Promise<MemberInfo> {
+	if (MOCK_PENDING) return await delay<MemberInfo>({ level: fallbackLevel, growth: 1260, nextGrowth: 2000 } as MemberInfo)
+	try {
+		const o = asObj(await get('/api/member/info', null))
+		return { level: jNumAny(o, ['level', 'memberLevel'], fallbackLevel), growth: jNumAny(o, ['growth', 'growthValue'], 0), nextGrowth: jNumAny(o, ['nextGrowth', 'nextLevelGrowth'], 0) } as MemberInfo
+	} catch (e) {
+		return { level: fallbackLevel, growth: 0, nextGrowth: 0 } as MemberInfo
+	}
+}
+
+// 后端等级 → MemberLevel
+function toLevel(item: any): MemberLevel {
+	const o = asObj(item)
+	const rights: string[] = []
+	jArrAny(o, ['rights', 'benefits']).forEach((r: any) => { if (r != null) rights.push(`${r}`) })
+	return { level: jNumAny(o, ['level'], 0), name: jStr(o, 'name'), growth: jNumAny(o, ['growth', 'needGrowth'], 0), rights: rights } as MemberLevel
+}
+
+// 等级说明列表（失败返回空数组）
+export async function getMemberLevels(): Promise<MemberLevel[]> {
+	if (MOCK_PENDING) {
+		return await delay<MemberLevel[]>([
+			{ level: 1, name: '初识藏家', growth: 0, rights: ['参与首发购买'] } as MemberLevel,
+			{ level: 3, name: '进阶藏家', growth: 500, rights: ['优先购资格（以活动规则为准）'] } as MemberLevel,
+			{ level: 5, name: '资深藏家', growth: 1500, rights: ['专属活动'] } as MemberLevel
+		] as MemberLevel[])
+	}
+	try {
+		return rawPage(await get('/api/member/levels', null)).items.map((x: any): MemberLevel => toLevel(x))
+	} catch (e) {
+		return [] as MemberLevel[]
+	}
+}
