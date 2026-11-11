@@ -1,5 +1,5 @@
 <template>
-	<!-- 藏品百科（design/figma/v3 藏品百科.png；筛选沿用 design/藏品百科-筛选.png）：两列等高白卡展示全部藏品，右上角筛选 / 搜索
+	<!-- 藏品百科（design/figma/v4 藏品集市与市场-09 / 10：顶部 全部 / 热门 / 流通中 / 已退市 胶囊，筛选抽屉 热销程度 + 选择创作者；前版 v3 藏品百科.png）：两列等高白卡展示全部藏品，右上角筛选 / 搜索
 	     后端没有百科接口，数据来自集市分类 + 分类下藏品（price 为空即已退市）；
 	     设计稿「选择创作者」后端无字段，改为按系列筛选；「即将退市」无字段暂不提供
 	     入口：藏品集市右上角「百科」；点藏品进入市场详情 -->
@@ -14,6 +14,13 @@
 			<input class="search-input" :value="keyword" placeholder="搜索藏品名称" placeholder-class="placeholder" :focus="true" @input="onSearch" />
 		</view>
 
+		<scroll-view class="qchips" direction="horizontal" :show-scrollbar="false">
+			<view class="chips-track">
+				<view v-for="c in quickChips" :key="c.value" :class="quick == c.value ? 'qchip qchip-on' : 'qchip'" @click="quick = c.value">
+					<text :class="quick == c.value ? 'qchip-text qchip-text-on' : 'qchip-text'">{{ c.label }}</text>
+				</view>
+			</view>
+		</scroll-view>
 		<view class="cols">
 			<view v-for="col in columns" :key="col.key" class="col">
 				<view v-for="g in col.items" :key="g.id" class="card" @click="toDetail(g)">
@@ -42,13 +49,17 @@
 			<view class="drawer" :style="{ paddingTop: statusBarHeight + 'px' }" @click.stop="noop">
 				<text class="drawer-title">筛选</text>
 				<scroll-view class="drawer-scroll" direction="vertical">
-					<text class="group">热销程度</text>
+					<text class="group">流通状态</text>
 					<view class="chips">
 						<text v-for="m in marketOptions" :key="m.value" :class="draftMarket == m.value ? 'chip chip-on' : 'chip'" @click="draftMarket = draftMarket == m.value ? '' : m.value">{{ m.label }}</text>
 					</view>
 					<text class="group">选择系列</text>
 					<view class="chips">
 						<text v-for="c in categories" :key="c.id" :class="draftCat == c.id ? 'chip chip-on' : 'chip'" @click="draftCat = draftCat == c.id ? '' : c.id">{{ c.name }}</text>
+					</view>
+					<text v-if="creators.length > 0" class="group">选择创作者</text>
+					<view v-if="creators.length > 0" class="chips">
+						<text v-for="c in creators" :key="c" :class="draftCreator == c ? 'chip chip-on' : 'chip'" @click="draftCreator = draftCreator == c ? '' : c">{{ c }}</text>
 					</view>
 				</scroll-view>
 				<view class="drawer-btns" :style="{ paddingBottom: bottomPad + 'px' }">
@@ -88,14 +99,34 @@
 	const draftMarket = ref('')
 	const draftCat = ref('')
 
+	// 顶部快捷胶囊：全部 / 热门（按成交量排序）/ 流通中 / 已退市
+	const quickChips: TabOption[] = [{ label: '全部', value: '' }, { label: '热门', value: 'hot' }, { label: '流通中', value: 'on' }, { label: '已退市', value: 'off' }]
+	const quick = ref('')
+	// 筛选抽屉：选择创作者（藏品返回创作者时才有选项）
+	const creator = ref('')
+	const draftCreator = ref('')
+	const creators = computed((): string[] => {
+		const list: string[] = []
+		all.value.forEach((g: WikiGoods) => { if (g.goods.creatorName != '' && !list.includes(g.goods.creatorName)) list.push(g.goods.creatorName) })
+		return list
+	})
+	// 成交量数值（热门排序用）
+	const volOf = (g: WikiGoods): number => {
+		const n = parseFloat(g.goods.volume)
+		return isNaN(n) ? 0 : n
+	}
+
 	// 按筛选和关键词过滤
 	const filtered = computed((): WikiGoods[] => all.value.filter((g: WikiGoods): boolean => {
 		if (market.value == 'on' && g.goods.price == '') return false
 		if (market.value == 'off' && g.goods.price != '') return false
 		if (cat.value != '' && g.catId != cat.value) return false
 		if (keyword.value != '' && !g.goods.name.includes(keyword.value)) return false
+		if (quick.value == 'on' && g.goods.price == '') return false
+		if (quick.value == 'off' && g.goods.price != '') return false
+		if (creator.value != '' && g.goods.creatorName != creator.value) return false
 		return true
-	}))
+	}).sort((a: WikiGoods, b: WikiGoods): number => quick.value == 'hot' ? volOf(b) - volOf(a) : 0))
 	// 分到左右两列（交替放，高图 / 矮图错开形成瀑布流）
 	const columns = computed((): WikiColumn[] => {
 		const left: WikiGoods[] = []
@@ -134,16 +165,17 @@
 	// 阻止点击抽屉关闭
 	const noop = () => {}
 	// 重置筛选
-	const resetFilter = () => { draftMarket.value = ''; draftCat.value = '' }
+	const resetFilter = () => { draftMarket.value = ''; draftCat.value = ''; draftCreator.value = '' }
 	// 确认筛选
 	const applyFilter = () => {
 		market.value = draftMarket.value
 		cat.value = draftCat.value
+		creator.value = draftCreator.value
 		showFilter.value = false
 	}
 	// 打开筛选时，草稿同步为当前筛选
 	watch(showFilter, (v: boolean) => {
-		if (v) { draftMarket.value = market.value; draftCat.value = cat.value }
+		if (v) { draftMarket.value = market.value; draftCat.value = cat.value; draftCreator.value = creator.value }
 	})
 
 	// 点藏品：进入市场详情
@@ -189,4 +221,10 @@
 	.creator { flex-direction: row; align-items: center; margin-top: 12rpx; }
 	.creator-avatar { width: 36rpx; height: 36rpx; border-radius: 18rpx; background-color: $v2-line; }
 	.creator-name { margin-left: 10rpx; font-size: 22rpx; color: $v2-text-2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.qchips { width: 750rpx; height: 88rpx; }
+	.chips-track { flex-direction: row; align-items: center; height: 88rpx; padding: 0 32rpx; }
+	.qchip { height: 56rpx; padding: 0 28rpx; margin-right: 14rpx; border-radius: $radius-pill; background-color: $v2-card; justify-content: center; }
+	.qchip-on { background-color: $v3-black; }
+	.qchip-text { font-size: 24rpx; color: $v2-text-2; white-space: nowrap; }
+	.qchip-text-on { color: $color-white; }
 </style>
