@@ -7,10 +7,8 @@
 		</view>
 		<!-- 品牌：HC 字标（H 深色、C 金色，待设计方切图替换）+ 标语 -->
 		<view v-if="showBrand" class="brand" :style="{ paddingTop: (statusBarHeight + brandTop) + 'px' }">
-			<view class="mark">
-				<text class="mark-h">H</text>
-				<text class="mark-c">C</text>
-			</view>
+			<!-- HC 字标：从设计稿裁剪的临时图（static/images/login/temp-logo-hc.png），待设计方切图替换 -->
+			<image class="mark" src="/static/images/login/temp-logo-hc.png" mode="aspectFit" />
 			<text class="slogan">花开见华，万象永藏</text>
 		</view>
 
@@ -44,7 +42,7 @@
 	const statusBarHeight = statusBarTop()
 	const footerBottom = SAFE_BOTTOM + rpx(60)
 	// 品牌距状态栏
-	const brandTop = rpx(110)
+	const brandTop = rpx(180)
 
 	// 左上角返回：有上一页就返回，没有（登录页为栈底）则回首页
 	const back = () => {
@@ -60,14 +58,12 @@
 
 <style lang="scss">
 	.page { background-color: $v2-card; }
-	.bg { position: absolute; left: 0; top: 0; right: 0; height: 640rpx; background-image: linear-gradient(to bottom, $v3-wallet-bg, $v2-card); }
+	.bg { position: absolute; left: 0; top: 0; right: 0; height: 800rpx; background-image: linear-gradient(to bottom, $v4-login-top, $v2-card); }
 	.back { position: absolute; left: 0; z-index: 10; width: 96rpx; height: 88rpx; align-items: center; justify-content: center; }
 	.close { font-size: 34rpx; color: $v2-text; }
 	.brand { align-items: center; }
-	.mark { flex-direction: row; align-items: center; }
-	.mark-h { font-size: 120rpx; font-weight: 700; color: $v2-dark; font-family: serif; }
-	.mark-c { margin-left: -16rpx; font-size: 120rpx; font-weight: 700; color: $v2-gold-light; font-family: serif; }
-	.slogan { margin-top: 8rpx; font-size: 22rpx; color: $v2-text-3; letter-spacing: 2rpx; }
+	.mark { width: 248rpx; height: 124rpx; }
+	.slogan { margin-top: 16rpx; font-size: 22rpx; color: $v2-text-3; }
 	.content { flex: 1; }
 	.agreement { margin-top: 40rpx; flex-direction: row; align-items: center; justify-content: center; }
 	.check { width: 26rpx; height: 26rpx; border-radius: 4rpx; border: 1rpx solid $v2-text-3; margin-right: 10rpx; align-items: center; justify-content: center; }

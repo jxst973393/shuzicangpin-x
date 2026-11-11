@@ -11,10 +11,12 @@
 			:password="kind == 'password' && !showPwd"
 			:maxlength="kind == 'phone' ? 13 : maxlength"
 			:placeholder="placeholder"
-			placeholder-style="color: #C2C2C2"
+			placeholder-style="color: #A39C95; font-size: 13px; font-weight: 400"
 			@input="onInput"
 		/>
-		<view v-if="kind == 'password'" class="eye" @click="showPwd = !showPwd">
+		<!-- 右侧文字（v4 登录-02：密码行右侧「忘记密码」），设置后不显示显隐眼睛 -->
+		<text v-if="rightText != ''" class="right-text" @click="emit('right')">{{ rightText }}</text>
+		<view v-else-if="kind == 'password'" class="eye" @click="showPwd = !showPwd">
 			<image :class="showPwd ? 'eye-icon' : 'eye-icon eye-icon-closed'" src="/static/images/mine/icon-eye.png" mode="aspectFit" />
 		</view>
 		<view v-if="kind == 'code'" class="code">
@@ -28,11 +30,13 @@
 		modelValue: string
 		kind?: string
 		placeholder?: string
+		rightText?: string // 右侧文字按钮，如「忘记密码」
 		switchable?: boolean
 		phone?: string
 		scene?: string
-	}>(), { kind: 'phone', placeholder: '', switchable: false, phone: '', scene: 'login' })
+	}>(), { kind: 'phone', placeholder: '', switchable: false, phone: '', scene: 'login' , rightText: '' })
 	const emit = defineEmits<{
+		(e: 'right'): void
 		(e: 'update:modelValue', v: string): void
 		(e: 'switch'): void
 	}>()
@@ -57,12 +61,13 @@
 </script>
 
 <style lang="scss">
-	.row { flex-direction: row; align-items: center; height: 112rpx; border-bottom: 1rpx solid $color-line-login; }
+	.row { flex-direction: row; align-items: center; height: 104rpx; border-bottom: 1rpx solid $v2-line; }
 	.switch { width: 112rpx; height: 100%; align-items: center; justify-content: center; border-right: 1rpx solid $color-line-login; margin-right: 36rpx; }
 	.switch-icon { font-size: $font-lg; color: $color-text; }
-	.input { flex: 1; height: 100%; font-size: $font-md; color: $color-text; }
+	.input { flex: 1; height: 100%; font-size: 30rpx; font-weight: 500; color: $v2-text; }
 	.eye { width: 80rpx; height: 100%; align-items: center; justify-content: center; }
 	.eye-icon { width: 32rpx; height: 32rpx; }
 	.eye-icon-closed { opacity: 0.4; }
-	.code { height: 100%; border-left: 1rpx solid $color-line-login; }
+	.code { height: 100%; }
+	.right-text { padding-left: 20rpx; font-size: 24rpx; color: $v2-text-3; white-space: nowrap; }
 </style>
