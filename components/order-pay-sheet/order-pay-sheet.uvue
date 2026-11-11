@@ -136,7 +136,7 @@
 	.label { font-size: $font-base; color: $color-text; }
 	.price { font-size: $font-xl; color: $color-text; }
 	.coupon { font-size: $font-sm; color: $color-primary; }
-	.pay { flex-direction: row; align-items: center; height: 80rpx; }
+	.pay { flex-direction: row; align-items: center; height: 96rpx; padding: 0 20rpx; margin-bottom: 12rpx; border-radius: $v2-radius-card; border: 2rpx solid $v2-line; }
 	.pay-icon { width: 52rpx; height: 52rpx; border-radius: $radius-sm; align-items: center; justify-content: center; }
 	.pay-icon-red { background-color: $color-primary; }
 	.pay-icon-blue { background-color: $color-wallet-huifu-start; }
