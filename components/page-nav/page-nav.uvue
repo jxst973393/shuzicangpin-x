@@ -1,7 +1,7 @@
 <template>
 	<!-- 二级页面通用顶部导航（design/发售日历.png 等）：状态栏占位 + 返回箭头 + 左对齐大标题 + 右侧插槽（right）；固定在顶部并自带等高占位 -->
 	<view>
-		<view class="nav" :style="{ paddingTop: statusBarHeight + 'px', right: duoState.navRight + 'px' }">
+		<view :class="warm ? 'nav nav-warm' : 'nav'" :style="{ paddingTop: statusBarHeight + 'px', right: duoState.navRight + 'px' }">
 			<view class="bar">
 				<view class="back" @click="back">
 					<image class="back-icon" src="/static/images/common/icon-back.png" mode="aspectFit" />
@@ -19,7 +19,8 @@
 <script setup lang="uts">
 	import { rpx, duoState, onDuoResize } from '@/utils/device.uts'
 
-	defineProps<{ title: string }>()
+	// warm：浅金底（v4 订单详情等浅金渐变头部的页面用，和页面渐变顶部同色）
+	withDefaults(defineProps<{ title: string, warm?: boolean }>(), { warm: false })
 
 	// 顶部上边距：随 iPhone Duo 展开 / 合上变化（普通手机 = 状态栏高度）
 	const statusBarHeight = computed((): number => duoState.top)
@@ -41,6 +42,7 @@
 <style lang="scss">
 	/* 新版（design/v2）：与页面同色的暖灰底，标题 17px 粗体 */
 	.nav { position: fixed; top: 0; left: 0; right: 0; z-index: 90; background-color: $v2-bg; }
+	.nav-warm { background-color: $v3-wallet-bg; }
 	.bar { height: 96rpx; flex-direction: row; align-items: center; }
 	.back { width: 80rpx; height: 96rpx; padding-left: 28rpx; justify-content: center; }
 	.back-icon { width: 24rpx; height: 36rpx; }

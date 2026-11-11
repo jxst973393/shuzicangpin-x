@@ -1,22 +1,31 @@
 <template>
-	<!-- 订单详情（design/订单详情*.png）：状态 + 待付款倒计时、藏品信息、金额明细、订单信息、底部操作；订单列表点击进入
+	<!-- 藏品订单详情（design/figma/v4 订单与售后-09 ~ 12、14）：浅金渐变头部（大号状态 + 说明 / 倒计时）、寄存卡、藏品卡、金额、订单信息、底部操作；订单列表点击进入
 	     设计稿的收货地址、运费、送达时间属于实物订单，后端暂无，不显示 -->
 	<view class="page">
-		<page-nav :title="order != null ? statusText : '订单详情'" />
+		<page-nav title="订单详情" :warm="true" />
 
 		<view v-if="order == null" class="state">
 			<list-status :status="loadStatus" @retry="load" />
 		</view>
 
 		<view v-else class="content">
-			<!-- 状态说明 -->
-			<!-- 数字藏品默认寄存（design/订单详情02.png）；取消原因、超时提示放在说明里 -->
+			<!-- 状态头部：大号状态 + 说明（待付款显示倒计时，红字） -->
+			<view class="status-head">
+				<text class="status-title">{{ statusText }}</text>
+				<text v-if="ov.status == 0 && remainMs > 0" class="status-sub status-sub-red">剩余 {{ remainText }}，超时订单将自动取消</text>
+				<text v-else-if="ov.status == 0" class="status-sub status-sub-red">订单已超时，将自动取消</text>
+				<text v-else-if="isCancelled && ov.cancelReason != ''" class="status-sub">取消原因：{{ ov.cancelReason }}</text>
+				<text v-else class="status-sub">藏品已存入你的藏品库，由平台代为保管</text>
+			</view>
+			<!-- 寄存说明（数字藏品默认寄存） -->
 			<view class="card deposit">
-				<view class="deposit-line"><view class="deposit-dot" /><text class="deposit-title">寄存</text></view>
-				<text v-if="ov.status == 0 && remainMs > 0" class="status-desc">请在 {{ remainText }} 内完成支付，超时订单将自动取消</text>
-				<text v-else-if="ov.status == 0" class="status-desc">订单已超时，将自动取消</text>
-				<text v-else-if="isCancelled && ov.cancelReason != ''" class="status-desc">取消原因：{{ ov.cancelReason }}</text>
-				<text v-else class="status-desc">数字藏品支付成功后放入藏品库，可在「我的 - 藏品」查看</text>
+				<view class="deposit-line">
+					<view class="deposit-icon"><text class="deposit-icon-text">◎</text></view>
+					<view class="deposit-info">
+						<text class="deposit-title">寄存 · 平台保管</text>
+						<text class="deposit-sub">付款后直接入库，无需收货地址</text>
+					</view>
+				</view>
 			</view>
 
 			<!-- 藏品 -->
@@ -172,7 +181,15 @@
 </script>
 
 <style lang="scss">
-	.page { background-color: $v2-bg; padding-bottom: 180rpx; }
+	.page { background-image: linear-gradient(to bottom, $v3-wallet-bg, $v2-bg); padding-bottom: 180rpx; }
+	.status-head { padding: 16rpx 32rpx 8rpx; }
+	.status-title { font-size: 44rpx; font-weight: 700; color: $v2-text; }
+	.status-sub { margin-top: 10rpx; font-size: 24rpx; color: $v2-text-2; }
+	.status-sub-red { color: $v3-up; }
+	.deposit-icon { width: 64rpx; height: 64rpx; border-radius: 32rpx; background-color: $v2-gold-bg; align-items: center; justify-content: center; }
+	.deposit-icon-text { font-size: 30rpx; color: $v2-gold; }
+	.deposit-info { flex: 1; margin-left: 18rpx; }
+	.deposit-sub { margin-top: 4rpx; font-size: 22rpx; color: $v2-text-3; }
 	.state { padding-top: 100rpx; }
 	.content { padding: 0 0 0; }
 	.deposit-line { flex-direction: row; align-items: center; }

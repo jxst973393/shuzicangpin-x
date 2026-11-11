@@ -1,14 +1,19 @@
 <template>
-	<!-- 实物订单详情（design/订单详情.png 待付款、订单详情01.png 待发货、订单详情02/002.png 寄存、订单详情0001/0002.png 交易完成）：
+	<!-- 实物订单详情（design/figma/v4 订单与售后-09 / 10 / 13 / 17：浅金渐变头部 大号状态 + 说明；前版 design/订单详情.png 待付款、订单详情01.png 待发货、订单详情02/002.png 寄存、订单详情0001/0002.png 交易完成）：
 	     标题为订单状态；顶部卡片：收货地址（可修改）/ 待发货的发货预计（详情 → 物流）/ 文脉兑换的「寄存」；
 	     店铺卡：商家 + 时间 + 状态、商品（编号 / 规格、共 N 件）、卡内按钮；金额：商品总价、订单运费、需付款 / 实付款；
 	     订单信息：订单编号（复制）、物流信息、收货人、支付方式、下单 / 付款 / 发货 / 成交时间；
 	     底部：待付款 取消订单 + 去支付 倒计时；待发货 修改地址 + 催发货；寄存 提货；待收货 查看物流 + 确认收货；已完成 删除订单 + 联系商家
 	     数据见 api/shop.uts（MOCK_SHOP 时为内存订单：支付为模拟支付，待发货另有「模拟发货」便于测完流程）。参数 id -->
 	<view class="page" :style="{ paddingBottom: (bottomPad + 120) + 'px' }">
-		<page-nav :title="pageTitle" />
+		<page-nav title="订单详情" :warm="true" />
 		<view v-if="order == null" class="state" @click="load"><text class="state-text">{{ loadError ? '加载失败，点击重试' : '加载中…' }}</text></view>
 		<view v-else>
+			<!-- 状态头部：大号状态 + 说明（待付款倒计时红字） -->
+			<view class="status-head">
+				<text class="status-title">{{ pageTitle }}</text>
+				<text :class="ov.status == 'unpaid' ? 'status-sub status-sub-red' : 'status-sub'">{{ statusDesc }}</text>
+			</view>
 			<!-- 顶部卡片 -->
 			<view class="card">
 				<template v-if="isDeposit">
@@ -138,6 +143,19 @@
 		if (o.status == 'done') return '交易完成'
 		return o.statusText
 	})
+	// 头部状态说明（v4 订单详情各状态文案）
+	const statusDesc = computed((): string => {
+		const o = order.value
+		if (o == null) return ''
+		if (o.status == 'unpaid') return remainMs.value > 0 ? `剩余 ${formatCountdown(remainMs.value)}，超时订单将自动取消` : '订单已超时，将自动取消'
+		if (o.kind == 'wenmai') return '藏品已存入平台文保仓，可随时申请提货'
+		if (o.status == 'unshipped') return '卖家承诺 48 小时内发货'
+		if (o.status == 'unreceived') return '商家已发货，请注意查收'
+		if (o.status == 'done') return '感谢你对匠人作品的支持'
+		if (o.status == 'cancelled') return '订单已取消'
+		return ''
+	})
+
 	// 待付款 / 待发货可修改地址（寄存除外）
 	const canEditAddress = computed((): boolean => {
 		const s = order.value?.status ?? ''
@@ -333,7 +351,11 @@
 </script>
 
 <style lang="scss">
-	.page { background-color: $v2-bg; }
+	.page { background-image: linear-gradient(to bottom, $v3-wallet-bg, $v2-bg); }
+	.status-head { padding: 16rpx 32rpx 8rpx; }
+	.status-title { font-size: 44rpx; font-weight: 700; color: $v2-text; }
+	.status-sub { margin-top: 10rpx; font-size: 24rpx; color: $v2-text-2; }
+	.status-sub-red { color: $v3-up; }
 	.state { padding: 160rpx 0; align-items: center; }
 	.state-text { font-size: $font-base; color: $color-text-4; }
 	.flex { flex: 1; }
