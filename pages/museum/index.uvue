@@ -1,42 +1,42 @@
 <template>
-	<!-- 藏馆 / 博古架（design/figma/v3 藏馆.png，前版 design/博古架.png；docs/产品逻辑.md「藏馆」）：
-	     顶部：待收取收益、每日预估产出、已解锁展位、一键收取、玩法说明
-	     展位网格：已上架（藏品 + 日收益）/ 已解锁未上架（添加藏品）/ 未解锁（持有 X 张解锁）
-	     收益与已上架列表走真实矿机接口（api/museum.uts），展位解锁 / 放置走 MOCK_MUSEUM_SLOT
-	     入口：侧边栏 / 首页专区「藏馆」 -->
+	<!-- 藏馆 / 博古架（design/figma/v4 我的-28 主页、08 / 29 收益说明、09 解锁展台、17 规则说明、36 选择放入展位的藏品）：
+	     顶部两张卡：持有文脉积分（明细、每日预估收益、可收取时一键收取）/ 解锁展台（如何解锁、一键放置、已放置 a / b）
+	     展位网格：已放置（藏品 + 编号标签，点开收益说明）/ 空位（点开选择藏品）/ 未解锁（点开解锁展台说明）
+	     收益与已上架列表走真实矿机接口（api/museum.uts），展位解锁 / 放置走 MOCK_MUSEUM_SLOT；入口：常用功能「藏馆」、首页「藏馆」 -->
 	<view class="page">
 		<view class="header" :style="{ paddingTop: statusBarHeight + 'px' }">
 			<view class="nav">
 				<view class="back" @click="back"><image class="back-img" src="/static/images/common/icon-back.png" mode="aspectFit" /></view>
 				<text class="nav-title">藏馆</text>
 				<view class="fill" />
-				<text class="nav-link" @click="showRule">游戏说明</text>
+				<text class="nav-link" @click="showRule = true">规则说明</text>
 			</view>
-			<!-- 顶部两张卡：持有积分（待收取收益 + 一键收取）/ 解锁展台 + 一键放置 + 展出数量 -->
 			<view class="top">
 				<view class="top-card">
-					<view class="coin-line">
-						<text class="coin-icon">★</text>
-						<view class="coin-info">
-							<text class="top-label">待收取收益</text>
-							<text class="coin-value">{{ summary?.pendingAmount ?? '0' }}</text>
-						</view>
+					<view class="top-row">
+						<text class="top-label">★ 持有文脉积分</text>
+						<text class="top-link" @click="toPoints">明细 ›</text>
 					</view>
-					<view class="claim" @click="onClaim"><text class="claim-text">一键收取</text></view>
+					<text class="top-num">{{ pointsText }}</text>
+					<view class="top-row top-row-line">
+						<text class="top-sub">每日预估收益</text>
+						<text class="top-gain">+{{ summary?.dailyOutput ?? '0' }}</text>
+					</view>
+					<view v-if="pendingNum > 0" class="claim" @click="onClaim"><text class="claim-text">可收取 {{ summary?.pendingAmount ?? '' }} · 收取</text></view>
 				</view>
 				<view class="top-card top-card-right">
 					<view class="top-row">
-						<view>
-							<text class="top-label">解锁展台</text>
-							<text class="top-num">{{ slots?.unlocked ?? 0 }}</text>
-						</view>
+						<text class="top-label">解锁展台</text>
+						<text class="top-link" @click="showUnlock = true">如何解锁 ›</text>
+					</view>
+					<view class="top-row">
+						<text class="top-num">{{ slots?.unlocked ?? 0 }}</text>
 						<view class="place" @click="onAutoPlace"><text class="place-text">一键放置</text></view>
 					</view>
 					<view class="top-row top-row-line">
-						<text class="top-label">展出数量</text>
-						<text class="top-num-sm">{{ items.length }}</text>
+						<text class="top-sub">已放置展台</text>
+						<text class="top-count">{{ items.length }} / {{ slots?.unlocked ?? 0 }}</text>
 					</view>
-					<text class="top-sub">每日预估产出 {{ summary?.dailyOutput ?? '0' }}</text>
 				</view>
 			</view>
 		</view>
@@ -45,16 +45,112 @@
 
 		<view class="grid">
 			<view v-for="s in cells" :key="s.key" class="cell" @click="onCell(s)">
-				<!-- 展台（v3 藏馆，设计稿裁剪的临时图）：空位为红色展台（自带 + 和「添加藏品」），未解锁为银色展台（自带锁，文字由下方标签显示）；
-				     已放置的藏品立在红色展台上，收益面板盖住展台前沿 -->
+				<!-- 展台为设计稿裁剪的临时图：空位红色展台（自带 + 和「添加藏品」），未解锁银色展台（自带锁） -->
 				<image :class="s.kind == 'locked' ? 'stand stand-locked' : 'stand'" :src="s.kind == 'locked' ? '/static/images/museum/temp-stand-locked.png' : '/static/images/museum/temp-stand-empty.png'" mode="aspectFit" />
 				<image v-if="s.image != ''" class="cell-img" :src="s.image" mode="aspectFit" />
-				<!-- 已放置：收益信息面板（只有日收益时显示一行） -->
-				<view v-if="s.kind == 'item'" class="info">
-					<view class="info-row"><text class="info-text">基础收益 {{ s.daily }}</text><text v-if="s.boost != ''" class="info-text">增益 {{ s.boost }}</text></view>
-					<view v-if="s.remain != '' || s.expect != ''" class="info-row"><text class="info-text">{{ s.remain != '' ? `剩余 ${s.remain} 天` : '' }}</text><text class="info-text">{{ s.expect != '' ? `预计 ${s.expect}` : '' }}</text></view>
+				<view v-if="s.kind == 'item'" class="serial"><text class="serial-text">{{ s.label }}</text></view>
+				<view v-else-if="s.kind == 'locked'" class="label label-dark"><text class="label-text">持有{{ s.need }}份《{{ unlockName }}》即可解锁</text></view>
+			</view>
+		</view>
+
+		<!-- 收益说明（点已放置的展位） -->
+		<view v-if="detailCell != null" class="mask mask-center" @click="detailCell = null">
+			<view class="dialog" @click.stop="noop">
+				<view class="dialog-head">
+					<text class="dialog-title">收益说明</text>
+					<text class="dialog-close" @click="detailCell = null">✕</text>
 				</view>
-				<view v-else-if="s.kind == 'locked'" class="label label-dark"><text class="label-text">持有{{ s.need }}份即可解锁</text></view>
+				<view class="goods">
+					<image class="goods-img" :src="detailV.image" mode="aspectFill" />
+					<view class="goods-info">
+						<text class="goods-name">{{ detailV.name }}</text>
+						<view class="goods-serial"><text class="goods-serial-text">{{ detailV.label }}</text></view>
+					</view>
+				</view>
+				<view class="kv"><text class="kv-label">基础收益</text><text class="kv-value">{{ detailV.daily }}</text></view>
+				<view class="kv"><text class="kv-label">放置增益</text><text :class="detailV.boost != '' ? 'kv-value kv-boost' : 'kv-value'">{{ detailV.boost != '' ? detailV.boost : '--' }}</text></view>
+				<view class="kv"><text class="kv-label">增益时间</text><text class="kv-value">{{ detailV.remain != '' ? `剩余 ${detailV.remain} 天` : '--' }}</text></view>
+				<view class="kv"><text class="kv-label kv-strong">预计收益</text><text class="kv-value kv-red">{{ detailV.expect != '' ? detailV.expect : '--' }}</text></view>
+				<text class="notes">· 基础收益按藏品等级发放，每日 0 点结算至文脉积分</text>
+				<text class="notes">· 「加成」徽标来自节令活动，有效期内收益额外提升</text>
+				<text class="notes">· 藏品移出展台后停止累计收益</text>
+				<view class="dbtn dbtn-dark" @click="detailCell = null"><text class="dbtn-text">知道了</text></view>
+			</view>
+		</view>
+
+		<!-- 解锁展台（点未解锁展位 / 如何解锁） -->
+		<view v-if="showUnlock" class="mask mask-center" @click="showUnlock = false">
+			<view class="dialog" @click.stop="noop">
+				<view class="dialog-head">
+					<text class="dialog-title">解锁展台</text>
+					<text class="dialog-close" @click="showUnlock = false">✕</text>
+				</view>
+				<view class="kv"><text class="kv-label">已解锁展台</text><text class="kv-value kv-strong">{{ slots?.unlocked ?? 0 }} / {{ slots?.total ?? 0 }}</text></view>
+				<view class="bar"><view class="bar-fill" :style="{ width: unlockWidth + 'rpx' }" /></view>
+				<view class="seal">
+					<view class="seal-icon"><text class="seal-text">玺</text></view>
+					<view class="seal-info">
+						<text class="seal-name">《{{ unlockName }}》</text>
+						<text class="seal-sub">每持有 1 份解锁 1 个展台</text>
+					</view>
+				</view>
+				<text class="notes">· 持有《{{ unlockName }}》即可解锁展台，可累计解锁</text>
+				<text class="notes">· 解锁后的展台可放置任意已持有藏品，获得积分收益</text>
+				<text class="notes">· 转出或出售《{{ unlockName }}》后，对应展台将重新锁定</text>
+				<view class="dbtns">
+					<view class="dbtn dbtn-light" @click="showUnlock = false"><text class="dbtn-text dbtn-text-dark">取消</text></view>
+					<view class="dbtn dbtn-red" @click="toBuyUnlock"><text class="dbtn-text">去购买解锁</text></view>
+				</view>
+			</view>
+		</view>
+
+		<!-- 规则说明（底部弹层） -->
+		<view v-if="showRule" class="mask" @click="showRule = false">
+			<view class="sheet" :style="{ paddingBottom: bottomPad + 'px' }" @click.stop="noop">
+				<view class="grip" />
+				<view class="dialog-head">
+					<text class="dialog-title">规则说明</text>
+					<text class="dialog-close" @click="showRule = false">✕</text>
+				</view>
+				<text class="rule-h">1 积分收益</text>
+				<text class="notes">· 已放置展台的藏品每日产生文脉积分收益，次日 0 点结算</text>
+				<text class="notes">· 收益 = 基础收益 ×（1 + 放置增益），增益有效期以徽标说明为准</text>
+				<text class="notes">· 每日预估收益为当前所有展台收益之和，仅供参考</text>
+				<text class="rule-h">2 展台解锁</text>
+				<text class="notes">· 持有《{{ unlockName }}》解锁展台，可累计解锁</text>
+				<text class="notes">· 未解锁展台显示锁定状态，点击可前往购买解锁</text>
+				<text class="rule-h">3 一键放置</text>
+				<text class="notes">· 将尚未放置的藏品按收益从高到低自动放入空闲展台</text>
+				<text class="notes">· 已放置的藏品可随时移出或更换，移出后停止收益</text>
+				<view class="dbtn dbtn-dark dbtn-top" @click="showRule = false"><text class="dbtn-text">我知道了</text></view>
+			</view>
+		</view>
+
+		<!-- 选择放入展位的藏品（点空位） -->
+		<view v-if="showPick" class="mask" @click="showPick = false">
+			<view class="sheet" :style="{ paddingBottom: bottomPad + 'px' }" @click.stop="noop">
+				<view class="dialog-head">
+					<view>
+						<text class="dialog-title">选择放入展位的藏品</text>
+						<text class="sheet-sub">放入后每日产出文脉积分</text>
+					</view>
+					<text class="dialog-close" @click="showPick = false">✕</text>
+				</view>
+				<scroll-view class="pick-list" direction="vertical">
+					<view v-for="g in groups" :key="g.id" :class="pickedId == g.id ? 'pick pick-on' : 'pick'" @click="pickedId = g.id">
+						<image class="pick-img" :src="g.cover" mode="aspectFill" />
+						<view class="pick-info">
+							<text class="pick-name">{{ g.name }}</text>
+							<text class="pick-sub">{{ g.serialNo != '' ? g.serialNo : `持有 ${g.count} 份` }} · 可放置</text>
+						</view>
+						<view :class="pickedId == g.id ? 'radio radio-on' : 'radio'"><text v-if="pickedId == g.id" class="radio-mark">✓</text></view>
+					</view>
+					<text v-if="groups.length == 0" class="pick-empty">{{ pickLoading ? '加载中…' : '你还没有可放置的藏品' }}</text>
+				</scroll-view>
+				<view class="dbtns">
+					<view class="dbtn dbtn-light" @click="showPick = false"><text class="dbtn-text dbtn-text-dark">取消</text></view>
+					<view :class="pickedId != '' ? 'dbtn dbtn-dark' : 'dbtn dbtn-dark dbtn-off'" @click="confirmPick"><text class="dbtn-text">放入展位</text></view>
+				</view>
 			</view>
 		</view>
 	</view>
@@ -66,12 +162,27 @@
 	import { getMyCollections } from '@/api/user.uts'
 	import { getOwnedItems } from '@/api/collection.uts'
 	import { errorMessage } from '@/utils/validate.uts'
-	import { statusBarTop } from '@/utils/device.uts'
+	import { statusBarTop, SAFE_BOTTOM, rpx } from '@/utils/device.uts'
+	import { getWenmaiPoints } from '@/api/shop.uts'
 
 	// 一个展位格子：item 已上架 / empty 已解锁空位 / locked 未解锁
-	type MuseumCell = { key: string, kind: string, item: HallItem | null, need: number, image: string, label: string, daily: string, boost: string, remain: string, expect: string }
+	type MuseumCell = { key: string, kind: string, item: HallItem | null, need: number, name: string, image: string, label: string, daily: string, boost: string, remain: string, expect: string }
 
 	const statusBarHeight = statusBarTop()
+	const bottomPad = SAFE_BOTTOM + rpx(20)
+	// 持有文脉积分
+	const points = ref(0)
+	// 弹层：收益说明（选中的展位）/ 解锁展台 / 规则说明 / 选择藏品
+	const detailCell = ref<MuseumCell | null>(null)
+	const showUnlock = ref(false)
+	const showRule = ref(false)
+	const showPick = ref(false)
+	// 选择藏品弹层：我的藏品系列、选中的系列、加载中
+	const groups = ref<CollectionItem[]>([])
+	const pickedId = ref('')
+	const pickLoading = ref(false)
+	// 阻止点击弹层内容时关闭
+	const noop = () => {}
 	const summary = ref<MuseumSummary | null>(null)
 	const slots = ref<MuseumSlots | null>(null)
 	const items = ref<HallItem[]>([])
@@ -87,13 +198,36 @@
 		for (let i = 0; i < total; i++) {
 			if (i < items.value.length) {
 				const it = items.value[i]
-				list.push({ key: `i${i}`, kind: 'item', item: it, need: 0, image: it.image, label: it.displaySerial, daily: it.dailyOutput != '' ? it.dailyOutput : '--', boost: it.boostRate, remain: it.remainDays, expect: it.expectIncome } as MuseumCell)
+				list.push({ key: `i${i}`, kind: 'item', item: it, need: 0, name: it.name, image: it.image, label: it.displaySerial, daily: it.dailyOutput != '' ? it.dailyOutput : '--', boost: it.boostRate, remain: it.remainDays, expect: it.expectIncome } as MuseumCell)
 			}
-			else if (i < unlocked) list.push({ key: `e${i}`, kind: 'empty', item: null, need: 0, image: '', label: '', daily: '', boost: '', remain: '', expect: '' } as MuseumCell)
-			else list.push({ key: `l${i}`, kind: 'locked', item: null, need: i + 1, image: '', label: '', daily: '', boost: '', remain: '', expect: '' } as MuseumCell)
+			else if (i < unlocked) list.push({ key: `e${i}`, kind: 'empty', item: null, need: 0, name: '', image: '', label: '', daily: '', boost: '', remain: '', expect: '' } as MuseumCell)
+			else list.push({ key: `l${i}`, kind: 'locked', item: null, need: i + 1, name: '', image: '', label: '', daily: '', boost: '', remain: '', expect: '' } as MuseumCell)
 		}
 		return list
 	})
+
+	// 解锁所需藏品名
+	const unlockName = computed((): string => slots.value?.unlockCollectionName ?? '传家文玺')
+	// 积分千分位、可收取数值
+	const pointsText = computed((): string => `${points.value}`.replace(/\B(?=(\d{3})+(?!\d))/g, ','))
+	const pendingNum = computed((): number => {
+		const n = parseFloat(summary.value?.pendingAmount ?? '0')
+		return isNaN(n) ? 0 : n
+	})
+	// 解锁进度条宽度（rpx，总宽 556）
+	const unlockWidth = computed((): number => {
+		const t = slots.value?.total ?? 0
+		return t > 0 ? Math.round(Math.min(1, (slots.value?.unlocked ?? 0) / t) * 556) : 0
+	})
+	// 收益说明弹层用的非空数据（模板不强制解包）
+	const EMPTY_CELL = { key: '', kind: '', item: null, need: 0, name: '', image: '', label: '', daily: '', boost: '', remain: '', expect: '' } as MuseumCell
+	const detailV = computed((): MuseumCell => detailCell.value ?? EMPTY_CELL)
+	// 积分明细 / 去购买解锁（进集市找解锁藏品）
+	const toPoints = () => { uni.navigateTo({ url: '/pages/wenmai/points' }) }
+	const toBuyUnlock = () => {
+		showUnlock.value = false
+		uni.navigateTo({ url: `/pages/search/index?tab=market&keyword=${encodeURIComponent(unlockName.value)}` })
+	}
 
 	// 返回
 	const back = () => { uni.navigateBack({}) }
@@ -105,6 +239,7 @@
 		let failed = 0
 		try { slots.value = await getMuseumSlots() } catch (e) { failed++; console.log('[藏馆] 展位失败', errorMessage(e)) }
 		try { summary.value = await getMuseumSummary() } catch (e) { failed++; console.log('[藏馆] 收益汇总失败', errorMessage(e)) }
+		try { points.value = await getWenmaiPoints() } catch (e) {}
 		try {
 			const res: PageResult<HallItem> = await getMuseumItems(1, 50)
 			items.value = res.list
@@ -144,54 +279,50 @@
 		})
 	}
 
-	// 玩法说明
-	const showRule = () => {
-		const name = slots.value?.unlockCollectionName ?? '传家文玺'
-		uni.showModal({
-			title: '玩法说明',
-			content: `每持有一份《${name}》解锁一个展位；把藏品放到展位上，每天可获得收益，收益需手动「一键收取」。`,
-			showCancel: false
-		})
-	}
-
-	// 选择要放置的藏品：先选藏品系列，再取该系列第一份持有中的编号
-	async function pickAndPlace(): Promise<void> {
-		const groups: PageResult<CollectionItem> = await getMyCollections('', 1, 50)
-		if (groups.list.length == 0) { uni.showToast({ title: '你还没有藏品', icon: 'none' }); return }
-		const names = groups.list.slice(0, 6).map((g: CollectionItem): string => g.name)
-		uni.showActionSheet({
-			itemList: names,
-			success: (res) => {
-				const g = groups.list[res.tapIndex]
-				getOwnedItems(g.id, 1, 20).then((owned: PageResult<OwnedItem>) => {
-					const it = owned.list.find((x: OwnedItem): boolean => x.status == 1)
-					if (it == null) { uni.showToast({ title: '没有可放置的编号', icon: 'none' }); return }
-					placeItem(it.id).then(() => {
-						uni.showToast({ title: '已放置', icon: 'none' })
-						load()
-					}).catch((e) => {
-						const msg = errorMessage(e)
-						uni.showToast({ title: msg != '' ? msg : '放置失败', icon: 'none' })
-					})
-				})
-			}
-		})
-	}
-
-	// 点格子：空位 → 放置；未解锁 → 提示；已上架 → 显示信息
-	const onCell = (s: MuseumCell) => {
-		if (s.kind == 'empty') {
-			pickAndPlace().catch((e) => {
-				const msg = errorMessage(e)
-				uni.showToast({ title: msg != '' ? msg : '加载藏品失败', icon: 'none' })
-			})
-		} else if (s.kind == 'locked') {
-			uni.showToast({ title: `持有 ${s.need} 份《${slots.value?.unlockCollectionName ?? '传家文玺'}》即可解锁`, icon: 'none' })
-		} else {
-			const it = s.item
-			if (it == null) return
-			uni.showToast({ title: `${it.name} ${it.displaySerial}${it.status == 2 ? ' 收益中' : ' 已停止'}`, icon: 'none' })
+	// 打开「选择放入展位的藏品」：加载我的藏品系列
+	async function openPick(): Promise<void> {
+		showPick.value = true
+		pickedId.value = ''
+		pickLoading.value = true
+		try {
+			const res: PageResult<CollectionItem> = await getMyCollections('', 1, 50)
+			groups.value = res.list
+		} catch (e) {
+			groups.value = [] as CollectionItem[]
 		}
+		pickLoading.value = false
+	}
+
+	// 放入展位：取选中系列里第一份持有中的编号放置
+	const confirmPick = () => {
+		const id = pickedId.value
+		if (id == '') return
+		const g = groups.value.find((x: CollectionItem): boolean => x.id == id)
+		uni.showLoading({ title: '放置中' })
+		getOwnedItems(id, 1, 20).then((owned: PageResult<OwnedItem>) => {
+			const it = owned.list.find((x: OwnedItem): boolean => x.status == 1)
+			if (it == null) { uni.hideLoading(); uni.showToast({ title: `${g?.name ?? ''}没有可放置的编号`, icon: 'none' }); return }
+			placeItem(it.id).then(() => {
+				uni.hideLoading()
+				showPick.value = false
+				uni.showToast({ title: '已放入展位', icon: 'none' })
+				load()
+			}).catch((e) => {
+				uni.hideLoading()
+				const msg = errorMessage(e)
+				uni.showToast({ title: msg != '' ? msg : '放置失败', icon: 'none' })
+			})
+		}).catch((_) => {
+			uni.hideLoading()
+			uni.showToast({ title: '加载编号失败', icon: 'none' })
+		})
+	}
+
+	// 点格子：空位 → 选择藏品；未解锁 → 解锁展台说明；已放置 → 收益说明
+	const onCell = (s: MuseumCell) => {
+		if (s.kind == 'empty') { openPick(); return }
+		if (s.kind == 'locked') { showUnlock.value = true; return }
+		detailCell.value = s
 	}
 
 	onShow(() => { load() })
@@ -205,36 +336,83 @@
 	.back-img { width: 30rpx; height: 42rpx; }
 	.nav-title { font-size: 34rpx; color: $v2-text; font-weight: 700; }
 	.nav-link { font-size: 26rpx; color: $v2-text-2; }
-	.top { flex-direction: row; padding: 24rpx 32rpx 0; }
-	.top-card { flex: 1; padding: 24rpx; border-radius: $v2-radius-lg; background-color: $v2-white-80; border: 1rpx solid $v2-line; }
-	.top-card-right { margin-left: 20rpx; }
-	.coin-line { flex-direction: row; align-items: center; }
-	.coin-icon { width: 56rpx; height: 56rpx; line-height: 56rpx; text-align: center; border-radius: 28rpx; background-color: $color-hall-gold; font-size: 28rpx; color: $color-white; }
-	.coin-info { margin-left: 14rpx; }
-	.top-label { font-size: 24rpx; color: $v2-text-2; }
-	.coin-value { margin-top: 4rpx; font-size: 36rpx; font-weight: 700; color: $v2-text; }
-	.claim { margin-top: 16rpx; align-self: flex-start; height: 48rpx; padding: 0 20rpx; border-radius: $radius-pill; background-color: $v2-dark; justify-content: center; }
-	.claim-text { font-size: 22rpx; color: $color-white; }
+	.top { flex-direction: row; padding: 20rpx 24rpx 0; }
+	.top-card { flex: 1; padding: 22rpx 22rpx 18rpx; border-radius: $v2-radius-lg; background-color: $v2-white-80; border: 1rpx solid $v2-line; }
+	.top-card-right { margin-left: 16rpx; }
 	.top-row { flex-direction: row; align-items: center; justify-content: space-between; }
-	.top-row-line { margin-top: 14rpx; padding-top: 12rpx; border-top: 1rpx dashed $v2-line; }
-	.top-num { margin-top: 4rpx; font-size: 36rpx; font-weight: 700; color: $v2-text; }
-	.top-num-sm { font-size: 30rpx; font-weight: 700; color: $v2-text; }
-	.top-sub { margin-top: 8rpx; font-size: 20rpx; color: $v2-text-3; }
-	.place { height: 56rpx; padding: 0 24rpx; border-radius: $radius-pill; background-color: $color-hall-red; justify-content: center; }
-	.place-text { font-size: 24rpx; color: $color-white; }
+	.top-row-line { margin-top: 12rpx; padding-top: 10rpx; border-top: 1rpx dashed $v2-line; }
+	.top-label { font-size: 22rpx; color: $v2-text-2; }
+	.top-link { font-size: 20rpx; color: $v2-gold; }
+	.top-num { margin-top: 6rpx; font-size: 40rpx; font-weight: 700; color: $v2-text; }
+	.top-sub { font-size: 20rpx; color: $v2-text-3; }
+	.top-gain { font-size: 22rpx; font-weight: 700; color: $v2-gold; }
+	.top-count { font-size: 22rpx; font-weight: 700; color: $v2-gold; }
+	.claim { margin-top: 12rpx; height: 44rpx; padding: 0 16rpx; border-radius: $radius-pill; background-color: $v2-dark; justify-content: center; align-self: flex-start; }
+	.claim-text { font-size: 20rpx; color: $color-white; }
+	.place { height: 52rpx; padding: 0 20rpx; border-radius: $radius-pill; background-color: $color-hall-red; justify-content: center; }
+	.place-text { font-size: 22rpx; color: $color-white; }
 	.state { align-items: center; padding: 20rpx 0; }
 	.state-text { font-size: $font-sm; color: $v2-text-3; }
-	.grid { flex-direction: row; flex-wrap: wrap; padding: 24rpx 22rpx 0; }
-	.cell { width: 235rpx; height: 320rpx; margin-bottom: 16rpx; align-items: center; justify-content: flex-end; }
-	.cell-img { position: absolute; top: 0; left: 52rpx; width: 130rpx; height: 190rpx; }
-	.stand { width: 234rpx; height: 176rpx; }
-	.stand-locked { width: 218rpx; height: 196rpx; }
-	.label { position: absolute; bottom: 14rpx; padding: 6rpx 16rpx; border-radius: 10rpx; }
-	.label-red { background-color: $color-hall-red; }
-	.label-info { background-color: $color-hall-red; border: 1rpx solid $color-hall-gold; }
+	.grid { flex-direction: row; flex-wrap: wrap; padding: 24rpx 16rpx 0; }
+	.cell { width: 239rpx; height: 300rpx; margin-bottom: 24rpx; align-items: center; justify-content: flex-end; }
+	.stand { width: 220rpx; height: 150rpx; }
+	.stand-locked { opacity: 0.9; }
+	.cell-img { position: absolute; top: 0; left: 50rpx; width: 140rpx; height: 190rpx; }
+	.serial { position: absolute; bottom: 24rpx; padding: 4rpx 14rpx; border-radius: $radius-pill; background-color: $color-hall-red; border: 1rpx solid $color-hall-gold; }
+	.serial-text { font-size: 18rpx; color: $color-white; white-space: nowrap; }
+	.label { position: absolute; bottom: 14rpx; left: 20rpx; right: 20rpx; padding: 6rpx 12rpx; border-radius: 12rpx; }
 	.label-dark { background-color: $v3-hall-lock; }
-	.label-text { font-size: 20rpx; color: $color-white; white-space: nowrap; }
-	.info { position: absolute; bottom: 8rpx; left: 18rpx; right: 18rpx; padding: 6rpx 10rpx; border-radius: 8rpx; background-color: $color-hall-red; border: 1rpx solid $color-hall-gold; }
-	.info-row { flex-direction: row; justify-content: space-between; }
-	.info-text { font-size: 18rpx; line-height: 28rpx; color: $color-white; white-space: nowrap; }
+	.label-text { font-size: 18rpx; line-height: 26rpx; color: $color-white; text-align: center; }
+	/* 弹层 */
+	.mask { position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 300; background-color: $color-sheet-mask; justify-content: flex-end; }
+	.mask-center { justify-content: center; align-items: center; }
+	.dialog { width: 620rpx; padding: 32rpx; border-radius: $v2-radius-lg; background-color: $v2-card; }
+	.sheet { padding: 16rpx 32rpx 0; border-top-left-radius: $v2-radius-lg; border-top-right-radius: $v2-radius-lg; background-color: $v2-card; }
+	.grip { align-self: center; width: 72rpx; height: 8rpx; border-radius: 4rpx; background-color: $v2-line; margin-bottom: 8rpx; }
+	.dialog-head { flex-direction: row; align-items: center; justify-content: space-between; margin-bottom: 16rpx; }
+	.dialog-title { font-size: 32rpx; font-weight: 700; color: $v2-text; }
+	.dialog-close { font-size: 30rpx; color: $v2-text-3; padding: 6rpx; }
+	.sheet-sub { margin-top: 4rpx; font-size: 22rpx; color: $v2-text-3; }
+	.goods { flex-direction: row; align-items: center; padding: 20rpx; margin-bottom: 12rpx; border-radius: $v2-radius-card; background-image: linear-gradient(to right, $v2-gold-bg, $v3-wallet-bg); }
+	.goods-img { width: 88rpx; height: 88rpx; border-radius: 12rpx; background-color: $v2-line; }
+	.goods-info { flex: 1; margin-left: 16rpx; }
+	.goods-name { font-size: 28rpx; font-weight: 700; color: $v2-text; }
+	.goods-serial { margin-top: 8rpx; align-self: flex-start; padding: 2rpx 12rpx; border-radius: $radius-pill; background-color: $v2-card; border: 1rpx solid $v2-gold-light; }
+	.goods-serial-text { font-size: 20rpx; color: $v3-wallet-text; }
+	.kv { flex-direction: row; justify-content: space-between; align-items: center; height: 64rpx; }
+	.kv-label { font-size: 24rpx; color: $v2-text-2; }
+	.kv-value { font-size: 26rpx; color: $v2-text; }
+	.kv-strong { font-weight: 700; color: $v2-text; }
+	.kv-boost { padding: 0 10rpx; border-radius: 6rpx; background-color: $v3-consign-red; color: $color-white; font-size: 22rpx; }
+	.kv-red { font-size: 36rpx; font-weight: 700; color: $v3-consign-red; }
+	.notes { margin-top: 8rpx; font-size: 22rpx; line-height: 34rpx; color: $v2-text-2; }
+	.rule-h { margin-top: 24rpx; font-size: 28rpx; font-weight: 700; color: $v2-text; }
+	.bar { height: 10rpx; border-radius: 5rpx; background-color: $v2-line; overflow: hidden; }
+	.bar-fill { height: 10rpx; border-radius: 5rpx; background-color: $v2-gold; }
+	.seal { flex-direction: row; align-items: center; margin-top: 20rpx; padding: 20rpx; border-radius: $v2-radius-card; background-color: $v3-tile-bg; }
+	.seal-icon { width: 76rpx; height: 76rpx; border-radius: 12rpx; background-color: $v3-consign-red; align-items: center; justify-content: center; }
+	.seal-text { font-size: 36rpx; color: $color-white; font-weight: 700; }
+	.seal-info { flex: 1; margin-left: 16rpx; }
+	.seal-name { font-size: 28rpx; font-weight: 700; color: $v2-text; }
+	.seal-sub { margin-top: 4rpx; font-size: 20rpx; color: $v2-text-3; }
+	.dbtns { flex-direction: row; margin-top: 28rpx; }
+	.dbtn { flex: 1; height: 84rpx; border-radius: $radius-pill; align-items: center; justify-content: center; }
+	.dbtn-top { margin-top: 32rpx; flex: 0; }
+	.dbtn-light { margin-right: 20rpx; background-color: $v2-card; border: 1rpx solid $v2-line; }
+	.dbtn-dark { background-color: $v3-black; }
+	.dbtn-red { background-color: $v3-consign-red; }
+	.dbtn-off { opacity: 0.4; }
+	.dbtn-text { font-size: 28rpx; font-weight: 700; color: $color-white; }
+	.dbtn-text-dark { color: $v2-text; }
+	.pick-list { max-height: 700rpx; }
+	.pick { flex-direction: row; align-items: center; padding: 18rpx; margin-bottom: 16rpx; border-radius: $v2-radius-card; background-color: $v3-tile-bg; border: 2rpx solid $v3-tile-bg; }
+	.pick-on { background-color: $v2-gold-bg; border-color: $v2-gold-light; }
+	.pick-img { width: 88rpx; height: 88rpx; border-radius: 12rpx; background-color: $v2-line; }
+	.pick-info { flex: 1; margin-left: 16rpx; }
+	.pick-name { font-size: 28rpx; font-weight: 700; color: $v2-text; }
+	.pick-sub { margin-top: 6rpx; font-size: 20rpx; color: $v2-text-3; }
+	.radio { width: 40rpx; height: 40rpx; border-radius: 20rpx; border: 2rpx solid $v2-line; align-items: center; justify-content: center; }
+	.radio-on { background-color: $v3-black; border-color: $v3-black; }
+	.radio-mark { font-size: 20rpx; color: $color-white; }
+	.pick-empty { padding: 60rpx 0; text-align: center; font-size: 24rpx; color: $v2-text-3; }
 </style>
