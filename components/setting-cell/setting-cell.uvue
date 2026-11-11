@@ -3,24 +3,28 @@
 	     左侧图标（可选）+ 标题；右侧 说明文字 + 箭头，或开关（isSwitch）；last 为分组最后一行时不画分割线 -->
 	<view :class="last ? 'cell' : 'cell cell-line'" @click="onTap">
 		<image v-if="icon != ''" class="icon" :src="icon" mode="aspectFit" />
-		<text :class="danger ? 'title title-danger' : 'title'">{{ title }}</text>
+		<view class="title-box">
+			<text :class="danger ? 'title title-danger' : 'title'">{{ title }}</text>
+			<text v-if="desc != ''" class="desc">{{ desc }}</text>
+		</view>
 		<text v-if="!isSwitch && value != ''" class="value">{{ value }}</text>
 		<text v-if="!isSwitch" class="arrow">›</text>
-		<!-- 开关颜色只能写在属性里（无法用 scss 变量），与 $color-primary 保持一致 -->
-		<switch v-if="isSwitch" class="switch" :checked="checked" color="#B22222" @change="onSwitch" />
+		<!-- 开关颜色只能写在属性里（无法用 scss 变量），与 $v3-black 保持一致（v4 设计稿黑色开关） -->
+		<switch v-if="isSwitch" class="switch" :checked="checked" color="#000000" @change="onSwitch" />
 	</view>
 </template>
 
 <script setup lang="uts">
 	const props = withDefaults(defineProps<{
 		title: string
+		desc?: string // 标题下方的小字说明（v4 开关行）
 		value?: string // 右侧说明，如「已认证」「123M」
 		icon?: string // 左侧图标路径
 		isSwitch?: boolean // 是否为开关行
 		checked?: boolean // 开关状态
 		danger?: boolean // 危险操作（如账号注销）标题标红
 		last?: boolean
-	}>(), { value: '', icon: '', isSwitch: false, checked: false, danger: false, last: false })
+	}>(), { desc: '', value: '', icon: '', isSwitch: false, checked: false, danger: false, last: false })
 	const emit = defineEmits<{
 		(e: 'select'): void
 		(e: 'change', v: boolean): void
@@ -35,12 +39,14 @@
 
 <style lang="scss">
 	/* 新版（design/v2 U13）：行高 54px，细分割线 */
-	.cell { flex-direction: row; align-items: center; height: 108rpx; padding: 0 28rpx; }
+	.cell { flex-direction: row; align-items: center; min-height: 108rpx; padding: 0 28rpx; }
 	.cell-line { border-bottom: 1rpx solid $v2-line; }
 	.icon { width: 40rpx; height: 40rpx; margin-right: 26rpx; }
-	.title { flex: 1; font-size: 28rpx; color: $v2-text; white-space: nowrap; }
+	.title-box { flex: 1; }
+	.title { font-size: 28rpx; color: $v2-text; white-space: nowrap; }
 	.title-danger { color: $color-primary; }
 	.value { margin-right: 12rpx; font-size: 24rpx; color: $v2-text-3; white-space: nowrap; }
 	.arrow { font-size: 30rpx; color: $v2-text-3; }
 	.switch { transform: scale(0.8); }
+	.desc { margin-top: 4rpx; font-size: 20rpx; color: $v2-text-3; }
 </style>

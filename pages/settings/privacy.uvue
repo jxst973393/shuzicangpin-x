@@ -1,27 +1,38 @@
 <template>
-	<!-- 隐私设置（design/隐私信息.png）：系统权限管理；对我展示拥有的藏品数、区块链浏览器可被他人搜索（开关）；账号注销；隐私政策；更新公告 -->
+	<!-- 隐私设置（design/figma/v4 我的-12）：系统权限管理；展示设置（展示藏品数、区块链浏览器可搜索、展示我的商品 三个开关）；隐私政策；更新公告
+	     「展示我的商品」后端无字段，只存本机 -->
 	<view class="page">
 		<page-nav title="隐私设置" />
 		<view class="group">
-			<setting-cell title="系统权限管理" @select="openSystemSettings" />
-			<setting-cell title="对他人展示拥有的藏品数" :is-switch="true" :checked="showCount" @change="onShowCount" />
-			<setting-cell title="区块链浏览器可被他人搜索" :is-switch="true" :checked="searchable" @change="onSearchable" />
-			<setting-cell title="账号注销" :last="true" @select="go('/pages/settings/account')" />
+			<setting-cell title="系统权限管理" value="相机、相册、通知" :last="true" @select="openSystemSettings" />
+		</view>
+		<text class="section">展示设置</text>
+		<view class="group">
+			<setting-cell title="对他人展示我拥有的藏品数" :is-switch="true" :checked="showCount" @change="onShowCount" />
+			<setting-cell title="区块链浏览器可被他人搜索" desc="关闭后他人无法通过地址查到你的藏品" :is-switch="true" :checked="searchable" @change="onSearchable" />
+			<setting-cell title="对他人展示我的商品" :is-switch="true" :checked="showGoods" :last="true" @change="onShowGoods" />
 		</view>
 		<view class="group">
 			<setting-cell title="隐私政策" @select="go('/pages/common/agreement?type=privacy')" />
 			<setting-cell title="更新公告" :last="true" @select="go('/pages/notice/list')" />
 		</view>
+		<text class="note">ⓘ 调整后立即生效，不影响已完成的交易记录</text>
 	</view>
 </template>
 
 <script setup lang="uts">
-	import { getPref } from '@/utils/local-settings.uts'
+	import { getPref, setPref } from '@/utils/local-settings.uts'
 	import { getPrivacy, savePrivacy, PrivacySetting } from '@/api/user.uts'
 
 	// 两个隐私开关：先显示本机缓存，再以服务端为准（api/user.uts getPrivacy / savePrivacy，后端待补时只存本机）
 	const showCount = ref(getPref('show_collection_count', true))
 	const searchable = ref(getPref('chain_searchable', false))
+	// 对他人展示我的商品（后端无字段，只存本机）
+	const showGoods = ref(getPref('show_my_goods', true))
+	const onShowGoods = (v: boolean) => {
+		showGoods.value = v
+		setPref('show_my_goods', v)
+	}
 
 	// 保存到服务端，失败提示（本机已保存）
 	function sync() {
@@ -63,4 +74,6 @@
 <style lang="scss">
 	.page { background-color: $v2-bg; }
 	.group { margin: 20rpx 24rpx 0; background-color: $v2-card; border-radius: $v2-radius-lg; }
+	.section { margin: 28rpx 40rpx 0; font-size: 22rpx; color: $v2-text-3; }
+	.note { margin: 24rpx 40rpx 0; font-size: 22rpx; color: $v2-text-3; }
 </style>
