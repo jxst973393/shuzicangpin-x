@@ -1,45 +1,37 @@
 <template>
-	<!-- 邀请好友（design/邀请好友.png）：头图卷轴（邀请码、邀请链接、二维码）+ 我的邀请列表 + 立即邀请；侧边栏 / 功能区「邀请好友」进入 -->
-	<view class="page">
-		<!-- 头图：背景为设计稿裁剪（已抹掉示例二维码 / 邀请码），真实信息叠加在卷轴上 -->
-		<view class="header">
-			<image class="header-bg" src="/static/images/invite/header-bg.png" mode="aspectFill" />
-			<view class="back" :style="{ top: statusBarHeight + 'px' }" @click="back">
-				<image class="back-img" src="/static/images/common/icon-back.png" mode="aspectFit" />
-			</view>
-			<image v-if="qrCode != ''" class="qr" :src="qrCode" mode="aspectFit" @click="previewQr" />
-			<!-- 后端没返回邀请二维码图片时，用邀请链接本地生成 -->
-			<view v-else-if="inviteLink != ''" class="qr"><qr-code :text="inviteLink" :size="120" /></view>
-			<view class="codes">
-				<view class="code-row">
-					<text class="code-label">我的邀请码</text>
-					<text class="code-value">{{ inviteCode }}</text>
-					<text class="code-copy" @click="copy(inviteCode, '邀请码')">复制</text>
-				</view>
-				<view class="code-row">
-					<text class="code-label">邀请链接</text>
-					<text class="code-value">{{ inviteLink }}</text>
-					<text class="code-copy" @click="copy(inviteLink, '邀请链接')">复制</text>
-				</view>
-			</view>
+	<!-- 邀请好友（design/figma/v4 我的-13）：深色整页，右上「邀请记录」；金边卡片：标语、二维码、我的专属邀请码、复制链接 / 下载图片（分享）
+	     邀请列表移到邀请记录页（pages/invite/records，我的-07）。入口：侧边栏 / 常用功能「邀请好友」 -->
+	<view class="page" :style="{ paddingTop: statusBarHeight + 'px' }">
+		<view class="nav">
+			<view class="back" @click="back"><image class="back-img" src="/static/images/common/icon-back-white.png" mode="aspectFit" /></view>
+			<text class="nav-title">邀请好友</text>
+			<view class="records" @click="toRecords"><text class="records-text">邀请记录</text></view>
 		</view>
 
-		<!-- 我的邀请 -->
-		<view class="card">
-			<text class="card-title">我的邀请</text>
-			<view v-for="u in invitees" :key="u.id" class="item">
-				<image class="item-avatar" :src="u.avatar" mode="aspectFill" />
-				<text class="item-name">{{ u.nickname }}</text>
-				<text class="item-mid">{{ u.createTime != '' ? u.createTime.substring(0, 16) : u.userCode }}</text>
-				<text v-if="u.verified" class="item-tag">已实名</text>
-				<text class="item-right">{{ rightText(u) }}</text>
+		<view class="poster">
+			<text class="slogan">雅藏共赏，文脉共藏</text>
+			<view class="sub"><text class="sub-text">与好友一起解锁惊喜，共享好礼</text></view>
+			<view class="qr-box">
+				<image v-if="qrCode != ''" class="qr" :src="qrCode" mode="aspectFit" @click="previewQr" />
+				<!-- 后端没返回邀请二维码图片时，用邀请链接本地生成 -->
+				<qr-code v-else-if="inviteLink != ''" :text="inviteLink" :size="180" />
 			</view>
-			<list-status :status="listStatus" empty-text="还没有邀请好友，快去邀请吧" @retry="loadInvitees(false)" />
-		</view>
-
-		<view class="bottom" :style="{ paddingBottom: bottomPad + 'px' }">
-			<view class="btn" @click="share">
-				<text class="btn-text">立即邀请</text>
+			<view class="code-title-row">
+				<view class="code-line" />
+				<text class="code-title">我的专属邀请码</text>
+				<view class="code-line" />
+			</view>
+			<text class="code" @click="copy(inviteCode, '邀请码')">{{ inviteCode }}</text>
+			<view class="actions">
+				<view class="action" @click="copy(inviteLink, '邀请链接')">
+					<view class="action-circle"><text class="action-icon">⧉</text></view>
+					<text class="action-label">复制链接</text>
+				</view>
+				<view class="action-split" />
+				<view class="action" @click="share">
+					<view class="action-circle"><text class="action-icon">↗</text></view>
+					<text class="action-label">分享给好友</text>
+				</view>
 			</view>
 		</view>
 	</view>
@@ -47,14 +39,10 @@
 
 <script setup lang="uts">
 	import { SHARE_H5_URL } from '@/config/env.uts'
-	import { Invitee, PageResult } from '@/types/index.uts'
-	import { getInvitees } from '@/api/invite.uts'
 	import { authState } from '@/utils/auth.uts'
-	import { statusBarTop, SAFE_BOTTOM, rpx } from '@/utils/device.uts'
+	import { statusBarTop } from '@/utils/device.uts'
 
-	const PAGE_SIZE = 20
 	const statusBarHeight = statusBarTop()
-	const bottomPad = SAFE_BOTTOM + rpx(20)
 
 	// 邀请码取用户编号（userCode），二维码取用户信息的 qrCode
 	const inviteCode = authState.user?.uid ?? ''
@@ -62,20 +50,11 @@
 	// 邀请链接：后端暂无单独字段，按登录接口返回的邀请链接格式拼接（h5 邀请页 + inviteCode），待后端确认
 	const inviteLink = inviteCode != '' ? `${SHARE_H5_URL}?inviteCode=${inviteCode}` : ''
 
-	// 邀请列表分页
-	const invitees = ref<Invitee[]>([])
-	const listStatus = ref('more')
-	let page = 1
-	let reqId = 0
-
 	// 返回上一页
 	const back = () => { uni.navigateBack({}) }
 
-	// 记录右侧文字：已开通钱包显示「汇付钱包」，否则显示助力奖励「+10积分」
-	const rightText = (u: Invitee): string => {
-		if (u.reward != '' && u.reward != '0') return `+${u.reward}积分`
-		return u.walletOpened ? '已开钱包' : ''
-	}
+	// 邀请记录
+	const toRecords = () => { uni.navigateTo({ url: '/pages/invite/records' }) }
 
 	// 复制邀请码 / 链接
 	const copy = (data: string, name: string) => {
@@ -109,50 +88,30 @@
 		})
 	}
 
-	// 加载邀请列表：reset=true 重新加载第一页，false 加载下一页；reqId 丢弃过期请求结果
-	async function loadInvitees(reset: boolean): Promise<void> {
-		const s = listStatus.value
-		if (!reset && (s == 'loading' || s == 'noMore' || s == 'empty')) return
-		if (reset) page = 1
-		const id = ++reqId
-		listStatus.value = 'loading'
-		try {
-			const res: PageResult<Invitee> = await getInvitees(page, PAGE_SIZE)
-			if (id != reqId) return
-			invitees.value = reset ? res.list : invitees.value.concat(res.list)
-			page++
-			if (invitees.value.length == 0) listStatus.value = 'empty'
-			else listStatus.value = (invitees.value.length >= res.total || res.list.length == 0) ? 'noMore' : 'more'
-		} catch (e) {
-			if (id == reqId) listStatus.value = 'error'
-		}
-	}
-
-	onLoad((_) => { loadInvitees(true) })
-	onReachBottom(() => { loadInvitees(false) })
 </script>
 
 <style lang="scss">
-	.page { background-color: $color-invite-bg; padding-bottom: 200rpx; }
-	.header { height: 540rpx; }
-	.header-bg { position: absolute; left: 0; top: 0; width: 750rpx; height: 540rpx; }
-	.back { position: absolute; left: 0; width: 96rpx; height: 88rpx; align-items: center; justify-content: center; }
+	.page { flex: 1; background-image: linear-gradient(to bottom, $v2-dark-2, $v2-dark); padding-bottom: 60rpx; }
+	.nav { height: 88rpx; flex-direction: row; align-items: center; padding-right: 24rpx; }
+	.back { width: 96rpx; height: 88rpx; align-items: center; justify-content: center; }
 	.back-img { width: 30rpx; height: 42rpx; }
-	.qr { position: absolute; left: 534rpx; top: 276rpx; width: 120rpx; height: 120rpx; background-color: $color-white; border-radius: $radius-sm; overflow: hidden; }
-	.codes { position: absolute; left: 160rpx; top: 420rpx; width: 470rpx; }
-	.code-row { flex-direction: row; align-items: center; height: 56rpx; }
-	.code-label { width: 160rpx; font-size: $font-base; color: $color-invite-text; white-space: nowrap; }
-	.code-value { flex: 1; font-size: $font-sm; color: $v2-text-3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-	.code-copy { margin-left: 12rpx; padding-left: 12rpx; border-left: 1rpx solid $v2-text-3; font-size: $font-sm; color: $v2-text-3; }
-	.card { margin: 10rpx 18rpx 0; padding: 30rpx 34rpx 10rpx; background-color: $color-invite-card; border-radius: $v2-radius-lg; border: 1rpx solid $color-invite-accent; }
-	.card-title { font-size: $font-md; color: $v2-text; font-weight: 500; margin-bottom: 20rpx; }
-	.item { flex-direction: row; align-items: center; height: 80rpx; padding: 0 20rpx; margin-bottom: 12rpx; background-color: $color-invite-item; border-radius: $v2-radius-card; }
-	.item-avatar { width: 44rpx; height: 44rpx; border-radius: 22rpx; }
-	.item-name { margin-left: 10rpx; font-size: $font-sm; color: $v2-text; max-width: 180rpx; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-	.item-mid { flex: 1; margin-left: 16rpx; font-size: 22rpx; color: $v2-text-3; white-space: nowrap; }
-	.item-tag { margin-right: 12rpx; font-size: 22rpx; color: $v2-text-3; white-space: nowrap; }
-	.item-right { font-size: $font-sm; color: $color-invite-accent; white-space: nowrap; }
-	.bottom { position: fixed; left: 0; right: 0; bottom: 0; padding: 20rpx 28rpx 0; background-color: $color-invite-bg; }
-	.btn { height: 88rpx; border-radius: $radius-pill; background-image: linear-gradient(to right, $color-invite-btn-start, $color-invite-btn-end); align-items: center; justify-content: center; }
-	.btn-text { font-size: $font-md; color: $color-white; }
+	.nav-title { flex: 1; text-align: center; font-size: 32rpx; font-weight: 700; color: $color-white; }
+	.records { height: 52rpx; padding: 0 20rpx; border-radius: $radius-pill; background-color: $v2-gold-light; justify-content: center; }
+	.records-text { font-size: 22rpx; font-weight: 700; color: $v2-dark; }
+	.poster { margin: 40rpx 32rpx 0; padding: 56rpx 40rpx 48rpx; border-radius: 32rpx; border: 2rpx solid $v2-gold; background-image: linear-gradient(to bottom, $v2-dark-2, $v2-dark); align-items: center; }
+	.slogan { font-size: 44rpx; font-weight: 700; color: $v2-gold-light; letter-spacing: 4rpx; }
+	.sub { margin-top: 24rpx; height: 60rpx; padding: 0 32rpx; border-radius: 12rpx; background-image: linear-gradient(to right, $v2-gold-light, $v2-gold); justify-content: center; }
+	.sub-text { font-size: 26rpx; font-weight: 700; color: $v2-dark; }
+	.qr-box { margin-top: 40rpx; width: 300rpx; height: 300rpx; border-radius: $v2-radius-lg; background-color: $color-white; align-items: center; justify-content: center; }
+	.qr { width: 260rpx; height: 260rpx; }
+	.code-title-row { flex-direction: row; align-items: center; margin-top: 40rpx; }
+	.code-line { width: 80rpx; height: 1rpx; background-color: $v2-gold; }
+	.code-title { margin: 0 20rpx; font-size: 24rpx; color: $v2-gold-light; }
+	.code { margin-top: 16rpx; font-size: 56rpx; font-weight: 700; color: $v2-gold-light; letter-spacing: 6rpx; }
+	.actions { flex-direction: row; align-items: center; margin-top: 48rpx; }
+	.action { width: 220rpx; align-items: center; }
+	.action-split { width: 1rpx; height: 80rpx; background-color: $v2-gold; opacity: 0.4; }
+	.action-circle { width: 100rpx; height: 100rpx; border-radius: 50rpx; background-image: linear-gradient(to bottom, $v2-gold-light, $v2-gold); align-items: center; justify-content: center; }
+	.action-icon { font-size: 36rpx; color: $v2-dark; }
+	.action-label { margin-top: 12rpx; font-size: 24rpx; color: $v2-gold-light; }
 </style>

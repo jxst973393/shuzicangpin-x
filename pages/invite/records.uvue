@@ -1,0 +1,84 @@
+<template>
+	<!-- 邀请记录（design/figma/v4 我的-07）：「我的邀请」卡：已邀请 N 人；列表 头像 + 用户名 + 状态标签（已实名 / 已开钱包 / 未实名）+ 邀请时间，右侧奖励
+	     数据：api/invite.uts getInvitees（真实接口）；入口：邀请好友页右上「邀请记录」 -->
+	<view class="page">
+		<page-nav title="邀请记录" />
+		<view class="card">
+			<view class="card-head">
+				<text class="card-title">我的邀请</text>
+				<text class="card-sub">已邀请 {{ total }} 人</text>
+			</view>
+			<view v-for="u in invitees" :key="u.id" class="row">
+				<image class="avatar" :src="u.avatar" mode="aspectFill" />
+				<view class="info">
+					<view class="name-line">
+						<text class="name">{{ u.nickname != '' ? u.nickname : u.userCode }}</text>
+						<view :class="u.walletOpened ? 'tag tag-green' : (u.verified ? 'tag tag-green' : 'tag')"><text :class="u.walletOpened || u.verified ? 'tag-text tag-text-green' : 'tag-text'">{{ u.walletOpened ? '已开钱包' : (u.verified ? '已实名' : '未实名') }}</text></view>
+					</view>
+					<text class="time">邀请时间 {{ u.createTime != '' ? u.createTime.substring(0, 10) : '--' }}</text>
+				</view>
+				<text :class="hasReward(u) ? 'reward' : 'reward reward-wait'">{{ hasReward(u) ? `+${u.reward}文脉` : '待发放' }}</text>
+			</view>
+			<list-status :status="listStatus" empty-text="还没有邀请好友，快去邀请吧" @retry="load(false)" />
+		</view>
+	</view>
+</template>
+
+<script setup lang="uts">
+	import { Invitee, PageResult } from '@/types/index.uts'
+	import { getInvitees } from '@/api/invite.uts'
+
+	const PAGE_SIZE = 20
+	const invitees = ref<Invitee[]>([])
+	const total = ref(0)
+	const listStatus = ref('more')
+	let page = 1
+	let reqId = 0
+
+	// 是否已有奖励（后端 assistReward 不为空且不为 0）
+	const hasReward = (u: Invitee): boolean => u.reward != '' && u.reward != '0'
+
+	// 加载邀请列表：reset=true 重新加载第一页；reqId 丢弃过期请求结果
+	async function load(reset: boolean): Promise<void> {
+		const s = listStatus.value
+		if (!reset && (s == 'loading' || s == 'noMore' || s == 'empty')) return
+		if (reset) page = 1
+		const id = ++reqId
+		listStatus.value = 'loading'
+		try {
+			const res: PageResult<Invitee> = await getInvitees(page, PAGE_SIZE)
+			if (id != reqId) return
+			invitees.value = reset ? res.list : invitees.value.concat(res.list)
+			total.value = res.total
+			page++
+			if (invitees.value.length == 0) listStatus.value = 'empty'
+			else listStatus.value = (invitees.value.length >= res.total || res.list.length == 0) ? 'noMore' : 'more'
+		} catch (e) {
+			if (id == reqId) listStatus.value = 'error'
+		}
+	}
+
+	onLoad((_) => { load(true) })
+	onPullDownRefresh(() => { load(true).then(() => { uni.stopPullDownRefresh() }) })
+	onReachBottom(() => { load(false) })
+</script>
+
+<style lang="scss">
+	.page { flex: 1; background-color: $v2-bg; padding-bottom: 40rpx; }
+	.card { margin: 16rpx 24rpx 0; padding: 28rpx 28rpx 8rpx; border-radius: $v2-radius-lg; background-color: $v2-card; }
+	.card-head { flex-direction: row; align-items: center; justify-content: space-between; margin-bottom: 8rpx; }
+	.card-title { font-size: 30rpx; font-weight: 700; color: $v2-text; }
+	.card-sub { font-size: 22rpx; color: $v2-gold; }
+	.row { flex-direction: row; align-items: center; padding: 22rpx 0; border-bottom: 1rpx solid $v2-line; }
+	.avatar { width: 72rpx; height: 72rpx; border-radius: 36rpx; background-color: $v2-line; }
+	.info { flex: 1; margin-left: 18rpx; }
+	.name-line { flex-direction: row; align-items: center; }
+	.name { font-size: 28rpx; color: $v2-text; max-width: 260rpx; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.tag { margin-left: 10rpx; padding: 2rpx 10rpx; border-radius: 6rpx; background-color: $v3-chip-bg; }
+	.tag-green { background-color: $v3-down-bg; }
+	.tag-text { font-size: 18rpx; color: $v2-text-2; }
+	.tag-text-green { color: $v3-down; }
+	.time { margin-top: 6rpx; font-size: 20rpx; color: $v2-text-3; }
+	.reward { font-size: 28rpx; font-weight: 700; color: $v2-text; }
+	.reward-wait { font-size: 22rpx; font-weight: 400; color: $v2-text-3; }
+</style>
