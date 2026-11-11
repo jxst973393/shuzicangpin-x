@@ -26,6 +26,16 @@
 			</view>
 		</view>
 		<topic-sheet :show="showTopic" @close="showTopic = false" @select="onTopicSelect" />
+		<!-- 未发布离开确认（v4 社区-21） -->
+		<view v-if="showLeave" class="lmask" @click="showLeave = false">
+			<view class="lsheet" :style="{ paddingBottom: bottomPad + 'px' }" @click.stop="noopLeave">
+				<view class="licon"><text class="licon-text">i</text></view>
+				<text class="ltitle">当前内容尚未发布</text>
+				<text class="ldesc">继续编辑会保留已填写的标题、正文、话题和图片；放弃后内容将不会保存。</text>
+				<view class="lbtn lbtn-dark" @click="showLeave = false"><text class="lbtn-text">继续编辑</text></view>
+				<view class="lbtn lbtn-light" @click="giveUp"><text class="lbtn-text lbtn-text-dark">放弃并返回</text></view>
+			</view>
+		</view>
 
 		<view class="bottom" :style="{ paddingBottom: bottomPad + 'px' }">
 			<view :class="canSubmit && !submitting ? 'btn' : 'btn btn-disabled'" @click="submit">
@@ -50,6 +60,16 @@
 	// 已选的本地图片路径（发布时再上传）
 	const images = ref<string[]>([])
 	const submitting = ref(false)
+	// 未发布离开确认
+	const showLeave = ref(false)
+	let leaving = false
+	const noopLeave = () => {}
+	// 放弃并返回
+	const giveUp = () => {
+		leaving = true
+		showLeave.value = false
+		uni.navigateBack({})
+	}
 	// 上传进度文字（如「上传图片 2/5」）
 	const progressText = ref('发布中…')
 
@@ -118,6 +138,15 @@
 	}
 
 	// 参数 topicId / topicName：从话题页进入时预选话题；shareTitle / shareImage：从分享海报「分享至动态」进入时预填
+	// 返回时有未发布内容：先弹确认（发布成功跳转用 redirectTo，不会经过这里）
+	onBackPress((_: OnBackPressOptions): boolean => {
+		if (leaving) return false
+		const dirty = title.value.trim() != '' || content.value.trim() != '' || images.value.length > 0
+		if (!dirty) return false
+		showLeave.value = true
+		return true
+	})
+
 	onLoad((options: OnLoadOptions) => {
 		topicId.value = options['topicId'] ?? ''
 		topicName.value = decodeURIComponent(options['topicName'] ?? '')
@@ -150,4 +179,15 @@
 	.btn-disabled { background-color: $v3-chip-bg; }
 	.btn-text { font-size: 32rpx; color: $color-white; }
 	.btn-text-disabled { color: $v2-text-3; }
+	.lmask { position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 300; background-color: $color-sheet-mask; justify-content: flex-end; }
+	.lsheet { padding: 40rpx 32rpx 0; border-top-left-radius: $v2-radius-lg; border-top-right-radius: $v2-radius-lg; background-color: $v2-card; align-items: center; }
+	.licon { width: 80rpx; height: 80rpx; border-radius: 40rpx; background-color: $v2-gold-bg; align-items: center; justify-content: center; }
+	.licon-text { font-size: 36rpx; font-weight: 700; color: $v2-gold; }
+	.ltitle { margin-top: 20rpx; font-size: 32rpx; font-weight: 700; color: $v2-text; }
+	.ldesc { margin-top: 12rpx; font-size: 24rpx; line-height: 38rpx; color: $v2-text-2; text-align: center; }
+	.lbtn { align-self: stretch; height: 88rpx; margin-top: 20rpx; border-radius: $radius-pill; align-items: center; justify-content: center; }
+	.lbtn-dark { margin-top: 36rpx; background-color: $v3-black; }
+	.lbtn-light { background-color: $v3-tile-bg; }
+	.lbtn-text { font-size: 30rpx; font-weight: 700; color: $color-white; }
+	.lbtn-text-dark { color: $v2-text; }
 </style>
