@@ -1,10 +1,16 @@
 <template>
-	<!-- 话题详情（design/figma/v3 话题专区.png）：深绿头部（话题图、#名称、浏览量、简介）+ 讨论区（默认 / 最新）+ 右侧悬浮发布按钮
+	<!-- 话题详情（design/figma/v4 C04-话题）：深绿头部（返回 + 右上筛选 / 搜索；话题图、#名称、浏览量、简介）+ 白色讨论区（默认 / 最新）
 	     帖子用 post-item；数据见 api/topic.uts（MOCK_TOPIC 时话题信息为假数据，帖子用真实帖子接口按话题名搜索）
 	     参数 id、name；入口：社区帖子上的话题、发布页 -->
 	<view class="page">
 		<view class="header" :style="{ paddingTop: statusBarHeight + 'px' }">
-			<view class="back" @click="back"><image class="back-img" src="/static/images/common/icon-back-white.png" mode="aspectFit" /></view>
+			<view class="top-bar">
+				<view class="back" @click="back"><image class="back-img" src="/static/images/common/icon-back-white.png" mode="aspectFit" /></view>
+				<view class="top-fill" />
+				<!-- 右上 筛选（切换默认 / 最新）、搜索（v4 C04） -->
+				<text class="top-icon" @click="changeSort(sort == 'default' ? 'latest' : 'default')">▽</text>
+				<text class="top-icon" @click="toSearch">⌕</text>
+			</view>
 			<view class="head">
 				<image class="head-img" :src="topic?.image ?? ''" mode="aspectFill" />
 				<view class="head-info">
@@ -31,7 +37,6 @@
 			<list-status :status="listStatus" empty-text="还没有人讨论，来发第一条吧" @retry="loadPosts(false)" />
 		</view>
 
-		<view class="fab" @click="toPublish"><text class="fab-text">✎</text></view>
 	</view>
 </template>
 
@@ -53,6 +58,8 @@
 	let page = 1
 	let reqId = 0
 
+	// 搜索：带上话题名
+	const toSearch = () => { uni.navigateTo({ url: `/pages/search/index?keyword=${encodeURIComponent(topic.value?.name ?? name.value)}` }) }
 	// 返回
 	const back = () => { uni.navigateBack({}) }
 
@@ -120,6 +127,9 @@
 <style lang="scss">
 	.page { background-color: $color-topic-bg; }
 	.header { height: 400rpx; padding-left: 20rpx; background-image: linear-gradient(to bottom, $color-topic-bg, $color-topic-bg-2); }
+	.top-bar { flex-direction: row; align-items: center; padding-right: 20rpx; }
+	.top-fill { flex: 1; }
+	.top-icon { width: 64rpx; text-align: center; font-size: 34rpx; color: $color-white; }
 	.back { width: 72rpx; height: 88rpx; align-items: center; justify-content: center; }
 	.back-img { width: 30rpx; height: 42rpx; }
 	.head { flex-direction: row; align-items: center; margin-top: 10rpx; }
