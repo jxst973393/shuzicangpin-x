@@ -3,13 +3,15 @@
 	     参数 userId：不传或为本人 → 我的主页（显示【编辑资料】）；他人 → 显示【关注】
 	     Tab：商城（认证商户一级售卖）/ 动态 / 发布藏品（二级市场寄售中的数字凭证，两列卡片）；他人主页有「店铺资质」、IP 属地、藏馆横幅 -->
 	<view class="page">
-		<!-- 头部（design/figma/v3 用户信息-*.png）：浅色暖调渐变底，大头像 + 昵称 / 花藏号 / 钱包地址，简介，粉丝 / 关注数 + 操作按钮 -->
+		<!-- 头部（design/figma/v4 我的-15 / 16、21~23）：深色底；顶部「点亮 N 件」胶囊；大头像 + 昵称 + LV + 认证标签、花藏号；简介；粉丝 / 关注 + 编辑资料（本人）/ 私信 + 关注（他人） -->
 		<view class="header" :style="{ paddingTop: statusBarHeight + 'px' }">
 			<view class="nav-bar">
-				<view class="back" @click="back"><image class="back-img" src="/static/images/common/icon-back.png" mode="aspectFit" /></view>
+				<view class="back" @click="back"><image class="back-img" src="/static/images/common/icon-back-white.png" mode="aspectFit" /></view>
+				<view class="fill" />
+				<view v-if="litCount > 0" class="lit"><text class="lit-text">✦ 点亮 {{ litCount }} 件</text></view>
 				<view class="fill" />
 				<!-- 右上：分享主页 / 更多（侧边栏菜单，v3 用户信息-抽屉） -->
-				<view class="nav-btn" @click="shareProfile"><image class="nav-icon" src="/static/images/common/icon-share.png" mode="aspectFit" /></view>
+				<view class="nav-btn" @click="shareProfile"><text class="nav-more">⇪</text></view>
 				<view class="nav-btn" @click="showDrawer = true"><text class="nav-more">···</text></view>
 			</view>
 			<view v-if="user != null" class="profile">
@@ -18,11 +20,12 @@
 					<view class="profile-info">
 						<view class="name-line">
 							<text class="nickname">{{ h.nickname }}</text>
-							<image v-if="h.verified" class="verified-icon" src="/static/images/common/icon-verified.png" mode="aspectFit" />
+							<view class="lv"><text class="lv-text">V LV.{{ h.level }}</text></view>
 							<view class="fill" />
 							<!-- 藏馆入口：本人进入自己的藏馆 -->
 							<text class="hall-link" @click="toHall">藏馆 ›</text>
 						</view>
+						<view v-if="h.verified" class="cert"><text class="cert-text">★ 个人认证</text></view>
 						<text v-if="h.uid != ''" class="meta" @click="copy(h.uid, '花藏号')">花藏号：{{ h.uid }}</text>
 						<text v-if="h.wallet != ''" class="meta" @click="copy(h.wallet, '钱包地址')">钱包地址：{{ shorten(h.wallet) }}</text>
 					</view>
@@ -39,10 +42,10 @@
 					</view>
 					<view class="fill" />
 					<!-- 本人：收藏 + 编辑资料；他人：店铺资质 + 关注 / 已关注 -->
-					<view v-if="isSelf" class="act act-outline act-gap" @click="toFavorites"><text class="act-text act-text-dark">收藏</text></view>
-					<view v-if="isSelf" class="act" @click="toEdit"><text class="act-text">编辑资料</text></view>
-					<view v-if="!isSelf" class="act act-outline act-gap" @click="toChat"><text class="act-text act-text-dark">私信</text></view>
-					<view v-if="!isSelf" :class="h.followed ? 'act act-outline' : 'act'" @click="onFollow"><text :class="h.followed ? 'act-text act-text-dark' : 'act-text'">{{ h.followed ? '已关注' : '♡ 关注' }}</text></view>
+					<view v-if="isSelf" class="act act-outline act-gap" @click="toFavorites"><text class="act-text">收藏</text></view>
+					<view v-if="isSelf" class="act act-outline" @click="toEdit"><text class="act-text">编辑资料</text></view>
+					<view v-if="!isSelf" class="act act-outline act-gap" @click="toChat"><text class="act-text">私信</text></view>
+					<view v-if="!isSelf" :class="h.followed ? 'act act-outline' : 'act act-gold'" @click="onFollow"><text :class="h.followed ? 'act-text' : 'act-text act-text-gold'">{{ h.followed ? '已关注' : '+ 关注' }}</text></view>
 				</view>
 				<view class="foot">
 					<text v-if="h.ipLocation != ''" class="ip">IP属地：{{ h.ipLocation }}</text>
@@ -123,7 +126,7 @@
 	const tabs: TabOption[] = [
 		{ label: '商城', value: 'shop' },
 		{ label: '动态', value: 'posts' },
-		{ label: '藏品', value: 'collections' }
+		{ label: '发售藏品', value: 'collections' }
 	]
 	const tab = ref('posts')
 
@@ -133,12 +136,15 @@
 	let page = 1
 	let reqId = 0
 
+	// 顶部「点亮 N 件」：本人取持有藏品数（他人接口无此字段时不显示）
+	const litCount = computed((): number => user.value?.assets.collectionCount ?? 0)
+
 	// 头部显示用的非空数据（避免模板里强制解包 user!，iOS 会闪退）
-	type HeadView = { avatar: string, nickname: string, verified: boolean, uid: string, wallet: string, bio: string, ipLocation: string, followerCount: number, followCount: number, followed: boolean }
+	type HeadView = { avatar: string, nickname: string, level: number, verified: boolean, uid: string, wallet: string, bio: string, ipLocation: string, followerCount: number, followCount: number, followed: boolean }
 	const h = computed((): HeadView => {
 		const u = user.value
 		return {
-			avatar: u?.avatar ?? '', nickname: u?.nickname ?? '', verified: u?.verified ?? false, uid: u?.uid ?? '',
+			avatar: u?.avatar ?? '', nickname: u?.nickname ?? '', level: u?.level ?? 0, verified: u?.verified ?? false, uid: u?.uid ?? '',
 			wallet: u?.walletAddress ?? '', bio: u?.bio ?? '', ipLocation: u?.ipLocation ?? '',
 			followerCount: u?.followerCount ?? 0, followCount: u?.followCount ?? 0, followed: u?.followed ?? false
 		} as HeadView
@@ -361,39 +367,46 @@
 <style lang="scss">
 	.nav-btn { width: 64rpx; height: 64rpx; align-items: center; justify-content: center; }
 	.nav-icon { width: 36rpx; height: 36rpx; }
-	.nav-more { font-size: 32rpx; font-weight: 700; color: $v2-text; }
+	.nav-more { font-size: 32rpx; font-weight: 700; color: $color-white; }
 	.page { background-color: $v2-card; }
 	.fill { flex: 1; }
 
 	/* 头部 */
-	.header { padding-bottom: 32rpx; background-image: linear-gradient(to bottom, $v3-profile-top, $v2-card); }
+	.header { padding-bottom: 56rpx; background-image: linear-gradient(to bottom, $v2-dark-2, $v2-dark); }
 	.nav-bar { height: 88rpx; flex-direction: row; align-items: center; }
 	.back { width: 96rpx; height: 88rpx; align-items: center; justify-content: center; }
 	.back-img { width: 30rpx; height: 42rpx; }
 	.profile { padding: 24rpx 32rpx 0; }
 	.profile-row { flex-direction: row; align-items: center; }
-	.avatar { width: 160rpx; height: 160rpx; border-radius: 80rpx; border: 4rpx solid $v2-card; }
+	.avatar { width: 150rpx; height: 150rpx; border-radius: 75rpx; border: 4rpx solid $v2-gold-light; }
 	.profile-info { flex: 1; margin-left: 28rpx; }
 	.name-line { flex-direction: row; align-items: center; }
-	.nickname { font-size: 36rpx; font-weight: 700; color: $v2-text; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 300rpx; }
-	.verified-icon { margin-left: 8rpx; width: 32rpx; height: 32rpx; }
-	.hall-link { font-size: 24rpx; color: $v2-text-3; }
-	.meta { margin-top: 10rpx; font-size: 24rpx; color: $v2-text-3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-	.bio { margin-top: 28rpx; font-size: 26rpx; line-height: 42rpx; color: $v2-text-2; }
+	.nickname { font-size: 40rpx; font-weight: 700; color: $color-white; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 300rpx; }
+	.lv { margin-left: 10rpx; height: 32rpx; padding: 0 10rpx; border-radius: $radius-pill; background-color: $v2-gold-light; justify-content: center; }
+	.lv-text { font-size: 18rpx; font-weight: 700; font-style: italic; color: $v2-dark; }
+	.cert { margin-top: 8rpx; align-self: flex-start; padding: 2rpx 12rpx; border-radius: 6rpx; background-color: $v3-up; }
+	.cert-text { font-size: 20rpx; color: $color-white; }
+	.lit { height: 52rpx; padding: 0 22rpx; border-radius: $radius-pill; background-color: $v2-gold-bg; justify-content: center; }
+	.lit-text { font-size: 22rpx; color: $v3-member-text; }
+	.hall-link { font-size: 24rpx; color: $v2-white-80; }
+	.meta { margin-top: 8rpx; font-size: 22rpx; color: $v2-white-80; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.bio { margin-top: 24rpx; font-size: 26rpx; line-height: 42rpx; color: $v2-white-80; }
 	.counts { margin-top: 36rpx; flex-direction: row; align-items: center; }
 	.count { margin-right: 64rpx; }
-	.count-value { font-size: 34rpx; font-weight: 700; color: $v2-text; }
-	.count-label { margin-top: 4rpx; font-size: 22rpx; color: $v2-text-3; }
-	.act { height: 68rpx; padding: 0 36rpx; border-radius: $radius-pill; background-color: $v3-black; justify-content: center; }
-	.act-outline { background-color: $v2-card; border: 1rpx solid $v2-line; }
+	.count-value { font-size: 36rpx; font-weight: 700; color: $color-white; }
+	.count-label { margin-top: 4rpx; font-size: 22rpx; color: $v2-white-80; }
+	.act { height: 64rpx; padding: 0 32rpx; border-radius: $radius-pill; background-color: $v3-black; justify-content: center; }
+	.act-outline { background-color: $v2-dark-2; border: 1rpx solid $v2-white-80; }
+	.act-gold { background-color: $v2-gold-light; }
+	.act-text-gold { color: $v2-dark; font-weight: 700; }
 	.act-gap { margin-right: 16rpx; }
 	.act-text { font-size: 28rpx; color: $color-white; white-space: nowrap; }
 	.act-text-dark { color: $v2-text; }
 	.foot { flex-direction: row; align-items: center; margin-top: 16rpx; }
-	.ip { font-size: 22rpx; color: $v2-text-3; }
+	.ip { font-size: 22rpx; color: $v2-white-80; }
 
 	/* 内容 */
-	.panel { background-color: $v2-card; min-height: 800rpx; border-top: 1rpx solid $v2-line; }
+	.panel { margin-top: -32rpx; background-color: $v2-card; min-height: 800rpx; border-top-left-radius: $v2-radius-lg; border-top-right-radius: $v2-radius-lg; }
 	.tabs { padding: 0 30rpx; border-bottom: 1rpx solid $v2-line; }
 	.grid { flex-direction: row; flex-wrap: wrap; justify-content: space-between; padding: 24rpx 32rpx 0; }
 	.grid-4 { justify-content: flex-start; }
