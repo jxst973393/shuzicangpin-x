@@ -1,67 +1,59 @@
 <template>
-	<!-- 全局搜索（无设计稿）：搜索框 + 搜索历史 + 热门（取首发藏品名），结果分 藏品 / 集市 / 帖子 三个 Tab
-	     数据全部走真实接口：藏品 = 首发列表按名称过滤；集市 = 集市分类下藏品按名称过滤；帖子 = /api/post/list?keyword=
-	     参数 tab = collection | market | post（默认 collection）；入口：首页、商城、集市右上角搜索 -->
+	<!-- 全局搜索（design/figma/v4 首页与发售-07）：「‹ 搜索」导航；圆角搜索框（✕ + 黑色「搜索」按钮）；
+	     未搜索：「历史与热门」+ 清空（历史词 + ✦ 热门词）；搜索后：藏品 N / 动态 N / 活动 N 三个 Tab
+	     藏品 = 首发（「首发」标签）+ 集市（「集市」标签）两列卡片；动态 = 帖子搜索；活动 = 平台活动入口按名称匹配
+	     参数 tab = collection | post | activity、keyword；入口：首页、商城、集市右上角搜索 -->
 	<view class="page">
 		<view class="bar" :style="{ paddingTop: statusBarHeight + 'px' }">
-			<view class="bar-inner">
+			<view class="nav-row">
 				<view class="back" @click="back"><image class="back-img" src="/static/images/common/icon-back.png" mode="aspectFit" /></view>
-				<view class="input-wrap">
-					<image class="input-icon" src="/static/images/home/icon-search.png" mode="aspectFit" />
-					<input class="input" :value="input" placeholder="搜索藏品、帖子" placeholder-class="placeholder" confirm-type="search" :focus="true" @input="onInput" @confirm="onConfirm" />
-					<text v-if="input != ''" class="clear" @click="clearInput">×</text>
-				</view>
-				<text class="go" @click="onConfirm">搜索</text>
+				<text class="nav-title">搜索</text>
+			</view>
+			<view class="input-wrap">
+				<image class="input-icon" src="/static/images/home/icon-search.png" mode="aspectFit" />
+				<input class="input" :value="input" placeholder="搜索藏品、动态、活动" placeholder-class="placeholder" confirm-type="search" :focus="true" @input="onInput" @confirm="onConfirm" />
+				<text v-if="input != ''" class="clear" @click="clearInput">✕</text>
+				<view class="go" @click="onConfirm"><text class="go-text">搜索</text></view>
 			</view>
 		</view>
 
-		<!-- 未搜索：历史 + 热门 -->
+		<!-- 未搜索：历史与热门 -->
 		<view v-if="keyword == ''" class="suggest">
-			<view v-if="history.length > 0" class="sec">
-				<view class="sec-head">
-					<text class="sec-title">搜索历史</text>
-					<text class="sec-op" @click="clearHistory">清空</text>
-				</view>
-				<view class="chips">
-					<text v-for="h in history" :key="h" class="chip" @click="search(h)">{{ h }}</text>
-				</view>
+			<view v-if="history.length > 0 || hot.length > 0" class="sec-head">
+				<text class="sec-title">历史与热门</text>
+				<text class="sec-op" @click="clearHistory">清空</text>
 			</view>
-			<view v-if="hot.length > 0" class="sec">
-				<text class="sec-title">热门藏品</text>
-				<view class="chips">
-					<text v-for="h in hot" :key="h" class="chip chip-hot" @click="search(h)">{{ h }}</text>
-				</view>
+			<view class="chips">
+				<text v-for="h in history" :key="'h' + h" class="chip" @click="search(h)">{{ h }}</text>
+				<text v-for="h in hot" :key="'t' + h" class="chip" @click="search(h)">✦ {{ h }}</text>
 			</view>
 		</view>
 
 		<!-- 搜索结果 -->
 		<view v-else>
-			<view class="tabs"><tab-switch :tabs="tabs" v-model="tab" @change="runSearch" /></view>
-			<template v-if="tab == 'collection'">
-				<view v-for="c in collections" :key="c.id" class="row" @click="toCollection(c)">
-					<image class="row-img" :src="c.cover" mode="aspectFill" />
-					<view class="row-info">
-						<text class="row-name">{{ c.name }}</text>
-						<text class="row-sub">限量 {{ c.totalSupply }} 份</text>
-					</view>
-					<text class="row-price">¥{{ c.price }}</text>
-				</view>
-			</template>
-			<template v-else-if="tab == 'market'">
-				<view v-for="g in goods" :key="g.id" class="row" @click="toMarket(g)">
-					<image class="row-img" :src="g.image" mode="aspectFill" />
-					<view class="row-info">
-						<text class="row-name">{{ g.name }}</text>
-						<text class="row-sub">{{ g.price != '' ? `地板价 ¥${g.price}` : '已退市' }}</text>
+			<view class="tabs"><tab-switch :tabs="tabs" v-model="tab" :center="true" /></view>
+			<view v-if="tab == 'collection'" class="grid">
+				<view v-for="c in cards" :key="c.kind + c.id" class="card" @click="openCard(c)">
+					<image class="card-img" :src="c.cover" mode="aspectFill" />
+					<text class="card-name">{{ c.name }}</text>
+					<view class="card-line">
+						<text :class="c.kind == 'launch' ? 'card-tag card-tag-red' : 'card-tag'">{{ c.kind == 'launch' ? '首发' : '集市' }}</text>
+						<text class="card-price">{{ c.price != '' ? `¥${c.price}` : '' }}</text>
 					</view>
 				</view>
-			</template>
-			<template v-else>
+			</view>
+			<view v-else-if="tab == 'post'">
 				<view v-for="p in posts" :key="p.id">
 					<post-item :item="p" :show-time-in-head="true" @open="toPost" @user="toUser" @like="onLike" @comment="toPost" />
 				</view>
-			</template>
-			<list-status :status="status" empty-text="没有找到相关内容" @retry="runSearch" />
+			</view>
+			<view v-else>
+				<view v-for="a in acts" :key="a.url" class="act" @click="openAct(a)">
+					<text class="act-name">{{ a.title }}</text>
+					<text class="act-desc">{{ a.desc }}</text>
+				</view>
+			</view>
+			<list-status :status="curStatus" empty-text="没有找到相关内容" @retry="runSearch" />
 		</view>
 	</view>
 </template>
@@ -81,10 +73,27 @@
 	const HOT_MAX = 8
 	const statusBarHeight = statusBarTop()
 
-	// 集市关闭时不显示集市 Tab
-	const tabs: TabOption[] = FEATURE_MARKET
-		? [{ label: '藏品', value: 'collection' }, { label: '集市', value: 'market' }, { label: '帖子', value: 'post' }]
-		: [{ label: '藏品', value: 'collection' }, { label: '帖子', value: 'post' }]
+	// 结果卡片：kind = launch 首发 / market 集市
+	type ResultCard = { id: string, name: string, cover: string, price: string, kind: string }
+	// 活动入口（与更多活动页一致）
+	type ActEntry = { title: string, desc: string, url: string }
+	const ACTS: ActEntry[] = [
+		{ title: '藏品百科', desc: '读懂每一件藏品背后的历史与工艺', url: '/pages/market/wiki' } as ActEntry,
+		{ title: '藏馆 · 文脉传承', desc: '放置藏品到博古架，每日获得文脉积分', url: '/pages/museum/index' } as ActEntry,
+		{ title: '邀请好友', desc: '好友购买并持仓，卡券奖励不限次', url: '/pages/invite/index' } as ActEntry,
+		{ title: '图鉴', desc: '按系列点亮藏品，集齐解锁专属勋章', url: '/pages/handbook/index' } as ActEntry,
+		{ title: '任务中心', desc: '签到与日常任务，赢积分、卡券与优先购', url: '/pages/task/index' } as ActEntry
+	]
+	const cards = ref<ResultCard[]>([])
+	const acts = ref<ActEntry[]>([])
+	const postTotal = ref(0)
+	const cardStatus = ref('more')
+	// Tab 带数量（藏品 / 动态 / 活动）
+	const tabs = computed((): TabOption[] => [
+		{ label: `藏品 ${cards.value.length}`, value: 'collection' } as TabOption,
+		{ label: `动态 ${postTotal.value}`, value: 'post' } as TabOption,
+		{ label: `活动 ${acts.value.length}`, value: 'activity' } as TabOption
+	])
 	const tab = ref('collection')
 	const input = ref('')
 	const keyword = ref('')
@@ -182,43 +191,47 @@
 		marketLoaded = true
 	}
 
-	// 按当前 Tab 搜索
+	// 当前 Tab 的加载状态
+	const curStatus = computed((): string => tab.value == 'collection' ? cardStatus.value : (tab.value == 'post' ? status.value : (acts.value.length == 0 ? 'empty' : 'noMore')))
+
+	// 搜索：藏品（首发 + 集市）、动态、活动一起查，Tab 只切换显示
 	async function doSearch(): Promise<void> {
 		const k = keyword.value
 		if (k == '') return
-		const t = tab.value
 		const id = ++reqId
+		acts.value = ACTS.filter((a: ActEntry): boolean => a.title.includes(k) || a.desc.includes(k))
+		cardStatus.value = 'loading'
 		status.value = 'loading'
 		try {
-			// 结果先放局部变量，确认仍是最新一次请求（关键词、Tab 未变）后再写入页面，避免慢请求覆盖新结果
-			if (t == 'collection') {
-				if (launchCache.length == 0) launchCache = await getLaunchList()
-				const r = launchCache.filter((x: LaunchItem): boolean => x.name.includes(k))
-				if (id != reqId) return
-				collections.value = r
-				status.value = r.length == 0 ? 'empty' : 'noMore'
-			} else if (t == 'market') {
+			if (launchCache.length == 0) launchCache = await getLaunchList()
+			const list: ResultCard[] = launchCache.filter((x: LaunchItem): boolean => x.name.includes(k)).map((x: LaunchItem): ResultCard => ({ id: x.id, name: x.name, cover: x.cover, price: x.price, kind: 'launch' } as ResultCard))
+			if (FEATURE_MARKET) {
 				await ensureMarket()
-				const r = marketCache.filter((x: MarketGoods): boolean => x.name.includes(k))
-				if (id != reqId) return
-				goods.value = r
-				status.value = r.length == 0 ? 'empty' : 'noMore'
-			} else {
-				const res: PageResult<Post> = await searchPosts(k, 1, POST_PAGE_SIZE)
-				if (id != reqId) return
-				posts.value = res.list
-				postPage = 2
-				status.value = res.list.length == 0 ? 'empty' : (res.list.length >= res.total || res.list.length < POST_PAGE_SIZE ? 'noMore' : 'more')
+				marketCache.filter((x: MarketGoods): boolean => x.name.includes(k)).forEach((x: MarketGoods) => { list.push({ id: x.id, name: x.name, cover: x.image, price: x.price, kind: 'market' } as ResultCard) })
 			}
+			if (id != reqId) return
+			cards.value = list
+			cardStatus.value = list.length == 0 ? 'empty' : 'noMore'
+		} catch (e) {
+			if (id == reqId) cardStatus.value = 'error'
+		}
+		try {
+			const res: PageResult<Post> = await searchPosts(k, 1, POST_PAGE_SIZE)
+			if (id != reqId) return
+			posts.value = res.list
+			postTotal.value = res.total
+			postPage = 2
+			status.value = res.list.length == 0 ? 'empty' : (res.list.length >= res.total || res.list.length < POST_PAGE_SIZE ? 'noMore' : 'more')
 		} catch (e) {
 			if (id == reqId) status.value = 'error'
 		}
 	}
 
-
 	// 结果点击
 	const toCollection = (c: LaunchItem) => { uni.navigateTo({ url: `/pages/collection/detail?id=${c.id}` }) }
-	const toMarket = (g: MarketGoods) => { openMarketDetail(g.id) }
+	const openCard = (c: ResultCard) => { if (c.kind == 'launch') uni.navigateTo({ url: `/pages/collection/detail?id=${c.id}` }); else openMarketDetail(c.id) }
+	// 活动
+	const openAct = (a: ActEntry) => { uni.navigateTo({ url: a.url }) }
 	const toPost = (p: Post) => { uni.navigateTo({ url: `/pages/community/detail?id=${p.id}` }) }
 	const toUser = (a: Author) => { uni.navigateTo({ url: `/pages/user/home?userId=${a.id}` }) }
 	const onLike = (p: Post) => { togglePostLike(p) }
@@ -226,7 +239,7 @@
 	// 参数 tab：初始结果 Tab
 	onLoad((options: OnLoadOptions) => {
 		const t = options['tab'] ?? ''
-		if (t != '' && tabs.find((x: TabOption): boolean => x.value == t) != null) tab.value = t
+		if (t == 'collection' || t == 'post' || t == 'activity') tab.value = t
 		loadHistory()
 		loadHot()
 		// 参数 keyword：带关键词进入时直接搜索（如藏馆「去购买解锁」）
@@ -238,29 +251,34 @@
 
 <style lang="scss">
 	.page { flex: 1; background-color: $v2-card; padding-bottom: 60rpx; }
-	.bar { background-color: $v2-card; }
-	.bar-inner { height: 100rpx; flex-direction: row; align-items: center; padding: 0 18rpx 0 10rpx; }
-	.back { width: 72rpx; height: 88rpx; align-items: center; justify-content: center; }
+	.bar { background-color: $v2-card; padding-bottom: 12rpx; }
+	.nav-row { height: 88rpx; flex-direction: row; align-items: center; }
+	.back { width: 80rpx; height: 88rpx; align-items: center; justify-content: center; }
 	.back-img { width: 30rpx; height: 42rpx; }
-	.input-wrap { flex: 1; height: 72rpx; flex-direction: row; align-items: center; padding: 0 20rpx; border-radius: $radius-pill; background-color: $v3-tile-bg; }
+	.nav-title { font-size: 32rpx; font-weight: 700; color: $v2-text; }
+	.input-wrap { margin: 8rpx 28rpx 0; height: 80rpx; flex-direction: row; align-items: center; padding: 0 8rpx 0 24rpx; border-radius: $radius-pill; border: 2rpx solid $v2-text; }
 	.input-icon { width: 30rpx; height: 30rpx; }
-	.input { flex: 1; height: 72rpx; margin-left: 10rpx; font-size: $font-sm; color: $v2-text; }
+	.input { flex: 1; height: 72rpx; margin-left: 12rpx; font-size: 26rpx; color: $v2-text; }
 	.placeholder { color: $v2-text-3; }
-	.clear { font-size: $font-lg; color: $v2-text-3; padding-left: 10rpx; }
-	.go { margin-left: 20rpx; font-size: $font-base; color: $v2-text; }
-	.suggest { padding: 10rpx 18rpx; }
-	.sec { margin-top: 20rpx; }
+	.clear { font-size: 24rpx; color: $v2-text-3; padding: 0 16rpx; }
+	.go { height: 60rpx; padding: 0 26rpx; border-radius: $radius-pill; background-color: $v3-black; justify-content: center; }
+	.go-text { font-size: 24rpx; font-weight: 700; color: $color-white; }
+	.suggest { padding: 20rpx 28rpx; }
 	.sec-head { flex-direction: row; justify-content: space-between; align-items: center; }
-	.sec-title { font-size: $font-md; font-weight: 700; color: $v2-text; }
-	.sec-op { font-size: $font-sm; color: $v2-text-3; }
-	.chips { flex-direction: row; flex-wrap: wrap; margin-top: 10rpx; }
-	.chip { margin: 12rpx 16rpx 0 0; padding: 10rpx 24rpx; border-radius: $radius-pill; background-color: $v3-tile-bg; font-size: $font-sm; color: $v2-text-2; }
-	.chip-hot { background-color: $color-primary-light; color: $v2-gold; }
-	.tabs { padding: 0 18rpx; }
-	.row { flex-direction: row; align-items: center; margin: 0 18rpx; padding: 20rpx 0; border-bottom: 1rpx solid $v3-tile-bg; }
-	.row-img { width: 110rpx; height: 110rpx; border-radius: $radius-sm; }
-	.row-info { flex: 1; margin-left: 18rpx; }
-	.row-name { font-size: $font-base; color: $v2-text; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-	.row-sub { margin-top: 6rpx; font-size: 22rpx; color: $v2-text-3; }
-	.row-price { font-size: $font-md; color: $v2-text; font-weight: 700; }
+	.sec-title { font-size: 28rpx; font-weight: 700; color: $v2-text; }
+	.sec-op { font-size: 22rpx; color: $v2-text-3; }
+	.chips { flex-direction: row; flex-wrap: wrap; margin-top: 8rpx; }
+	.chip { margin: 16rpx 16rpx 0 0; padding: 10rpx 22rpx; border-radius: 8rpx; background-color: $v3-tile-bg; font-size: 22rpx; color: $v2-text-2; }
+	.tabs { padding: 0 28rpx; }
+	.grid { flex-direction: row; flex-wrap: wrap; justify-content: space-between; padding: 20rpx 28rpx 0; }
+	.card { width: 336rpx; margin-bottom: 20rpx; border-radius: $v2-radius-lg; overflow: hidden; background-color: $v2-card; box-shadow: $v2-shadow-card; }
+	.card-img { width: 336rpx; height: 260rpx; background-color: $v2-line; }
+	.card-name { margin: 14rpx 16rpx 0; font-size: 26rpx; font-weight: 700; color: $v2-text; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.card-line { flex-direction: row; align-items: center; justify-content: space-between; padding: 10rpx 16rpx 18rpx; }
+	.card-tag { padding: 2rpx 10rpx; border-radius: 4rpx; background-color: $v4-ok-bg; font-size: 18rpx; color: $v4-ok-text; }
+	.card-tag-red { background-color: $v4-err-bg; color: $v4-err-red; }
+	.card-price { font-size: 28rpx; font-weight: 700; color: $v2-text; }
+	.act { margin: 20rpx 28rpx 0; padding: 24rpx; border-radius: $v2-radius-lg; background-color: $v3-tile-bg; }
+	.act-name { font-size: 28rpx; font-weight: 700; color: $v2-text; }
+	.act-desc { margin-top: 6rpx; font-size: 22rpx; color: $v2-text-3; }
 </style>
