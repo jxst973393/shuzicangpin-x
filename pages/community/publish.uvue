@@ -100,8 +100,10 @@
 			progressText.value = '发布中…'
 			await publishPost(title.value.trim(), content.value.trim(), urls, topicId.value)
 			uni.$emit('post:published', null)
-			uni.showToast({ title: '发布成功', icon: 'none' })
-			setTimeout(() => { uni.navigateBack({}) }, 600)
+			// 发布成功页（v4 社区-20）
+			const t = title.value.trim() != '' ? title.value.trim() : content.value.trim().substring(0, 16)
+			const q = 'kind=post&name=' + encodeURIComponent(t) + '&image=' + encodeURIComponent(images.value.length > 0 ? images.value[0] : '') + '&serial=' + encodeURIComponent(topicName.value != '' ? '#' + topicName.value : '') + '&source=' + encodeURIComponent(topicName.value != '' ? '#' + topicName.value : '') + '&delivery=' + encodeURIComponent('所有人') + '&state=' + encodeURIComponent('已发布') + '&desc=' + encodeURIComponent('动态已发布到社区，可在个人主页再次查看')
+			uni.redirectTo({ url: `/pages/order/result?${q}` })
 		} catch (e) {
 			const msg = errorMessage(e)
 			uni.showToast({ title: msg != '' ? msg : '发布失败，请稍后重试', icon: 'none' })

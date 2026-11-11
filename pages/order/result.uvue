@@ -29,8 +29,8 @@
 		</view>
 
 		<view class="btns">
-			<view class="btn btn-light" @click="toBrowse"><text class="btn-text btn-text-dark">{{ kind == 'consign' ? '回我的藏品' : (kind == 'sell' ? '返回求购列表' : '继续浏览') }}</text></view>
-			<view class="btn btn-dark" @click="toOrder"><text class="btn-text">{{ kind == 'exchange' ? '查看积分记录' : (kind == 'consign' ? '管理本次寄售' : (kind == 'sell' ? '我的记录' : '查看本笔订单')) }}</text></view>
+			<view class="btn btn-light" @click="toBrowse"><text class="btn-text btn-text-dark">{{ kind == 'consign' ? '回我的藏品' : (kind == 'sell' ? '返回求购列表' : (kind == 'post' ? '回本人主页' : '继续浏览')) }}</text></view>
+			<view class="btn btn-dark" @click="toOrder"><text class="btn-text">{{ kind == 'exchange' ? '查看积分记录' : (kind == 'consign' ? '管理本次寄售' : (kind == 'sell' ? '我的记录' : (kind == 'post' ? '查看新动态' : '查看本笔订单'))) }}</text></view>
 		</view>
 	</view>
 </template>
@@ -58,6 +58,7 @@
 	// 继续浏览：回商城
 	const toBrowse = () => {
 		if (kind.value == 'consign') { uni.switchTab({ url: '/pages/mine/index' }); return }
+		if (kind.value == 'post') { uni.redirectTo({ url: '/pages/user/home' }); return }
 		if (kind.value == 'sell') { uni.navigateBack({}); return }
 		uni.switchTab({ url: '/pages/mall/index' })
 	}
@@ -65,6 +66,7 @@
 	const toOrder = () => {
 		if (kind.value == 'exchange') { uni.redirectTo({ url: '/pages/wenmai/points' }); return }
 		if (kind.value == 'consign' || kind.value == 'sell') { uni.redirectTo({ url: '/pages/market/mine' }); return }
+		if (kind.value == 'post') { uni.switchTab({ url: '/pages/community/index' }); return }
 		uni.redirectTo({ url: orderUrl != '' ? orderUrl : '/pages/order/list' })
 	}
 
@@ -78,7 +80,7 @@
 		kind.value = param(options, 'kind') != '' ? param(options, 'kind') : 'pay'
 		const isExchange = kind.value == 'exchange'
 		const k = kind.value
-		title.value = param(options, 'title') != '' ? param(options, 'title') : (isExchange ? '兑换完成' : (k == 'consign' ? '寄售已发布' : (k == 'sell' ? '出售成功' : '支付成功')))
+		title.value = param(options, 'title') != '' ? param(options, 'title') : (isExchange ? '兑换完成' : (k == 'consign' ? '寄售已发布' : (k == 'sell' ? '出售成功' : (k == 'post' ? '发布成功' : '支付成功'))))
 		desc.value = param(options, 'desc')
 		name.value = param(options, 'name')
 		image.value = param(options, 'image')
@@ -87,8 +89,8 @@
 		const list: ResultRow[] = [
 			{ label: '数量', value: param(options, 'qty'), strong: false, gold: false },
 			{ label: isExchange ? '使用文脉' : (k == 'consign' ? '挂牌价格' : (k == 'sell' ? '成交金额' : '实付金额')), value: param(options, 'amount'), strong: true, gold: false },
-			{ label: '交付方式', value: param(options, 'delivery'), strong: false, gold: false },
-			{ label: '订单来源', value: param(options, 'source'), strong: false, gold: false },
+			{ label: k == 'post' ? '可见范围' : '交付方式', value: param(options, 'delivery'), strong: false, gold: false },
+			{ label: k == 'post' ? '话题' : '订单来源', value: param(options, 'source'), strong: false, gold: false },
 			{ label: '当前状态', value: param(options, 'state'), strong: false, gold: true }
 		]
 		rows.value = list.filter((r: ResultRow): boolean => r.value != '')
