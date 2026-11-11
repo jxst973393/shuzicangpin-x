@@ -1,28 +1,29 @@
 <template>
-	<!-- 购物车（新版 design/v2 M09；旧版 design/购物车.png）：按加入日期分组，勾选、数量加减、长按删除，底部合计
-	     数据来自 api/shop.uts（MOCK_SHOP 切换假数据 / 真实接口）；结算用默认收货地址，没有地址先去添加。入口：商城右上角、商品详情顶部 -->
+	<!-- 购物车（design/figma/v4 商城-10）：按加入日期分组；每行 左侧单选圈 + 白卡（图 / 名称 / 类型标签 + 规格 · 交付方式 / 价格 / 数量加减）；
+	     底栏 全选 + 合计（红）+ 结算（N）；长按商品可删除（设计稿无管理按钮）
+	     数据来自 api/shop.uts；结算进入订单确认页（pages/cart/confirm）。入口：商城右上角 -->
 	<view class="page" :style="{ paddingBottom: (bottomPad + 120) + 'px' }">
-		<page-nav title="购物车">
-			<template v-slot:right>
-				<text class="nav-text" @click="editing = !editing">{{ editing ? '完成' : '管理' }}</text>
-			</template>
-		</page-nav>
+		<page-nav title="购物车" />
 
 		<view v-for="g in groups" :key="g.date" class="group">
 			<text class="date">{{ g.date }}</text>
-			<view v-for="(c, i) in g.items" :key="c.id" :class="i == g.items.length - 1 ? 'item' : 'item item-line'">
+			<view v-for="c in g.items" :key="c.id" class="line" @longpress="removeOne(c)">
 				<view :class="c.checked ? 'check check-on' : 'check'" @click="toggle(c)"><text v-if="c.checked" class="check-mark">✓</text></view>
-				<image class="img" :src="c.image" mode="aspectFill" @click="toGoods(c)" />
-				<view class="info">
-					<text class="name">{{ c.name }}</text>
-					<text class="spec">规格：{{ c.spec }}</text>
-					<view class="price-line">
-						<text class="yen">¥</text>
-						<text class="price">{{ c.price }}</text>
-						<view class="stepper">
-							<view class="step" @click="changeQty(c, -1)"><text class="step-text">−</text></view>
-							<text class="qty">{{ c.quantity }}</text>
-							<view class="step" @click="changeQty(c, 1)"><text class="step-text">+</text></view>
+				<view class="item">
+					<image class="img" :src="c.image" mode="aspectFill" @click="toGoods(c)" />
+					<view class="info">
+						<text class="name">{{ c.name }}</text>
+						<view class="spec-line">
+							<text :class="c.spec == '3D' ? 'kind kind-digital' : 'kind'">{{ c.spec == '3D' ? '数字' : '实物' }}</text>
+							<text class="spec">{{ c.spec == '3D' ? '3D · 默认寄存' : '标准款 · 快递' }}</text>
+						</view>
+						<view class="price-line">
+							<text class="price">¥{{ c.price }}</text>
+							<view class="stepper">
+								<view class="step" @click="changeQty(c, -1)"><text class="step-text">−</text></view>
+								<text class="qty">{{ c.quantity }}</text>
+								<view class="step" @click="changeQty(c, 1)"><text class="step-text">+</text></view>
+							</view>
 						</view>
 					</view>
 				</view>
@@ -30,14 +31,16 @@
 		</view>
 		<list-status v-if="status != 'done' || items.length == 0" :status="status == 'done' ? 'empty' : status" empty-text="购物车是空的" @retry="load" />
 
-		<!-- 底栏（design/v2 M09）：合计 + 结算（N）；管理模式下为删除所选 -->
 		<view class="bottom" :style="{ paddingBottom: bottomPad + 'px' }">
+			<view class="all" @click="toggleAll">
+				<view :class="allChecked ? 'check check-on' : 'check'"><text v-if="allChecked" class="check-mark">✓</text></view>
+				<text class="all-text">全选</text>
+			</view>
 			<view class="sum">
 				<text class="sum-label">合计</text>
 				<text class="sum-value">¥{{ totalText }}</text>
 			</view>
-			<view v-if="editing" class="btn btn-danger" @click="removeChecked"><text class="btn-text">删除（{{ checkedCount }}）</text></view>
-			<view v-else :class="checkedCount > 0 ? 'btn' : 'btn btn-disabled'" @click="checkout"><text class="btn-text">结算（{{ checkedCount }}）</text></view>
+			<view :class="checkedCount > 0 ? 'btn' : 'btn btn-disabled'" @click="checkout"><text class="btn-text">结算 ({{ checkedCount }})</text></view>
 		</view>
 	</view>
 </template>
@@ -107,6 +110,21 @@
 		updateCartQuantity(c.id, q)
 	}
 
+	// 是否全部勾选
+	const allChecked = computed((): boolean => items.value.length > 0 && items.value.every((c: CartItem): boolean => c.checked))
+	// 全选 / 取消全选
+	const toggleAll = () => {
+		const next = !allChecked.value
+		items.value.forEach((c: CartItem) => { if (c.checked != next) toggle(c) })
+	}
+	// 长按删除单个商品
+	const removeOne = (c: CartItem) => {
+		uni.showModal({ title: '删除', content: `确定从购物车删除「${c.name}」吗？`, success: (res) => {
+			if (!res.confirm) return
+			removeCartItems([c.id]).then(() => { items.value = items.value.filter((x: CartItem): boolean => x.id != c.id) }).catch((_) => { uni.showToast({ title: '删除失败，请重试', icon: 'none' }) })
+		} })
+	}
+
 	// 删除勾选的条目
 	const removeChecked = () => {
 		const ids = items.value.filter((c: CartItem): boolean => c.checked).map((c: CartItem): string => c.id)
@@ -167,31 +185,33 @@
 
 <style lang="scss">
 	.page { background-color: $v2-bg; }
-	.nav-text { font-size: 26rpx; color: $v2-text; padding: 0 14rpx; }
-	.group { margin: 0 32rpx; }
+	.group { margin: 0 28rpx; }
 	.date { padding: 24rpx 0 16rpx; font-size: 24rpx; color: $v2-text-2; }
-	.item { flex-direction: row; align-items: center; margin-bottom: 16rpx; padding: 22rpx 22rpx 22rpx 20rpx; border-radius: $v2-radius-lg; background-color: $v2-card; }
-	.item-line { }
-	.check { margin-right: 18rpx; width: 34rpx; height: 34rpx; border-radius: 17rpx; border: 2rpx solid $v2-text-3; align-items: center; justify-content: center; }
+	.line { flex-direction: row; align-items: center; margin-bottom: 16rpx; }
+	.check { margin-right: 16rpx; width: 34rpx; height: 34rpx; border-radius: 17rpx; border: 2rpx solid $v2-text-3; align-items: center; justify-content: center; }
 	.check-on { background-color: $v2-text; border-color: $v2-text; }
 	.check-mark { font-size: 20rpx; color: $color-white; }
-	.img { width: 160rpx; height: 160rpx; border-radius: 12rpx; background-color: $v2-line; }
+	.item { flex: 1; flex-direction: row; align-items: center; padding: 20rpx; border-radius: $v2-radius-lg; background-color: $v2-card; }
+	.img { width: 120rpx; height: 120rpx; border-radius: 12rpx; background-color: $v2-line; }
 	.info { flex: 1; margin-left: 20rpx; }
-	.name { font-size: 28rpx; font-weight: 700; color: $v2-text; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-	.spec { margin-top: 10rpx; font-size: 22rpx; color: $v2-text-3; }
-	.price-line { margin-top: 14rpx; flex-direction: row; align-items: center; }
-	.yen { font-size: 24rpx; font-weight: 700; color: $v2-text; }
-	.price { flex: 1; font-size: 32rpx; font-weight: 700; color: $v2-text; }
-	.stepper { flex-direction: row; align-items: center; border: 1rpx solid $v2-line; border-radius: 10rpx; }
-	.step { width: 52rpx; height: 52rpx; align-items: center; justify-content: center; }
-	.step-text { font-size: 30rpx; color: $v2-text-2; }
-	.qty { width: 64rpx; height: 52rpx; line-height: 52rpx; text-align: center; font-size: 26rpx; color: $v2-text; border-left: 1rpx solid $v2-line; border-right: 1rpx solid $v2-line; }
-	.bottom { position: fixed; left: 0; right: 0; bottom: 0; flex-direction: row; align-items: center; padding: 16rpx 32rpx 0; background-color: $v2-card; box-shadow: $v2-shadow-card; }
-	.sum { flex: 1; flex-direction: row; align-items: center; justify-content: flex-end; margin-right: 24rpx; }
+	.name { font-size: 26rpx; font-weight: 700; color: $v2-text; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.spec-line { margin-top: 8rpx; flex-direction: row; align-items: center; }
+	.kind { padding: 0 8rpx; border-radius: 4rpx; background-color: $v2-gold-bg; font-size: 18rpx; color: $v3-wallet-text; }
+	.kind-digital { background-color: $v3-tile-bg; color: $v2-text-2; }
+	.spec { margin-left: 8rpx; font-size: 20rpx; color: $v2-text-3; }
+	.price-line { margin-top: 10rpx; flex-direction: row; align-items: center; }
+	.price { flex: 1; font-size: 28rpx; font-weight: 700; color: $v2-text; }
+	.stepper { flex-direction: row; align-items: center; border: 1rpx solid $v2-line; border-radius: 8rpx; }
+	.step { width: 44rpx; height: 44rpx; align-items: center; justify-content: center; }
+	.step-text { font-size: 26rpx; color: $v2-text-2; }
+	.qty { width: 52rpx; height: 44rpx; line-height: 44rpx; text-align: center; font-size: 24rpx; color: $v2-text; border-left: 1rpx solid $v2-line; border-right: 1rpx solid $v2-line; }
+	.bottom { position: fixed; left: 0; right: 0; bottom: 0; flex-direction: row; align-items: center; padding: 16rpx 28rpx 0; background-color: $v2-card; border-top: 1rpx solid $v2-line; }
+	.all { flex-direction: row; align-items: center; }
+	.all-text { font-size: 24rpx; color: $v2-text-2; }
+	.sum { flex: 1; flex-direction: row; align-items: center; justify-content: flex-end; margin-right: 20rpx; }
 	.sum-label { font-size: 24rpx; color: $v2-text-2; }
-	.sum-value { margin-left: 10rpx; font-size: 36rpx; font-weight: 700; color: $v2-price; }
-	.btn { height: 88rpx; padding: 0 44rpx; border-radius: $radius-pill; background-color: $v2-text; align-items: center; justify-content: center; }
-	.btn-disabled { background-color: $v2-text-3; }
-	.btn-danger { background-color: $v2-price; }
-	.btn-text { font-size: 30rpx; font-weight: 700; color: $color-white; }
+	.sum-value { margin-left: 8rpx; font-size: 34rpx; font-weight: 700; color: $v2-price; }
+	.btn { height: 80rpx; padding: 0 40rpx; border-radius: $radius-pill; background-color: $v3-black; align-items: center; justify-content: center; }
+	.btn-disabled { background-color: $v4-login-btn-off; }
+	.btn-text { font-size: 28rpx; font-weight: 700; color: $color-white; }
 </style>
