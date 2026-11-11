@@ -1,27 +1,28 @@
 <template>
-	<!-- 藏品订单确认弹窗（design/藏品订单.png「数字藏品订单」）：藏品图 + 名称 + 编号、价格、优惠券、支付方式（已开通钱包可切换）、协议勾选 →「立即支付」
+	<!-- 藏品订单确认弹窗（design/figma/v4 藏品集市与市场-11「数字藏品订单」，前版 design/藏品订单.png）：标题 + 关闭、藏品卡（编号金色标签）、价格 / 优惠券行、钱包选项卡（选中黑框）、协议、「确认支付 · ¥」；藏品图 + 名称 + 编号、价格、优惠券、支付方式（已开通钱包可切换）、协议勾选 →「立即支付」
 	     集市购买寄售使用：emit('confirm', provider) 后由页面调用购买接口
 	     优惠券：显示可用张数，点击进入优惠券页（券接口后端待补，MOCK_SHOP 时为假数据；暂不参与下单） -->
 	<view v-if="show" class="mask" @click="close">
 		<view class="sheet" :style="{ paddingBottom: bottomPad + 'px' }" @click.stop="noop">
-			<text class="title">{{ title }}</text>
+			<view class="grip" />
+			<view class="head"><text class="title">{{ title }}</text><text class="close" @click="close">✕</text></view>
 			<view class="card">
 				<view class="goods">
 					<image class="img" :src="image" mode="aspectFill" />
 					<view class="goods-info">
 						<text class="name">{{ name }}</text>
-						<text v-if="serial != ''" class="serial">{{ serial }}</text>
+						<view v-if="serial != ''" class="serial-box"><text class="serial">⌗ {{ serial }}</text></view>
 					</view>
 				</view>
-				<view class="row"><text class="label">价格：</text><text class="price">¥{{ price }}</text></view>
+				<view class="row"><text class="label">价格</text><text class="price">¥{{ price }}</text></view>
 				<view class="row" @click="toCoupon">
-					<text class="label">优惠券：</text>
+					<text class="label">优惠券</text>
 					<text class="coupon">{{ couponCount > 0 ? `${couponCount}张优惠券未使用` : '暂无可用' }} ›</text>
 				</view>
 			</view>
 
 			<view class="card">
-				<view v-for="w in wallets" :key="w.provider" class="pay" @click="pick(w)">
+				<view v-for="w in wallets" :key="w.provider" :class="provider == w.provider && w.accountStatus == 1 ? 'pay pay-on' : 'pay'" @click="pick(w)">
 					<view :class="w.provider == platform ? 'pay-icon pay-icon-red' : 'pay-icon pay-icon-blue'"><text class="pay-icon-text">{{ w.name.substring(0, 1) }}</text></view>
 					<text :class="w.accountStatus == 1 ? 'pay-name' : 'pay-name pay-name-off'">{{ w.name }}</text>
 					<view v-if="w.accountStatus == 1" :class="provider == w.provider ? 'radio radio-on' : 'radio'"><text v-if="provider == w.provider" class="radio-mark">✓</text></view>
@@ -38,7 +39,7 @@
 				<text class="agree-text">和</text>
 				<text class="agree-link" @click.stop="openPolicy('privacy')">隐私政策</text>
 			</view>
-			<view :class="submitting ? 'btn btn-disabled' : 'btn'" @click="submit"><text class="btn-text">{{ submitting ? '提交中…' : `立即支付 ¥${price}` }}</text></view>
+			<view :class="submitting ? 'btn btn-disabled' : 'btn'" @click="submit"><text class="btn-text">{{ submitting ? '提交中…' : `确认支付 · ¥${price}` }}</text></view>
 		</view>
 	</view>
 </template>
@@ -130,7 +131,7 @@
 	.img { width: 120rpx; height: 120rpx; border-radius: $radius-sm; }
 	.goods-info { flex: 1; margin-left: 18rpx; }
 	.name { font-size: $font-md; color: $color-text; }
-	.serial { margin-top: 8rpx; font-size: 22rpx; color: $color-verified; }
+	.serial { padding: 2rpx 12rpx; border-radius: $radius-pill; border: 1rpx solid $v2-gold-light; background-color: $v2-gold-bg; font-size: 20rpx; color: $v3-wallet-text; }
 	.row { flex-direction: row; align-items: center; justify-content: space-between; height: 60rpx; }
 	.label { font-size: $font-base; color: $color-text; }
 	.price { font-size: $font-xl; color: $color-text; }
@@ -157,4 +158,9 @@
 	.btn { margin-top: 20rpx; height: 96rpx; border-radius: $radius-pill; background-color: $v3-black; align-items: center; justify-content: center; }
 	.btn-disabled { background-color: $color-disabled; }
 	.btn-text { font-size: $font-md; color: $color-white; }
+	.grip { align-self: center; width: 72rpx; height: 8rpx; border-radius: 4rpx; background-color: $v2-line; margin-bottom: 12rpx; }
+	.head { flex-direction: row; justify-content: space-between; align-items: center; margin-bottom: 8rpx; }
+	.close { font-size: 30rpx; color: $v2-text-3; padding: 6rpx; }
+	.serial-box { margin-top: 10rpx; flex-direction: row; }
+	.pay-on { border: 2rpx solid $v3-black; border-radius: $v2-radius-card; }
 </style>
