@@ -1042,3 +1042,14 @@ export type CreatorWork = {
 	image: string
 	total: number
 }
+
+// 转赠接收人校验结果（v4 转赠-06）：昵称、头像、等级、花藏号、脱敏手机号、是否实名
+export type TransferReceiver = {
+	id: string
+	nickname: string
+	avatar: string
+	level: number
+	uid: string
+	phone: string
+	realName: boolean
+}

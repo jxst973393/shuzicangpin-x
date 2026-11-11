@@ -1,44 +1,76 @@
 <template>
-	<!-- 转赠 / 接收详情（design/转赠.png、接收.png）：对方（接收人 / 转赠人）+ 区块链地址、藏品卡、商品总价 / 时间 / 订单编号；
-	     底部 删除订单 / 查看藏品。数据见 api/transfer.uts（MOCK_TRANSFER_RECORD 切换）
-	     参数 id、direction = out | in -->
+	<!-- 转赠 / 接收详情（design/figma/v4 转赠-01 接收、转赠-02 转赠）：浅金头部「已接收 / 已转赠」+ 说明；
+	     对方卡（头像 / 转赠人·接收人 / 昵称 / 状态标签 + 区块链地址 复制）；藏品卡（图 / 名称 / 编号 / 共 1 件 / 受赠·转赠）；
+	     订单信息（订单编号 复制、接收 / 转赠时间）；底部 删除订单 / 查看藏品
+	     数据见 api/transfer.uts；参数 id、direction = out | in
+	     转赠-03 物流跟踪弹层：转赠记录暂无运单数据，未接入（见缺失接口清单） -->
 	<view class="page">
-		<page-nav :title="isOut ? '转赠' : '接收'" />
+		<page-nav :title="isOut ? '转赠' : '订单详情'" :warm="true" />
 		<view v-if="record == null" class="state" @click="load"><text class="state-text">{{ loadError ? '加载失败，点击重试' : '加载中…' }}</text></view>
 		<view v-else>
-			<view class="card who">
-				<view class="who-line">
-					<view class="dot" />
-					<text class="who-title">{{ isOut ? '接收人' : '转赠人' }}</text>
-					<text class="who-name">{{ recordV.counterpartName }}</text>
-				</view>
-				<text class="who-addr" @click="copy(recordV.counterpartAddress)">区块链地址：{{ shorten(recordV.counterpartAddress) }}</text>
+			<view class="top">
+				<text class="top-title">{{ isOut ? '已转赠' : '已接收' }}</text>
+				<text class="top-desc">{{ isOut ? `藏品已转赠给 ${recordV.counterpartName}，链上记录不可撤回` : `${recordV.counterpartName} 转赠的藏品已存入你的藏品库` }}</text>
 			</view>
+
 			<view class="card">
-				<view class="head">
-					<text class="creator">{{ recordV.creatorName }}</text>
-					<text class="status">{{ isOut ? '已转赠' : '已接收' }}</text>
+				<text v-if="isOut" class="card-title">接收人信息</text>
+				<view class="who">
+					<image class="avatar" src="/static/images/common/avatar-xiaohong.png" mode="aspectFill" />
+					<view class="who-info">
+						<text class="who-label">{{ isOut ? '接收人' : '转赠人' }}</text>
+						<text class="who-name">{{ recordV.counterpartName }}</text>
+					</view>
+					<text :class="isOut ? 'tag tag-gold' : 'tag tag-green'">{{ isOut ? '已转赠' : '已接收' }}</text>
 				</view>
+				<view class="row row-line">
+					<text class="label">区块链地址</text>
+					<view class="fill" />
+					<text class="value">{{ shorten(recordV.counterpartAddress) }}</text>
+					<text class="copy" @click="copy(recordV.counterpartAddress)">复制</text>
+				</view>
+			</view>
+
+			<view class="card">
+				<text v-if="isOut" class="card-title">持有藏品</text>
 				<view class="goods">
 					<image class="img" :src="recordV.image" mode="aspectFill" />
 					<view class="info">
-						<view class="name-line">
-							<text class="name">{{ recordV.collectionName }}</text>
-							<text class="price">¥{{ recordV.price }}</text>
+						<text class="name">{{ recordV.collectionName }}</text>
+						<view class="serial"><text class="serial-text">⌗ {{ recordV.displaySerial }}</text></view>
+						<view class="info-foot">
+							<text class="sub">共1件</text>
+							<view class="fill" />
+							<text :class="isOut ? 'tag tag-gold' : 'tag tag-green'">{{ isOut ? '转赠' : '受赠' }}</text>
 						</view>
-						<text class="sub">编号：{{ recordV.displaySerial }}</text>
-						<text class="sub">共1件</text>
 					</view>
 				</view>
-				<view class="row"><text class="label">商品总价</text><text class="value value-strong">¥{{ recordV.price }}</text></view>
-				<view class="row"><text class="label">{{ isOut ? '转赠时间' : '接收时间' }}</text><text class="value">{{ recordV.time }}</text></view>
-				<view class="row"><text class="label">订单编号</text><text class="value">{{ recordV.orderNo }}</text><text class="copy" @click="copy(recordV.orderNo)">复制</text></view>
+				<view v-if="!isOut" class="row row-line">
+					<text class="label">藏品价值</text>
+					<view class="fill" />
+					<text class="value">{{ recordV.price != '' ? `¥${recordV.price}` : '' }}</text>
+				</view>
+			</view>
+
+			<view class="card">
+				<text class="card-title">订单信息</text>
+				<view class="row">
+					<text class="label">订单编号</text>
+					<view class="fill" />
+					<text class="value">{{ recordV.orderNo }}</text>
+					<text class="copy" @click="copy(recordV.orderNo)">复制</text>
+				</view>
+				<view class="row">
+					<text class="label">{{ isOut ? '转赠时间' : '接收时间' }}</text>
+					<view class="fill" />
+					<text class="value">{{ recordV.time }}</text>
+				</view>
 			</view>
 		</view>
 
 		<view v-if="record != null" class="bottom" :style="{ paddingBottom: bottomPad + 'px' }">
-			<view class="btn btn-gray" @click="onDelete"><text class="btn-text btn-text-gray">删除订单</text></view>
-			<view class="btn" @click="viewItem"><text class="btn-text">查看藏品</text></view>
+			<view class="btn btn-light" @click="onDelete"><text class="btn-text btn-text-dark">删除订单</text></view>
+			<view class="btn btn-dark" @click="viewItem"><text class="btn-text">查看藏品</text></view>
 		</view>
 	</view>
 </template>
@@ -61,7 +93,7 @@
 	const isOut = computed((): boolean => direction.value == 'out')
 
 	// 长地址省略
-	const shorten = (v: string): string => v.length > 10 ? `${v.substring(0, 8)}…` : v
+	const shorten = (v: string): string => v.length > 14 ? `${v.substring(0, 6)}…${v.substring(v.length - 4)}` : v
 
 	// 复制
 	const copy = (v: string) => {
@@ -114,34 +146,40 @@
 </script>
 
 <style lang="scss">
-	.page { flex: 1; background-color: $color-bg-page; }
-	.state { padding: 160rpx 0; align-items: center; }
-	.state-text { font-size: $font-base; color: $color-text-4; }
-	.card { margin: 20rpx 18rpx 0; padding: 20rpx 20rpx 10rpx; background-color: $color-bg; border-radius: $radius-lg; }
-	.who { padding: 26rpx 24rpx; }
-	.who-line { flex-direction: row; align-items: center; }
-	.dot { width: 16rpx; height: 16rpx; border-radius: 8rpx; background-color: $color-primary; }
-	.who-title { margin-left: 16rpx; font-size: $font-md; color: $color-text; }
-	.who-name { margin-left: 16rpx; font-size: $font-sm; color: $color-text-3; }
-	.who-addr { margin-top: 8rpx; margin-left: 32rpx; font-size: $font-sm; color: $color-text-4; }
-	.head { flex-direction: row; justify-content: space-between; }
-	.creator { font-size: $font-sm; color: $color-text; }
-	.status { font-size: $font-sm; color: $color-primary; }
-	.goods { flex-direction: row; margin-top: 16rpx; margin-bottom: 10rpx; }
-	.img { width: 200rpx; height: 200rpx; border-radius: $radius-md; }
-	.info { flex: 1; margin-left: 16rpx; }
-	.name-line { flex-direction: row; justify-content: space-between; }
-	.name { font-size: $font-md; color: $color-text; font-weight: 500; }
-	.price { font-size: $font-md; color: $color-text; }
-	.sub { margin-top: 8rpx; font-size: $font-sm; color: $color-text-4; }
-	.row { flex-direction: row; align-items: center; height: 52rpx; }
-	.label { flex: 1; font-size: $font-sm; color: $color-text-3; }
-	.value { font-size: $font-sm; color: $color-text-4; }
-	.value-strong { color: $color-text; font-weight: 700; }
-	.copy { margin-left: 12rpx; padding-left: 12rpx; border-left: 1rpx solid $color-border; font-size: $font-sm; color: $color-text-3; }
-	.bottom { position: fixed; left: 0; right: 0; bottom: 0; flex-direction: row; padding: 16rpx 30rpx 0; background-color: $color-bg-page; }
-	.btn { flex: 2; height: 84rpx; margin-left: 20rpx; border-radius: $radius-pill; background-color: $color-text; align-items: center; justify-content: center; }
-	.btn-gray { flex: 1; margin-left: 0; background-color: $color-bg-block; }
-	.btn-text { font-size: $font-base; color: $color-white; }
-	.btn-text-gray { color: $color-text-3; }
+	.page { flex: 1; background-image: linear-gradient(to bottom, $v3-wallet-bg, $v2-bg); padding-bottom: 200rpx; }
+	.fill { flex: 1; }
+	.state { padding-top: 120rpx; align-items: center; }
+	.state-text { font-size: 26rpx; color: $v2-text-3; }
+	.top { padding: 32rpx 40rpx 8rpx; }
+	.top-title { font-size: 40rpx; font-weight: 700; color: $v2-text; }
+	.top-desc { margin-top: 12rpx; font-size: 24rpx; color: $v2-text-2; }
+	.card { margin: 24rpx 32rpx 0; padding: 28rpx 32rpx; border-radius: $v2-radius-lg; background-color: $v2-card; }
+	.card-title { font-size: 30rpx; font-weight: 700; color: $v2-text; margin-bottom: 20rpx; }
+	.who { flex-direction: row; align-items: center; padding-bottom: 20rpx; }
+	.avatar { width: 80rpx; height: 80rpx; border-radius: 40rpx; background-color: $v2-line; }
+	.who-info { flex: 1; margin-left: 20rpx; }
+	.who-label { font-size: 22rpx; color: $v2-text-3; }
+	.who-name { margin-top: 4rpx; font-size: 28rpx; font-weight: 700; color: $v2-text; }
+	.tag { padding: 2rpx 12rpx; border-radius: 6rpx; font-size: 20rpx; }
+	.tag-green { background-color: $v4-ok-bg; color: $v4-ok-text; }
+	.tag-gold { background-color: $v2-gold-bg; color: $v3-wallet-text; }
+	.row { flex-direction: row; align-items: center; height: 64rpx; }
+	.row-line { margin-top: 8rpx; border-top: 1rpx solid $v2-line; padding-top: 12rpx; height: 76rpx; }
+	.label { font-size: 24rpx; color: $v2-text-2; }
+	.value { font-size: 24rpx; color: $v2-text; }
+	.copy { margin-left: 16rpx; font-size: 22rpx; color: $v2-gold; }
+	.goods { flex-direction: row; }
+	.img { width: 160rpx; height: 160rpx; border-radius: 12rpx; background-color: $v2-line; }
+	.info { flex: 1; margin-left: 24rpx; }
+	.name { font-size: 28rpx; font-weight: 700; color: $v2-text; }
+	.serial { margin-top: 10rpx; flex-direction: row; }
+	.serial-text { padding: 2rpx 14rpx; border-radius: $radius-pill; border: 1rpx solid $v2-gold-light; background-color: $v2-gold-bg; font-size: 20rpx; color: $v3-wallet-text; }
+	.info-foot { margin-top: 12rpx; flex-direction: row; align-items: center; }
+	.sub { font-size: 22rpx; color: $v2-text-3; }
+	.bottom { position: fixed; left: 0; right: 0; bottom: 0; flex-direction: row; padding: 20rpx 32rpx 0; background-color: $v2-card; border-top: 1rpx solid $v2-line; }
+	.btn { flex: 1; height: 88rpx; border-radius: $radius-pill; align-items: center; justify-content: center; }
+	.btn-light { margin-right: 24rpx; background-color: $v2-card; border: 1rpx solid $v2-line; }
+	.btn-dark { background-color: $v3-black; }
+	.btn-text { font-size: 30rpx; font-weight: 700; color: $color-white; }
+	.btn-text-dark { color: $v2-text; }
 </style>

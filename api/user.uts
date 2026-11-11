@@ -1,6 +1,6 @@
 // 用户 / 我的 接口
 import { fillList, fillPage, orDemo } from '@/utils/demo.uts'
-import { UserInfo, UserAssets, OrderCounts, Moment, CollectionItem, FollowUser, PageResult, CreatorWork } from '@/types/index.uts'
+import { UserInfo, UserAssets, OrderCounts, Moment, CollectionItem, FollowUser, PageResult, CreatorWork, TransferReceiver } from '@/types/index.uts'
 import { MOCK_AUTH, MOCK_MINE, MOCK_PENDING, API_LOG, BASE_URL, TOKEN_PREFIX } from '@/config/env.uts'
 import { get, del, post, getToken } from '@/utils/request.uts'
 import { jStr, jNum, asObj, jStrAny, jNumAny, jBoolAny, rawPage, parseImages } from '@/utils/json.uts'
@@ -357,5 +357,18 @@ export async function getUserWorks(userId: string): Promise<CreatorWork[]> {
 		return list
 	} catch (e) {
 		return [] as CreatorWork[]
+	}
+}
+
+// 转赠接收人查询（v4 转赠-06）：按 花藏号 / 手机号 / 区块链地址 查用户
+// 后端暂无接口（已记入 docs/缺失接口清单.md），约定 GET /api/user/receiver?type=uid|phone|address&value=；查不到或接口不可用返回 null
+export async function findTransferReceiver(type: string, value: string): Promise<TransferReceiver | null> {
+	if (MOCK_PENDING) return await delay<TransferReceiver | null>({ id: 'demo', nickname: '小红设计师', avatar: AVATAR, level: 8, uid: value, phone: '139****0000', realName: true } as TransferReceiver)
+	try {
+		const o = asObj(await get(`/api/user/receiver?type=${type}&value=${encodeURIComponent(value)}`, null))
+		if (o == null || jStr(o, 'id') == '') return null
+		return { id: jStr(o, 'id'), nickname: jStr(o, 'nickname'), avatar: jStr(o, 'avatar'), level: jNum(o, 'level'), uid: jStr(o, 'uid'), phone: jStr(o, 'phone'), realName: jStr(o, 'realName') == 'true' || jNum(o, 'realName') == 1 } as TransferReceiver
+	} catch (e) {
+		return null
 	}
 }
