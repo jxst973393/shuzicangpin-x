@@ -44,6 +44,36 @@
 		</view>
 
 		<consign-sheet :show="showSheet" :name="name" :serial="batchMode == 'consign' ? `批量寄售 ${picked.length} 件` : (current?.displaySerial ?? '')" :image="image" :floor-price="floor" @close="showSheet = false" @confirm="onPrice" />
+		<!-- 取消寄售确认 / 挂售已取消（v4 藏品集市与市场-14 / 15） -->
+		<view v-if="cancelStage != ''" class="cmask" @click="cancelStage = ''">
+			<view class="cdialog" @click.stop="noopC">
+				<template v-if="cancelStage == 'confirm'">
+					<text class="ctitle">取消这件藏品的寄售？</text>
+					<text class="cdesc">{{ cancelV.itemName != '' ? cancelV.itemName : name }} {{ cancelV.displaySerial }} 将从市场下架，并退回你的藏品库。</text>
+					<view class="cbtns">
+						<view class="cbtn cbtn-light" @click="cancelStage = ''"><text class="cbtn-text cbtn-text-dark">再想想</text></view>
+						<view class="cbtn cbtn-red" @click="doCancel"><text class="cbtn-text">确认取消</text></view>
+					</view>
+				</template>
+				<template v-else>
+					<view class="cicon"><text class="cicon-text">✕</text></view>
+					<text class="ctitle">挂售已取消</text>
+					<text class="cdesc">藏品已下架并退回藏品库，可重新定价寄售</text>
+					<view class="cgoods">
+						<image class="cimg" :src="image" mode="aspectFill" />
+						<view class="cinfo">
+							<text class="cname">{{ cancelV.itemName != '' ? cancelV.itemName : name }}</text>
+							<text class="cserial">{{ cancelV.displaySerial }}</text>
+						</view>
+						<text class="cstate">已下架</text>
+					</view>
+					<view class="cbtns">
+						<view class="cbtn cbtn-light" @click="cancelStage = ''"><text class="cbtn-text cbtn-text-dark">返回寄售记录</text></view>
+						<view class="cbtn cbtn-dark" @click="resell"><text class="cbtn-text">重新寄售</text></view>
+					</view>
+				</template>
+			</view>
+		</view>
 		<pay-password :show="showPwd" title="确认寄售" :desc="pwdDesc" confirm-text="确认寄售" @close="showPwd = false" @confirm="onPwd" />
 	</view>
 </template>
@@ -199,22 +229,41 @@
 	}
 
 	// 取消寄售：确认后调用接口
+	// 阻止点击弹窗内容关闭
+	const noopC = () => {}
+	// 取消寄售：确认弹窗 → 调接口 → 「挂售已取消」结果弹窗（v4 藏品集市与市场-14 / 15）
+	const cancelItem = ref<OwnedItem | null>(null)
+	const cancelStage = ref('')
+	const EMPTY_ITEM = { id: '', collectionId: '', itemName: '', displaySerial: '', status: 0, obtainType: 0, holdTime: '', costPrice: '' } as OwnedItem
+	const cancelV = computed((): OwnedItem => cancelItem.value ?? EMPTY_ITEM)
 	const onCancel = (it: OwnedItem) => {
-		uni.showModal({
-			title: '取消寄售',
-			content: `确定取消 ${it.displaySerial} 的寄售吗？`,
-			success: (res) => {
-				if (!res.confirm) return
-				cancelConsign(it.id).then(() => {
-					uni.showToast({ title: '已取消寄售', icon: 'none' })
-					uni.$emit('collection:changed', null)
-					load(true)
-				}).catch((e) => {
-					const msg = errorMessage(e)
-					uni.showToast({ title: msg != '' ? msg : '取消失败', icon: 'none' })
-				})
-			}
+		cancelItem.value = it
+		cancelStage.value = 'confirm'
+	}
+	// 确认取消
+	const doCancel = () => {
+		const it = cancelItem.value
+		if (it == null) return
+		uni.showLoading({ title: '取消中' })
+		cancelConsign(it.id).then(() => {
+			uni.hideLoading()
+			cancelStage.value = 'done'
+			uni.$emit('collection:changed', null)
+			load(true)
+		}).catch((e) => {
+			uni.hideLoading()
+			cancelStage.value = ''
+			const msg = errorMessage(e)
+			uni.showToast({ title: msg != '' ? msg : '取消失败', icon: 'none' })
 		})
+	}
+	// 重新寄售：关闭结果弹窗后打开寄售弹层
+	const resell = () => {
+		const it = cancelItem.value
+		cancelStage.value = ''
+		if (it == null) return
+		current.value = it
+		showSheet.value = true
 	}
 
 	// 参数：id 藏品 ID；name / image / floor 展示用
@@ -267,4 +316,23 @@
 	.bbtn-off { opacity: 0.4; }
 	.bbtn-text { font-size: 28rpx; font-weight: 700; color: $color-white; white-space: nowrap; }
 	.bbtn-text-dark { color: $v2-text; }
+	.cmask { position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 300; background-color: $color-sheet-mask; align-items: center; justify-content: center; }
+	.cdialog { width: 600rpx; padding: 40rpx 32rpx 32rpx; border-radius: $v2-radius-lg; background-color: $v2-card; align-items: center; }
+	.cicon { width: 88rpx; height: 88rpx; border-radius: 44rpx; background-color: $v2-gold-bg; align-items: center; justify-content: center; margin-bottom: 20rpx; }
+	.cicon-text { font-size: 36rpx; color: $v3-consign-red; }
+	.ctitle { font-size: 32rpx; font-weight: 700; color: $v2-text; }
+	.cdesc { margin-top: 12rpx; font-size: 24rpx; line-height: 38rpx; color: $v2-text-2; text-align: center; }
+	.cgoods { flex-direction: row; align-items: center; align-self: stretch; margin-top: 24rpx; padding: 18rpx; border-radius: $v2-radius-card; background-color: $v3-tile-bg; }
+	.cimg { width: 80rpx; height: 80rpx; border-radius: 10rpx; }
+	.cinfo { flex: 1; margin-left: 16rpx; }
+	.cname { font-size: 26rpx; font-weight: 700; color: $v2-text; }
+	.cserial { margin-top: 4rpx; font-size: 20rpx; color: $v2-text-3; }
+	.cstate { font-size: 22rpx; color: $v2-text-3; }
+	.cbtns { flex-direction: row; align-self: stretch; margin-top: 32rpx; }
+	.cbtn { flex: 1; height: 80rpx; border-radius: $radius-pill; align-items: center; justify-content: center; }
+	.cbtn-light { margin-right: 20rpx; background-color: $v2-card; border: 1rpx solid $v2-line; }
+	.cbtn-red { background-color: $v3-consign-red; }
+	.cbtn-dark { background-color: $v3-black; }
+	.cbtn-text { font-size: 28rpx; font-weight: 700; color: $color-white; }
+	.cbtn-text-dark { color: $v2-text; }
 </style>
