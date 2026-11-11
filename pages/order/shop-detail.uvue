@@ -231,8 +231,14 @@
 				uni.navigateTo({ url: `/pages/common/webview?title=${encodeURIComponent('支付')}&url=${encodeURIComponent(url)}` })
 				return
 			}
-			uni.showToast({ title: '支付成功', icon: 'none' })
 			changed()
+			// 余额支付成功：进入支付成功页（design/figma/v4 商城-17）
+			const qty = `${o.quantity} 件`
+			const amount = '¥' + o.total
+			const delivery = o.kind == 'wenmai' ? '数字寄存' : '快递寄送'
+			const detailUrl = '/pages/order/shop-detail?id=' + o.id
+			const q = 'kind=pay&name=' + encodeURIComponent(o.name) + '&image=' + encodeURIComponent(o.image) + '&qty=' + encodeURIComponent(qty) + '&amount=' + encodeURIComponent(amount) + '&delivery=' + encodeURIComponent(delivery) + '&source=' + encodeURIComponent('商城实物购买') + '&state=' + encodeURIComponent('待发货') + '&desc=' + encodeURIComponent('已付款，等待商家发货') + '&orderUrl=' + encodeURIComponent(detailUrl)
+			uni.redirectTo({ url: `/pages/order/result?${q}` })
 		}).catch((e) => {
 			uni.hideLoading()
 			paying = false

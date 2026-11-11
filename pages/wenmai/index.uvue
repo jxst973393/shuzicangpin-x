@@ -1,125 +1,116 @@
 <template>
-	<!-- 文脉专区（design/figma/v3 文脉积分记录.png，前版 design/文脉专区.png）：顶部三个胶囊在页内直接切换，不跳页
-	     ① 持有积分 N（默认）：推荐卡 + 两列文脉商品（积分兑换，GET /api/wenmai/goods/list，后端待补，接口不存在时显示「即将上架」）
-	     ② 文脉积分记录：收支明细（代币流水接口 getPointRecords，已有真实接口）
-	     ③ 文脉获取规则：规则说明 + 去任务中心 / 签到中心
-	     入口：首页专区、商城「文脉专区」、我的「文脉」；点商品进文脉商品详情 -->
+	<!-- 文脉专区（design/figma/v4 商城-05.png）：顶部「我的文脉 · 可用」积分卡（获取更多积分 / 积分记录 / 文脉规则）、
+	     精选兑换（横向卡片）、全部兑换藏品（分类胶囊 + 两列商品，积分兑换）
+	     商品：GET /api/wenmai/goods/list（后端待补，接口不存在时显示「即将上架」）；积分：代币接口
+	     入口：首页 / 商城「文脉专区」、我的「文脉」；点商品进文脉商品详情 -->
 	<view class="page">
 		<page-nav title="文脉专区" />
-		<scroll-view class="pills" direction="horizontal" :show-scrollbar="false">
-			<view class="pills-track">
-				<view :class="tab == 'goods' ? 'pill pill-on' : 'pill'" @click="switchTab('goods')"><text :class="tab == 'goods' ? 'pill-text pill-text-on' : 'pill-text'">持有积分 {{ points }}</text></view>
-				<view :class="tab == 'records' ? 'pill pill-on' : 'pill'" @click="switchTab('records')"><text :class="tab == 'records' ? 'pill-text pill-text-on' : 'pill-text'">文脉积分记录</text></view>
-				<view :class="tab == 'rule' ? 'pill pill-on' : 'pill'" @click="switchTab('rule')"><text :class="tab == 'rule' ? 'pill-text pill-text-on' : 'pill-text'">文脉获取规则</text></view>
-			</view>
-		</scroll-view>
 
-		<!-- ① 文脉商品 -->
-		<view v-if="tab == 'goods'">
-			<scroll-view v-if="featured.length > 0" class="featured" direction="horizontal" :show-scrollbar="false">
+		<!-- 积分卡 -->
+		<view class="points">
+			<view class="points-top">
+				<view class="points-info">
+					<text class="points-label">我的文脉 · 可用</text>
+					<view class="points-line"><text class="points-value">{{ pointsText }}</text><text class="points-unit">文脉</text></view>
+					<text class="points-sub">可兑换平台数字藏品与实物好物</text>
+				</view>
+				<view class="earn" @click="go('/pages/task/index?mode=task')"><text class="earn-text">获取更多积分</text></view>
+			</view>
+			<view class="points-links">
+				<view class="link" @click="go('/pages/wenmai/points')"><text class="link-text">☰ 积分记录 ›</text></view>
+				<view class="link-split" />
+				<view class="link" @click="showRule"><text class="link-text">▤ 文脉规则 ›</text></view>
+			</view>
+		</view>
+
+		<!-- 精选兑换 -->
+		<view v-if="featured.length > 0" class="sec-head">
+			<text class="sec-title">精选兑换</text>
+			<text class="sec-sub">左右滑动查看</text>
+		</view>
+		<scroll-view v-if="featured.length > 0" class="featured" direction="horizontal" :show-scrollbar="false">
+			<view class="featured-track">
 				<view v-for="g in featured" :key="g.id" class="feat" @click="toDetail(g)">
 					<image class="feat-img" :src="g.image" mode="aspectFill" />
 					<view class="feat-limit"><limit-tag :count="g.limitTotal" /></view>
 					<view class="feat-body">
 						<view class="feat-line">
 							<text class="feat-name">{{ g.name }}</text>
-							<text class="feat-tag">{{ g.tag }}</text>
+							<text v-if="g.tag != ''" class="feat-tag">{{ g.tag }}</text>
 						</view>
 						<view class="feat-line">
 							<text class="feat-creator">{{ g.creatorName }}</text>
-							<text class="feat-price">{{ g.price }}文脉</text>
-						</view>
-					</view>
-				</view>
-			</scroll-view>
-			<view class="cols">
-				<view v-for="col in columns" :key="col.key" class="col">
-					<view v-for="g in col.items" :key="g.id" class="card" @click="toDetail(g)">
-						<image class="card-img" :src="g.image" mode="aspectFill" />
-						<view class="card-body">
-							<view class="feat-line">
-								<text class="card-name">{{ g.name }}</text>
-								<text class="card-tag">{{ g.tag }}</text>
-							</view>
-							<view class="card-limit"><limit-tag :count="g.limitTotal" /></view>
-							<text class="card-price">{{ g.price }}文脉</text>
+							<text class="feat-price">{{ g.price }} 文脉</text>
 						</view>
 					</view>
 				</view>
 			</view>
-			<view v-if="goodsMissing" class="soon">
-				<text class="soon-title">文脉商品即将上架</text>
-				<text class="soon-sub">可先通过签到、任务积累文脉积分</text>
-			</view>
-			<list-status v-else :status="status" empty-text="暂无商品" @retry="loadGoods" />
-		</view>
+		</scroll-view>
 
-		<!-- ② 文脉积分记录 -->
-		<view v-else-if="tab == 'records'" class="panel">
-			<view v-for="r in records" :key="r.id" class="row">
-				<view class="row-info">
-					<text class="row-title">{{ r.title }}</text>
-					<text class="row-time">{{ r.time }}</text>
+		<!-- 全部兑换藏品 -->
+		<view class="sec-head"><text class="sec-title">全部兑换藏品</text></view>
+		<scroll-view class="cats" direction="horizontal" :show-scrollbar="false">
+			<view class="cats-track">
+				<view v-for="c in categories" :key="c" :class="cat == c ? 'cat cat-on' : 'cat'" @click="cat = c"><text :class="cat == c ? 'cat-text cat-text-on' : 'cat-text'">{{ c }}</text></view>
+			</view>
+		</scroll-view>
+		<view class="grid">
+			<view v-for="(g, i) in shown" :key="g.id" :class="i % 2 == 1 ? 'card card-right' : 'card'" @click="toDetail(g)">
+				<image class="card-img" :src="g.image" mode="aspectFill" />
+				<view class="card-limit"><limit-tag :count="g.limitTotal" /></view>
+				<view class="card-body">
+					<text class="card-name">{{ g.name }}</text>
+					<view class="card-line">
+						<text v-if="g.tag != ''" class="card-tag">{{ g.tag }}</text>
+						<view class="fill" />
+						<text class="card-price">{{ g.price }}</text>
+						<text class="card-unit">文脉</text>
+					</view>
 				</view>
-				<text :class="r.amount >= 0 ? 'row-amount row-in' : 'row-amount'">{{ r.amount >= 0 ? `+${r.amount}` : `${r.amount}` }}</text>
-			</view>
-			<list-status :status="recordStatus" empty-text="暂无积分记录" @retry="loadRecords(false)" />
-		</view>
-
-		<!-- ③ 文脉获取规则 -->
-		<view v-else class="panel rule">
-			<text class="rule-title">文脉积分怎么获得</text>
-			<text class="rule-item">· 每日签到：连续签到奖励更多</text>
-			<text class="rule-item">· 完成任务：浏览、发布、邀请好友等</text>
-			<text class="rule-item">· 藏馆收益：把藏品放到藏馆展台每天产出</text>
-			<text class="rule-title rule-gap">文脉积分怎么用</text>
-			<text class="rule-item">· 在文脉专区兑换藏品和实物</text>
-			<text class="rule-note">具体规则以平台公告为准</text>
-			<view class="rule-btns">
-				<view class="rule-btn" @click="go('/pages/task/index?mode=sign')"><text class="rule-btn-text">去签到</text></view>
-				<view class="rule-btn rule-btn-dark" @click="go('/pages/task/index?mode=task')"><text class="rule-btn-text rule-btn-text-light">去做任务</text></view>
 			</view>
 		</view>
+		<view v-if="goodsMissing" class="soon">
+			<text class="soon-title">文脉商品即将上架</text>
+			<text class="soon-sub">可先通过签到、任务积累文脉积分</text>
+		</view>
+		<list-status v-else :status="status" empty-text="暂无商品" @retry="loadGoods" />
 	</view>
 </template>
 
 <script setup lang="uts">
-	import { WenmaiGoods, PointRecord, PageResult } from '@/types/index.uts'
-	import { getWenmaiGoods, getWenmaiPoints, getPointRecords } from '@/api/shop.uts'
+	import { WenmaiGoods } from '@/types/index.uts'
+	import { getWenmaiGoods, getWenmaiPoints } from '@/api/shop.uts'
 	import { requireLogin } from '@/utils/auth.uts'
 	import { errorMessage } from '@/utils/validate.uts'
 
-	// 一列商品
-	type WenmaiColumn = { key: string, items: WenmaiGoods[] }
-
 	const FEATURED_COUNT = 3
-	const PAGE_SIZE = 20
-	// 当前胶囊：goods 文脉商品 / records 积分记录 / rule 获取规则
-	const tab = ref('goods')
 	const points = ref(0)
 	const goods = ref<WenmaiGoods[]>([])
 	const status = ref('loading')
 	// 文脉商品接口还没上线（404）
 	const goodsMissing = ref(false)
+	// 当前分类（「全部」不筛选）
+	const cat = ref('全部')
 
-	// 积分记录（分页）
-	const records = ref<PointRecord[]>([])
-	const recordStatus = ref('more')
-	let recordPage = 1
-	let recordsLoaded = false
-
-	// 推荐：前 FEATURED_COUNT 个
+	// 积分千分位
+	const pointsText = computed((): string => `${points.value}`.replace(/\B(?=(\d{3})+(?!\d))/g, ','))
+	// 精选兑换：前 FEATURED_COUNT 个
 	const featured = computed((): WenmaiGoods[] => goods.value.slice(0, FEATURED_COUNT))
-	// 两列交替
-	const columns = computed((): WenmaiColumn[] => {
-		const left: WenmaiGoods[] = []
-		const right: WenmaiGoods[] = []
-		goods.value.forEach((g: WenmaiGoods, i: number) => { if (i % 2 == 0) left.push(g); else right.push(g) })
-		return [{ key: 'l', items: left } as WenmaiColumn, { key: 'r', items: right } as WenmaiColumn]
+	// 分类胶囊：全部 + 商品里出现过的分类（后端返回 category 才有）
+	const categories = computed((): string[] => {
+		const list: string[] = ['全部']
+		goods.value.forEach((g: WenmaiGoods) => { if (g.category != '' && !list.includes(g.category)) list.push(g.category) })
+		return list
 	})
+	// 当前分类下的商品
+	const shown = computed((): WenmaiGoods[] => cat.value == '全部' ? goods.value : goods.value.filter((g: WenmaiGoods): boolean => g.category == cat.value))
 
-	// 跳转（任务中心 / 签到中心，需要登录）
+	// 跳转（积分记录 / 任务中心，需要登录）
 	const go = (url: string) => { if (requireLogin()) uni.navigateTo({ url: url }) }
+	// 文脉规则（文案待运营提供）
+	const showRule = () => {
+		uni.showModal({ title: '文脉规则', content: '每日签到、完成任务、藏馆收益可获得文脉积分；文脉积分可在文脉专区兑换数字藏品和实物好物。具体规则以平台公告为准。', showCancel: false })
+	}
 	// 商品详情（文脉）
 	const toDetail = (g: WenmaiGoods) => { uni.navigateTo({ url: `/pages/goods/detail?id=${g.id}&kind=wenmai` }) }
 
@@ -136,98 +127,70 @@
 		}
 	}
 
-	// 加载积分记录：reset=true 重新加载第一页
-	async function loadRecords(reset: boolean): Promise<void> {
-		const s = recordStatus.value
-		if (!reset && (s == 'loading' || s == 'noMore' || s == 'empty')) return
-		if (reset) recordPage = 1
-		recordStatus.value = 'loading'
-		try {
-			const res: PageResult<PointRecord> = await getPointRecords(recordPage, PAGE_SIZE)
-			records.value = reset ? res.list : records.value.concat(res.list)
-			recordPage++
-			if (records.value.length == 0) recordStatus.value = 'empty'
-			else recordStatus.value = (records.value.length >= res.total || res.list.length == 0) ? 'noMore' : 'more'
-		} catch (e) {
-			recordStatus.value = 'error'
-		}
-	}
-
-	// 切换胶囊：页内切换；积分记录首次切过去时加载（需要登录）
-	const switchTab = (t: string) => {
-		if (tab.value == t) return
-		if (t == 'records' && !requireLogin()) return
-		tab.value = t
-		if (t == 'records' && !recordsLoaded) {
-			recordsLoaded = true
-			loadRecords(true)
-		}
-	}
-
 	// 加载积分余额和商品
 	async function load(): Promise<void> {
 		try { points.value = await getWenmaiPoints() } catch (e) {}
 		await loadGoods()
 	}
 
-	// 参数 tab：可直接打开某个胶囊（records / rule）
-	onLoad((options: OnLoadOptions) => {
-		load()
-		const t = options['tab'] ?? ''
-		if (t == 'records' || t == 'rule') switchTab(t)
-	})
-	onPullDownRefresh(() => {
-		const task = tab.value == 'records' ? loadRecords(true) : load()
-		task.then(() => { uni.stopPullDownRefresh() })
-	})
-	onReachBottom(() => { if (tab.value == 'records') loadRecords(false) })
+	onLoad((_) => { load() })
+	onPullDownRefresh(() => { load().then(() => { uni.stopPullDownRefresh() }) })
 </script>
 
 <style lang="scss">
 	.page { background-color: $v2-bg; padding-bottom: 60rpx; }
-	.pills { width: 750rpx; height: 100rpx; }
-	.pills-track { flex-direction: row; align-items: center; height: 100rpx; padding: 0 32rpx; }
-	.pill { height: 60rpx; padding: 0 30rpx; margin-right: 16rpx; border-radius: $radius-pill; background-color: $v3-chip-bg; justify-content: center; }
-	.pill-on { background-color: $v3-black; }
-	.pill-text { font-size: 28rpx; color: $v2-text; white-space: nowrap; }
-	.pill-text-on { color: $color-white; }
-	.featured { width: 750rpx; height: 380rpx; flex-direction: row; padding-left: 32rpx; }
-	.feat { width: 360rpx; height: 340rpx; margin-right: 20rpx; border-radius: $v2-radius-lg; overflow: hidden; box-shadow: $v2-shadow-card; }
-	.feat-img { position: absolute; left: 0; top: 0; width: 360rpx; height: 340rpx; }
-	.feat-limit { margin: 16rpx 0 0 16rpx; flex-direction: row; }
-	.feat-body { position: absolute; left: 0; right: 0; bottom: 0; padding: 16rpx 20rpx; background-color: $v2-mask; }
+	.fill { flex: 1; }
+	/* 积分卡 */
+	.points { margin: 8rpx 24rpx 0; border-radius: $v2-radius-lg; background-image: linear-gradient(to bottom right, $v3-wallet-bg, $v2-gold-bg); }
+	.points-top { flex-direction: row; align-items: center; padding: 32rpx 28rpx 24rpx; }
+	.points-info { flex: 1; }
+	.points-label { font-size: 22rpx; color: $v3-wallet-text; }
+	.points-line { flex-direction: row; align-items: flex-end; margin-top: 8rpx; }
+	.points-value { font-size: 52rpx; font-weight: 700; color: $v3-member-text; }
+	.points-unit { margin-left: 8rpx; margin-bottom: 8rpx; font-size: 24rpx; color: $v3-member-text; }
+	.points-sub { margin-top: 6rpx; font-size: 20rpx; color: $v3-wallet-text; }
+	.earn { height: 60rpx; padding: 0 24rpx; border-radius: $radius-pill; background-color: $v3-black; justify-content: center; }
+	.earn-text { font-size: 24rpx; color: $color-white; }
+	.points-links { flex-direction: row; align-items: center; height: 84rpx; border-top: 1rpx solid $v2-white-80; }
+	.link { flex: 1; align-items: center; }
+	.link-text { font-size: 24rpx; color: $v3-member-text; }
+	.link-split { width: 1rpx; height: 32rpx; background-color: $v3-wallet-text; opacity: 0.3; }
+	/* 分区标题 */
+	.sec-head { flex-direction: row; align-items: center; justify-content: space-between; padding: 36rpx 32rpx 16rpx; }
+	.sec-title { font-size: 32rpx; font-weight: 700; color: $v2-text; }
+	.sec-sub { font-size: 22rpx; color: $v2-text-3; }
+	/* 精选兑换 */
+	.featured { width: 750rpx; height: 330rpx; }
+	.featured-track { flex-direction: row; padding: 0 32rpx; }
+	.feat { width: 300rpx; height: 310rpx; margin-right: 20rpx; border-radius: $v2-radius-lg; overflow: hidden; box-shadow: $v2-shadow-card; }
+	.feat-img { position: absolute; left: 0; top: 0; width: 300rpx; height: 310rpx; }
+	.feat-limit { margin: 14rpx 0 0 14rpx; flex-direction: row; }
+	.feat-body { position: absolute; left: 0; right: 0; bottom: 0; padding: 12rpx 16rpx; background-color: $v2-mask; }
 	.feat-line { flex-direction: row; align-items: center; justify-content: space-between; }
-	.feat-name { font-size: 28rpx; color: $color-white; font-weight: 700; }
-	.feat-tag { padding: 2rpx 10rpx; border-radius: 6rpx; border: 1rpx solid $v3-stage-green; font-size: 20rpx; color: $v3-stage-green; }
-	.feat-creator { margin-top: 8rpx; font-size: 20rpx; color: $v2-white-80; }
-	.feat-price { margin-top: 8rpx; font-size: 28rpx; font-weight: 700; color: $color-white; }
-	.cols { flex-direction: row; justify-content: space-between; padding: 8rpx 32rpx 0; }
-	.col { width: 332rpx; }
-	.card { margin-bottom: 24rpx; background-color: $v2-card; border-radius: $v2-radius-lg; overflow: hidden; }
-	.card-img { width: 332rpx; height: 332rpx; }
+	.feat-name { font-size: 26rpx; color: $color-white; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.feat-tag { margin-left: 8rpx; padding: 2rpx 8rpx; border-radius: 6rpx; border: 1rpx solid $v3-stage-green; font-size: 18rpx; color: $v3-stage-green; white-space: nowrap; }
+	.feat-creator { margin-top: 6rpx; font-size: 20rpx; color: $v2-white-80; }
+	.feat-price { margin-top: 6rpx; font-size: 24rpx; font-weight: 700; color: $color-white; }
+	/* 分类胶囊 */
+	.cats { width: 750rpx; height: 76rpx; }
+	.cats-track { flex-direction: row; align-items: center; height: 76rpx; padding: 0 32rpx; }
+	.cat { height: 60rpx; padding: 0 30rpx; margin-right: 16rpx; border-radius: $radius-pill; background-color: $v2-card; justify-content: center; }
+	.cat-on { background-color: $v3-black; }
+	.cat-text { font-size: 26rpx; color: $v2-text; white-space: nowrap; }
+	.cat-text-on { color: $color-white; }
+	/* 商品两列 */
+	.grid { flex-direction: row; flex-wrap: wrap; padding: 20rpx 32rpx 0; }
+	.card { width: 332rpx; margin-bottom: 24rpx; background-color: $v2-card; border-radius: $v2-radius-lg; overflow: hidden; }
+	.card-right { margin-left: 22rpx; }
+	.card-img { width: 332rpx; height: 280rpx; }
+	.card-limit { position: absolute; left: 14rpx; top: 14rpx; flex-direction: row; }
 	.card-body { padding: 16rpx 18rpx 20rpx; }
 	.card-name { font-size: 28rpx; font-weight: 500; color: $v2-text; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.card-line { flex-direction: row; align-items: flex-end; margin-top: 12rpx; }
 	.card-tag { padding: 2rpx 10rpx; font-size: 20rpx; color: $v3-wallet-text; background-color: $v3-wallet-bg; border-radius: 6rpx; }
-	.card-limit { margin-top: 10rpx; flex-direction: row; }
-	.card-price { margin-top: 10rpx; text-align: right; font-size: 30rpx; font-weight: 700; color: $v3-step-tag-text; }
-	.soon { align-items: center; padding: 160rpx 0; }
+	.card-price { font-size: 30rpx; font-weight: 700; color: $v3-step-tag-text; }
+	.card-unit { margin-left: 4rpx; margin-bottom: 2rpx; font-size: 20rpx; color: $v2-text-3; }
+	.soon { align-items: center; padding: 120rpx 0; }
 	.soon-title { font-size: 30rpx; font-weight: 700; color: $v2-text; }
 	.soon-sub { margin-top: 12rpx; font-size: 24rpx; color: $v2-text-3; }
-	.panel { margin: 8rpx 24rpx 0; padding: 8rpx 28rpx; border-radius: $v2-radius-lg; background-color: $v2-card; }
-	.row { flex-direction: row; align-items: center; padding: 26rpx 0; border-bottom: 1rpx solid $v2-line; }
-	.row-info { flex: 1; }
-	.row-title { font-size: 28rpx; color: $v2-text; }
-	.row-time { margin-top: 6rpx; font-size: 22rpx; color: $v2-text-3; }
-	.row-amount { font-size: 32rpx; font-weight: 700; color: $v2-text; }
-	.row-in { color: $v3-step-tag-text; }
-	.rule { padding: 32rpx 28rpx; }
-	.rule-title { font-size: 30rpx; font-weight: 700; color: $v2-text; }
-	.rule-gap { margin-top: 32rpx; }
-	.rule-item { margin-top: 14rpx; font-size: 26rpx; line-height: 40rpx; color: $v2-text-2; }
-	.rule-note { margin-top: 28rpx; font-size: 22rpx; color: $v2-text-3; }
-	.rule-btns { flex-direction: row; margin-top: 36rpx; }
-	.rule-btn { flex: 1; height: 84rpx; margin-right: 16rpx; border-radius: $radius-pill; border: 1rpx solid $v2-line; background-color: $v2-card; align-items: center; justify-content: center; }
-	.rule-btn-dark { margin-right: 0; border-color: $v3-black; background-color: $v3-black; }
-	.rule-btn-text { font-size: 28rpx; color: $v2-text; }
-	.rule-btn-text-light { color: $color-white; }
 </style>

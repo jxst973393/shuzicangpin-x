@@ -409,7 +409,8 @@ function toWenmai(item: any): WenmaiGoods {
 		tag: jStrAny(o, ['tag', 'typeName']),
 		limitTotal: jNumAny(o, ['limitTotal', 'totalSupply'], 0),
 		price: jStrAny(o, ['price', 'points']),
-		creatorName: jStrAny(o, ['creatorName', 'authorName'])
+		creatorName: jStrAny(o, ['creatorName', 'authorName']),
+		category: jStrAny(o, ['category', 'categoryName'])
 	} as WenmaiGoods
 }
 
@@ -418,7 +419,7 @@ export async function getWenmaiGoods(): Promise<WenmaiGoods[]> {
 	if (MOCK_SHOP) {
 		const tags = ['数字凭证', '实物产品', '传家宝', '传家宝']
 		const list: WenmaiGoods[] = []
-		for (let i = 0; i < 8; i++) list.push({ id: `${i + 1}`, name: i % 2 == 0 ? '西汉青铜器' : '东汉青铜器', image: BRONZE, tag: tags[i % 4], limitTotal: 20034, price: '188', creatorName: '小红设计师' } as WenmaiGoods)
+		for (let i = 0; i < 8; i++) list.push({ id: `${i + 1}`, name: i % 2 == 0 ? '西汉青铜器' : '东汉青铜器', image: BRONZE, tag: tags[i % 4], limitTotal: 20034, price: '188', creatorName: '小红设计师', category: i % 2 == 0 ? '青铜器' : '瓷器' } as WenmaiGoods)
 		return await delay<WenmaiGoods[]>(list)
 	}
 	return rawPage(await get('/api/wenmai/goods/list', null)).items.map((x: any): WenmaiGoods => toWenmai(x))
@@ -664,7 +665,7 @@ export async function getUserShopGoods(userId: string): Promise<WenmaiGoods[]> {
 	const demo = (): WenmaiGoods[] => {
 		const list: WenmaiGoods[] = []
 		const tags = ['数字凭证', '传家宝', '实物产品', '数字凭证']
-		for (let i = 0; i < 4; i++) list.push({ id: `demo${i + 1}`, name: '西汉青铜器', image: i % 2 == 0 ? BRONZE : VASE, tag: tags[i], limitTotal: 20034, price: '188.00', creatorName: '小红设计师' } as WenmaiGoods)
+		for (let i = 0; i < 4; i++) list.push({ id: `demo${i + 1}`, name: '西汉青铜器', image: i % 2 == 0 ? BRONZE : VASE, tag: tags[i], limitTotal: 20034, price: '188.00', creatorName: '小红设计师', category: '' } as WenmaiGoods)
 		return list
 	}
 	if (MOCK_SHOP) return await delay<WenmaiGoods[]>(demo())

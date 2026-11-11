@@ -693,6 +693,7 @@ export type WenmaiGoods = {
 	limitTotal: number
 	price: string // 文脉积分
 	creatorName: string
+	category: string // 分类，如 青铜器 / 瓷器 / 书画（字段待后端补，空时只有「全部」）
 }
 
 // 订单可售后信息（GET /api/aftersale/info?orderId=，后端暂无）
