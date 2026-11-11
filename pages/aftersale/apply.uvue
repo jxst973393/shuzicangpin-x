@@ -79,6 +79,51 @@
 		</view>
 
 		<reason-sheet :show="showReason" :value="form.reason" @close="showReason = false" @confirm="onReason" />
+		<!-- 请完善申请资料（v4 订单与售后-28） -->
+		<view v-if="showCheck" class="mask" @click="showCheck = false">
+			<view class="sheet" @click.stop="">
+				<view class="sheet-head">
+					<view class="sheet-head-info">
+						<text class="sheet-title">请完善申请资料</text>
+						<text class="sheet-warn">当前申请尚未提交，还有 {{ missingCount }} 项需要补充</text>
+					</view>
+					<text class="sheet-close" @click="showCheck = false">✕</text>
+				</view>
+				<view :class="form.reason == '' ? 'ck ck-bad' : 'ck'" @click="fixReason">
+					<view :class="form.reason == '' ? 'ck-icon ck-icon-bad' : 'ck-icon'"><text class="ck-mark">{{ form.reason == '' ? '!' : '✓' }}</text></view>
+					<view class="ck-info"><text class="ck-title">原因</text><text :class="form.reason == '' ? 'ck-sub ck-sub-bad' : 'ck-sub'">{{ form.reason == '' ? '请选择与本次申请对应的原因' : form.reason }}</text></view>
+					<text :class="form.reason == '' ? 'ck-act ck-act-bad' : 'ck-act'">{{ form.reason == '' ? '去填写 ›' : '已完成' }}</text>
+				</view>
+				<view class="ck">
+					<view class="ck-icon"><text class="ck-mark">✓</text></view>
+					<view class="ck-info"><text class="ck-title">份数与金额</text><text class="ck-sub">已核对 {{ form.quantity }} 份{{ amountText != '' ? ` · ¥${amountText}` : '' }}</text></view>
+					<text class="ck-act">已完成</text>
+				</view>
+				<view :class="localImages.length == 0 ? 'ck ck-bad' : 'ck'" @click="fixImages">
+					<view :class="localImages.length == 0 ? 'ck-icon ck-icon-bad' : 'ck-icon'"><text class="ck-mark">{{ localImages.length == 0 ? '!' : '✓' }}</text></view>
+					<view class="ck-info"><text class="ck-title">补充资料</text><text :class="localImages.length == 0 ? 'ck-sub ck-sub-bad' : 'ck-sub'">建议上传 1-3 张藏品凭证图片</text></view>
+					<text :class="localImages.length == 0 ? 'ck-act ck-act-bad' : 'ck-act'">{{ localImages.length == 0 ? '去填写 ›' : '已完成' }}</text>
+				</view>
+				<text class="sheet-note">关闭后继续原表单，已填写的内容会保留</text>
+				<view class="sheet-btn" @click="showCheck = false"><text class="sheet-btn-text">继续填写</text></view>
+			</view>
+		</view>
+		<!-- 添加凭证图片（v4 订单与售后-29） -->
+		<view v-if="showImgSheet" class="mask" @click="showImgSheet = false">
+			<view class="sheet" @click.stop="">
+				<view class="sheet-head">
+					<text class="sheet-title">添加凭证图片</text>
+					<view class="sheet-head-info" />
+					<text class="sheet-close" @click="showImgSheet = false">✕</text>
+				</view>
+				<view class="src-row">
+					<view class="src" @click="pickFrom('camera')"><text class="src-text">◎ 拍照</text></view>
+					<view class="src src-gap" @click="pickFrom('album')"><text class="src-text">▦ 从相册选择</text></view>
+				</view>
+				<text class="sheet-note">已选 {{ localImages.length }} / {{ MAX_IMAGES }}</text>
+				<view class="sheet-btn sheet-btn-light" @click="showImgSheet = false"><text class="sheet-btn-text sheet-btn-text-dark">取消</text></view>
+			</view>
+		</view>
 	</view>
 </template>
 
@@ -159,13 +204,25 @@
 	// 描述
 	const onDesc = (e: UniTextareaInputEvent) => { form.description = e.detail.value }
 
-	// 添加图片
-	const addImage = () => {
+	// 添加凭证图片弹层（v4 订单与售后-29）：拍照 / 从相册选择
+	const showImgSheet = ref(false)
+	const addImage = () => { showImgSheet.value = true }
+	// 按来源选图
+	const pickFrom = (src: string) => {
+		showImgSheet.value = false
 		uni.chooseImage({
 			count: MAX_IMAGES - localImages.value.length,
+			sourceType: [src],
 			success: (res) => { localImages.value = localImages.value.concat(res.tempFilePaths) }
 		})
 	}
+
+	// 请完善申请资料弹层（v4 订单与售后-28）：原因 / 份数与金额 / 补充资料 三项检查
+	const showCheck = ref(false)
+	const missingCount = computed((): number => (form.reason == '' ? 1 : 0) + (localImages.value.length == 0 ? 1 : 0))
+	// 去填写：原因 → 打开原因弹层；补充资料 → 添加图片
+	const fixReason = () => { showCheck.value = false; showReason.value = true }
+	const fixImages = () => { showCheck.value = false; addImage() }
 	// 删除图片
 	const removeImage = (i: number) => { localImages.value.splice(i, 1) }
 	// 预览
@@ -185,7 +242,7 @@
 	}
 	const submit = () => {
 		if (submitting) return
-		if (form.reason == '') { uni.showToast({ title: '请选择退货原因', icon: 'none' }); return }
+		if (missingCount.value > 0) { showCheck.value = true; return }
 		if (type.value != 'refund' && form.shipWay == '') { uni.showToast({ title: '请选择寄件方式', icon: 'none' }); return }
 		if (type.value == 'exchange' && form.exchangeSpec == '') { uni.showToast({ title: '请填写换新商品', icon: 'none' }); return }
 		if (type.value != 'refund' && form.address == '') { uni.showToast({ title: '请选择寄件地址', icon: 'none' }); return }
@@ -256,4 +313,31 @@
 	.counter { margin-top: 8rpx; text-align: right; font-size: 20rpx; color: $v2-text-3; }
 	.img-add-sub { margin-top: 4rpx; font-size: 18rpx; color: $v2-text-3; }
 	.tip-photo { margin-top: 8rpx; font-size: 20rpx; color: $v2-text-3; }
+	.mask { position: fixed; left: 0; top: 0; right: 0; bottom: 0; background-color: $v2-mask; justify-content: flex-end; }
+	.sheet { padding: 32rpx 28rpx 60rpx; border-top-left-radius: $v2-radius-lg; border-top-right-radius: $v2-radius-lg; background-color: $v2-card; }
+	.sheet-head { flex-direction: row; align-items: flex-start; margin-bottom: 12rpx; }
+	.sheet-head-info { flex: 1; }
+	.sheet-title { font-size: 30rpx; font-weight: 700; color: $v2-text; }
+	.sheet-warn { margin-top: 6rpx; font-size: 22rpx; color: $v4-err-red; }
+	.sheet-close { font-size: 32rpx; color: $v2-text-2; padding: 0 6rpx; }
+	.ck { margin-top: 16rpx; flex-direction: row; align-items: center; padding: 28rpx 24rpx; border-radius: 16rpx; background-color: $v3-tile-bg; }
+	.ck-bad { background-color: $v4-err-bg; }
+	.ck-icon { width: 40rpx; height: 40rpx; border-radius: 20rpx; background-color: $v4-ok-text; align-items: center; justify-content: center; }
+	.ck-icon-bad { background-color: $v4-err-red; }
+	.ck-mark { font-size: 22rpx; font-weight: 700; color: $color-white; }
+	.ck-info { flex: 1; margin-left: 20rpx; }
+	.ck-title { font-size: 26rpx; font-weight: 700; color: $v2-text; }
+	.ck-sub { margin-top: 4rpx; font-size: 22rpx; color: $v2-text-3; }
+	.ck-sub-bad { color: $v4-err-red; }
+	.ck-act { font-size: 22rpx; color: $v2-text-3; }
+	.ck-act-bad { color: $v4-err-red; }
+	.sheet-note { margin-top: 24rpx; font-size: 22rpx; color: $v2-text-3; }
+	.sheet-btn { margin-top: 20rpx; height: 84rpx; border-radius: $radius-pill; background-color: $v3-black; align-items: center; justify-content: center; }
+	.sheet-btn-light { background-color: $v2-card; border: 1rpx solid $v2-line; }
+	.sheet-btn-text { font-size: 28rpx; font-weight: 700; color: $color-white; }
+	.sheet-btn-text-dark { color: $v2-text; }
+	.src-row { flex-direction: row; margin-top: 12rpx; }
+	.src { flex: 1; height: 84rpx; border-radius: 16rpx; background-color: $v3-tile-bg; align-items: center; justify-content: center; }
+	.src-gap { margin-left: 20rpx; }
+	.src-text { font-size: 26rpx; color: $v2-text; }
 </style>
