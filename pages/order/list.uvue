@@ -1,132 +1,321 @@
 <template>
-	<!-- 订单列表（design/我的订单.png）：订单号搜索 + 全部 / 待付款 / 已完成 / 已取消；「我的」页「我的订单 · 全部 / 待付款」进入
-	     设计稿还有 待发货 / 待收货 / 退款售后 / 转赠，后端只有藏品订单三种状态，暂不显示 -->
+	<!-- 我的订单（design/figma/v4 订单与售后-02 / 30~34）：搜索 + 全部 / 待付款 / 待发货 / 待收货 / 退款售后 / 转赠
+	     藏品订单（api/order.uts）、实物订单（api/shop.uts）、转赠记录（api/transfer.uts）合并成一个列表，按下单时间倒序：
+	       全部 = 藏品订单 + 实物订单；待付款 = 藏品待付款 + 实物待付款；待发货 / 待收货 / 退款售后 = 实物订单；转赠 = 转出 + 接收记录
+	     参数 tab（all / unpaid / unshipped / unreceived / aftersale / transfer），兼容旧参数 status=0（待付款）；入口：「我的」我的订单各入口 -->
 	<view class="page">
-		<!-- 顶部：返回 + 标题 + 搜索框（固定） -->
-		<view class="nav" :style="{ paddingTop: statusBarHeight + 'px' }">
-			<view class="nav-bar">
-				<view class="back" @click="back"><image class="back-icon" src="/static/images/common/icon-back.png" mode="aspectFit" /></view>
-				<text class="nav-title">订单</text>
-				<view class="search">
-					<image class="search-icon" src="/static/images/home/icon-search.png" mode="aspectFit" />
-					<input v-model="keyword" class="search-input" placeholder="订单号" confirm-type="search" @confirm="onSearch" />
-					<text v-if="keyword != ''" class="search-clear" @click="clearKeyword">×</text>
+		<page-nav title="我的订单" />
+		<view class="search">
+			<text class="search-icon">⌕</text>
+			<input v-model="keyword" class="search-input" placeholder="搜索商品名称或订单号" placeholder-class="placeholder" confirm-type="search" @confirm="onSearch" />
+			<text v-if="keyword != ''" class="search-clear" @click="clearKeyword">✕</text>
+		</view>
+		<scroll-view class="tabs" direction="horizontal" :show-scrollbar="false">
+			<view class="tabs-track">
+				<view v-for="t in tabs" :key="t.value" class="tab" @click="switchTab(t.value)">
+					<text :class="tab == t.value ? 'tab-text tab-text-on' : 'tab-text'">{{ t.label }}</text>
+					<view :class="tab == t.value ? 'tab-line tab-line-on' : 'tab-line'" />
 				</view>
 			</view>
-			<view class="tabs">
-				<tab-switch v-model="status" :tabs="tabs" @change="onTabChange" />
-			</view>
-		</view>
-		<view :style="{ height: navHeight + 'px' }" />
+		</scroll-view>
 
 		<view class="list">
-			<order-card v-for="o in orders" :key="o.id" :order="o" @open="openDetail" @cancel="onCancel" @pay="onPay" @rebuy="onRebuy" />
+			<view v-for="r in shown" :key="r.key" class="card" @click="openRow(r)">
+				<view class="head">
+					<view class="src-icon"><text class="src-icon-text">{{ r.kind == 'shop' ? '商' : (r.kind == 'transfer' ? '赠' : '藏') }}</text></view>
+					<text class="src">{{ r.source }} ›</text>
+					<view class="fill" />
+					<text :class="'status status-' + r.statusColor">{{ r.statusText }}</text>
+				</view>
+				<view class="body">
+					<image class="img" :src="r.image" mode="aspectFill" />
+					<view class="info">
+						<view class="row">
+							<text class="name">{{ r.name }}</text>
+							<text class="price">{{ r.price }}</text>
+						</view>
+						<view v-if="r.chip != ''" class="chip"><text class="chip-text">⌗ {{ r.chip }}</text></view>
+						<view class="row row-gap">
+							<text class="sub">共{{ r.qty }}件</text>
+							<view :class="r.tag == '受赠' ? 'tag tag-green' : 'tag'"><text :class="r.tag == '受赠' ? 'tag-text tag-text-green' : 'tag-text'">{{ r.tag }}</text></view>
+						</view>
+					</view>
+				</view>
+				<view v-if="r.address != ''" class="addr" @click.stop="copy(r.address)">
+					<text class="addr-label">{{ r.addressLabel }}</text>
+					<text class="addr-value">{{ shorten(r.address) }}</text>
+					<text class="addr-copy">⧉</text>
+				</view>
+				<view class="actions">
+					<view v-for="(a, ai) in r.actions" :key="ai" :class="a.primary ? 'btn' : 'btn btn-light'" @click.stop="onAction(r, a.key)">
+						<text :class="a.primary ? 'btn-text' : 'btn-text btn-text-dark'">{{ a.label }}</text>
+					</view>
+				</view>
+			</view>
 		</view>
-		<list-status :status="listStatus" :empty-text="keyword != '' ? '没有找到相关订单' : '暂无订单'" @retry="loadOrders(false)" />
+		<list-status :status="listStatus" :empty-text="keyword != '' ? '没有找到相关订单' : '暂无订单'" @retry="load(false)" />
 	</view>
 </template>
 
 <script setup lang="uts">
-	import { CollectionOrder, PageResult, TabOption } from '@/types/index.uts'
-	import { getOrders } from '@/api/order.uts'
+	import { CollectionOrder, ShopOrder, TransferRecord, PageResult, TabOption } from '@/types/index.uts'
+	import { getOrders, orderStatusText } from '@/api/order.uts'
+	import { getShopOrders } from '@/api/shop.uts'
+	import { getTransferRecords } from '@/api/transfer.uts'
 	import { cancelOrder, payOrder, rebuyOrder } from '@/utils/order-actions.uts'
-	import { statusBarTop, rpx } from '@/utils/device.uts'
+	import { FEATURE_SHOP } from '@/config/env.uts'
+
+	// 卡片按钮
+	type RowAction = { key: string, label: string, primary: boolean }
+	// 合并后的一行（kind：collection 藏品订单 / shop 实物订单 / transfer 转赠记录；statusColor：red / gold / green / grey）
+	type OrderRow = {
+		key: string, kind: string, id: string, source: string, statusText: string, statusColor: string,
+		name: string, image: string, price: string, chip: string, qty: number, tag: string,
+		address: string, addressLabel: string, time: string, actions: RowAction[],
+		coll: CollectionOrder | null
+	}
 
 	const PAGE_SIZE = 10
-	const statusBarHeight = statusBarTop()
-	// 导航高度：状态栏 + 标题栏 100rpx + Tab 88rpx
-	const navHeight = statusBarTop() + rpx(188)
-
-	// Tab 的 value 即接口 status 查询值：'' 全部 | '0' 待付款 | '1' 已完成 | '4' 已取消
 	const tabs: TabOption[] = [
-		{ label: '全部', value: '' },
-		{ label: '待付款', value: '0' },
-		{ label: '已完成', value: '1' },
-		{ label: '已取消', value: '4' }
+		{ label: '全部', value: 'all' },
+		{ label: '待付款', value: 'unpaid' },
+		{ label: '待发货', value: 'unshipped' },
+		{ label: '待收货', value: 'unreceived' },
+		{ label: '退款/售后', value: 'aftersale' },
+		{ label: '转赠', value: 'transfer' }
 	]
-	const status = ref('')
+	const tab = ref('all')
 	const keyword = ref('')
-
-	// 订单分页
-	const orders = ref<CollectionOrder[]>([])
+	const rows = ref<OrderRow[]>([])
 	const listStatus = ref('more')
 	let page = 1
 	let reqId = 0
+	// 各数据源是否已加载完
+	let collDone = false
+	let shopDone = false
+	let outDone = false
+	let inDone = false
 
-	// 返回上一页
-	const back = () => { uni.navigateBack({}) }
+	// 搜索：藏品订单由接口按订单号搜；实物订单 / 转赠按名称、订单号在本地筛
+	const shown = computed((): OrderRow[] => {
+		const k = keyword.value.trim()
+		if (k == '') return rows.value
+		return rows.value.filter((r: OrderRow): boolean => r.kind == 'collection' || r.name.includes(k) || r.chip.includes(k))
+	})
 
-	// 加载订单：reset=true 重新加载第一页（切换 Tab、搜索、下拉刷新），false 加载下一页；reqId 丢弃过期请求结果
-	async function loadOrders(reset: boolean): Promise<void> {
+	// 长地址中间省略
+	const shorten = (v: string): string => v.length > 14 ? `${v.substring(0, 6)}…${v.substring(v.length - 4)}` : v
+	// 复制地址
+	const copy = (v: string) => { uni.setClipboardData({ data: v, success: (_) => { uni.showToast({ title: '地址已复制', icon: 'none' }) } }) }
+
+	// 按钮
+	function act(key: string, label: string, primary: boolean): RowAction {
+		return { key: key, label: label, primary: primary } as RowAction
+	}
+
+	// 藏品订单 → 行
+	function fromCollection(o: CollectionOrder): OrderRow {
+		const actions: RowAction[] = o.status == 0 ? [act('cancel', '取消订单', false), act('pay', '去支付', true)] : [act('rebuy', '再买一单', false)]
+		const cancelled = o.status == 2 || o.status == 4
+		return {
+			key: `c${o.id}`, kind: 'collection', id: o.id, source: o.orderType == 2 ? '集市购买' : '首发购买',
+			statusText: o.status == 0 ? '待付款' : (cancelled ? '已取消' : orderStatusText(o.status)), statusColor: o.status == 0 ? 'red' : 'grey',
+			name: o.collectionName, image: o.collectionImage, price: `¥${o.unitPrice != '' ? o.unitPrice : o.totalAmount}`, chip: o.orderNo, qty: o.quantity, tag: '寄存',
+			address: '', addressLabel: '', time: o.createTime, actions: actions, coll: null
+		} as OrderRow
+	}
+
+	// 实物订单 → 行（具体操作在订单详情里完成，按钮都进详情）
+	function fromShop(o: ShopOrder): OrderRow {
+		const actions: RowAction[] = []
+		if (o.status == 'unpaid') { actions.push(act('detail', '取消订单', false)); actions.push(act('detail', '去支付', true)) }
+		else if (o.status == 'unshipped') actions.push(act('detail', o.kind == 'wenmai' ? '提货' : '联系商家', o.kind == 'wenmai'))
+		else if (o.status == 'unreceived') { actions.push(act('detail', '查看物流', false)); actions.push(act('detail', '确认收货', true)) }
+		else if (o.status == 'aftersale') actions.push(act('detail', '查看进度', true))
+		else actions.push(act('detail', '查看订单', false))
+		const color = o.status == 'unpaid' ? 'red' : (o.status == 'done' || o.status == 'cancelled' ? 'grey' : 'gold')
+		return {
+			key: `s${o.id}`, kind: 'shop', id: o.id, source: o.kind == 'wenmai' ? '文脉兑换' : '花藏商城',
+			statusText: o.statusText, statusColor: color,
+			name: o.name, image: o.image, price: o.kind == 'wenmai' ? `${o.total} 文脉` : `¥${o.total}`, chip: o.orderNo, qty: o.quantity, tag: o.kind == 'wenmai' ? '寄存' : '邮寄',
+			address: '', addressLabel: '', time: o.createTime, actions: actions, coll: null
+		} as OrderRow
+	}
+
+	// 转赠记录 → 行
+	function fromTransfer(t: TransferRecord): OrderRow {
+		const out = t.direction == 'out'
+		const actions: RowAction[] = out ? [act('records', '转赠记录', false), act('detail', '查看详情', true)] : [act('detail', '查看藏品', false)]
+		return {
+			key: `t${t.direction}${t.id}`, kind: 'transfer', id: t.id, source: t.creatorName != '' ? t.creatorName : (out ? '转赠' : '接收'),
+			statusText: out ? '已转赠' : '已接收', statusColor: out ? 'gold' : 'green',
+			name: t.collectionName, image: t.image, price: t.price != '' ? `¥${t.price}` : '', chip: t.displaySerial, qty: 1, tag: out ? '转赠' : '受赠',
+			address: t.counterpartAddress, addressLabel: out ? '接收地址' : '转赠地址', time: t.time, actions: actions, coll: null
+		} as OrderRow
+	}
+
+	// 原始藏品订单（按钮取消 / 支付 / 再买需要），按行 key 记录
+	const collMap = new Map<string, CollectionOrder>()
+
+	// 加载：reset=true 重新加载第一页；各数据源分别请求，某个失败只少这一部分（全部失败才显示加载失败）
+	async function load(reset: boolean): Promise<void> {
 		const s = listStatus.value
 		if (!reset && (s == 'loading' || s == 'noMore' || s == 'empty')) return
-		if (reset) page = 1
+		if (reset) { page = 1; collDone = false; shopDone = false; outDone = false; inDone = false; collMap.clear() }
 		const id = ++reqId
+		const t = tab.value
 		listStatus.value = 'loading'
-		try {
-			const res: PageResult<CollectionOrder> = await getOrders(status.value, keyword.value.trim(), page, PAGE_SIZE)
-			if (id != reqId) return
-			orders.value = reset ? res.list : orders.value.concat(res.list)
-			page++
-			if (orders.value.length == 0) listStatus.value = 'empty'
-			else listStatus.value = (orders.value.length >= res.total || res.list.length == 0) ? 'noMore' : 'more'
-		} catch (e) {
-			if (id == reqId) listStatus.value = 'error'
-		}
+		const add: OrderRow[] = []
+		let failed = 0
+		let tried = 0
+		// 藏品订单：全部 / 待付款
+		if ((t == 'all' || t == 'unpaid') && !collDone) {
+			tried++
+			try {
+				const res: PageResult<CollectionOrder> = await getOrders(t == 'unpaid' ? '0' : '', keyword.value.trim(), page, PAGE_SIZE)
+				res.list.forEach((o: CollectionOrder) => {
+					collMap.set(`c${o.id}`, o)
+					add.push(fromCollection(o))
+				})
+				if (res.list.length < PAGE_SIZE || page * PAGE_SIZE >= res.total) collDone = true
+			} catch (e) { failed++; collDone = true }
+		} else collDone = true
+		// 实物订单：除转赠外各 Tab
+		if (FEATURE_SHOP && t != 'transfer' && !shopDone) {
+			tried++
+			try {
+				const res2: PageResult<ShopOrder> = await getShopOrders(t == 'all' ? '' : t, page, PAGE_SIZE)
+				res2.list.forEach((o: ShopOrder) => { add.push(fromShop(o)) })
+				if (res2.list.length < PAGE_SIZE || page * PAGE_SIZE >= res2.total) shopDone = true
+			} catch (e) { failed++; shopDone = true }
+		} else shopDone = true
+		// 转赠：转出 + 接收
+		if (t == 'transfer') {
+			if (!outDone) {
+				tried++
+				try {
+					const r1: PageResult<TransferRecord> = await getTransferRecords('out', page, PAGE_SIZE)
+					r1.list.forEach((x: TransferRecord) => { add.push(fromTransfer(x)) })
+					if (r1.list.length < PAGE_SIZE || page * PAGE_SIZE >= r1.total) outDone = true
+				} catch (e) { failed++; outDone = true }
+			}
+			if (!inDone) {
+				tried++
+				try {
+					const r2: PageResult<TransferRecord> = await getTransferRecords('in', page, PAGE_SIZE)
+					r2.list.forEach((x: TransferRecord) => { add.push(fromTransfer(x)) })
+					if (r2.list.length < PAGE_SIZE || page * PAGE_SIZE >= r2.total) inDone = true
+				} catch (e) { failed++; inDone = true }
+			}
+		} else { outDone = true; inDone = true }
+		if (id != reqId) return
+		const merged = (reset ? ([] as OrderRow[]) : rows.value.slice()).concat(add)
+		// 按时间倒序
+		merged.sort((a: OrderRow, b: OrderRow): number => (a.time < b.time ? 1 : (a.time > b.time ? -1 : 0)))
+		rows.value = merged
+		page++
+		if (tried > 0 && failed == tried && rows.value.length == 0) { listStatus.value = 'error'; return }
+		if (rows.value.length == 0) listStatus.value = 'empty'
+		else listStatus.value = collDone && shopDone && outDone && inDone ? 'noMore' : 'more'
 	}
 
-	// 切换 Tab：回到顶部并重新加载
-	const onTabChange = (_: string) => {
+	// 切换 Tab
+	const switchTab = (v: string) => {
+		if (tab.value == v) return
+		tab.value = v
 		uni.pageScrollTo({ scrollTop: 0, duration: 0 })
-		loadOrders(true)
+		load(true)
 	}
-
-	// 搜索：按订单号重新加载
-	const onSearch = (_: UniInputConfirmEvent) => { loadOrders(true) }
-	// 清空搜索词并重新加载
+	// 搜索 / 清空
+	const onSearch = (_: UniInputConfirmEvent) => { load(true) }
 	const clearKeyword = () => {
 		keyword.value = ''
-		loadOrders(true)
+		load(true)
 	}
 
-	// 进入订单详情
-	const openDetail = (o: CollectionOrder) => {
-		uni.navigateTo({ url: `/pages/order/detail?id=${o.id}` })
+	// 点卡片：进对应详情
+	const openRow = (r: OrderRow) => {
+		if (r.kind == 'collection') uni.navigateTo({ url: `/pages/order/detail?id=${r.id}` })
+		else if (r.kind == 'shop') uni.navigateTo({ url: `/pages/order/shop-detail?id=${r.id}` })
+		else uni.navigateTo({ url: `/pages/transfer/detail?id=${r.id}&direction=${r.tag == '转赠' ? 'out' : 'in'}` })
 	}
 
-	// 取消订单，成功后刷新列表
-	const onCancel = (o: CollectionOrder) => { cancelOrder(o, () => { loadOrders(true) }) }
-	// 去支付
-	const onPay = (o: CollectionOrder) => { payOrder(o) }
-	// 再买一单
-	const onRebuy = (o: CollectionOrder) => { rebuyOrder(o) }
-
-	// 下拉刷新
-	async function refresh(): Promise<void> {
-		await loadOrders(true)
-		uni.stopPullDownRefresh()
+	// 卡片按钮
+	const onAction = (r: OrderRow, key: string) => {
+		const c = collMap.get(r.key)
+		if (key == 'cancel' && c != null) { cancelOrder(c, () => { load(true) }); return }
+		if (key == 'pay' && c != null) { payOrder(c); return }
+		if (key == 'rebuy' && c != null) { rebuyOrder(c); return }
+		if (key == 'records') { uni.navigateTo({ url: '/pages/transfer/records' }); return }
+		openRow(r)
 	}
 
-	// 参数 status：默认选中的 Tab（如「我的」页待付款入口传 0）
+	// 参数 tab；兼容旧参数 status：'0' 待付款，实物订单状态值直接对应 Tab
 	onLoad((options: OnLoadOptions) => {
-		status.value = options['status'] ?? ''
-		loadOrders(true)
+		const t = options['tab'] ?? ''
+		const st = options['status'] ?? ''
+		if (t != '' && tabs.find((x: TabOption): boolean => x.value == t) != null) tab.value = t
+		else if (st == '0' || st == 'unpaid') tab.value = 'unpaid'
+		else if (st == 'unshipped' || st == 'unreceived' || st == 'aftersale') tab.value = st
+		load(true)
 	})
-	onPullDownRefresh(() => { refresh() })
-	onReachBottom(() => { loadOrders(false) })
+	// 从详情返回后刷新（可能已支付 / 取消 / 收货）
+	let shownOnce = false
+	onShow(() => {
+		if (shownOnce) load(true)
+		shownOnce = true
+	})
+	onPullDownRefresh(() => { load(true).then(() => { uni.stopPullDownRefresh() }) })
+	onReachBottom(() => { load(false) })
 </script>
 
 <style lang="scss">
-	.page { background-color: $v2-bg; padding-bottom: 60rpx; }
-	.nav { position: fixed; top: 0; left: 0; right: 0; z-index: 90; background-color: $v2-bg; }
-	.nav-bar { height: 100rpx; flex-direction: row; align-items: center; padding-right: 24rpx; }
-	.back { width: 78rpx; height: 100rpx; padding-left: 16rpx; justify-content: center; }
-	.back-icon { width: 30rpx; height: 42rpx; }
-	.nav-title { font-size: 34rpx; font-weight: 700; color: $v2-text; white-space: nowrap; }
-	.search { flex: 1; margin-left: 32rpx; height: 64rpx; border-radius: $radius-pill; background-color: $v2-card; flex-direction: row; align-items: center; padding: 0 20rpx; }
-	.search-icon { width: 30rpx; height: 30rpx; }
-	.search-input { flex: 1; margin-left: 14rpx; font-size: $font-sm; color: $color-text; }
-	.search-clear { font-size: $font-lg; color: $color-text-4; padding-left: 12rpx; }
-	.tabs { padding: 0 32rpx; }
-	.list { padding: 20rpx 32rpx 0; }
+	.page { flex: 1; background-color: $v2-bg; padding-bottom: 40rpx; }
+	.fill { flex: 1; }
+	.search { flex-direction: row; align-items: center; margin: 4rpx 24rpx 0; height: 72rpx; padding: 0 24rpx; border-radius: $radius-pill; background-color: $v2-card; }
+	.search-icon { font-size: 30rpx; color: $v2-text-3; }
+	.search-input { flex: 1; margin-left: 12rpx; height: 72rpx; font-size: 26rpx; color: $v2-text; }
+	.placeholder { color: $v2-text-3; }
+	.search-clear { font-size: 24rpx; color: $v2-text-3; padding-left: 12rpx; }
+	.tabs { width: 750rpx; height: 84rpx; margin-top: 8rpx; }
+	.tabs-track { flex-direction: row; padding: 0 16rpx; height: 84rpx; }
+	.tab { padding: 0 18rpx; align-items: center; justify-content: center; }
+	.tab-text { font-size: 26rpx; color: $v2-text-2; white-space: nowrap; }
+	.tab-text-on { font-size: 28rpx; font-weight: 700; color: $v2-text; }
+	.tab-line { margin-top: 6rpx; width: 32rpx; height: 6rpx; border-radius: 3rpx; }
+	.tab-line-on { background-color: $v2-text; }
+	.list { padding: 8rpx 24rpx 0; }
+	.card { margin-bottom: 20rpx; padding: 24rpx 28rpx 28rpx; border-radius: $v2-radius-lg; background-color: $v2-card; }
+	.head { flex-direction: row; align-items: center; padding-bottom: 20rpx; border-bottom: 1rpx solid $v2-line; }
+	.src-icon { width: 40rpx; height: 40rpx; border-radius: 20rpx; background-color: $v2-gold-bg; align-items: center; justify-content: center; }
+	.src-icon-text { font-size: 20rpx; color: $v2-gold; }
+	.src { margin-left: 12rpx; font-size: 26rpx; font-weight: 500; color: $v2-text; }
+	.status { font-size: 24rpx; color: $v2-text-3; }
+	.status-grey { color: $v2-text-3; }
+	.status-red { color: $v3-up; }
+	.status-gold { color: $v2-gold; }
+	.status-green { color: $v3-down; }
+	.body { margin-top: 24rpx; flex-direction: row; }
+	.img { width: 156rpx; height: 156rpx; border-radius: 12rpx; background-color: $v2-line; }
+	.info { flex: 1; margin-left: 20rpx; }
+	.row { flex-direction: row; justify-content: space-between; align-items: center; }
+	.row-gap { margin-top: 16rpx; }
+	.name { flex: 1; font-size: 28rpx; font-weight: 700; color: $v2-text; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.price { margin-left: 12rpx; font-size: 28rpx; font-weight: 700; color: $v2-text; white-space: nowrap; }
+	.chip { margin-top: 10rpx; flex-direction: row; }
+	.chip-text { padding: 2rpx 14rpx; border-radius: $radius-pill; border: 1rpx solid $v2-gold-light; background-color: $v2-gold-bg; font-size: 20rpx; color: $v3-wallet-text; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.sub { font-size: 22rpx; color: $v2-text-3; }
+	.tag { padding: 2rpx 10rpx; border-radius: 6rpx; background-color: $v3-wallet-bg; }
+	.tag-green { background-color: $v3-down-bg; }
+	.tag-text { font-size: 18rpx; color: $v3-wallet-text; }
+	.tag-text-green { color: $v3-down; }
+	.addr { flex-direction: row; align-items: center; margin-top: 20rpx; padding: 14rpx 20rpx; border-radius: 12rpx; background-color: $v3-tile-bg; }
+	.addr-label { font-size: 22rpx; color: $v2-text-3; }
+	.addr-value { flex: 1; margin-left: 16rpx; font-size: 24rpx; color: $v2-text; }
+	.addr-copy { font-size: 24rpx; color: $v2-text-3; }
+	.actions { margin-top: 20rpx; flex-direction: row; justify-content: flex-end; }
+	.btn { margin-left: 16rpx; height: 60rpx; padding: 0 26rpx; border-radius: $radius-pill; background-color: $v3-black; justify-content: center; }
+	.btn-light { background-color: $v2-card; border: 1rpx solid $v2-line; }
+	.btn-text { font-size: 24rpx; color: $color-white; white-space: nowrap; }
+	.btn-text-dark { color: $v2-text; }
 </style>

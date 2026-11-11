@@ -73,7 +73,7 @@
 		if (orderId != '') uni.redirectTo({ url: `/pages/order/shop-detail?id=${orderId}` })
 		else uni.navigateBack({})
 	}
-	const toShopOrders = () => { uni.redirectTo({ url: '/pages/order/shop?status=aftersale' }) }
+	const toShopOrders = () => { uni.redirectTo({ url: '/pages/order/list?tab=aftersale' }) }
 	// 两位补零
 	const pad2 = (n: number): string => n < 10 ? `0${n}` : `${n}`
 

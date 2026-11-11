@@ -35,7 +35,7 @@ export function handleShopOrderResult(data: any | null, redirect: boolean = fals
 		orderId = s
 	}
 	if (payUrl != '') { openPay(payUrl); return }
-	const url = orderId != '' ? `/pages/order/shop-detail?id=${orderId}` : '/pages/order/shop?status=unpaid'
+	const url = orderId != '' ? `/pages/order/shop-detail?id=${orderId}` : '/pages/order/list?tab=unpaid'
 	if (redirect) uni.redirectTo({ url: url })
 	else uni.navigateTo({ url: url })
 }

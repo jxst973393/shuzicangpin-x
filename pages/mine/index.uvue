@@ -378,25 +378,14 @@
 	}
 
 	/**
-	 * 订单入口：待付款 → 藏品订单「待付款」；待发货 / 待收货 / 退款售后 → 实物订单（受 FEATURE_SHOP 控制）；挂售 → 集市「我的交易」
+	 * 订单入口：合并后的我的订单页对应 Tab；发布中 / 已卖出 → 集市「我的交易」
 	 */
 	const onOrderEntry = (o: OrderEntry) => {
-		if (o.key == 'unpaid') {
-			// 待付款分藏品订单（真实接口）和实物订单（受 FEATURE_SHOP 控制）
-			if (!FEATURE_SHOP) { go('/pages/order/list?status=0'); return }
-			uni.showActionSheet({
-				itemList: ['藏品订单', '实物 / 兑换订单'],
-				success: (res) => {
-					if (res.tapIndex == 0) go('/pages/order/list?status=0')
-					else openShop('/pages/order/shop?status=unpaid')
-				}
-			})
-			return
-		}
+		// v4：订单合并为一个页面，按入口打开对应 Tab；发布中 / 已卖出 仍进集市「我的交易」
 		if (o.key == 'listing') { openMarket('/pages/market/mine?tab=selling'); return }
 		if (o.key == 'sold') { openMarket('/pages/market/mine?tab=sold'); return }
-		const status = o.key == 'unshipped' ? 'unshipped' : (o.key == 'unreceived' ? 'unreceived' : 'aftersale')
-		openShop(`/pages/order/shop?status=${status}`)
+		const t = o.key == 'afterSale' ? 'aftersale' : o.key
+		go(`/pages/order/list?tab=${t}`)
 	}
 
 
