@@ -106,7 +106,8 @@
 				<view v-if="ov.status == 'done'" class="btn btn-main" @click="contact"><text class="btn-text">联系商家</text></view>
 			</template>
 		</view>
-		<pay-password :show="showPayPwd" title="支付密码" :goods-name="order?.name ?? ''" :goods-qty="`${order?.quantity ?? 0} 件`" :amount="`${unit}${order?.total ?? ''}`" confirm-text="确认支付" @close="showPayPwd = false" @confirm="onPayPwd" />
+		<!-- 余额支付密码：数字键盘版（v4 通用密码输入-01 / 02） -->
+		<pay-keypad :show="showPayPwd" :amount="order?.total ?? ''" method="钱包余额" @close="showPayPwd = false" @confirm="onPayPwd" />
 	</view>
 </template>
 

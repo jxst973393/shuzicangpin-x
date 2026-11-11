@@ -1,25 +1,37 @@
 <template>
-	<!-- 私信（design/v2 X_MESSAGES_CHAT*，样式按新版）：与某个用户的聊天记录 + 底部输入发送
+	<!-- 私信（design/figma/v4 消息-02 / 03）：顶部时间、左右头像 + 气泡（我发的为黑底白字）；底部 + / 说点什么… / 发送，点 + 展开「照片」面板
 	     接口见 api/message.uts（后端暂无，MOCK_MESSAGE 时内存模拟；接口不存在时提示「私信暂未开放」）
-	     参数 userId、name；入口：他人主页「私信」 -->
+	     参数 userId、name、avatar（可选）；入口：他人主页「私信」 -->
 	<view class="page">
 		<page-nav :title="name != '' ? name : '私信'" />
-		<scroll-view class="list" direction="vertical" :scroll-into-view="bottomId" :style="{ bottom: (bottomPad + 120) + 'px', top: navHeight + 'px' }">
+		<scroll-view class="list" direction="vertical" :scroll-into-view="bottomId" :style="{ bottom: (bottomPad + (showMore ? 220 : 120)) + 'px', top: navHeight + 'px' }">
 			<text v-if="status == 'loading'" class="state">加载中…</text>
 			<text v-else-if="status == 'error'" class="state" @click="load">{{ errorText }}</text>
 			<text v-else-if="list.length == 0" class="state">还没有聊天记录，打个招呼吧</text>
+			<text v-if="list.length > 0" class="day">{{ list[0].time }}</text>
 			<view v-for="m in list" :key="m.id" :class="m.fromMe ? 'row row-me' : 'row'">
+				<image v-if="!m.fromMe" class="avatar" :src="otherAvatar" mode="aspectFill" />
 				<view :class="m.fromMe ? 'bubble bubble-me' : 'bubble'">
 					<text :class="m.fromMe ? 'bubble-text bubble-text-me' : 'bubble-text'">{{ m.content }}</text>
 				</view>
-				<text class="time">{{ m.time }}</text>
+				<image v-if="m.fromMe" class="avatar" :src="myAvatar" mode="aspectFill" />
 			</view>
 			<view id="chat-bottom" class="anchor" />
 		</scroll-view>
 
 		<view class="bar" :style="{ paddingBottom: bottomPad + 'px' }">
+			<view class="bar-row">
+			<view class="plus" @click="showMore = !showMore"><text class="plus-text">+</text></view>
 			<input v-model="text" class="input" placeholder="说点什么…" placeholder-class="placeholder" confirm-type="send" maxlength="500" @confirm="send" />
 			<view :class="text.trim() != '' && !sending ? 'send' : 'send send-off'" @click="send"><text class="send-text">发送</text></view>
+			</view>
+			<!-- + 展开面板：照片（v4 消息-03） -->
+			<view v-if="showMore" class="more">
+				<view class="more-item" @click="pickPhoto">
+					<view class="more-icon"><text class="more-icon-text">▣</text></view>
+					<text class="more-label">照片</text>
+				</view>
+			</view>
 		</view>
 	</view>
 </template>
@@ -43,6 +55,16 @@
 	const sending = ref(false)
 	// 滚动到底部的锚点 ID（数据变化后重新设置触发滚动）
 	const bottomId = ref('')
+	// + 面板是否展开
+	const showMore = ref(false)
+	// 头像：对方取参数（没有用默认头像），自己取登录信息
+	const otherAvatar = ref('/static/images/common/avatar-default.png')
+	const myAvatar = computed((): string => authState.user?.avatar ?? '/static/images/common/avatar-default.png')
+
+	// 发照片：私信接口暂不支持图片
+	const pickPhoto = () => {
+		uni.chooseImage({ count: 1, success: (_) => { uni.showToast({ title: '暂不支持发送图片', icon: 'none' }) } })
+	}
 
 	// 滚动到最新一条
 	function scrollToBottom() {
@@ -89,6 +111,8 @@
 	onLoad((options: OnLoadOptions) => {
 		userId = options['userId'] ?? ''
 		name.value = decodeURIComponent(options['name'] ?? '')
+		const av = decodeURIComponent(options['avatar'] ?? '')
+		if (av != '') otherAvatar.value = av
 		load()
 	})
 </script>
@@ -97,15 +121,25 @@
 	.page { flex: 1; background-color: $v2-bg; }
 	.list { position: fixed; left: 0; right: 0; padding: 0 32rpx; }
 	.state { padding: 80rpx 0; text-align: center; font-size: 26rpx; color: $v2-text-3; }
-	.row { margin-top: 28rpx; align-items: flex-start; }
-	.row-me { align-items: flex-end; }
+	.day { margin-top: 24rpx; text-align: center; font-size: 20rpx; color: $v2-text-3; }
+	.row { margin-top: 28rpx; flex-direction: row; align-items: flex-start; }
+	.row-me { justify-content: flex-end; }
+	.avatar { width: 64rpx; height: 64rpx; border-radius: 32rpx; margin: 0 16rpx; background-color: $v2-line; }
 	.bubble { max-width: 520rpx; padding: 20rpx 24rpx; border-radius: $v2-radius-lg; background-color: $v2-card; }
-	.bubble-me { background-color: $v3-navy; }
+	.bubble-me { background-color: $v3-black; }
 	.bubble-text { font-size: 28rpx; line-height: 42rpx; color: $v2-text; }
 	.bubble-text-me { color: $color-white; }
 	.time { margin-top: 8rpx; font-size: 20rpx; color: $v2-text-3; }
 	.anchor { height: 30rpx; }
-	.bar { position: fixed; left: 0; right: 0; bottom: 0; flex-direction: row; align-items: center; padding: 16rpx 32rpx 0; background-color: $v2-card; border-top: 1rpx solid $v2-line; }
+	.bar { position: fixed; left: 0; right: 0; bottom: 0; padding: 16rpx 32rpx 0; background-color: $v2-card; border-top: 1rpx solid $v2-line; }
+	.bar-row { flex-direction: row; align-items: center; }
+	.plus { width: 56rpx; height: 56rpx; border-radius: 28rpx; margin-right: 16rpx; background-color: $v2-gold-bg; align-items: center; justify-content: center; }
+	.plus-text { font-size: 36rpx; color: $v3-wallet-text; }
+	.more { flex-direction: row; padding: 28rpx 8rpx 8rpx; }
+	.more-item { align-items: center; }
+	.more-icon { width: 100rpx; height: 100rpx; border-radius: 20rpx; background-color: $v3-tile-bg; align-items: center; justify-content: center; }
+	.more-icon-text { font-size: 40rpx; color: $v2-text-2; }
+	.more-label { margin-top: 10rpx; font-size: 22rpx; color: $v2-text-2; }
 	.input { flex: 1; height: 76rpx; padding: 0 28rpx; border-radius: $radius-pill; background-color: $v3-tile-bg; font-size: 28rpx; color: $v2-text; }
 	.placeholder { color: $v2-text-3; }
 	.send { margin-left: 16rpx; height: 76rpx; padding: 0 32rpx; border-radius: $radius-pill; background-color: $v3-black; justify-content: center; }

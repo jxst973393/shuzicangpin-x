@@ -29,14 +29,20 @@
 			</view>
 			<list-status :status="listStatus" empty-text="暂无积分记录" @retry="load(false)" />
 		</view>
+		<notice-dialog :show="ruleVisible" title="相关说明" :sections="RULE_SECTIONS" button-text="关闭" @close="ruleVisible = false" />
 	</view>
 </template>
 
 <script setup lang="uts">
+	import { NoticeSection } from '@/types/index.uts'
 	import { PointRecord, PageResult, TabOption } from '@/types/index.uts'
 	import { authState } from '@/utils/auth.uts'
 	import { getWenmaiPoints, getPointRecords } from '@/api/shop.uts'
 
+	// 说明弹窗（v4 通用弹窗）
+	const ruleVisible = ref(false)
+	// 规则说明分段
+	const RULE_SECTIONS: NoticeSection[] = [{ title: '获取方式', text: '每日签到、完成任务、藏馆收益可获得文脉积分。' }, { title: '使用说明', text: '文脉积分可在文脉专区兑换数字藏品和实物好物，具体规则以平台公告为准。' }]
 	const PAGE_SIZE = 20
 	const points = ref(0)
 	const list = ref<PointRecord[]>([])
@@ -45,7 +51,7 @@
 
 	// 获取规则（文案待运营提供）
 	function showWenmaiRule() {
-		uni.showModal({ title: '文脉积分获取规则', content: '每日签到、完成任务、藏馆收益可获得文脉积分；文脉积分可在文脉专区兑换藏品和实物。具体规则以平台公告为准。', showCancel: false })
+		ruleVisible.value = true
 	}
 	const showRule = () => { showWenmaiRule() }
 

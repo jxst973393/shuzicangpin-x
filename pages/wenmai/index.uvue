@@ -74,15 +74,21 @@
 			<text class="soon-sub">可先通过签到、任务积累文脉积分</text>
 		</view>
 		<list-status v-else :status="status" empty-text="暂无商品" @retry="loadGoods" />
+		<notice-dialog :show="ruleVisible" title="相关说明" :sections="RULE_SECTIONS" button-text="关闭" @close="ruleVisible = false" />
 	</view>
 </template>
 
 <script setup lang="uts">
+	import { NoticeSection } from '@/types/index.uts'
 	import { WenmaiGoods } from '@/types/index.uts'
 	import { getWenmaiGoods, getWenmaiPoints } from '@/api/shop.uts'
 	import { requireLogin } from '@/utils/auth.uts'
 	import { errorMessage } from '@/utils/validate.uts'
 
+	// 说明弹窗（v4 通用弹窗）
+	const ruleVisible = ref(false)
+	// 规则说明分段
+	const RULE_SECTIONS: NoticeSection[] = [{ title: '获取方式', text: '每日签到、完成任务、藏馆收益可获得文脉积分。' }, { title: '使用说明', text: '文脉积分可在文脉专区兑换数字藏品和实物好物，具体规则以平台公告为准。' }]
 	const FEATURED_COUNT = 3
 	const points = ref(0)
 	const goods = ref<WenmaiGoods[]>([])
@@ -109,7 +115,7 @@
 	const go = (url: string) => { if (requireLogin()) uni.navigateTo({ url: url }) }
 	// 文脉规则（文案待运营提供）
 	const showRule = () => {
-		uni.showModal({ title: '文脉规则', content: '每日签到、完成任务、藏馆收益可获得文脉积分；文脉积分可在文脉专区兑换数字藏品和实物好物。具体规则以平台公告为准。', showCancel: false })
+		ruleVisible.value = true
 	}
 	// 商品详情（文脉）
 	const toDetail = (g: WenmaiGoods) => { uni.navigateTo({ url: `/pages/goods/detail?id=${g.id}&kind=wenmai` }) }

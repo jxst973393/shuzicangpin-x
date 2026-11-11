@@ -1053,3 +1053,6 @@ export type TransferReceiver = {
 	phone: string
 	realName: boolean
 }
+
+// 通用说明弹窗分段（components/notice-dialog，v4 通用弹窗-03）
+export type NoticeSection = { title: string, text: string }

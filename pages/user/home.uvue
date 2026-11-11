@@ -346,7 +346,7 @@
 	// 私信（他人主页，需要登录）
 	const toChat = () => {
 		if (!requireLogin()) return
-		uni.navigateTo({ url: `/pages/message/chat?userId=${userId}&name=${encodeURIComponent(h.value.nickname)}` })
+		uni.navigateTo({ url: `/pages/message/chat?userId=${userId}&name=${encodeURIComponent(h.value.nickname)}&avatar=${encodeURIComponent(h.value.avatar)}` })
 	}
 
 	// 编辑资料（本人）

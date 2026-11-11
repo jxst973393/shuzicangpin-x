@@ -1,0 +1,101 @@
+<template>
+	<!-- 输入支付密码（数字键盘版，design/figma/v4 通用密码输入-01 / 02）：底部弹层；左上 ✕、标题「输入支付密码」；
+	     大号金额 ¥652.30、红色优惠说明（可选）；支付方式行（钱包名称 ›）；6 位密码格（当前格金边）；忘记密码；
+	     底部 3×4 数字键盘（左下空、0、⌫），输满 6 位自动提交
+	     使用：<pay-keypad :show="x" amount="652.30" note="已享优惠 241.70 元" method="智付钱包 (6218)" @confirm="onPwd" @close="x = false" @method="切换支付方式" /> -->
+	<view v-if="show" class="mask" @click="close">
+		<view class="panel" @click.stop="">
+			<view class="head">
+				<text class="close" @click="close">✕</text>
+				<text class="title">{{ title }}</text>
+				<view class="close-space" />
+			</view>
+			<view class="amount-line">
+				<text class="unit">¥</text>
+				<text class="amount">{{ amount }}</text>
+			</view>
+			<text v-if="note != ''" class="note">{{ note }}</text>
+			<view v-if="method != ''" class="method" @click="emit('method')">
+				<text class="method-label">支付方式</text>
+				<view class="fill" />
+				<text class="method-value">▭ {{ method }} ›</text>
+			</view>
+			<view class="boxes">
+				<view v-for="i in 6" :key="i" :class="i - 1 == pwd.length ? 'box box-on' : 'box'">
+					<view v-if="i <= pwd.length" class="dot" />
+				</view>
+			</view>
+			<text class="forget" @click="forget">忘记密码</text>
+			<view class="keys">
+				<view v-for="k in KEYS" :key="k" :class="k == '' || k == 'del' ? 'key key-gray' : 'key'" @click="press(k)">
+					<text v-if="k == 'del'" class="key-text">⌫</text>
+					<text v-else class="key-text">{{ k }}</text>
+				</view>
+			</view>
+		</view>
+	</view>
+</template>
+
+<script setup lang="uts">
+	const props = withDefaults(defineProps<{
+		show: boolean
+		title?: string
+		amount?: string // 金额（不带 ¥）
+		note?: string // 红色优惠说明，空不显示
+		method?: string // 支付方式文字，空不显示该行
+	}>(), { title: '输入支付密码', amount: '', note: '', method: '' })
+	const emit = defineEmits<{
+		(e: 'close'): void
+		(e: 'confirm', pwd: string): void
+		(e: 'method'): void
+	}>()
+
+	// 键盘按键：1~9、空、0、删除
+	const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '', '0', 'del']
+	const pwd = ref('')
+
+	// 关闭并清空
+	const close = () => { pwd.value = ''; emit('close') }
+	// 按键：数字追加、删除回退，满 6 位提交
+	const press = (k: string) => {
+		if (k == '') return
+		if (k == 'del') { if (pwd.value.length > 0) pwd.value = pwd.value.substring(0, pwd.value.length - 1); return }
+		if (pwd.value.length >= 6) return
+		pwd.value = `${pwd.value}${k}`
+		if (pwd.value.length == 6) {
+			const v = pwd.value
+			setTimeout(() => { pwd.value = ''; emit('confirm', v) }, 150)
+		}
+	}
+	// 忘记密码：去设置支付密码
+	const forget = () => { uni.navigateTo({ url: '/pages/settings/account' }) }
+
+	// 每次打开清空
+	watch((): boolean => props.show, (v: boolean) => { if (v) pwd.value = '' })
+</script>
+
+<style lang="scss">
+	.mask { position: fixed; left: 0; top: 0; right: 0; bottom: 0; background-color: $v2-mask; justify-content: flex-end; }
+	.panel { padding-top: 32rpx; border-top-left-radius: $v2-radius-lg; border-top-right-radius: $v2-radius-lg; background-color: $v2-card; }
+	.fill { flex: 1; }
+	.head { flex-direction: row; align-items: center; padding: 0 28rpx; }
+	.close { width: 56rpx; height: 56rpx; border-radius: 28rpx; background-color: $v3-tile-bg; text-align: center; line-height: 56rpx; font-size: 26rpx; color: $v2-text; }
+	.close-space { width: 56rpx; }
+	.title { flex: 1; text-align: center; font-size: 30rpx; font-weight: 700; color: $v2-text; }
+	.amount-line { margin-top: 36rpx; flex-direction: row; justify-content: center; align-items: flex-end; }
+	.unit { font-size: 36rpx; font-weight: 700; color: $v2-text; margin-bottom: 8rpx; }
+	.amount { margin-left: 6rpx; font-size: 72rpx; font-weight: 700; color: $v2-text; }
+	.note { margin-top: 8rpx; text-align: center; font-size: 22rpx; color: $v2-price; }
+	.method { margin: 36rpx 28rpx 0; flex-direction: row; align-items: center; }
+	.method-label { font-size: 26rpx; color: $v2-text; }
+	.method-value { font-size: 24rpx; color: $v2-text; }
+	.boxes { margin-top: 36rpx; flex-direction: row; justify-content: center; }
+	.box { width: 76rpx; height: 76rpx; margin: 0 8rpx; border-radius: 12rpx; background-color: $v3-tile-bg; align-items: center; justify-content: center; }
+	.box-on { background-color: $v2-gold-bg; border: 2rpx solid $v2-gold-light; }
+	.dot { width: 18rpx; height: 18rpx; border-radius: 9rpx; background-color: $v2-text; }
+	.forget { margin-top: 20rpx; text-align: center; font-size: 22rpx; color: $v2-text-3; }
+	.keys { margin-top: 28rpx; flex-direction: row; flex-wrap: wrap; border-top: 1rpx solid $v2-line; padding-bottom: 40rpx; }
+	.key { width: 250rpx; height: 104rpx; align-items: center; justify-content: center; background-color: $v2-card; border-right: 1rpx solid $v2-line; border-bottom: 1rpx solid $v2-line; }
+	.key-gray { background-color: $v3-tile-bg; }
+	.key-text { font-size: 40rpx; color: $v2-text; }
+</style>

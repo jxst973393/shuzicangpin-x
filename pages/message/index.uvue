@@ -1,24 +1,39 @@
 <template>
-	<!-- 消息（design/消息.png）：平台消息 / 活动通知 / 订阅消息 / 我的群聊 等分类，显示最后一条和时间、未读数
-	     右上角进入消息通知设置；点分类进入消息列表。数据见 api/message.uts（MOCK_MESSAGE 切换）
-	     入口：各一级页面右上角铃铛（utils/drawer.uts openMessages） -->
+	<!-- 消息（design/figma/v4 消息-01）：上方白卡片 平台消息 / 活动通知 / 订阅消息（浅金圆形图标 + 标题 + 时间 + 最后一条 + 红色未读数，活动通知类用红点）；
+	     「私信与群聊」分组 + 白卡片（群聊 / 私信，头像 + 名称 + 时间 + 最后一条 + 未读数）
+	     数据见 api/message.uts（MOCK_MESSAGE 切换）；入口：各一级页面右上角铃铛（utils/drawer.uts openMessages） -->
 	<view class="page">
-		<page-nav title="消息">
-			<template v-slot:right>
-				<text class="nav-text" @click="toSettings">通知设置</text>
-			</template>
-		</page-nav>
-		<view v-for="c in categories" :key="c.type" class="row" @click="open(c)">
-			<view class="icon-wrap">
-				<image class="icon" :src="c.icon" mode="aspectFill" />
-				<view v-if="c.unread > 0" class="badge"><text class="badge-text">{{ c.unread > 99 ? '99+' : c.unread }}</text></view>
-			</view>
-			<view class="info">
-				<view class="line">
-					<text class="title">{{ c.title }}</text>
-					<text class="time">{{ c.lastTime }}</text>
+		<page-nav title="消息" />
+		<view v-if="systemList.length > 0" class="card">
+			<view v-for="c in systemList" :key="c.type" class="row" @click="open(c)">
+				<image class="avatar" :src="c.icon" mode="aspectFill" />
+				<view class="info">
+					<view class="line">
+						<text class="title">{{ c.title }}</text>
+						<text class="time">{{ c.lastTime }}</text>
+					</view>
+					<view class="line">
+						<text class="content">{{ c.lastContent }}</text>
+						<view v-if="c.unread > 0 && c.type == 'activity'" class="dot" />
+						<view v-else-if="c.unread > 0" class="badge"><text class="badge-text">{{ c.unread > 99 ? '99+' : c.unread }}</text></view>
+					</view>
 				</view>
-				<text class="content">{{ c.lastContent }}</text>
+			</view>
+		</view>
+		<text v-if="chatList.length > 0" class="group">私信与群聊</text>
+		<view v-if="chatList.length > 0" class="card">
+			<view v-for="c in chatList" :key="c.type + c.title" class="row" @click="open(c)">
+				<image class="avatar" :src="c.icon" mode="aspectFill" />
+				<view class="info">
+					<view class="line">
+						<text class="title">{{ c.title }}</text>
+						<text class="time">{{ c.lastTime }}</text>
+					</view>
+					<view class="line">
+						<text class="content">{{ c.lastContent }}</text>
+						<view v-if="c.unread > 0" class="badge"><text class="badge-text">{{ c.unread > 99 ? '99+' : c.unread }}</text></view>
+					</view>
+				</view>
 			</view>
 		</view>
 		<list-status v-if="status != 'done' || categories.length == 0" :status="status == 'done' ? 'empty' : status" empty-text="暂无消息" @retry="load" />
@@ -43,29 +58,34 @@
 		}
 	}
 
+	// 系统类（平台 / 活动 / 订阅）与私信群聊分开显示
+	const systemList = computed((): MessageCategory[] => categories.value.filter((c: MessageCategory): boolean => c.type == 'platform' || c.type == 'activity' || c.type == 'subscribe'))
+	const chatList = computed((): MessageCategory[] => categories.value.filter((c: MessageCategory): boolean => !(c.type == 'platform' || c.type == 'activity' || c.type == 'subscribe')))
+
 	// 进入分类消息列表
 	const open = (c: MessageCategory) => {
 		uni.navigateTo({ url: `/pages/message/list?type=${c.type}&title=${encodeURIComponent(c.title)}` })
 	}
 
-	// 通知设置
-	const toSettings = () => { uni.navigateTo({ url: '/pages/message/settings' }) }
 
 	// 每次显示刷新（从列表返回后未读数变化）
 	onShow(() => { load() })
 </script>
 
 <style lang="scss">
-	.page { flex: 1; background-color: $v2-card; }
-	.nav-text { font-size: $font-sm; color: $v2-text; padding: 0 14rpx; }
-	.row { flex-direction: row; align-items: center; padding: 0 18rpx; height: 144rpx; }
-	.icon-wrap { width: 84rpx; height: 84rpx; overflow: visible; }
-	.icon { width: 84rpx; height: 84rpx; border-radius: 42rpx; }
-	.badge { position: absolute; right: -8rpx; top: -6rpx; min-width: 32rpx; height: 32rpx; padding: 0 8rpx; border-radius: 16rpx; background-color: $color-badge; align-items: center; justify-content: center; }
-	.badge-text { font-size: 20rpx; color: $color-white; }
-	.info { flex: 1; margin-left: 20rpx; height: 144rpx; justify-content: center; border-bottom: 1rpx solid $v3-tile-bg; }
-	.line { flex-direction: row; align-items: center; }
-	.title { flex: 1; font-size: $font-md; font-weight: 700; color: $v2-text; }
-	.time { font-size: $font-sm; color: $v2-text-3; }
-	.content { margin-top: 8rpx; font-size: $font-sm; color: $v2-text-3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.page { flex: 1; background-color: $v2-bg; }
+	.card { margin: 24rpx 24rpx 0; padding: 0 24rpx; border-radius: $v2-radius-lg; background-color: $v2-card; }
+	.group { margin: 36rpx 32rpx 0; font-size: 22rpx; color: $v2-text-3; }
+	.row { flex-direction: row; align-items: center; height: 128rpx; }
+	.icon-wrap { width: 76rpx; height: 76rpx; border-radius: 38rpx; background-color: $v2-gold-bg; align-items: center; justify-content: center; }
+	.icon-text { font-size: 30rpx; color: $v2-gold; }
+	.avatar { width: 76rpx; height: 76rpx; border-radius: 38rpx; background-color: $v2-line; }
+	.info { flex: 1; margin-left: 20rpx; }
+	.line { flex-direction: row; align-items: center; margin-top: 4rpx; }
+	.title { flex: 1; font-size: 28rpx; font-weight: 700; color: $v2-text; }
+	.time { font-size: 20rpx; color: $v2-text-3; }
+	.content { flex: 1; font-size: 22rpx; color: $v2-text-3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.badge { margin-left: 12rpx; min-width: 28rpx; height: 28rpx; padding: 0 8rpx; border-radius: 14rpx; background-color: $color-badge; align-items: center; justify-content: center; }
+	.badge-text { font-size: 18rpx; color: $color-white; }
+	.dot { margin-left: 12rpx; width: 12rpx; height: 12rpx; border-radius: 6rpx; background-color: $color-badge; }
 </style>

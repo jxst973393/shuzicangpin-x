@@ -197,6 +197,7 @@
 			@confirm="onConfirm"
 		/>
 		<share-poster :show="showPoster" :image="detail?.cover ?? ''" :title="detail?.name ?? ''" @close="showPoster = false" />
+		<notice-dialog :show="showExchangeTip" title="操作说明" content="购买后可在「我的 → 藏品库」中打开该藏品，申请兑换对应实物（需支付运费）。" sub="如有疑问，可前往「我的 · 客服中心」咨询。" @close="showExchangeTip = false" />
 	</view>
 </template>
 
@@ -215,6 +216,8 @@
 	import { statusBarTop, SAFE_BOTTOM, rpx } from '@/utils/device.uts'
 	import { descImages } from '@/utils/json.uts'
 
+	// 说明弹窗（v4 通用弹窗）
+	const showExchangeTip = ref(false)
 	const statusBarHeight = statusBarTop()
 	const bottomPad = SAFE_BOTTOM + rpx(16)
 
@@ -399,7 +402,7 @@
 	const shortPrice = (p: string): string => p.endsWith('.00') ? p.substring(0, p.length - 3) : p
 	// 兑换实物说明：持有后在「我的藏品」详情里申请兑换（实物、物流见 pages/exchange）
 	const explainExchange = () => {
-		uni.showModal({ title: '兑换实物', content: '购买后可在「我的 → 藏品库」中打开该藏品，申请兑换对应实物（需支付运费）。', showCancel: false, confirmText: '知道了' })
+		showExchangeTip.value = true
 	}
 	// 藏品图鉴
 	const toHandbook = () => { uni.navigateTo({ url: '/pages/handbook/index' }) }
