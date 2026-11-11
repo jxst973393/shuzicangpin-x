@@ -1,29 +1,40 @@
 <template>
-	<!-- 文脉积分明细（PPT「文脉积分记录 / 获取规则」，无设计稿）：当前积分 + 获取规则入口 + 收支明细
-	     数据：余额 / 明细走现有代币接口 getUserTokenList、getUserTokenLog（代币名 WENMAI_TOKEN_NAME，见 api/shop.uts）；入口：文脉专区「积分记录」、我的「文脉积分」 -->
+	<!-- 文脉积分记录（design/figma/v4 我的-35）：深色积分卡（当前账户、积分、获取更多 / 规则说明 / 前往文脉专区）+ 全部 / 获取 / 消耗 Tab + 收支明细
+	     数据：余额 / 明细走现有代币接口 getUserTokenList、getUserTokenLog（见 api/shop.uts）；获取 / 消耗在前端按正负筛选
+	     入口：文脉专区「积分记录」、我的「文脉」、兑换完成页 -->
 	<view class="page">
-		<page-nav title="文脉积分">
-			<template v-slot:right>
-				<text class="nav-text" @click="showRule">获取规则</text>
-			</template>
-		</page-nav>
+		<page-nav title="文脉积分记录" />
 		<view class="head">
-			<text class="head-label">当前文脉积分</text>
-			<text class="head-value">{{ points }}</text>
-		</view>
-		<view v-for="r in list" :key="r.id" class="row">
-			<view class="row-info">
-				<text class="row-title">{{ r.title }}</text>
-				<text class="row-time">{{ r.time }}</text>
+			<text class="head-label">当前账户 · {{ nickname }}</text>
+			<view class="head-line"><text class="head-value">{{ pointsText }}</text><text class="head-unit">文脉</text></view>
+			<view class="head-links">
+				<text class="head-link" @click="toTask">获取更多 ›</text>
+				<text class="head-link" @click="showRule">规则说明 ›</text>
+				<text class="head-link" @click="toZone">前往文脉专区 ›</text>
 			</view>
-			<text :class="r.amount >= 0 ? 'row-amount row-in' : 'row-amount'">{{ r.amount >= 0 ? `+${r.amount}` : `${r.amount}` }}</text>
 		</view>
-		<list-status :status="listStatus" empty-text="暂无积分记录" @retry="load(false)" />
+		<view class="card">
+			<view class="tabs">
+				<view v-for="t in tabs" :key="t.value" class="tab" @click="tab = t.value">
+					<text :class="tab == t.value ? 'tab-text tab-text-on' : 'tab-text'">{{ t.label }}</text>
+					<view :class="tab == t.value ? 'tab-line tab-line-on' : 'tab-line'" />
+				</view>
+			</view>
+			<view v-for="r in shown" :key="r.id" class="row">
+				<view class="row-info">
+					<text class="row-title">{{ r.title }}</text>
+					<text class="row-time">{{ r.time }}</text>
+				</view>
+				<text :class="r.amount >= 0 ? 'row-amount row-in' : 'row-amount'">{{ r.amount >= 0 ? `+${r.amount}` : `${r.amount}` }}</text>
+			</view>
+			<list-status :status="listStatus" empty-text="暂无积分记录" @retry="load(false)" />
+		</view>
 	</view>
 </template>
 
 <script setup lang="uts">
-	import { PointRecord, PageResult } from '@/types/index.uts'
+	import { PointRecord, PageResult, TabOption } from '@/types/index.uts'
+	import { authState } from '@/utils/auth.uts'
 	import { getWenmaiPoints, getPointRecords } from '@/api/shop.uts'
 
 	const PAGE_SIZE = 20
@@ -37,6 +48,21 @@
 		uni.showModal({ title: '文脉积分获取规则', content: '每日签到、完成任务、藏馆收益可获得文脉积分；文脉积分可在文脉专区兑换藏品和实物。具体规则以平台公告为准。', showCancel: false })
 	}
 	const showRule = () => { showWenmaiRule() }
+
+	// 全部 / 获取 / 消耗（前端按正负筛选已加载的记录）
+	const tabs: TabOption[] = [{ label: '全部', value: 'all' }, { label: '获取', value: 'in' }, { label: '消耗', value: 'out' }]
+	const tab = ref('all')
+	const shown = computed((): PointRecord[] => {
+		if (tab.value == 'in') return list.value.filter((r: PointRecord): boolean => r.amount >= 0)
+		if (tab.value == 'out') return list.value.filter((r: PointRecord): boolean => r.amount < 0)
+		return list.value
+	})
+	// 当前账户昵称、积分千分位
+	const nickname = computed((): string => authState.user?.nickname ?? '')
+	const pointsText = computed((): string => `${points.value}`.replace(/\B(?=(\d{3})+(?!\d))/g, ','))
+	// 获取更多：任务中心；前往文脉专区
+	const toTask = () => { uni.navigateTo({ url: '/pages/task/index?mode=task' }) }
+	const toZone = () => { uni.navigateTo({ url: '/pages/wenmai/index' }) }
 
 	// 分页加载明细（首次同时加载积分余额）
 	async function load(reset: boolean): Promise<void> {
@@ -66,15 +92,25 @@
 </script>
 
 <style lang="scss">
-	.page { flex: 1; background-color: $v2-card; padding-bottom: 40rpx; }
-	.nav-text { font-size: $font-sm; color: $v2-text; padding: 0 14rpx; }
-	.head { margin: 20rpx 24rpx; padding: 40rpx 32rpx; border-radius: $v2-radius-lg; background-image: linear-gradient(to right, $v2-dark, $v2-dark-2); }
-	.head-label { font-size: $font-sm; color: $v2-white-80; }
-	.head-value { margin-top: 10rpx; font-size: 56rpx; font-weight: 700; color: $v2-gold-light; }
-	.row { flex-direction: row; align-items: center; margin: 0 32rpx; padding: 24rpx 0; border-bottom: 1rpx solid $v3-tile-bg; }
+	.page { flex: 1; background-color: $v2-bg; padding-bottom: 40rpx; }
+	.head { margin: 16rpx 24rpx 0; padding: 32rpx 28rpx; border-radius: $v2-radius-lg; background-image: linear-gradient(to bottom right, $v2-dark-2, $v2-dark); }
+	.head-label { font-size: 22rpx; color: $v2-white-80; }
+	.head-line { flex-direction: row; align-items: flex-end; margin-top: 10rpx; }
+	.head-value { font-size: 56rpx; font-weight: 700; color: $v2-gold-light; }
+	.head-unit { margin-left: 8rpx; margin-bottom: 10rpx; font-size: 24rpx; color: $v2-gold-light; }
+	.head-links { flex-direction: row; margin-top: 20rpx; }
+	.head-link { margin-right: 32rpx; font-size: 22rpx; color: $v2-white-80; }
+	.card { margin: 24rpx 24rpx 0; padding: 0 28rpx 8rpx; border-radius: $v2-radius-lg; background-color: $v2-card; }
+	.tabs { flex-direction: row; height: 88rpx; border-bottom: 1rpx solid $v2-line; }
+	.tab { flex: 1; align-items: center; justify-content: center; }
+	.tab-text { font-size: 28rpx; color: $v2-text-3; }
+	.tab-text-on { color: $v2-text; font-weight: 700; }
+	.tab-line { margin-top: 8rpx; width: 36rpx; height: 6rpx; border-radius: 3rpx; }
+	.tab-line-on { background-color: $v2-text; }
+	.row { flex-direction: row; align-items: center; padding: 26rpx 0; border-bottom: 1rpx solid $v2-line; }
 	.row-info { flex: 1; }
-	.row-title { font-size: $font-base; color: $v2-text; }
+	.row-title { font-size: 28rpx; font-weight: 500; color: $v2-text; }
 	.row-time { margin-top: 6rpx; font-size: 22rpx; color: $v2-text-3; }
-	.row-amount { font-size: $font-md; font-weight: 700; color: $v2-text; }
-	.row-in { color: $v2-gold; }
+	.row-amount { font-size: 32rpx; font-weight: 700; color: $v2-text; }
+	.row-in { color: $v3-step-tag-text; }
 </style>

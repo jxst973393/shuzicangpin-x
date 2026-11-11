@@ -1,5 +1,5 @@
 <template>
-	<!-- 设置（design/设置.png）：账户与安全 / 消息通知 / 隐私设置 / 通用设置；关于花藏。侧边栏「设置」进入 -->
+	<!-- 设置（design/figma/v4 我的-24 / 34）：账户与安全 / 消息通知 / 隐私设置 / 通用设置；关于花藏 / 用户协议 / 隐私政策；底部「退出登录」（二次确认）。侧边栏「设置」进入 -->
 	<view class="page">
 		<page-nav title="设置" />
 		<view class="group">
@@ -9,14 +9,27 @@
 			<setting-cell title="通用设置" icon="/static/images/settings/icon-general.png" :last="true" @select="go('/pages/settings/general')" />
 		</view>
 		<view class="group">
-			<setting-cell title="关于花藏" icon="/static/images/settings/icon-about.png" :last="true" @select="go('/pages/settings/about')" />
+			<setting-cell title="关于花藏" icon="/static/images/settings/icon-about.png" @select="go('/pages/settings/about')" />
+			<setting-cell title="用户协议" @select="go('/pages/common/agreement?type=terms')" />
+			<setting-cell title="隐私政策" :last="true" @select="go('/pages/common/agreement?type=privacy')" />
 		</view>
+		<view v-if="loggedIn" class="logout" @click="onLogout"><text class="logout-text">退出登录</text></view>
 	</view>
 </template>
 
 <script setup lang="uts">
+	import { authState } from '@/utils/auth.uts'
+	import { handleDrawerSelect } from '@/utils/drawer.uts'
+
 	// 进入子页面
 	const go = (url: string) => { uni.navigateTo({ url: url }) }
+
+	// 是否已登录（未登录不显示退出登录）
+	const loggedIn = computed((): boolean => authState.token != '')
+	// 退出登录：二次确认后退出，回到「我的」
+	const onLogout = () => {
+		handleDrawerSelect('logout', () => { uni.switchTab({ url: '/pages/mine/index' }) })
+	}
 
 	// 消息通知设置
 	const toNotify = () => { uni.navigateTo({ url: '/pages/message/settings' }) }
@@ -26,4 +39,6 @@
 <style lang="scss">
 	.page { background-color: $v2-bg; }
 	.group { margin: 20rpx 24rpx 0; background-color: $v2-card; border-radius: $v2-radius-lg; }
+	.logout { margin: 60rpx 24rpx 0; height: 92rpx; border-radius: $radius-pill; border: 1rpx solid $v2-line; background-color: $v2-card; align-items: center; justify-content: center; }
+	.logout-text { font-size: 30rpx; color: $v3-up; }
 </style>
