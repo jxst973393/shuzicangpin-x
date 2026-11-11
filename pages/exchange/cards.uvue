@@ -1,0 +1,117 @@
+<template>
+	<!-- 选择权益卡牌（design/figma/v4 权益与服务-02）：藏品卡（图 / 名称 / 当前持有 / 编号）、「可用权益卡（N）」、
+	     权益卡列表（深色金边选中卡 + 单选圈；已使用的置灰）、提示「确认后需验证交易密码…」、底部 取消 / 继续
+	     参数：id（藏品编号 ID）、name、image、serial（encodeURIComponent）
+	     权益卡接口后端暂无：目前只有「实物兑换权益卡」（藏品支持兑换实物时显示），其他卡等接口（见缺失接口清单）
+	     入口：我的藏品详情「兑换实物」；继续 → 兑换实物（权益与服务-01） -->
+	<view class="page">
+		<page-nav title="选择权益卡牌" :warm="true" />
+
+		<view class="card goods">
+			<image class="goods-img" :src="image" mode="aspectFill" />
+			<view class="goods-info">
+				<text class="goods-name">{{ name }}</text>
+				<view class="goods-line">
+					<text class="goods-sub">当前持有</text>
+					<view class="serial"><text class="serial-text">⌗ {{ serial }}</text></view>
+				</view>
+			</view>
+		</view>
+
+		<text class="count">可用权益卡（{{ usableCount }}）</text>
+
+		<view v-for="c in cards" :key="c.id" :class="c.used ? 'rc rc-used' : (selected == c.id ? 'rc rc-on' : 'rc')" @click="pick(c)">
+			<view class="rc-head">
+				<text :class="c.used ? 'rc-title rc-title-used' : (selected == c.id ? 'rc-title rc-title-on' : 'rc-title')">{{ c.title }}</text>
+				<view class="fill" />
+				<view :class="selected == c.id ? 'radio radio-on' : 'radio'"><text v-if="selected == c.id" class="radio-mark">✓</text></view>
+			</view>
+			<text :class="selected == c.id ? 'rc-desc rc-desc-on' : 'rc-desc'">{{ c.desc }}</text>
+			<view class="rc-foot">
+				<view class="serial"><text class="serial-text">⌗ {{ serial }}</text></view>
+				<view class="fill" />
+				<text :class="c.used ? 'rc-state' : 'rc-state rc-state-ok'">{{ c.used ? '已使用' : '可兑换' }}</text>
+			</view>
+		</view>
+
+		<text class="tip">ⓘ 确认后需验证交易密码，权益使用后不可撤销</text>
+
+		<view class="fill" />
+		<view class="bottom">
+			<view class="btn btn-light" @click="back"><text class="btn-text btn-text-dark">取消</text></view>
+			<view :class="selected != '' ? 'btn btn-dark' : 'btn btn-off'" @click="next"><text class="btn-text">继续</text></view>
+		</view>
+	</view>
+</template>
+
+<script setup lang="uts">
+	// 权益卡：title 名称、desc 说明、used 已使用
+	type RightsCard = { id: string, title: string, desc: string, used: boolean }
+
+	let itemId = ''
+	const name = ref('')
+	const image = ref('')
+	const serial = ref('')
+	const cards = ref<RightsCard[]>([])
+	const selected = ref('')
+
+	// 可用（未使用）卡数量
+	const usableCount = computed((): number => cards.value.filter((c: RightsCard): boolean => !c.used).length)
+
+	// 返回
+	const back = () => { uni.navigateBack({}) }
+	// 选卡（已使用的不能选）
+	const pick = (c: RightsCard) => { if (!c.used) selected.value = c.id }
+	// 继续：进入兑换实物
+	const next = () => {
+		if (selected.value == '') { uni.showToast({ title: '请选择权益卡', icon: 'none' }); return }
+		uni.redirectTo({ url: `/pages/exchange/index?id=${itemId}&serial=${encodeURIComponent(serial.value)}` })
+	}
+
+	onLoad((options: OnLoadOptions) => {
+		itemId = options['id'] ?? ''
+		name.value = decodeURIComponent(options['name'] ?? '')
+		image.value = decodeURIComponent(options['image'] ?? '')
+		serial.value = decodeURIComponent(options['serial'] ?? '')
+		cards.value = [{ id: 'physical', title: '实物兑换权益卡', desc: '可兑换同款实物一件', used: false } as RightsCard]
+		selected.value = 'physical'
+	})
+</script>
+
+<style lang="scss">
+	.page { flex: 1; background-image: linear-gradient(to bottom, $v3-wallet-bg, $v2-bg); }
+	.fill { flex: 1; }
+	.card { margin: 24rpx 32rpx 0; padding: 24rpx; border-radius: $v2-radius-lg; background-color: $v2-card; }
+	.goods { flex-direction: row; align-items: center; }
+	.goods-img { width: 100rpx; height: 100rpx; border-radius: 12rpx; background-color: $v2-line; }
+	.goods-info { flex: 1; margin-left: 24rpx; }
+	.goods-name { font-size: 28rpx; font-weight: 700; color: $v2-text; }
+	.goods-line { margin-top: 8rpx; flex-direction: row; align-items: center; }
+	.goods-sub { font-size: 22rpx; color: $v2-text-3; margin-right: 12rpx; }
+	.serial { flex-direction: row; }
+	.serial-text { padding: 2rpx 14rpx; border-radius: $radius-pill; border: 1rpx solid $v2-gold-light; background-color: $v2-gold-bg; font-size: 20rpx; color: $v3-wallet-text; }
+	.count { margin: 32rpx 32rpx 0; font-size: 24rpx; color: $v2-text-2; }
+	.rc { margin: 20rpx 32rpx 0; padding: 32rpx; border-radius: 20rpx; background-color: $v2-card; }
+	.rc-on { background-image: linear-gradient(to bottom right, $v2-dark-2, $v2-dark); border: 3rpx solid $v2-gold; }
+	.rc-used { background-color: $v3-tile-bg; }
+	.rc-head { flex-direction: row; align-items: center; }
+	.rc-title { font-size: 34rpx; font-weight: 700; color: $v2-text; }
+	.rc-title-on { color: $v2-gold-light; }
+	.rc-title-used { color: $v2-text-3; }
+	.rc-desc { margin-top: 28rpx; font-size: 22rpx; color: $v2-text-3; }
+	.rc-desc-on { color: $v2-white-80; }
+	.rc-foot { margin-top: 12rpx; flex-direction: row; align-items: center; }
+	.rc-state { font-size: 20rpx; color: $v2-text-3; }
+	.rc-state-ok { padding: 2rpx 12rpx; border-radius: 6rpx; background-color: $v2-gold-bg; color: $v3-wallet-text; }
+	.radio { width: 34rpx; height: 34rpx; border-radius: 17rpx; border: 2rpx solid $v2-text-3; align-items: center; justify-content: center; }
+	.radio-on { background-color: $color-white; border-color: $color-white; }
+	.radio-mark { font-size: 20rpx; font-weight: 700; color: $v2-dark; }
+	.tip { margin: 28rpx 40rpx 0; font-size: 22rpx; color: $v2-text-3; }
+	.bottom { flex-direction: row; padding: 20rpx 32rpx 60rpx; background-color: $v2-card; border-top: 1rpx solid $v2-line; }
+	.btn { flex: 1; height: 88rpx; border-radius: $radius-pill; align-items: center; justify-content: center; }
+	.btn-light { margin-right: 24rpx; background-color: $v2-card; border: 1rpx solid $v2-line; }
+	.btn-dark { background-color: $v3-black; }
+	.btn-off { background-color: $v4-login-btn-off; }
+	.btn-text { font-size: 30rpx; font-weight: 700; color: $color-white; }
+	.btn-text-dark { color: $v2-text; }
+</style>

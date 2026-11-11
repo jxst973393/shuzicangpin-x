@@ -1,7 +1,7 @@
 <template>
 	<!-- 支付成功 / 兑换完成（design/figma/v4 商城-16 ~ 商城-19.png）：浅金渐变底 + 黑色对勾、标题、说明、商品卡（图 / 名称 / 编号）、
 	     明细（数量、实付金额 / 使用文脉、交付方式、订单来源、当前状态）、底部 继续浏览 / 查看本笔订单（文脉兑换为 查看积分记录）
-	     参数（都可选，均需 encodeURIComponent）：kind（pay 支付 / exchange 文脉兑换 / consign 寄售已发布 / sell 出售成功，v4 藏品集市与市场-24 / 29；transfer 转赠已完成，v4 转赠-08，另传 from、to、hash）、title、desc、name、image、serial、qty、amount、delivery、source、state、orderUrl
+	     参数（都可选，均需 encodeURIComponent）：kind（pay 支付 / exchange 文脉兑换 / consign 寄售已发布 / sell 出售成功，v4 藏品集市与市场-24 / 29；transfer 转赠已完成，v4 转赠-08，另传 from、to、hash；rights 权益兑换申请已提交，v4 权益与服务-05）、title、desc、name、image、serial、qty、amount、delivery、source、state、orderUrl
 	     入口：实物订单余额支付成功、文脉兑换成功等 -->
 	<view class="page">
 		<view class="nav" :style="{ paddingTop: statusBarHeight + 'px' }">
@@ -31,8 +31,8 @@
 		<text v-if="kind == 'transfer'" class="tip">ⓘ 本次转赠不可撤销，你将不能再对该编号寄售、提货或兑换</text>
 
 		<view class="btns">
-			<view class="btn btn-light" @click="toBrowse"><text class="btn-text btn-text-dark">{{ kind == 'transfer' ? '回我的' : kind == 'consign' ? '回我的藏品' : (kind == 'sell' ? '返回求购列表' : (kind == 'post' ? '回本人主页' : '继续浏览')) }}</text></view>
-			<view class="btn btn-dark" @click="toOrder"><text class="btn-text">{{ kind == 'transfer' ? '查看转赠记录' : kind == 'exchange' ? '查看积分记录' : (kind == 'consign' ? '管理本次寄售' : (kind == 'sell' ? '我的记录' : (kind == 'post' ? '查看新动态' : '查看本笔订单'))) }}</text></view>
+			<view class="btn btn-light" @click="toBrowse"><text class="btn-text btn-text-dark">{{ kind == 'rights' ? '订单说明' : kind == 'transfer' ? '回我的' : kind == 'consign' ? '回我的藏品' : (kind == 'sell' ? '返回求购列表' : (kind == 'post' ? '回本人主页' : '继续浏览')) }}</text></view>
+			<view class="btn btn-dark" @click="toOrder"><text class="btn-text">{{ kind == 'rights' ? '回我的藏品' : kind == 'transfer' ? '查看转赠记录' : kind == 'exchange' ? '查看积分记录' : (kind == 'consign' ? '管理本次寄售' : (kind == 'sell' ? '我的记录' : (kind == 'post' ? '查看新动态' : '查看本笔订单'))) }}</text></view>
 		</view>
 	</view>
 </template>
@@ -59,6 +59,7 @@
 	}
 	// 继续浏览：回商城
 	const toBrowse = () => {
+		if (kind.value == 'rights') { uni.navigateTo({ url: '/pages/common/agreement?type=exchange' }); return }
 		if (kind.value == 'transfer') { uni.switchTab({ url: '/pages/mine/index' }); return }
 		if (kind.value == 'consign') { uni.switchTab({ url: '/pages/mine/index' }); return }
 		if (kind.value == 'post') { uni.redirectTo({ url: '/pages/user/home' }); return }
@@ -67,6 +68,7 @@
 	}
 	// 查看本笔订单 / 积分记录
 	const toOrder = () => {
+		if (kind.value == 'rights') { uni.switchTab({ url: '/pages/mine/index' }); return }
 		if (kind.value == 'transfer') { uni.redirectTo({ url: '/pages/transfer/records' }); return }
 		if (kind.value == 'exchange') { uni.redirectTo({ url: '/pages/wenmai/points' }); return }
 		if (kind.value == 'sell' && orderUrl != '') { uni.redirectTo({ url: orderUrl }); return }
@@ -85,8 +87,9 @@
 		kind.value = param(options, 'kind') != '' ? param(options, 'kind') : 'pay'
 		const isExchange = kind.value == 'exchange'
 		const k = kind.value
-		title.value = param(options, 'title') != '' ? param(options, 'title') : (isExchange ? '兑换完成' : (k == 'consign' ? '寄售已发布' : (k == 'sell' ? '出售成功' : (k == 'post' ? '发布成功' : (k == 'transfer' ? '转赠已完成' : '支付成功')))))
+		title.value = param(options, 'title') != '' ? param(options, 'title') : (isExchange ? '兑换完成' : (k == 'consign' ? '寄售已发布' : (k == 'sell' ? '出售成功' : (k == 'post' ? '发布成功' : (k == 'transfer' ? '转赠已完成' : (k == 'rights' ? '兑换申请已提交' : '支付成功'))))))
 		desc.value = param(options, 'desc')
+		if (k == 'rights' && desc.value == '') desc.value = '邮费已支付，平台将在 3 个工作日内安排发货'
 		if (k == 'transfer' && desc.value == '') desc.value = `藏品已转入${param(options, 'to')}的藏品库`
 		name.value = param(options, 'name')
 		image.value = param(options, 'image')
@@ -110,6 +113,15 @@
 			list.push({ label: '转赠时间', value: t, strong: false, gold: false } as ResultRow)
 			list.push({ label: '链上存证', value: param(options, 'hash'), strong: false, gold: false } as ResultRow)
 			list.push({ label: '当前状态', value: '已转出', strong: false, gold: true } as ResultRow)
+		}
+		// 权益兑换（v4 权益与服务-05）：商品权益 / 本次邮费 / 当前状态 / 收货地址
+		if (k == 'rights') {
+			list.splice(0, list.length)
+			list.push({ label: '商品权益', value: '¥0.00', strong: false, gold: false } as ResultRow)
+			list.push({ label: '本次邮费', value: param(options, 'amount'), strong: false, gold: false } as ResultRow)
+			list.push({ label: '当前状态', value: '待发货', strong: false, gold: true } as ResultRow)
+			list.push({ label: '收货地址', value: param(options, 'delivery'), strong: false, gold: false } as ResultRow)
+			list.push({ label: '支付方式', value: '钱包余额', strong: false, gold: false } as ResultRow)
 		}
 		rows.value = list.filter((r: ResultRow): boolean => r.value != '')
 	})

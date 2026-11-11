@@ -40,6 +40,7 @@
 		{ "path": "pages/community/detail", "style": { "navigationStyle": "custom", "enablePullDownRefresh": true, "onReachBottomDistance": 100 } },
 		{ "path": "pages/community/publish", "style": { "navigationStyle": "custom" } },
 		{ "path": "pages/market/sell-record", "style": { "navigationStyle": "custom" } },
+		{ "path": "pages/exchange/cards", "style": { "navigationStyle": "custom" } },
 		{ "path": "pages/market/item", "style": { "navigationStyle": "custom" } },
 		{ "path": "pages/community/viewer", "style": { "navigationStyle": "custom" } },
 		{ "path": "pages/collection/items", "style": { "navigationStyle": "custom", "enablePullDownRefresh": true, "onReachBottomDistance": 100 } },

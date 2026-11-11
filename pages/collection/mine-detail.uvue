@@ -183,7 +183,8 @@
 		const cur = detail.value
 		if (cur == null) return
 		if (cur.status != 1) { uni.showToast({ title: `藏品${statusText.value}，暂不能兑换`, icon: 'none' }); return }
-		openShop(`/pages/exchange/index?id=${cur.id}`)
+		// v4 权益与服务-02：先选择权益卡牌
+		openShop(`/pages/exchange/cards?id=${cur.id}&name=${encodeURIComponent(cur.itemName)}&image=${encodeURIComponent(cur.cover)}&serial=${encodeURIComponent(cur.displaySerial)}`)
 	}
 
 	// 寄售流程状态

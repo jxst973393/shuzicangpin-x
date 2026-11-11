@@ -1,55 +1,49 @@
 <template>
-	<!-- 兑换实物（design/转增支付.png）：用持有的数字藏品兑换实物，只付快递费
-	     收货地址、选择规格、价格 ¥0、获取方式「藏品兑换」、温馨提示、快递费、协议勾选 →「立即支付 ¥运费」
-	     数据见 api/exchange.uts（MOCK_EXCHANGE 切换）；成功后进入物流详情（或运费支付页）
-	     参数 id = 藏品编号 ID；入口：我的藏品详情「兑换」 -->
-	<view class="page" :style="{ paddingBottom: (bottomPad + 200) + 'px' }">
-		<view v-if="info == null" class="state" :style="{ paddingTop: (statusBarHeight + 200) + 'px' }" @click="load">
-			<text class="state-text">{{ loadError ? '加载失败，点击重试' : '加载中…' }}</text>
-		</view>
-		<view v-else>
-			<image class="cover" :src="infoV.images.length > 0 ? infoV.images[0] : ''" mode="aspectFill" />
-			<view class="services">
-				<text class="service-icon">◎</text>
-				<text v-for="s in services" :key="s" class="service">{{ s }}</text>
-			</view>
-			<view class="address" @click="chooseAddress">
-				<text class="address-icon">➤</text>
-				<text :class="addressText != '' ? 'address-text' : 'address-text address-empty'">{{ addressText != '' ? addressText : '请选择收货地址' }}</text>
-				<text class="arrow">›</text>
-			</view>
-			<view class="card">
-				<view class="goods">
-					<image class="goods-img" :src="infoV.images.length > 0 ? infoV.images[0] : ''" mode="aspectFill" />
-					<view class="goods-info">
-						<text class="goods-name">{{ infoV.name }}</text>
-						<view class="spec-line" @click="chooseSpec">
-							<text class="spec-label">选择规格</text>
-							<text class="spec-tag">{{ spec != '' ? spec : '请选择' }}</text>
+	<!-- 权益兑换实物（design/figma/v4 权益与服务-01）：深色藏品背景上的底部弹层：标题「权益兑换实物」+ 说明、✕；
+	     收货地址卡；藏品卡（图 / 名称·实物权益 / 编号）+ 商品价格 ¥0.00（权益抵扣）/ 获取方式 / 快递费（红）；
+	     浅金提示「兑换后该编号的实物权益将被使用…」；协议勾选；「支付邮费 · ¥90.00」
+	     点支付先弹「权益操作验证」密码（权益与服务-04），成功进兑换申请已提交（权益与服务-05）
+	     数据见 api/exchange.uts；参数 id = 藏品编号 ID、serial（可选）；入口：选择权益卡牌「继续」 -->
+	<view class="page">
+		<image class="cover" :src="infoV.images.length > 0 ? infoV.images[0] : ''" mode="aspectFill" />
+		<view class="mask" />
+		<view class="sheet" :style="{ paddingBottom: bottomPad + 'px' }">
+			<view v-if="info == null" class="state" @click="load"><text class="state-text">{{ loadError ? '加载失败，点击重试' : '加载中…' }}</text></view>
+			<view v-else>
+				<view class="head">
+					<view class="head-info">
+						<text class="title">权益兑换实物</text>
+						<text class="sub">使用藏品权益兑换实物，仅需支付快递费</text>
+					</view>
+					<text class="close" @click="back">✕</text>
+				</view>
+				<view class="address" @click="chooseAddress">
+					<text class="address-icon">⌖</text>
+					<text :class="addressText != '' ? 'address-text' : 'address-text address-empty'">{{ addressText != '' ? addressText : '请选择收货地址' }}</text>
+					<text class="arrow">›</text>
+				</view>
+				<view class="card">
+					<view class="goods">
+						<image class="goods-img" :src="infoV.images.length > 0 ? infoV.images[0] : ''" mode="aspectFill" />
+						<view class="goods-info">
+							<text class="goods-name">{{ infoV.name }} · 实物权益</text>
+							<view v-if="serial != ''" class="serial"><text class="serial-text">⌗ {{ serial }}</text></view>
 						</view>
 					</view>
+					<view class="row"><text class="label">商品价格</text><text class="value">¥0.00（权益抵扣）</text></view>
+					<view class="row"><text class="label">获取方式</text><text class="value">藏品权益兑换</text></view>
+					<view class="row"><text class="label">快递费</text><text class="value-red">¥{{ infoV.freight }}</text></view>
 				</view>
-				<view class="row"><text class="label">价格：</text><text class="price">¥0</text></view>
-				<view class="row"><text class="label">获取方式：</text><text class="value-red">藏品兑换</text></view>
-				<view class="row"><text class="label">温馨提示：</text><text class="value-tip">{{ infoV.tip }}</text></view>
-				<view class="row"><text class="label">快递费</text><text class="value">{{ infoV.freight }}</text></view>
+				<view class="warn"><text class="warn-text">ⓘ 兑换后该编号的实物权益将被使用，数字藏品仍保留在藏品库</text></view>
+				<view class="agree" @click="agreed = !agreed">
+					<view :class="agreed ? 'check check-on' : 'check'"><text v-if="agreed" class="check-mark">✓</text></view>
+					<text class="agree-text">我已阅读并同意</text>
+					<text class="agree-link" @click.stop="openAgreement">《权益兑换协议》</text>
+				</view>
+				<view class="btn" @click="submit"><text class="btn-text">支付邮费 · ¥{{ infoV.freight }}</text></view>
 			</view>
 		</view>
-
-		<view class="nav" :style="{ paddingTop: statusBarHeight + 'px' }">
-			<view class="nav-bar">
-				<view class="nav-btn" @click="back"><image class="nav-back" src="/static/images/common/icon-back.png" mode="aspectFit" /></view>
-			</view>
-		</view>
-
-		<view v-if="info != null" class="bottom" :style="{ paddingBottom: bottomPad + 'px' }">
-			<view class="agree" @click="agreed = !agreed">
-				<view :class="agreed ? 'check check-on' : 'check'"><text v-if="agreed" class="check-mark">✓</text></view>
-				<text class="agree-text">点击继续，即表示你同意兑换后数字藏品将被销毁、不可恢复</text>
-			</view>
-			<view class="btn" @click="submit"><text class="btn-text">立即支付 ¥{{ infoV.freight }}</text></view>
-		</view>
-		<pay-password :show="showPwd" title="确认兑换" desc="兑换后数字藏品将被销毁，不可恢复" confirm-text="确认兑换" @close="showPwd = false" @confirm="onPwd" />
+		<pay-password :show="showPwd" title="权益操作验证" :goods-name="`实物兑换权益卡  ${serial}`" goods-qty="" qty-label="" :amount="`¥${infoV.freight}`" amount-label="本次邮费" confirm-text="确认兑换" @close="showPwd = false" @confirm="onPwd" />
 	</view>
 </template>
 
@@ -64,8 +58,9 @@
 
 	const statusBarHeight = statusBarTop()
 	const bottomPad = SAFE_BOTTOM + rpx(16)
-	const services = ['3D体验', '兑换实物', '藏品图鉴', '七天无理由']
 	let itemId = ''
+	// 藏品编号（选择权益卡牌页带过来）
+	const serial = ref('')
 	const info = ref<ExchangeInfo | null>(null)
 	// 模板用的非空数据（模板里禁止 info! 强制解包，iOS 会闪退；只在 info 不为空的 v-if 里使用）
 	const infoV = computed((): ExchangeInfo => info.value ?? ({ itemId: '', name: '', images: [] as string[], specs: [] as string[], freight: '', tip: '' } as ExchangeInfo))
@@ -85,7 +80,8 @@
 		try {
 			const i = await getExchangeInfo(itemId)
 			info.value = i
-			if (i.specs.length == 1) spec.value = i.specs[0]
+			// v4 设计不再选规格，默认用第一个规格
+			if (i.specs.length > 0) spec.value = i.specs[0]
 		} catch (e) {
 			loadError.value = true
 			return
@@ -100,12 +96,8 @@
 	// 选择收货地址
 	const chooseAddress = () => { uni.navigateTo({ url: '/pages/address/index?select=1' }) }
 
-	// 选择规格
-	const chooseSpec = () => {
-		const i = info.value
-		if (i == null || i.specs.length == 0) return
-		uni.showActionSheet({ itemList: i.specs, success: (res) => { spec.value = i.specs[res.tapIndex] } })
-	}
+	// 权益兑换协议
+	const openAgreement = () => { uni.navigateTo({ url: '/pages/common/agreement?type=exchange' }) }
 
 	// 支付密码弹窗
 	const showPwd = ref(false)
@@ -115,7 +107,6 @@
 		if (submitting) return
 		if (!requireRealName()) return
 		if (addressId == '') { uni.showToast({ title: '请选择收货地址', icon: 'none' }); return }
-		if (spec.value == '') { uni.showToast({ title: '请选择规格', icon: 'none' }); return }
 		if (!agreed.value) { uni.showToast({ title: '请先勾选同意', icon: 'none' }); return }
 		// 兑换会销毁数字藏品，先输入支付密码确认（docs/产品逻辑.md 第 7 节）
 		showPwd.value = true
@@ -130,8 +121,12 @@
 			uni.hideLoading()
 			submitting = false
 			uni.$emit('collection:changed', null)
-			// 进入实物订单详情付运费（或打开支付页）
-			handleShopOrderResult(data, true)
+			// 返回收银台链接时打开支付页；否则进入兑换申请已提交（v4 权益与服务-05）
+			const o = data as any | null
+			if (o != null && typeof o == 'string' && (o as string).startsWith('http')) { handleShopOrderResult(data, true); return }
+			const i = infoV.value
+			const q = `kind=rights&name=${encodeURIComponent(i.name)}&image=${encodeURIComponent(i.images.length > 0 ? i.images[0] : '')}&serial=${encodeURIComponent(serial.value)}&amount=${encodeURIComponent('¥' + i.freight)}&delivery=${encodeURIComponent(addressText.value)}`
+			uni.redirectTo({ url: `/pages/order/result?${q}` })
 		}).catch((e) => {
 			uni.hideLoading()
 			submitting = false
@@ -143,6 +138,7 @@
 	// 参数 id：藏品编号 ID
 	onLoad((options: OnLoadOptions) => {
 		itemId = options['id'] ?? ''
+		serial.value = decodeURIComponent(options['serial'] ?? '')
 		load()
 		uni.$on('address:selected', (a: any | null) => {
 			const o = a as Address
@@ -154,42 +150,41 @@
 </script>
 
 <style lang="scss">
-	.page { background-color: $v2-bg; }
-	.state { align-items: center; }
-	.state-text { font-size: $font-base; color: $v2-text-3; }
-	.cover { width: 750rpx; height: 560rpx; }
-	.nav { position: fixed; top: 0; left: 0; right: 0; }
-	.nav-bar { flex-direction: row; align-items: center; padding-left: 20rpx; height: 88rpx; }
-	.nav-btn { width: 72rpx; height: 88rpx; align-items: center; justify-content: center; }
-	.nav-back { width: 30rpx; height: 42rpx; }
-	.services { flex-direction: row; align-items: center; height: 80rpx; padding: 0 18rpx; margin-top: -40rpx; border-top-left-radius: $v2-radius-lg; border-top-right-radius: $v2-radius-lg; background-color: $color-primary-light; }
-	.service-icon { font-size: $font-sm; color: $v2-text-3; margin-right: 30rpx; }
-	.service { flex: 1; font-size: 22rpx; color: $v2-text; }
-	.address { flex-direction: row; align-items: center; height: 84rpx; padding: 0 18rpx; background-color: $v2-card; }
-	.address-icon { font-size: $font-sm; color: $v2-text-3; }
-	.address-text { flex: 1; margin-left: 16rpx; font-size: $font-sm; color: $v2-text; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.page { flex: 1; background-color: $v4-viewer-bg; }
+	.cover { position: absolute; left: 0; top: 0; width: 750rpx; height: 600rpx; }
+	.mask { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background-color: $v2-mask; }
+	.sheet { position: absolute; left: 0; right: 0; bottom: 0; padding: 36rpx 28rpx 0; border-top-left-radius: $v2-radius-lg; border-top-right-radius: $v2-radius-lg; background-color: $v2-bg; }
+	.state { padding: 120rpx 0; align-items: center; }
+	.state-text { font-size: 26rpx; color: $v2-text-3; }
+	.head { flex-direction: row; align-items: flex-start; }
+	.head-info { flex: 1; }
+	.title { font-size: 32rpx; font-weight: 700; color: $v2-text; }
+	.sub { margin-top: 8rpx; font-size: 22rpx; color: $v2-text-3; }
+	.close { font-size: 34rpx; color: $v2-text-2; padding: 0 8rpx; }
+	.address { margin-top: 24rpx; flex-direction: row; align-items: center; padding: 28rpx 24rpx; border-radius: $v2-radius-lg; background-color: $v2-card; }
+	.address-icon { font-size: 30rpx; color: $v2-gold; }
+	.address-text { flex: 1; margin-left: 16rpx; font-size: 26rpx; color: $v2-text; }
 	.address-empty { color: $v2-text-3; }
-	.arrow { font-size: $font-lg; color: $v2-text-3; }
-	.card { margin: 0 18rpx; padding: 20rpx 24rpx; background-color: $v2-card; border-bottom-left-radius: $v2-radius-lg; border-bottom-right-radius: $v2-radius-lg; }
-	.goods { flex-direction: row; padding-bottom: 20rpx; }
-	.goods-img { width: 150rpx; height: 150rpx; border-radius: $radius-sm; }
-	.goods-info { flex: 1; margin-left: 20rpx; justify-content: center; }
-	.goods-name { font-size: $font-md; color: $v2-text; }
-	.spec-line { margin-top: 16rpx; flex-direction: row; align-items: center; }
-	.spec-label { font-size: $font-sm; color: $v2-text-3; }
-	.spec-tag { margin-left: 16rpx; padding: 2rpx 10rpx; border-radius: 4rpx; background-color: $color-tag-green-bg; font-size: 20rpx; color: $color-tag-green; }
-	.row { flex-direction: row; align-items: center; justify-content: space-between; min-height: 60rpx; }
-	.label { font-size: $font-base; color: $v2-text; }
-	.price { font-size: $font-xl; color: $v2-text; }
-	.value { font-size: $font-base; color: $v2-text; }
-	.value-red { font-size: $font-sm; color: $v2-gold; }
-	.value-tip { flex: 1; margin-left: 20rpx; text-align: right; font-size: 22rpx; color: $v2-text-3; }
-	.bottom { position: fixed; left: 0; right: 0; bottom: 0; padding: 16rpx 30rpx 0; background-color: $v2-bg; }
-	.agree { flex-direction: row; align-items: center; justify-content: center; margin-bottom: 16rpx; }
-	.check { width: 26rpx; height: 26rpx; border: 1rpx solid $color-primary; border-radius: 4rpx; align-items: center; justify-content: center; }
-	.check-on { background-color: $v2-text; }
+	.arrow { font-size: 32rpx; color: $v2-text-3; }
+	.card { margin-top: 20rpx; padding: 24rpx; border-radius: $v2-radius-lg; background-color: $v2-card; }
+	.goods { flex-direction: row; align-items: center; margin-bottom: 16rpx; }
+	.goods-img { width: 100rpx; height: 100rpx; border-radius: 12rpx; background-color: $v2-line; }
+	.goods-info { flex: 1; margin-left: 20rpx; }
+	.goods-name { font-size: 28rpx; font-weight: 700; color: $v2-text; }
+	.serial { margin-top: 8rpx; flex-direction: row; }
+	.serial-text { padding: 2rpx 14rpx; border-radius: $radius-pill; border: 1rpx solid $v2-gold-light; background-color: $v2-gold-bg; font-size: 20rpx; color: $v3-wallet-text; }
+	.row { flex-direction: row; align-items: center; justify-content: space-between; height: 54rpx; }
+	.label { font-size: 24rpx; color: $v2-text-2; }
+	.value { font-size: 24rpx; color: $v2-text; }
+	.value-red { font-size: 28rpx; font-weight: 700; color: $v2-price; }
+	.warn { margin-top: 20rpx; padding: 20rpx 24rpx; border-radius: 16rpx; background-color: $v2-gold-bg; }
+	.warn-text { font-size: 22rpx; line-height: 36rpx; color: $v3-wallet-text; }
+	.agree { margin-top: 24rpx; flex-direction: row; align-items: center; }
+	.check { width: 28rpx; height: 28rpx; border-radius: 6rpx; border: 1rpx solid $v2-text-3; align-items: center; justify-content: center; margin-right: 12rpx; }
+	.check-on { background-color: $v2-text; border-color: $v2-text; }
 	.check-mark { font-size: 18rpx; color: $color-white; }
-	.agree-text { margin-left: 10rpx; font-size: 22rpx; color: $v2-text-3; }
-	.btn { height: 96rpx; border-radius: $radius-pill; background-color: $v3-black; align-items: center; justify-content: center; }
-	.btn-text { font-size: $font-md; color: $color-white; }
+	.agree-text { font-size: 22rpx; color: $v2-text-2; }
+	.agree-link { font-size: 22rpx; color: $v2-gold; }
+	.btn { margin-top: 24rpx; height: 88rpx; border-radius: $radius-pill; background-color: $v3-black; align-items: center; justify-content: center; }
+	.btn-text { font-size: 30rpx; font-weight: 700; color: $color-white; }
 </style>
