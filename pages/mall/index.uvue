@@ -318,7 +318,7 @@
 	}
 
 	// 原创艺术：进入实物商品列表（分类 + 搜索）
-	const toArt = () => { uni.navigateTo({ url: '/pages/product/list' }) }
+	const toArt = () => { uni.navigateTo({ url: '/pages/brand/index' }) }
 
 	// 下拉刷新：重新加载商城数据和当前分类商品第一页
 	async function refreshAll(): Promise<void> {

@@ -92,6 +92,8 @@
 	onLoad((options: OnLoadOptions) => {
 		const t = options['title'] ?? ''
 		if (t != '') title.value = decodeURIComponent(t)
+		// categoryId：品牌专区「进店」直接定位到该分类
+		categoryId.value = options['categoryId'] ?? ''
 		loadCategories()
 		load(true)
 	})
