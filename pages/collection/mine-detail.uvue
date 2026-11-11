@@ -1,5 +1,5 @@
 <template>
-	<!-- 我的藏品详情（design/我的藏品详情.png；逻辑见 docs/产品逻辑.md 第 7 节）：
+	<!-- 我的藏品详情（design/figma/v4 我的-19：深棕展台、居中标题 + 编号 / 状态、左侧藏品故事、右侧白色操作图标、底部获得时间；前版 design/我的藏品详情.png；逻辑见 docs/产品逻辑.md 第 7 节）：
 	     深色展台 + 名称 / 编号 / 获得时间；右侧操作 转赠 / 分享 / 兑换 / 寄售（寄售弹窗 + 支付密码）/ 开启；下方藏品故事、链上信息、持有信息
 	     参数 id = 藏品编号 ID（collectionItemId）；入口：藏品编号列表、「我的」藏品展示 -->
 	<view class="page">
@@ -21,14 +21,18 @@
 					<text class="chip">{{ d.displaySerial }}</text>
 					<text :class="d.status == 1 ? 'state-tag' : 'state-tag state-tag-warn'">{{ statusText }}</text>
 				</view>
-				<view v-if="d.holdTime != ''" class="hold-box"><text class="hold">获得时间 {{ d.holdTime.substring(0, 10) }}</text></view>
+
 				<!-- 右上：藏品故事入口（滚动到下方故事块） -->
 				<view class="story-entry" :style="{ top: (statusBarHeight + 56) + 'px' }" @click="toStory">
 					<image class="story-thumb" :src="d.cover" mode="aspectFill" />
 					<text class="story-entry-text">藏品故事</text>
 				</view>
 				<image class="item-img" :src="d.cover" mode="aspectFit" @click="previewCover" />
-				<view class="tip" @click="previewCover"><text class="tip-text">点击藏品查看细节</text></view>
+				<view class="bottom-info">
+					<text v-if="d.holdTime != ''" class="hold">获得于 {{ d.holdTime.substring(0, 10) }}</text>
+					<text class="view-title" @click="previewCover">藏 品 鉴 赏</text>
+					<text class="view-sub" @click="previewCover">点击藏品 · 查看器身细节</text>
+				</view>
 				<!-- 右侧操作 -->
 				<view class="actions">
 					<view class="action" @click="onTransfer">
@@ -271,27 +275,29 @@
 	.nav-bar { flex-direction: row; align-items: center; height: 88rpx; }
 	.back { width: 88rpx; height: 88rpx; align-items: center; justify-content: center; }
 	.back-img { width: 30rpx; height: 42rpx; }
-	.nav-title { flex: 1; font-size: $font-lg; color: $color-white; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-right: 30rpx; }
+	.nav-title { flex: 1; text-align: center; padding-right: 88rpx; font-size: 36rpx; font-weight: 700; color: $v2-gold-light; letter-spacing: 4rpx; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 	.state { align-items: center; }
 	.state-text { font-size: $font-base; color: $v2-text-3; }
 
 	/* 展台 */
-	.stage { height: 1500rpx; padding-left: 32rpx; background-image: linear-gradient(to bottom, $v3-stage-top, $v3-stage-bottom); }
-	.chips { margin-top: 16rpx; flex-direction: row; align-items: center; }
+	.stage { height: 1500rpx; padding-left: 0; background-image: linear-gradient(to bottom, $v3-stage-top, $v3-stage-bottom); }
+	.chips { margin-top: 4rpx; flex-direction: row; align-items: center; justify-content: center; }
 	.chip { padding: 4rpx 14rpx; border-radius: 6rpx; border: 1rpx solid $v3-stage-line; font-size: 24rpx; color: $color-white; }
 	.state-tag { margin-left: 16rpx; padding: 4rpx 14rpx; border-radius: 6rpx; border: 1rpx solid $v3-stage-green; font-size: 24rpx; color: $v3-stage-green; }
 	.state-tag-warn { border-color: $color-detail-phase-active; color: $color-detail-phase-active; }
 	.hold-box { margin-top: 16rpx; flex-direction: row; }
-	.hold { padding: 4rpx 14rpx; border-radius: 6rpx; background-color: $v3-stage-btn; font-size: 22rpx; color: $color-white; }
-	.story-entry { position: absolute; right: 24rpx; top: 0; padding: 12rpx; border-radius: $v2-radius-card; background-color: $v3-stage-btn; border: 1rpx solid $v3-stage-line; align-items: center; }
+	.hold { font-size: 22rpx; color: $v2-white-80; }
+	.story-entry { position: absolute; left: 24rpx; top: 0; padding: 10rpx; border-radius: $v2-radius-card; background-color: $v3-stage-btn; border: 1rpx solid $v3-stage-line; align-items: center; }
 	.story-thumb { width: 96rpx; height: 72rpx; border-radius: 8rpx; }
 	.story-entry-text { margin-top: 8rpx; font-size: 22rpx; color: $color-white; }
-	.tip { position: absolute; left: 170rpx; right: 170rpx; bottom: 80rpx; height: 80rpx; border-radius: $radius-pill; background-color: $v3-stage-pill; align-items: center; justify-content: center; }
+	.bottom-info { position: absolute; left: 0; right: 0; bottom: 60rpx; align-items: center; }
+	.view-title { margin-top: 24rpx; font-size: 34rpx; color: $v2-gold-light; letter-spacing: 6rpx; }
+	.view-sub { margin-top: 16rpx; font-size: 30rpx; color: $v2-gold-light; }
 	.tip-text { font-size: 26rpx; color: $color-white; }
 	.item-img { position: absolute; left: 60rpx; top: 480rpx; width: 520rpx; height: 520rpx; }
 	.actions { position: absolute; right: 24rpx; top: 360rpx; }
 	.action { align-items: center; margin-bottom: 32rpx; }
-	.action-circle { width: 96rpx; height: 96rpx; border-radius: 48rpx; background-color: $v3-stage-btn; border: 1rpx solid $v3-stage-line; align-items: center; justify-content: center; }
+	.action-circle { width: 80rpx; height: 80rpx; border-radius: 40rpx; align-items: center; justify-content: center; }
 	.action-icon { width: 46rpx; height: 46rpx; }
 	.action-text-icon { font-size: $font-md; color: $color-white; }
 	.action-label { margin-top: 8rpx; font-size: 24rpx; color: $color-white; }
