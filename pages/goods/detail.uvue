@@ -106,6 +106,60 @@
 			<view class="fill" />
 			<view class="btn" @click="onBuy"><text class="btn-text">{{ isWenmai ? '立即兑换' : '立即购买' }}</text></view>
 		</view>
+		<!-- 确认订单（v4 商城-09 实物）/ 确认文脉兑换（v4 商城-08） -->
+		<view v-if="showConfirm" class="mask" @click="showConfirm = false">
+			<view class="sheet" :style="{ paddingBottom: bottomPad + 'px' }" @click.stop="">
+				<view class="sheet-head">
+					<text class="sheet-title">{{ isWenmai ? '确认文脉兑换' : '确认订单' }}</text>
+					<view class="fill" />
+					<text class="sheet-close" @click="showConfirm = false">✕</text>
+				</view>
+				<view v-if="isWenmai" class="sheet-tip"><text class="sheet-tip-text">ⓘ 数字藏品默认寄存 · 无需收货地址</text></view>
+				<view v-else class="sheet-box sheet-addr" @click="toAddress">
+					<text class="line-icon-text">⌖</text>
+					<text class="sheet-addr-text">{{ addrLabel }}</text>
+					<text class="arrow">›</text>
+				</view>
+				<view class="sheet-box">
+					<view class="sheet-goods">
+						<image class="sheet-img" :src="g.images.length > 0 ? g.images[0] : ''" mode="aspectFill" />
+						<view class="sheet-goods-info">
+							<text class="sheet-goods-name">{{ g.name }}</text>
+							<text class="sheet-goods-sub">{{ isWenmai ? `数字凭证 · ${g.creatorName} · 支付成功后显示编号` : `实物商品 · 标准款 · ${g.creatorName}` }}</text>
+						</view>
+					</view>
+					<view class="sheet-row"><text class="sheet-label">{{ isWenmai ? '交付方式' : '配送方式' }}</text><text class="sheet-value">{{ isWenmai ? '数字寄存' : '快递寄送' }}</text></view>
+					<view class="sheet-row"><text class="sheet-label">价格</text><text class="sheet-value">{{ isWenmai ? `${g.price} 文脉 / 份` : `¥${g.price}` }}</text></view>
+					<view v-if="!isWenmai" class="sheet-row" @click="chooseCoupon"><text class="sheet-label">优惠券</text><text class="sheet-value sheet-value-gray">{{ couponLabel }} ›</text></view>
+					<view class="sheet-row">
+						<text class="sheet-label">数量</text>
+						<view class="stepper">
+							<text class="step" @click="qty = Math.max(1, qty - 1)">−</text>
+							<text class="step-num">{{ qty }}</text>
+							<text class="step" @click="qty = Math.min(Math.max(1, g.stock), qty + 1)">+</text>
+						</view>
+					</view>
+				</view>
+				<view v-if="!isWenmai" class="pay pay-on">
+					<view class="pay-icon"><text class="line-icon-text">▭</text></view>
+					<view class="pay-info"><text class="pay-name">余额支付</text><text class="pay-sub">可用 ¥{{ balance }}</text></view>
+					<view class="radio-on"><text class="radio-mark">✓</text></view>
+				</view>
+				<view v-if="!isWenmai" class="pay pay-off">
+					<view class="pay-icon"><text class="pay-wx">◎</text></view>
+					<view class="pay-info"><text class="pay-name pay-name-off">微信支付</text><text class="pay-sub">暂未开通</text></view>
+					<view class="radio" />
+				</view>
+				<view class="agree" @click="agreed = !agreed">
+					<view :class="agreed ? 'check check-on' : 'check'"><text v-if="agreed" class="radio-mark">✓</text></view>
+					<text class="agree-text">我已阅读并同意</text>
+					<text class="agree-link" @click.stop="openTerms('terms')">《服务条款》</text>
+					<text class="agree-text">和</text>
+					<text class="agree-link" @click.stop="openTerms('purchase')">《购买须知》</text>
+				</view>
+				<view class="btn btn-full" @click="submitOrder"><text class="btn-text">{{ isWenmai ? `立即兑换 · ${totalText} 文脉` : `确认支付 · ¥${totalText}` }}</text></view>
+			</view>
+		</view>
 		<share-poster :show="showPoster" :image="posterImage" :title="detail?.name ?? ''" @close="showPoster = false" />
 	</view>
 </template>
@@ -115,7 +169,7 @@
 	import { getShopGoods, addToCart, getAddresses, createShopOrder, exchangeWenmai, addressText } from '@/api/shop.uts'
 	import { handleShopOrderResult, pickCoupon } from '@/utils/shop.uts'
 	import { errorMessage } from '@/utils/validate.uts'
-	import { requireLogin } from '@/utils/auth.uts'
+	import { requireLogin, authState } from '@/utils/auth.uts'
 	import { statusBarTop, SAFE_BOTTOM, rpx } from '@/utils/device.uts'
 
 	const statusBarHeight = statusBarTop()
@@ -204,32 +258,53 @@
 		})
 	}
 
-	/**
-	 * 立即购买（实物，需要收货地址）/ 立即兑换（文脉）：确认后下单，结果交给 handleShopOrderResult
-	 * 进入实物订单详情（待付款可付款；假数据模式为模拟支付）
-	 */
+	// 下单弹层（v4 商城-08 / 09）
+	const showConfirm = ref(false)
+	const qty = ref(1)
+	const agreed = ref(false)
+	const couponId = ref('')
+	const couponLabel = ref('暂无可用优惠券')
+	// 余额（登录信息里的资产余额）
+	const balance = computed((): string => authState.user?.assets.balance ?? '0.00')
+	// 合计金额（价格 × 数量）
+	const totalText = computed((): string => {
+		const v = parseFloat(g.value.price) * qty.value
+		return isNaN(v) ? g.value.price : (isWenmai.value ? `${Math.round(v)}` : v.toFixed(2))
+	})
+	// 协议
+	const openTerms = (t: string) => { uni.navigateTo({ url: `/pages/common/agreement?type=${t}` }) }
+	// 选优惠券
+	const chooseCoupon = () => {
+		pickCoupon(totalText.value).then((id: string) => {
+			couponId.value = id
+			couponLabel.value = id != '' ? '已选择优惠券' : '暂无可用优惠券'
+		})
+	}
+
+	// 立即购买 / 立即兑换：打开下单弹层
 	const onBuy = () => {
+		if (detail.value == null || buying || !requireLogin()) return
+		qty.value = 1
+		showConfirm.value = true
+	}
+
+	// 弹层确认：校验地址、协议后下单，结果交给 handleShopOrderResult
+	const submitOrder = () => {
 		const d = detail.value
-		if (d == null || buying || !requireLogin()) return
+		if (d == null || buying) return
 		const addr = address
 		if (!isWenmai.value && addr == null) { toAddress(); return }
-		uni.showModal({
-			title: isWenmai.value ? '确认兑换' : '确认购买',
-			content: isWenmai.value ? `使用 ${d.price} 文脉积分兑换「${d.name}」？` : `以 ¥${d.price} 购买「${d.name}」，寄送到 ${addrLabel.value}？`,
-			success: (res) => {
-				if (!res.confirm) return
-				buying = true
-				// 实物：先选优惠券（没有可用券直接跳过），再下单
-				const couponTask = isWenmai.value ? Promise.resolve('') : pickCoupon(d.price)
-				couponTask.then((couponId: string): Promise<any | null> => isWenmai.value ? exchangeWenmai(d, 1) : createShopOrder(d, 1, addr!, couponId)).then((data) => {
-					buying = false
-					handleShopOrderResult(data)
-				}).catch((e) => {
-					buying = false
-					const msg = errorMessage(e)
-					uni.showToast({ title: msg != '' ? msg : '下单失败', icon: 'none' })
-				})
-			}
+		if (!agreed.value) { uni.showToast({ title: '请先阅读并同意服务条款和购买须知', icon: 'none' }); return }
+		buying = true
+		const task: Promise<any | null> = isWenmai.value ? exchangeWenmai(d, qty.value) : createShopOrder(d, qty.value, addr!, couponId.value)
+		task.then((data) => {
+			buying = false
+			showConfirm.value = false
+			handleShopOrderResult(data)
+		}).catch((e) => {
+			buying = false
+			const msg = errorMessage(e)
+			uni.showToast({ title: msg != '' ? msg : '下单失败', icon: 'none' })
 		})
 	}
 
@@ -330,4 +405,44 @@
 	.bottom-num { font-size: 40rpx; font-weight: 700; color: $v2-text; }
 	.btn { height: 88rpx; padding: 0 48rpx; border-radius: $radius-pill; background-color: $v3-black; justify-content: center; }
 	.btn-text { font-size: 30rpx; font-weight: 700; color: $color-white; }
+	.mask { position: fixed; left: 0; top: 0; right: 0; bottom: 0; background-color: $v2-mask; justify-content: flex-end; }
+	.sheet { padding: 32rpx 28rpx 0; border-top-left-radius: $v2-radius-lg; border-top-right-radius: $v2-radius-lg; background-color: $v2-bg; }
+	.sheet-head { flex-direction: row; align-items: center; }
+	.sheet-title { font-size: 30rpx; font-weight: 700; color: $v2-text; }
+	.sheet-close { font-size: 32rpx; color: $v2-text-2; padding: 0 6rpx; }
+	.sheet-tip { margin-top: 20rpx; padding: 16rpx 20rpx; border-radius: 12rpx; background-color: $v2-card; }
+	.sheet-tip-text { font-size: 22rpx; color: $v2-text-2; }
+	.sheet-box { margin-top: 20rpx; padding: 24rpx; border-radius: $v2-radius-lg; background-color: $v2-card; }
+	.sheet-addr { flex-direction: row; align-items: center; }
+	.sheet-addr-text { flex: 1; margin-left: 16rpx; font-size: 24rpx; color: $v2-text; }
+	.sheet-goods { flex-direction: row; align-items: center; margin-bottom: 12rpx; }
+	.sheet-img { width: 96rpx; height: 96rpx; border-radius: 12rpx; background-color: $v2-line; }
+	.sheet-goods-info { flex: 1; margin-left: 20rpx; }
+	.sheet-goods-name { font-size: 26rpx; font-weight: 700; color: $v2-text; }
+	.sheet-goods-sub { margin-top: 6rpx; font-size: 20rpx; color: $v2-text-3; }
+	.sheet-row { flex-direction: row; align-items: center; justify-content: space-between; height: 56rpx; }
+	.sheet-label { font-size: 22rpx; color: $v2-text-2; }
+	.sheet-value { font-size: 22rpx; color: $v2-text; }
+	.sheet-value-gray { color: $v2-text-3; }
+	.stepper { flex-direction: row; align-items: center; border: 1rpx solid $v2-line; border-radius: 8rpx; }
+	.step { width: 48rpx; height: 44rpx; text-align: center; line-height: 44rpx; font-size: 26rpx; color: $v2-text-2; }
+	.step-num { width: 56rpx; height: 44rpx; text-align: center; line-height: 44rpx; font-size: 24rpx; color: $v2-text; border-left: 1rpx solid $v2-line; border-right: 1rpx solid $v2-line; }
+	.pay { margin-top: 20rpx; flex-direction: row; align-items: center; padding: 24rpx; border-radius: $v2-radius-lg; background-color: $v2-card; }
+	.pay-on { border: 2rpx solid $v2-text; }
+	.pay-off { border: 1rpx solid $v2-line; }
+	.pay-icon { width: 56rpx; height: 56rpx; border-radius: 12rpx; background-color: $v2-gold-bg; align-items: center; justify-content: center; }
+	.pay-wx { font-size: 26rpx; color: $v4-ok-text; }
+	.pay-info { flex: 1; margin-left: 20rpx; }
+	.pay-name { font-size: 26rpx; font-weight: 700; color: $v2-text; }
+	.pay-name-off { color: $v2-text-3; }
+	.pay-sub { margin-top: 4rpx; font-size: 20rpx; color: $v2-text-3; }
+	.radio { width: 34rpx; height: 34rpx; border-radius: 17rpx; border: 2rpx solid $v2-line; }
+	.radio-on { width: 34rpx; height: 34rpx; border-radius: 17rpx; background-color: $v2-text; align-items: center; justify-content: center; }
+	.radio-mark { font-size: 18rpx; color: $color-white; }
+	.agree { margin-top: 24rpx; flex-direction: row; align-items: center; flex-wrap: wrap; }
+	.check { width: 28rpx; height: 28rpx; border-radius: 6rpx; border: 1rpx solid $v2-text-3; align-items: center; justify-content: center; margin-right: 12rpx; }
+	.check-on { background-color: $v2-text; border-color: $v2-text; }
+	.agree-text { font-size: 22rpx; color: $v2-text-2; }
+	.agree-link { font-size: 22rpx; color: $v2-gold; }
+	.btn-full { margin-top: 24rpx; align-items: center; }
 </style>
