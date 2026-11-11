@@ -1,16 +1,26 @@
 <template>
-	<!-- 话题选择弹窗（design/话题选择.png）：#话题名 + 浏览量列表，点击选中。emit('select', 话题) -->
+	<!-- 话题选择弹窗（design/figma/v4 社区-05，前版 design/话题选择.png）：标题 + 说明、搜索框、#图标 + 话题名 + 浏览量 + 单选，点击选中。emit('select', 话题) -->
 	<view v-if="show" class="mask" @click="close">
 		<view class="sheet" :style="{ paddingBottom: bottomPad + 'px' }" @click.stop="noop">
 			<view class="head">
-				<text class="close" @click="close">×</text>
-				<text class="title">话题</text>
-				<view class="close-space" />
+				<view>
+					<text class="title">选择话题</text>
+					<text class="sub">选中后返回发布页，已填写内容会保留</text>
+				</view>
+				<text class="close" @click="close">✕</text>
+			</view>
+			<view class="search">
+				<text class="search-icon">⌕</text>
+				<input v-model="keyword" class="search-input" placeholder="搜索话题" placeholder-class="placeholder" />
 			</view>
 			<scroll-view class="list" direction="vertical">
-				<view v-for="t in topics" :key="t.id" class="row" @click="pick(t)">
-					<text class="name">#{{ t.name }}</text>
-					<text class="views">{{ t.views != '' ? `${t.views}次浏览` : '' }}</text>
+				<view v-for="t in shown" :key="t.id" class="row" @click="pick(t)">
+					<view class="hash"><text class="hash-text">#</text></view>
+					<view class="info">
+						<text class="name">#{{ t.name }}</text>
+						<text class="views">{{ t.views != '' ? `${t.views} 浏览` : '' }}</text>
+					</view>
+					<view :class="picked == t.id ? 'radio radio-on' : 'radio'"><text v-if="picked == t.id" class="radio-mark">✓</text></view>
 				</view>
 				<text v-if="status != ''" class="state" @click="load">{{ status }}</text>
 			</scroll-view>
@@ -24,6 +34,9 @@
 	import { SAFE_BOTTOM, rpx } from '@/utils/device.uts'
 
 	const props = defineProps<{ show: boolean }>()
+	// 搜索关键词、当前选中（选中后立即返回）
+	const keyword = ref('')
+	const picked = ref('')
 	const emit = defineEmits<{
 		(e: 'close'): void
 		(e: 'select', t: TopicInfo): void
@@ -50,7 +63,16 @@
 	// 关闭
 	const close = () => { emit('close') }
 	// 选中
-	const pick = (t: TopicInfo) => { emit('select', t) }
+	// 按关键词过滤的话题
+	const shown = computed((): TopicInfo[] => {
+		const k = keyword.value.trim()
+		return k == '' ? topics.value : topics.value.filter((t: TopicInfo): boolean => t.name.includes(k))
+	})
+	// 选中：打勾后返回
+	const pick = (t: TopicInfo) => {
+		picked.value = t.id
+		setTimeout(() => { emit('select', t) }, 150)
+	}
 
 	// 首次打开时加载
 	watch((): boolean => props.show, (v: boolean) => { if (v && topics.value.length == 0) load() })
@@ -58,14 +80,24 @@
 
 <style lang="scss">
 	.mask { position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 300; background-color: $color-sheet-mask; justify-content: flex-end; }
-	.sheet { background-color: $v2-card; border-top-left-radius: $v2-radius-lg; border-top-right-radius: $v2-radius-lg; padding: 24rpx 24rpx 0; }
-	.head { flex-direction: row; align-items: center; height: 70rpx; }
-	.close { width: 50rpx; font-size: $font-xl; color: $color-text-3; }
-	.close-space { width: 50rpx; }
-	.title { flex: 1; text-align: center; font-size: $font-md; color: $color-text; }
-	.list { height: 560rpx; }
-	.row { flex-direction: row; align-items: center; justify-content: space-between; height: 88rpx; border-bottom: 1rpx solid $color-bg-block; }
-	.name { font-size: $font-base; color: $color-text; }
-	.views { font-size: $font-sm; color: $color-text-4; }
-	.state { padding: 40rpx 0; text-align: center; font-size: $font-sm; color: $color-text-4; }
+	.sheet { height: 900rpx; padding: 28rpx 32rpx 0; border-top-left-radius: $v2-radius-lg; border-top-right-radius: $v2-radius-lg; background-color: $v2-card; }
+	.head { flex-direction: row; justify-content: space-between; }
+	.title { font-size: 32rpx; font-weight: 700; color: $v2-text; }
+	.sub { margin-top: 4rpx; font-size: 22rpx; color: $v2-text-3; }
+	.close { font-size: 30rpx; color: $v2-text-3; padding: 6rpx; }
+	.search { flex-direction: row; align-items: center; margin-top: 20rpx; height: 68rpx; padding: 0 24rpx; border-radius: $radius-pill; background-color: $v3-tile-bg; }
+	.search-icon { font-size: 28rpx; color: $v2-text-3; }
+	.search-input { flex: 1; margin-left: 10rpx; height: 68rpx; font-size: 26rpx; color: $v2-text; }
+	.placeholder { color: $v2-text-3; }
+	.list { flex: 1; margin-top: 12rpx; }
+	.row { flex-direction: row; align-items: center; padding: 20rpx 0; border-bottom: 1rpx solid $v2-line; }
+	.hash { width: 64rpx; height: 64rpx; border-radius: 12rpx; background-color: $v2-gold-bg; align-items: center; justify-content: center; }
+	.hash-text { font-size: 30rpx; font-weight: 700; color: $v2-gold; }
+	.info { flex: 1; margin-left: 18rpx; }
+	.name { font-size: 28rpx; font-weight: 700; color: $v2-text; }
+	.views { margin-top: 4rpx; font-size: 20rpx; color: $v2-text-3; }
+	.radio { width: 36rpx; height: 36rpx; border-radius: 18rpx; border: 2rpx solid $v2-line; align-items: center; justify-content: center; }
+	.radio-on { background-color: $v3-black; border-color: $v3-black; }
+	.radio-mark { font-size: 20rpx; color: $color-white; }
+	.state { padding: 40rpx 0; text-align: center; font-size: 24rpx; color: $v2-text-3; }
 </style>
