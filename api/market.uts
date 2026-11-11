@@ -194,7 +194,11 @@ function toConsignment(item: any): Consignment {
 		displaySerial: jStrAny(o, ['displaySerial', 'serialNo']),
 		image: jStrAny(o, ['image', 'coverUrl', 'collectionImage']),
 		price: jStrAny(o, ['price', 'mailingPrice', 'sellPrice']),
-		walletName: walletOf(o)
+		walletName: walletOf(o),
+		sellerId: jStrAny(o, ['sellerId', 'userId', 'ownerId']),
+		sellerName: jStrAny(o, ['sellerNickName', 'nickName', 'userName', 'ownerNickname']),
+		sellerAvatar: jStrAny(o, ['sellerAvatar', 'avatar', 'headImg']),
+		sellerLevel: jStrAny(o, ['sellerLevel', 'level', 'levelName'])
 	} as Consignment
 }
 
@@ -202,7 +206,7 @@ function toConsignment(item: any): Consignment {
 export async function getConsignments(collectionId: string, condition: number): Promise<Consignment[]> {
 	const demo = (): Consignment[] => {
 		const list: Consignment[] = []
-		for (let i = 0; i < 6; i++) list.push({ id: `demo${100 + i}`, itemName: '西汉青铜器', displaySerial: `AC2343#00${i + 1}/900`, image: MOCK_IMG, price: `${188 + i * 6}.00`, walletName: '汇付钱包' } as Consignment)
+		for (let i = 0; i < 6; i++) list.push({ id: `demo${100 + i}`, itemName: '西汉青铜器', displaySerial: `AC2343#00${i + 1}/900`, image: MOCK_IMG, price: `${188 + i * 6}.00`, walletName: '汇付钱包', sellerId: '', sellerName: '', sellerAvatar: '', sellerLevel: '' } as Consignment)
 		if (condition == 2) list.reverse()
 		return list
 	}
@@ -401,8 +405,8 @@ export async function getDealRecords(collectionId: string, name: string): Promis
 // 某用户寄售中的藏品（他人主页「藏品」Tab）：GET /api/market/userConsignments?userId=（后端待补，MOCK_PENDING 时返回空）
 export async function getUserConsignments(userId: string): Promise<Consignment[]> {
 	const demo = (): Consignment[] => [
-		{ id: 'demo501', itemName: '西汉青铜器', displaySerial: 'AC#12/2340', image: MOCK_IMG, price: '199.00', walletName: '汇付钱包' } as Consignment,
-		{ id: 'demo502', itemName: '青花缠枝瓶', displaySerial: 'AC#33/1000', image: MOCK_IMG, price: '288.00', walletName: '汇付钱包' } as Consignment
+		{ id: 'demo501', itemName: '西汉青铜器', displaySerial: 'AC#12/2340', image: MOCK_IMG, price: '199.00', walletName: '汇付钱包', sellerId: '', sellerName: '', sellerAvatar: '', sellerLevel: '' } as Consignment,
+		{ id: 'demo502', itemName: '青花缠枝瓶', displaySerial: 'AC#33/1000', image: MOCK_IMG, price: '288.00', walletName: '汇付钱包', sellerId: '', sellerName: '', sellerAvatar: '', sellerLevel: '' } as Consignment
 	]
 	if (MOCK_PENDING) return await delay<Consignment[]>(fillList<Consignment>([] as Consignment[], demo))
 	return fillList<Consignment>(rawPage(await get(`/api/market/userConsignments?userId=${userId}`, null)).items.map((x: any): Consignment => toConsignment(x)), demo)

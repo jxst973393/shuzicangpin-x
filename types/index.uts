@@ -567,6 +567,10 @@ export type Consignment = {
 	image: string
 	price: string
 	walletName: string // 支持的收款钱包（如 智付钱包）
+	sellerId: string // 持有者（寄售人）用户 ID（字段待后端补，空则不显示持有者行）
+	sellerName: string
+	sellerAvatar: string
+	sellerLevel: string // 等级，如 LV6
 }
 
 // 求购单（GET /api/market/itemPurchaseList?id=）
