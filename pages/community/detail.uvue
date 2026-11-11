@@ -1,8 +1,8 @@
 <template>
-	<!-- 帖子详情（design/帖子详情.png、帖子详情分享.png）：帖子（复用 post-item）+ 全部回复 + 底部评论输入
+	<!-- 帖子详情（design/figma/v4 社区-01 / 10~12：标题「xx 的动态」、全部回复 N + 按热度、底部输入栏；前版 design/帖子详情.png）：帖子（复用 post-item）+ 全部回复 + 底部评论输入
 	     参数 id：帖子 ID；入口：社区列表点帖子 / 评论按钮 -->
 	<view class="page" :style="{ paddingBottom: (inputBarHeight + bottomPad) + 'px' }">
-		<page-nav title="详情">
+		<page-nav :title="navTitle">
 			<template v-slot:right>
 				<text v-if="post != null" :class="postV.favorited ? 'nav-icon nav-icon-on' : 'nav-icon'" @click="onFavorite">{{ postV.favorited ? '★' : '☆' }}</text>
 				<text v-if="post != null" class="nav-icon" @click="onMore">···</text>
@@ -14,12 +14,13 @@
 		</view>
 
 		<view v-else>
-			<post-item :item="post!" :show-time-in-head="true" @user="openProfile" @follow="onFollow" @like="onLike" @comment="focusComment" />
+			<post-item :item="postV" :show-time-in-head="true" @user="openProfile" @follow="onFollow" @like="onLike" @comment="focusComment" />
 
 			<!-- 全部回复 -->
 			<view class="comments-head">
-				<text class="comments-title">全部回复</text>
-				<text class="comments-count">{{ post!.commentCount }}</text>
+				<text class="comments-title">全部回复 {{ postV.commentCount }}</text>
+				<view class="fill" />
+				<text class="comments-sort">按热度</text>
 			</view>
 			<view v-for="c in comments" :key="c.id" :class="c.rootId != c.id ? 'comment comment-reply' : 'comment'">
 				<image class="c-avatar" :src="c.avatar" mode="aspectFill" @click="openUser(c.userId)" />
@@ -75,6 +76,12 @@
 
 	let postId = ''
 	const post = ref<Post | null>(null)
+	// 标题：自己的帖子「我的动态」，别人的「xx 的动态」
+	const navTitle = computed((): string => {
+		const p = post.value
+		if (p == null) return '详情'
+		return p.isSelf ? '我的动态' : `${p.author.name} 的动态`
+	})
 	// 模板用的非空数据（模板里禁止 post! 强制解包，iOS 会闪退；只在 post 不为空的 v-if 里使用）
 	const postV = computed((): Post => post.value ?? ({ id: '', author: { id: '', name: '', avatar: '', verified: false, followed: false } as Author, title: '', content: '', images: [] as string[], topic: null, timeText: '', commentCount: 0, likeCount: 0, liked: false, favoriteCount: 0, favorited: false, hot: false, isSelf: false } as Post))
 	// 帖子加载状态（list-status 用）：loading | error
@@ -326,4 +333,6 @@
 	.send { margin-left: 14rpx; height: 64rpx; padding: 0 26rpx; border-radius: $radius-pill; background-color: $color-primary; justify-content: center; }
 	.send-disabled { background-color: $color-disabled; }
 	.send-text { font-size: $font-base; color: $color-white; }
+	.fill { flex: 1; }
+	.comments-sort { font-size: 22rpx; color: $v2-text-3; }
 </style>
