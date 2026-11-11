@@ -1,80 +1,78 @@
 <template>
-	<!-- 任务中心 / 签到中心（design/每日任务.png）：我的积分、连续签到 + 7 天签到格、每日任务（签到）；其余任务走 getTasks（后端待补，MOCK_PENDING 切换）
-	     参数 mode：sign 签到中心（只显示签到格和每日签到）/ task 任务中心（只显示任务列表）/ 不传显示全部
-	     入口：「我的」会员中心的「任务中心」（mode=task）、「签到中心」（mode=sign）；侧边栏「每日任务」、等级标签（全部） -->
+	<!-- 任务中心 / 签到中心（design/figma/v4 我的-25）：顶部「已连续签到 N 天」+ 当月签到日历（按连续天数推算已签日期）+ 今日签到按钮；「做任务 赚奖励」任务列表
+	     右上「奖励明细」进入文脉积分记录。参数 mode：sign 只看签到 / task 只看任务 / 不传全部
+	     数据：签到 /api/sign/info、/api/sign/doSign；任务 /api/task/list（后端待补，MOCK_PENDING 切换） -->
 	<view class="page">
-		<view class="top" :style="{ paddingTop: statusBarHeight + 'px' }">
-			<view class="nav">
-				<view class="back" @click="back"><image class="back-img" src="/static/images/common/icon-back-white.png" mode="aspectFit" /></view>
-				<text class="nav-title">{{ mode == 'sign' ? '签到中心' : '任务中心' }}</text>
-				<view class="back" />
-			</view>
-			<view class="points-row">
-				<image class="coin" src="/static/images/task/coin.png" mode="aspectFit" />
-				<text class="points-label">我的积分</text>
-			</view>
-			<text class="points">{{ info != null ? infoV.points : '--' }}</text>
-			<image class="calendar" src="/static/images/task/calendar.png" mode="aspectFit" />
-		</view>
+		<page-nav :title="mode == 'sign' ? '签到中心' : '任务中心'">
+			<template v-slot:right>
+				<text class="nav-link" @click="toDetail">奖励明细</text>
+			</template>
+		</page-nav>
 
 		<view v-if="info == null && loadError" class="state" @click="load">
 			<text class="state-text">加载失败，点击重试</text>
 		</view>
 
-		<!-- 内容整体上移压在头图上：负边距放在这一层（子元素超出父容器会被裁切，所以不能放在签到卡片上） -->
-		<view v-if="info != null" class="content">
-			<!-- 签到卡片 -->
-			<view v-if="mode != 'task'" class="sign-card">
-				<view class="sign-title">
-					<text class="sign-title-text">已连续签到</text>
-					<text class="sign-title-num">{{ infoV.continuousDays }}</text>
-					<text class="sign-title-text">天</text>
-				</view>
-				<view class="days">
-					<view v-for="(d, i) in infoV.days" :key="i" class="day">
-						<view :class="dayClass(d, i)">
-							<text :class="i == 6 ? 'day-reward day-reward-big' : 'day-reward'">+{{ d.reward }}</text>
-							<image class="day-coin" :src="dayCoin(d, i)" mode="aspectFit" />
-						</view>
-						<text class="day-label">{{ dayLabel(d) }}</text>
+		<!-- 签到日历 -->
+		<view v-if="info != null && mode != 'task'" class="sign">
+			<view class="sign-head">
+				<text class="sign-title">已连续签到</text>
+				<text class="sign-num">{{ infoV.continuousDays }}</text>
+				<text class="sign-title">天</text>
+				<view class="fill" />
+				<text class="sign-points">积分 {{ infoV.points }}</text>
+			</view>
+			<view class="month-row">
+				<text class="month">{{ monthTitle }}</text>
+				<view class="fill" />
+				<text class="month-sum">本月已签 </text>
+				<text class="month-sum month-sum-num">{{ monthSigned }}</text>
+				<text class="month-sum"> / {{ daysInMonth }} 天</text>
+			</view>
+			<view class="weeks">
+				<text v-for="w in WEEK" :key="w" class="week">{{ w }}</text>
+			</view>
+			<view class="days">
+				<view v-for="c in cells" :key="c.key" class="cell">
+					<view v-if="c.day > 0" :class="c.signed ? (c.today ? 'dot dot-today' : 'dot dot-signed') : (c.today ? 'dot dot-now' : 'dot')">
+						<text :class="c.signed ? 'dot-text dot-text-on' : 'dot-text'">{{ c.day }}</text>
+						<text v-if="c.signed" class="dot-mark">✓</text>
 					</view>
 				</view>
 			</view>
+			<view :class="infoV.todaySigned || signing ? 'sign-btn sign-btn-done' : 'sign-btn'" @click="onSign">
+				<text :class="infoV.todaySigned || signing ? 'sign-btn-text sign-btn-text-done' : 'sign-btn-text'">{{ infoV.todaySigned ? '今日已签到' : (signing ? '签到中…' : `立即签到 +${todayReward}`) }}</text>
+			</view>
+		</view>
 
-			<!-- 每日任务 -->
-			<view class="task-card">
-				<text class="task-title">{{ mode == 'sign' ? '每日签到' : '每日任务' }}</text>
-				<view class="task">
-					<view class="task-info">
-						<view class="task-name-row">
-							<text class="task-name">每日签到</text>
-							<view class="task-reward">
-								<image class="task-coin" src="/static/images/task/coin.png" mode="aspectFit" />
-								<text class="task-reward-text">+{{ todayReward }}</text>
-							</view>
-						</view>
-						<text class="task-desc">{{ infoV.todaySigned ? '今日已签到，明天再来' : '每天签到领取积分，连续签到奖励更多' }}</text>
+		<!-- 做任务 赚奖励 -->
+		<view v-if="info != null || mode == 'task'" class="tasks">
+			<text class="tasks-title">{{ mode == 'sign' ? '每日签到' : '做任务 赚奖励' }}</text>
+			<view class="task">
+				<view class="task-icon"><text class="task-icon-text">▣</text></view>
+				<view class="task-info">
+					<view class="task-name-row">
+						<text class="task-name">每日签到</text>
+						<view class="chip"><text class="chip-text">+{{ todayReward }} 积分</text></view>
 					</view>
-					<view :class="infoV.todaySigned || signing ? 'task-btn task-btn-done' : 'task-btn'" @click="onSign">
-						<text :class="infoV.todaySigned ? 'task-btn-text task-btn-text-done' : 'task-btn-text'">{{ infoV.todaySigned ? '已完成' : (signing ? '签到中' : '去签到') }}</text>
-					</view>
+					<text class="task-desc">{{ infoV.todaySigned ? '今日已签到，明天再来' : '每天签到领取积分，连续签到奖励更多' }}</text>
 				</view>
-				<view v-for="t in shownTasks" :key="t.id" class="task">
-					<view class="task-info">
-						<view class="task-name-row">
-							<text class="task-name">{{ t.name }}</text>
-							<view class="task-reward">
-								<image class="task-coin" src="/static/images/task/coin.png" mode="aspectFit" />
-								<text class="task-reward-text">+{{ t.reward }}</text>
-							</view>
-						</view>
-						<text class="task-desc">{{ t.desc }}（{{ t.progress }}/{{ t.target }}）</text>
+				<view :class="infoV.todaySigned ? 'tbtn tbtn-done' : 'tbtn tbtn-gold'" @click="onSign"><text :class="infoV.todaySigned ? 'tbtn-text tbtn-text-done' : 'tbtn-text tbtn-text-dark'">{{ infoV.todaySigned ? '已完成' : '去签到' }}</text></view>
+			</view>
+			<view v-for="t in shownTasks" :key="t.id" class="task">
+				<view class="task-icon"><text class="task-icon-text">◇</text></view>
+				<view class="task-info">
+					<view class="task-name-row">
+						<text class="task-name">{{ t.name }}</text>
+						<view class="chip"><text class="chip-text">+{{ t.reward }} 积分</text></view>
 					</view>
-					<view :class="t.status == 2 ? 'task-btn task-btn-done' : 'task-btn'" @click="onTask(t)">
-						<text :class="t.status == 2 ? 'task-btn-text task-btn-text-done' : 'task-btn-text'">{{ t.status == 2 ? '已领取' : (t.status == 1 ? '领取' : '去完成') }}</text>
-					</view>
+					<text class="task-desc">{{ t.desc }} · {{ t.progress }}/{{ t.target }}</text>
+				</view>
+				<view :class="t.status == 2 ? 'tbtn tbtn-done' : (t.status == 1 ? 'tbtn tbtn-gold' : 'tbtn tbtn-dark')" @click="onTask(t)">
+					<text :class="t.status == 2 ? 'tbtn-text tbtn-text-done' : (t.status == 1 ? 'tbtn-text tbtn-text-dark' : 'tbtn-text')">{{ t.status == 2 ? '已领取' : (t.status == 1 ? '领取' : '去完成') }}</text>
 				</view>
 			</view>
+			<text v-if="mode != 'sign' && tasks.length == 0" class="tasks-empty">更多任务即将上线</text>
 		</view>
 	</view>
 </template>
@@ -82,10 +80,8 @@
 <script setup lang="uts">
 	import { SignInfo, SignDay, TaskItem } from '@/types/index.uts'
 	import { getSignInfo, doSign, getTasks, claimTask } from '@/api/task.uts'
-	import { statusBarTop } from '@/utils/device.uts'
 	import { toast, errorMessage } from '@/utils/validate.uts'
 
-	const statusBarHeight = statusBarTop()
 	const info = ref<SignInfo | null>(null)
 	// 模板用的非空数据（模板里禁止 info! 强制解包，iOS 会闪退；只在 info 不为空的 v-if 里使用）
 	const infoV = computed((): SignInfo => info.value ?? ({ points: 0, continuousDays: 0, todaySigned: false, days: [] as SignDay[] } as SignInfo))
@@ -100,6 +96,32 @@
 
 	// 返回上一页
 	const back = () => { uni.navigateBack({}) }
+
+	// 日历格（day 0 为月初前的空格）
+	type DayCell = { key: string, day: number, signed: boolean, today: boolean }
+	const WEEK: string[] = ['日', '一', '二', '三', '四', '五', '六']
+	const now = new Date()
+	const daysInMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate()
+	const monthTitle = `${now.getFullYear()}年${now.getMonth() + 1}月`
+	// 当月日历：按连续签到天数从今天（未签则昨天）往前推算已签日期
+	const cells = computed((): DayCell[] => {
+		const list: DayCell[] = []
+		const first = new Date(now.getFullYear(), now.getMonth(), 1).getDay()
+		for (let i = 0; i < first; i++) list.push({ key: `e${i}`, day: 0, signed: false, today: false } as DayCell)
+		const today = now.getDate()
+		const i0 = info.value
+		const n = i0 != null ? i0.continuousDays : 0
+		const end = i0 != null && i0.todaySigned ? today : today - 1
+		for (let d = 1; d <= daysInMonth; d++) {
+			const signed = d <= end && d > end - n
+			list.push({ key: `d${d}`, day: d, signed: signed, today: d == today } as DayCell)
+		}
+		return list
+	})
+	// 本月已签天数
+	const monthSigned = computed((): number => cells.value.filter((c: DayCell): boolean => c.signed).length)
+	// 奖励明细：文脉积分记录
+	const toDetail = () => { uni.navigateTo({ url: '/pages/wenmai/points' }) }
 
 	// 签到格样式：已签灰色；待签（今天及以后）浅红描边；第 7 天大奖为红色渐变
 	const dayClass = (d: SignDay, i: number): string => {
@@ -191,52 +213,52 @@
 </script>
 
 <style lang="scss">
-	.page { background-color: $color-task-top-end; padding-bottom: 60rpx; }
-	.top { height: 640rpx; background-image: linear-gradient(to bottom, $color-task-top, $color-task-top-end); padding-left: 32rpx; }
-	.nav { height: 88rpx; flex-direction: row; align-items: center; justify-content: space-between; margin-left: -32rpx; }
-	.back { width: 96rpx; height: 88rpx; align-items: center; justify-content: center; }
-	.back-img { width: 30rpx; height: 42rpx; }
-	.nav-title { font-size: $font-md; color: $color-white; }
-	.points-row { margin-top: 30rpx; flex-direction: row; align-items: center; }
-	.coin { width: 44rpx; height: 44rpx; }
-	.points-label { margin-left: 12rpx; font-size: $font-base; color: $color-white; }
-	.points { margin-top: 10rpx; font-size: 80rpx; font-weight: 700; color: $color-white; }
-	.calendar { position: absolute; right: 70rpx; top: 260rpx; width: 200rpx; height: 180rpx; }
-	.state { padding: 60rpx 0; align-items: center; }
-	.state-text { font-size: $font-base; color: $color-text-3; }
-
-	/* 签到卡片 */
-	.content { margin-top: -290rpx; z-index: 2; overflow: visible; }
-	.sign-card { margin: 0 30rpx 0; padding: 40rpx 24rpx 30rpx; background-color: $color-bg; border-radius: $radius-xl; }
-	.sign-title { flex-direction: row; align-items: center; padding-left: 14rpx; }
-	.sign-title-text { font-size: $font-lg; font-weight: 700; color: $color-text; }
-	.sign-title-num { font-size: $font-lg; font-weight: 700; color: $color-primary; }
-	.days { margin-top: 36rpx; flex-direction: row; justify-content: space-between; }
-	.day { align-items: center; }
-	.day-box { width: 80rpx; height: 138rpx; border-radius: 40rpx; align-items: center; justify-content: space-around; padding: 10rpx 0; }
-	.day-box-done { background-color: $color-task-day-done; border: 2rpx solid $color-border; }
-	.day-box-todo { background-color: $color-bg-block; }
-	.day-box-today { background-color: $color-task-day-todo; border: 2rpx solid $color-primary; }
-	.day-box-big { background-image: linear-gradient(to bottom, $color-task-day-big-start, $color-task-day-big-end); }
-	.day-reward { font-size: $font-sm; color: $color-text-2; }
-	.day-reward-big { color: $color-white; }
-	.day-coin { width: 44rpx; height: 44rpx; }
-	.day-label { margin-top: 10rpx; font-size: $font-sm; color: $color-text-3; }
-
-	/* 每日任务 */
-	.task-card { margin: 26rpx 30rpx 0; padding: 30rpx 24rpx 20rpx; background-color: $color-bg; border-radius: $radius-xl; }
-	.task-title { font-size: $font-md; color: $color-text-2; }
-	.task { flex-direction: row; align-items: center; padding: 30rpx 0; border-bottom: 1rpx solid $color-bg-block; }
-	.task-info { flex: 1; }
+	.page { flex: 1; background-color: $v2-bg; padding-bottom: 60rpx; }
+	.fill { flex: 1; }
+	.nav-link { font-size: 26rpx; color: $v2-text-2; padding: 0 14rpx; }
+	.state { padding: 120rpx 0; align-items: center; }
+	.state-text { font-size: 26rpx; color: $v2-text-3; }
+	.sign { margin: 16rpx 24rpx 0; padding: 32rpx 28rpx; border-radius: $v2-radius-lg; background-image: linear-gradient(to bottom, $v3-wallet-bg, $v2-card); }
+	.sign-head { flex-direction: row; align-items: flex-end; }
+	.sign-title { font-size: 32rpx; font-weight: 700; color: $v2-text; }
+	.sign-num { margin: 0 8rpx; font-size: 40rpx; font-weight: 700; color: $v2-gold; }
+	.sign-points { font-size: 22rpx; color: $v2-text-2; }
+	.month-row { flex-direction: row; align-items: center; margin-top: 24rpx; }
+	.month { font-size: 26rpx; font-weight: 700; color: $v2-text; }
+	.month-sum { font-size: 22rpx; color: $v2-text-2; }
+	.month-sum-num { color: $v2-gold; font-weight: 700; }
+	.weeks { flex-direction: row; margin-top: 20rpx; }
+	.week { flex: 1; text-align: center; font-size: 22rpx; color: $v2-text-3; }
+	.days { flex-direction: row; flex-wrap: wrap; margin-top: 8rpx; }
+	.cell { width: 92rpx; height: 84rpx; align-items: center; justify-content: center; }
+	.dot { width: 60rpx; height: 60rpx; border-radius: 30rpx; align-items: center; justify-content: center; }
+	.dot-signed { background-color: $v2-gold-light; }
+	.dot-today { background-color: $v2-gold; }
+	.dot-now { border: 2rpx solid $v2-gold; }
+	.dot-text { font-size: 26rpx; color: $v2-text; }
+	.dot-text-on { font-weight: 700; color: $v2-dark; }
+	.dot-mark { position: absolute; right: -4rpx; bottom: -4rpx; width: 24rpx; height: 24rpx; line-height: 24rpx; text-align: center; border-radius: 12rpx; background-color: $v2-dark; font-size: 14rpx; color: $color-white; }
+	.sign-btn { margin-top: 24rpx; height: 84rpx; border-radius: $radius-pill; background-color: $v3-black; align-items: center; justify-content: center; }
+	.sign-btn-done { background-color: $v3-chip-bg; }
+	.sign-btn-text { font-size: 28rpx; font-weight: 700; color: $color-white; }
+	.sign-btn-text-done { color: $v2-text-3; font-weight: 400; }
+	.tasks { margin: 24rpx 24rpx 0; padding: 32rpx 28rpx 8rpx; border-radius: $v2-radius-lg; background-color: $v2-card; }
+	.tasks-title { font-size: 32rpx; font-weight: 700; color: $v2-text; margin-bottom: 8rpx; }
+	.tasks-empty { padding: 32rpx 0; text-align: center; font-size: 24rpx; color: $v2-text-3; }
+	.task { flex-direction: row; align-items: center; padding: 24rpx 0; border-bottom: 1rpx solid $v2-line; }
+	.task-icon { width: 72rpx; height: 72rpx; border-radius: 36rpx; background-color: $v2-gold-bg; align-items: center; justify-content: center; }
+	.task-icon-text { font-size: 30rpx; color: $v2-gold; }
+	.task-info { flex: 1; margin-left: 20rpx; }
 	.task-name-row { flex-direction: row; align-items: center; }
-	.task-name { font-size: $font-md; color: $color-text; }
-	.task-reward { margin-left: 14rpx; flex-direction: row; align-items: center; padding: 2rpx 14rpx; border-radius: $radius-pill; background-color: $color-bg-block; }
-	.task-coin { width: 28rpx; height: 28rpx; }
-	.task-reward-text { margin-left: 6rpx; font-size: $font-sm; color: $color-text-3; }
-	.task-desc { margin-top: 10rpx; font-size: $font-sm; color: $color-text-4; }
-	.task-btn { height: 56rpx; padding: 0 22rpx; border-radius: $radius-pill; background-color: $color-task-btn-bg; justify-content: center; }
-	.task-btn-done { background-color: $color-bg-block; }
-	.task-btn-text { font-size: $font-sm; color: $color-primary; white-space: nowrap; }
-	.task-btn-text-done { color: $color-text-4; }
-	.task-more { padding: 26rpx 0 10rpx; text-align: center; font-size: $font-sm; color: $color-text-4; }
+	.task-name { font-size: 28rpx; font-weight: 700; color: $v2-text; }
+	.chip { margin-left: 12rpx; padding: 2rpx 12rpx; border-radius: $radius-pill; background-color: $v2-gold-bg; }
+	.chip-text { font-size: 20rpx; color: $v3-wallet-text; }
+	.task-desc { margin-top: 6rpx; font-size: 22rpx; color: $v2-text-3; }
+	.tbtn { height: 60rpx; padding: 0 30rpx; border-radius: $radius-pill; justify-content: center; }
+	.tbtn-gold { background-color: $v2-gold-light; }
+	.tbtn-dark { background-color: $v3-black; }
+	.tbtn-done { background-color: $v3-chip-bg; }
+	.tbtn-text { font-size: 24rpx; font-weight: 700; color: $color-white; white-space: nowrap; }
+	.tbtn-text-dark { color: $v2-dark; }
+	.tbtn-text-done { color: $v2-text-3; font-weight: 400; }
 </style>
