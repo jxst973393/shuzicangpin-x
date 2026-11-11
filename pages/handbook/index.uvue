@@ -1,17 +1,25 @@
 <template>
-	<!-- 藏品图鉴（design/藏品图鉴.png）：顶部系列切换，中间图鉴卡片左右滑动（未拥有的显示「未点亮」），底部拥有数量与点亮比例；「我的」页「藏品图鉴」进入 -->
-	<view class="page" :style="{ minHeight: windowHeight + 'px' }">
-		<image class="cloud-top" src="/static/images/handbook/cloud-top.png" mode="aspectFill" />
-		<image class="cloud-bottom" src="/static/images/handbook/cloud-bottom.png" mode="aspectFill" />
-
-		<view class="back" :style="{ marginTop: statusBarHeight + 'px' }" @click="back">
-			<image class="back-img" src="/static/images/common/icon-back.png" mode="aspectFit" />
+	<!-- 藏品图鉴（design/figma/v4 我的-27，前版 design/藏品图鉴.png）：深色整页；标题「藏品图鉴」+「xx 系列 · 已点亮 a / b」+ 已拥有件数；
+	     系列时间轴（圆点 + 名称，选中放大）；两列卡片（已点亮显示图 + 编号数，未点亮灰暗 + 锁 + 「未点亮」）。入口：「我的」常用功能「图鉴」 -->
+	<view class="page" :style="{ minHeight: windowHeight + 'px', paddingTop: statusBarHeight + 'px' }">
+		<view class="nav">
+			<view class="back" @click="back"><image class="back-img" src="/static/images/common/icon-back-white.png" mode="aspectFit" /></view>
+		</view>
+		<view class="head">
+			<text class="head-title">藏品图鉴</text>
+			<view class="head-line">
+				<text class="head-sub">{{ seriesName }} · 已点亮 {{ litCount }} / {{ items.length }}</text>
+				<view class="own"><text class="own-text">● 已拥有 {{ ownTotal }} 件</text></view>
+			</view>
 		</view>
 
-		<!-- 系列切换 -->
+		<!-- 系列时间轴 -->
 		<scroll-view class="series" direction="horizontal" :show-scrollbar="false">
-			<view v-for="c in categories" :key="c.id" :class="c.id == currentId ? 'series-item series-item-active' : 'series-item'" @click="selectCategory(c)">
-				<text :class="c.id == currentId ? 'series-text series-text-active' : 'series-text'">{{ c.name }}</text>
+			<view class="series-track">
+				<view v-for="c in categories" :key="c.id" class="series-item" @click="selectCategory(c)">
+					<view :class="c.id == currentId ? 'series-dot series-dot-on' : 'series-dot'" />
+					<text :class="c.id == currentId ? 'series-text series-text-on' : 'series-text'">{{ shortName(c.name) }}</text>
+				</view>
 			</view>
 		</scroll-view>
 
@@ -21,31 +29,21 @@
 		</view>
 		<view v-else-if="items.length == 0" class="state"><text class="state-text">该系列暂无图鉴藏品</text></view>
 
-		<view v-else>
-			<!-- 图鉴卡片：一屏一张，两侧露出相邻卡片 -->
-			<swiper :key="`${currentId}-${items.length}`" class="cards" previous-margin="110rpx" next-margin="110rpx" :current="itemIndex" @change="onItemChange">
-				<swiper-item v-for="it in items" :key="it.id">
-					<view class="card">
-						<view class="card-inner">
-							<!-- 藏品名竖排标签 -->
-							<view class="name-tag">
-								<text v-for="(ch, ci) in nameChars(it.name)" :key="ci" class="name-char">{{ ch }}</text>
-							</view>
-							<image class="card-img" :src="it.image" mode="aspectFit" />
-							<view v-if="!it.owned" class="unlit">
-								<text class="unlit-text">未点亮</text>
-							</view>
-						</view>
-						<!-- 「进入」菱形按钮：外层旋转 45 度，文字反向旋转回正 -->
-						<view class="enter" @click="onEnter(it)">
-							<text class="enter-text">进入</text>
-						</view>
+		<view v-else class="grid">
+			<view v-for="(it, i) in items" :key="it.id" :class="i % 2 == 1 ? 'card card-right' : 'card'" @click="onEnter(it)">
+				<view class="card-img-box">
+					<image :class="it.owned ? 'card-img' : 'card-img card-img-off'" :src="it.image" mode="aspectFill" />
+					<view v-if="!it.owned" class="lock">
+						<view class="lock-circle"><text class="lock-icon">🔒</text></view>
+						<text class="lock-text">未点亮</text>
 					</view>
-				</swiper-item>
-			</swiper>
-
-			<text class="own">我拥有{{ seriesShortName }}数量{{ ownTotal }}件</text>
-			<text class="lit">已点亮{{ litPercent }}%已发行的{{ seriesShortName }}藏品</text>
+				</view>
+				<view class="card-body">
+					<text :class="it.owned ? 'card-name' : 'card-name card-name-off'">{{ it.name }}</text>
+					<view v-if="it.owned" class="count"><text class="count-text">持有 {{ it.ownCount > 0 ? it.ownCount : 1 }} 份</text></view>
+					<view v-else class="count count-off"><text class="count-text count-text-off">获取后点亮</text></view>
+				</view>
+			</view>
 		</view>
 	</view>
 </template>
@@ -90,14 +88,18 @@
 		return Math.round(lit * 100 / total)
 	})
 
-	// 藏品名拆成单字，竖排显示（最多 4 个字）
-	const nameChars = (name: string): string[] => name.substring(0, 4).split('')
+	// 当前系列名、已点亮数量
+	const seriesName = computed((): string => {
+		const c = categories.value.find((x: HandbookCategory): boolean => x.id == currentId.value)
+		return c == null ? '' : c.name
+	})
+	const litCount = computed((): number => items.value.filter((it: HandbookItem): boolean => it.owned).length)
+	// 时间轴上的系列名（去掉「系列」二字）
+	const shortName = (name: string): string => name.replace('系列', '')
 
 	// 返回上一页
 	const back = () => { uni.navigateBack({}) }
 
-	// 卡片滑动时记录当前位置
-	const onItemChange = (e: UniSwiperChangeEvent) => { itemIndex.value = e.detail.current }
 
 	// 「进入」：已拥有 → 我的编号列表；未拥有 → 藏品详情（可购买）
 	const onEnter = (it: HandbookItem) => {
@@ -160,33 +162,40 @@
 </script>
 
 <style lang="scss">
-	.page { background-color: $color-handbook-bg; }
-	.cloud-top { position: absolute; left: 0; top: 0; width: 750rpx; height: 230rpx; }
-	.cloud-bottom { position: absolute; left: 0; bottom: 0; width: 750rpx; height: 244rpx; }
+	.page { background-image: linear-gradient(to bottom, $v2-dark-2, $v2-dark); padding-bottom: 60rpx; }
+	.nav { height: 88rpx; }
 	.back { width: 96rpx; height: 88rpx; align-items: center; justify-content: center; }
 	.back-img { width: 30rpx; height: 42rpx; }
-
-	/* 系列 */
-	.series { margin-top: 20rpx; width: 100%; height: 100rpx; flex-direction: row; padding: 0 20rpx; }
-	.series-item { height: 76rpx; padding: 0 44rpx; margin: 12rpx 14rpx 0; border-radius: 16rpx; border: 2rpx solid $color-handbook-gold; background-color: $color-handbook-gold-light; justify-content: center; }
-	.series-item-active { height: 88rpx; margin-top: 6rpx; border-width: 4rpx; }
-	.series-text { font-size: $font-md; color: $color-handbook-text; white-space: nowrap; }
-	.series-text-active { font-size: $font-lg; font-weight: 700; }
-
-	.state { height: 800rpx; align-items: center; justify-content: center; }
-	.state-text { font-size: $font-base; color: $v2-text-3; }
-
-	/* 图鉴卡片 */
-	.cards { margin-top: 70rpx; height: 860rpx; }
-	.card { margin: 0 12rpx; height: 860rpx; align-items: center; overflow: visible; }
-	.card-inner { width: 506rpx; height: 760rpx; border: 3rpx solid $color-handbook-gold; border-radius: 40rpx; background-color: $color-handbook-card; align-items: center; justify-content: center; }
-	.name-tag { position: absolute; top: 56rpx; right: 40rpx; width: 64rpx; padding: 14rpx 0; background-color: $color-handbook-gold-light; border: 2rpx solid $color-handbook-gold; align-items: center; }
-	.name-char { font-size: $font-lg; color: $color-handbook-text; line-height: 48rpx; }
-	.card-img { width: 330rpx; height: 395rpx; margin-top: 80rpx; }
-	.unlit { position: absolute; left: 0; top: 0; right: 0; bottom: 0; border-radius: 40rpx; background-color: $color-handbook-unlit; align-items: center; justify-content: center; }
-	.unlit-text { font-size: $font-lg; color: $color-handbook-text; }
-	.enter { position: absolute; bottom: 30rpx; width: 104rpx; height: 104rpx; background-color: $color-handbook-btn; border: 3rpx solid $color-handbook-gold-light; transform: rotate(45deg); align-items: center; justify-content: center; }
-	.enter-text { font-size: $font-md; color: $color-white; transform: rotate(-45deg); }
-	.own { margin-top: 20rpx; text-align: center; font-size: $font-md; color: $v2-text; }
-	.lit { margin-top: 14rpx; text-align: center; font-size: $font-sm; color: $v2-text-3; }
+	.head { padding: 8rpx 32rpx 0; }
+	.head-title { font-size: 52rpx; font-weight: 700; color: $v2-gold-light; letter-spacing: 6rpx; }
+	.head-line { flex-direction: row; align-items: center; margin-top: 12rpx; }
+	.head-sub { font-size: 24rpx; color: $v2-white-80; }
+	.own { margin-left: 16rpx; padding: 4rpx 16rpx; border-radius: $radius-pill; border: 1rpx solid $v2-gold; }
+	.own-text { font-size: 20rpx; color: $v2-gold-light; }
+	.series { width: 750rpx; height: 130rpx; margin-top: 24rpx; }
+	.series-track { flex-direction: row; padding: 0 24rpx; }
+	.series-item { width: 140rpx; height: 130rpx; align-items: center; justify-content: center; }
+	.series-dot { width: 16rpx; height: 16rpx; border-radius: 8rpx; background-color: $v2-text-3; }
+	.series-dot-on { width: 32rpx; height: 32rpx; border-radius: 16rpx; background-color: $v2-gold-light; border: 6rpx solid $v2-dark-2; }
+	.series-text { margin-top: 16rpx; font-size: 26rpx; color: $v2-text-3; }
+	.series-text-on { font-size: 32rpx; font-weight: 700; color: $v2-gold-light; }
+	.state { padding: 160rpx 0; align-items: center; }
+	.state-text { font-size: 26rpx; color: $v2-white-80; }
+	.grid { flex-direction: row; flex-wrap: wrap; padding: 16rpx 24rpx 0; }
+	.card { width: 342rpx; margin-bottom: 18rpx; border-radius: $v2-radius-lg; overflow: hidden; background-color: $v2-dark-2; border: 1rpx solid $v2-dark-2; }
+	.card-right { margin-left: 18rpx; }
+	.card-img-box { width: 342rpx; height: 270rpx; }
+	.card-img { width: 342rpx; height: 270rpx; }
+	.card-img-off { opacity: 0.25; }
+	.lock { position: absolute; left: 0; top: 0; right: 0; bottom: 0; align-items: center; justify-content: center; }
+	.lock-circle { width: 64rpx; height: 64rpx; border-radius: 32rpx; background-color: $v2-mask; align-items: center; justify-content: center; }
+	.lock-icon { font-size: 28rpx; }
+	.lock-text { margin-top: 10rpx; font-size: 22rpx; color: $v2-white-80; }
+	.card-body { padding: 16rpx 18rpx 20rpx; }
+	.card-name { font-size: 28rpx; font-weight: 700; color: $color-white; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.card-name-off { color: $v2-text-3; }
+	.count { margin-top: 10rpx; align-self: flex-start; padding: 2rpx 12rpx; border-radius: $radius-pill; background-color: $v2-gold-light; }
+	.count-off { background-color: $v2-dark; }
+	.count-text { font-size: 20rpx; color: $v2-dark; }
+	.count-text-off { color: $v2-text-3; }
 </style>
