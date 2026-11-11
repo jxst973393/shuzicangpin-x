@@ -1,21 +1,32 @@
 <template>
-	<!-- 发售日历（design/发售日历.png）：按「日期 → 时间点 → 藏品」分组的时间轴；首页「发售日历 · 查看更多」进入 -->
+	<!-- 发售日历（design/figma/v4 首页与发售-02）：右上日历图标（我的开售提醒）；日期条（今日 / 周几 + 日，选中黑底）；
+	     选中日的时间轴：圆点 + 「正在发售 / 即将发售」+ 时间；藏品卡；底部提示「开售提醒仅用于通知…」。首页「发售日历 · 更多」进入 -->
 	<view class="page">
 		<page-nav title="发售日历">
 			<template v-slot:right>
-				<text class="nav-mine" @click="toMyReminders">我的提醒</text>
+				<text class="nav-mine" @click="toMyReminders">▦</text>
 			</template>
 		</page-nav>
 
+		<!-- 日期条 -->
+		<scroll-view v-if="groups.length > 0" class="days" direction="horizontal" :show-scrollbar="false">
+			<view class="days-track">
+				<view v-for="g in groups" :key="g.dayKey" :class="g.dayKey == dayShown ? 'dchip dchip-on' : 'dchip'" @click="pickDay = g.dayKey">
+					<text :class="g.dayKey == dayShown ? 'dchip-week dchip-week-on' : 'dchip-week'">{{ weekText(g) }}</text>
+					<text :class="g.dayKey == dayShown ? 'dchip-day dchip-day-on' : 'dchip-day'">{{ dayNum(g) }}</text>
+				</view>
+			</view>
+		</scroll-view>
+
 		<view class="timeline">
-			<view v-for="(g, gi) in groups" :key="g.dayKey" class="day">
+			<view v-for="(g, gi) in groups" :key="g.dayKey" v-show="g.dayKey == dayShown" class="day">
 				<view v-for="(slot, si) in g.slots" :key="slot.time" class="slot">
 					<!-- 每天第一个时间点显示日期 + 时间，其余只显示时间 -->
 					<view class="slot-head">
 						<view :class="dotClass(gi, si)" />
 						<view class="slot-texts">
-							<text v-if="si == 0" class="day-text">{{ g.dayText }}</text>
-							<text class="time-text">{{ slot.timeText }}</text>
+							<text class="status-text">{{ slot.time <= now ? '正在发售' : '即将发售' }}</text>
+							<text class="time-text">{{ g.dayText }} {{ slot.timeText }} {{ slot.time <= now ? '已开售' : '开售' }}</text>
 						</view>
 					</view>
 					<view v-for="item in slot.items" :key="item.id" class="card-wrap">
@@ -26,6 +37,7 @@
 		</view>
 
 		<list-status :status="listStatus" empty-text="近期暂无发售计划" @retry="loadSales(false)" />
+		<text v-if="groups.length > 0" class="note">ⓘ 开售提醒仅用于通知，不会创建购买订单</text>
 	</view>
 </template>
 
@@ -72,6 +84,22 @@
 		})
 		return days
 	})
+
+	// 日期条：选中的日期（默认第一天）
+	const pickDay = ref('')
+	const dayShown = computed((): string => pickDay.value != '' ? pickDay.value : (groups.value.length > 0 ? groups.value[0].dayKey : ''))
+	const WEEK = ['周日', '周一', '周二', '周三', '周四', '周五', '周六']
+	// 日期条上方文字：今日 / 周几
+	const weekText = (g: SaleDay): string => {
+		if (g.dayKey == formatDayKey(now.value)) return '今日'
+		const t = g.slots.length > 0 ? g.slots[0].time : 0
+		return WEEK[new Date(t).getDay()]
+	}
+	// 日期条数字：几号
+	const dayNum = (g: SaleDay): string => {
+		const t = g.slots.length > 0 ? g.slots[0].time : 0
+		return `${new Date(t).getDate()}`
+	}
 
 	// 时间轴圆点样式：第一天的日期点为红色（最近一场），其余灰色；日期点比时间点大
 	const dotClass = (gi: number, si: number): string => {
@@ -165,5 +193,15 @@
 	.day-text { font-size: 30rpx; font-weight: 700; color: $v2-text; line-height: 48rpx; }
 	.time-text { font-size: 24rpx; color: $v2-text-3; line-height: 40rpx; }
 	.card-wrap { margin: 16rpx 32rpx 16rpx 24rpx; }
-	.nav-mine { font-size: $font-sm; color: $color-text; padding: 0 14rpx; }
+	.nav-mine { font-size: 34rpx; color: $v2-text; padding: 0 14rpx; }
+	.status-text { font-size: 26rpx; font-weight: 700; color: $v2-text; }
+	.note { margin-top: 24rpx; text-align: center; font-size: 22rpx; color: $v2-text-3; }
+	.days { width: 750rpx; height: 140rpx; }
+	.days-track { flex-direction: row; align-items: center; padding: 0 24rpx; height: 140rpx; }
+	.dchip { width: 100rpx; height: 112rpx; margin-right: 16rpx; border-radius: 16rpx; background-color: $v2-card; align-items: center; justify-content: center; }
+	.dchip-on { background-color: $v3-black; }
+	.dchip-week { font-size: 20rpx; color: $v2-text-3; }
+	.dchip-week-on { color: $v2-white-80; }
+	.dchip-day { margin-top: 6rpx; font-size: 32rpx; font-weight: 700; color: $v2-text; }
+	.dchip-day-on { color: $color-white; }
 </style>
