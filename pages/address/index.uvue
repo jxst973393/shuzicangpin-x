@@ -1,15 +1,15 @@
 <template>
-	<!-- 收货地址（design/更换地址.png）：上方编辑表单（地址 / 门牌号 / 联系人 / 电话）+「保存并使用」，下方已有地址列表
+	<!-- 收货地址（design/figma/v4 订单与售后-05 / 19，前版 design/更换地址.png）：地图块 + 表单卡，「选择已有地址」单选卡（默认标签、选中浅金底），底部固定「保存并使用」；上方编辑表单（地址 / 门牌号 / 联系人 / 电话）+「保存并使用」，下方已有地址列表
 	     点列表条目：select=1 时回传给下单页（uni.$emit('address:selected')）并返回，否则填入表单编辑；长按删除
 	     地图选点暂用 uni.chooseLocation（需在 manifest 配置地图 SDK，未配置时手动输入）；数据来自 api/shop.uts（MOCK_SHOP 切换）
 	     参数 select=1 表示从下单页进入选择地址；入口：侧边栏「收货地址」、实物商品详情配送行 -->
-	<view class="page">
+	<view class="page" :style="{ paddingBottom: (bottomPad + 120) + 'px' }">
 		<page-nav title="更换地址" />
+		<view class="map" @click="chooseLocation">
+			<text class="map-icon">⌖</text>
+			<text class="map-text">点击在地图上选择位置</text>
+		</view>
 		<view class="card">
-			<view class="map" @click="chooseLocation">
-				<text class="map-icon">⌖</text>
-				<text class="map-text">点击在地图上选择位置</text>
-			</view>
 			<view class="field">
 				<text class="label">所在地区</text>
 				<!-- 点击弹出省市区三级选择器 -->
@@ -34,20 +34,28 @@
 				<text class="label">电话</text>
 				<input class="input" type="number" maxlength="11" :value="form.phone" placeholder="输入正确的号码" placeholder-class="placeholder" @input="onPhone" />
 			</view>
-			<view class="btn" @click="save"><text class="btn-text">保存并使用</text></view>
 		</view>
 
 		<region-picker :show="showArea" :province="form.province" :city="form.city" :district="form.district" @close="showArea = false" @confirm="onAreaConfirm" />
 
 		<view v-if="list.length > 0" class="list">
-			<view v-for="a in list" :key="a.id" class="row" @click="pick(a)" @longpress="remove(a)">
-				<view class="avatar"><text class="avatar-text">{{ a.name.substring(0, 1) }}</text></view>
+			<text class="list-title">选择已有地址</text>
+			<view v-for="a in list" :key="a.id" :class="pickedId == a.id ? 'row row-on' : 'row'" @click="pick(a)" @longpress="remove(a)">
+				<view :class="pickedId == a.id ? 'radio radio-on' : 'radio'"><text v-if="pickedId == a.id" class="radio-mark">✓</text></view>
 				<view class="row-info">
+					<view class="row-line">
+						<text class="row-name">{{ a.name }}  {{ maskPhone(a.phone) }}</text>
+						<view v-if="a.isDefault" class="default"><text class="default-text">默认</text></view>
+					</view>
 					<text class="row-addr">{{ addressText(a) }}</text>
-					<text class="row-sub">{{ a.name }} {{ a.phone }}{{ a.isDefault ? ' · 默认' : '' }}</text>
 				</view>
 				<text class="edit" @click.stop="edit(a)">✎</text>
 			</view>
+			<text class="list-tip">长按地址可删除</text>
+		</view>
+
+		<view class="bottom" :style="{ paddingBottom: bottomPad + 'px' }">
+			<view class="btn" @click="save"><text class="btn-text">保存并使用</text></view>
 		</view>
 	</view>
 </template>
@@ -56,8 +64,14 @@
 	import { Address } from '@/types/index.uts'
 	import { getAddresses, saveAddress, deleteAddress, addressText } from '@/api/shop.uts'
 	import { checkPhone, errorMessage } from '@/utils/validate.uts'
+	import { SAFE_BOTTOM, rpx } from '@/utils/device.uts'
 
 	const selectMode = ref(false)
+	const bottomPad = SAFE_BOTTOM + rpx(16)
+	// 当前选中 / 正在编辑的地址（列表里高亮）
+	const pickedId = ref('')
+	// 手机号脱敏：138****0000
+	const maskPhone = (p: string): string => p.length == 11 ? `${p.substring(0, 3)} **** ${p.substring(7)}` : p
 	const list = ref<Address[]>([])
 	// 表单（省市区由三级选择器填写）
 	type AddressForm = { id: string, province: string, city: string, district: string, region: string, detail: string, name: string, phone: string, tag: string }
@@ -133,6 +147,7 @@
 
 	// 点条目：选择模式回传，否则编辑
 	const pick = (a: Address) => {
+		pickedId.value = a.id
 		if (selectMode.value) emitSelected(a)
 		else edit(a)
 	}
@@ -179,28 +194,36 @@
 </script>
 
 <style lang="scss">
-	.page { flex: 1; background-color: $v2-bg; padding-bottom: 60rpx; }
-	.card { margin: 20rpx 24rpx 0; padding: 0 0 26rpx; background-color: $v2-card; border-radius: $v2-radius-lg; overflow: hidden; }
-	.map { height: 240rpx; margin: 16rpx 16rpx 0; border-radius: $v2-radius-card; background-color: $v3-tile-bg; align-items: center; justify-content: center; }
-	.map-icon { font-size: 60rpx; color: $v2-text-3; }
-	.map-text { margin-top: 8rpx; font-size: $font-sm; color: $v2-text-3; }
-	.field { flex-direction: row; align-items: center; height: 92rpx; padding: 0 22rpx; }
-	.label { width: 140rpx; font-size: $font-md; color: $v2-text; }
-	.input { flex: 1; height: 92rpx; font-size: $font-sm; color: $v2-text; }
+	.page { flex: 1; background-color: $v2-bg; }
+	.map { margin: 8rpx 24rpx 0; height: 220rpx; border-radius: $v2-radius-lg; background-color: $v3-chip-bg; align-items: center; justify-content: center; }
+	.map-icon { font-size: 56rpx; color: $v2-text; }
+	.map-text { margin-top: 8rpx; font-size: 22rpx; color: $v2-text-3; }
+	.card { margin: 20rpx 24rpx 0; padding: 0 28rpx; border-radius: $v2-radius-lg; background-color: $v2-card; }
+	.field { flex-direction: row; align-items: center; height: 100rpx; border-bottom: 1rpx solid $v2-line; }
+	.label { width: 140rpx; font-size: 26rpx; color: $v2-text-2; }
+	.input { flex: 1; height: 100rpx; font-size: 28rpx; color: $v2-text; }
 	.area { flex: 1; flex-direction: row; align-items: center; }
-	.area-text { flex: 1; font-size: $font-base; color: $v2-text; font-weight: 700; }
-	.area-placeholder { color: $v2-text-3; font-weight: 400; }
-	.area-arrow { font-size: $font-lg; color: $v2-text-3; }
-	.input-strong { font-size: $font-md; font-weight: 700; }
+	.area-text { flex: 1; font-size: 28rpx; color: $v2-text; }
+	.area-placeholder { color: $v2-text-3; }
+	.area-arrow { font-size: 30rpx; color: $v2-text-3; }
+	.input-strong { font-weight: 500; }
 	.placeholder { color: $v2-text-3; }
-	.btn { margin: 10rpx 22rpx 0; height: 80rpx; border-radius: $radius-pill; background-color: $v3-black; align-items: center; justify-content: center; }
-	.btn-text { font-size: $font-md; color: $color-white; }
-	.list { margin: 20rpx 24rpx 0; padding: 10rpx 22rpx; background-color: $v2-card; border-radius: $v2-radius-lg; }
-	.row { flex-direction: row; align-items: center; height: 120rpx; border-bottom: 1rpx solid $v3-tile-bg; }
-	.avatar { width: 50rpx; height: 50rpx; border-radius: 25rpx; background-color: $color-limit-gold-bg; align-items: center; justify-content: center; }
-	.avatar-text { font-size: $font-sm; color: $color-limit-gold; }
+	.list { margin: 20rpx 24rpx 0; padding: 24rpx 20rpx 12rpx; border-radius: $v2-radius-lg; background-color: $v2-card; }
+	.list-title { margin: 0 8rpx 12rpx; font-size: 30rpx; font-weight: 700; color: $v2-text; }
+	.row { flex-direction: row; align-items: center; padding: 22rpx 16rpx; margin-bottom: 8rpx; border-radius: $v2-radius-card; }
+	.row-on { background-color: $v2-gold-bg; }
+	.radio { width: 36rpx; height: 36rpx; border-radius: 18rpx; border: 2rpx solid $v2-line; align-items: center; justify-content: center; }
+	.radio-on { background-color: $v3-black; border-color: $v3-black; }
+	.radio-mark { font-size: 20rpx; color: $color-white; }
 	.row-info { flex: 1; margin-left: 18rpx; }
-	.row-addr { font-size: $font-base; color: $v2-text; }
-	.row-sub { margin-top: 4rpx; font-size: 22rpx; color: $v2-text-3; }
-	.edit { font-size: $font-lg; color: $v2-text-3; padding-left: 20rpx; }
+	.row-line { flex-direction: row; align-items: center; }
+	.row-name { font-size: 28rpx; font-weight: 700; color: $v2-text; }
+	.default { margin-left: 10rpx; padding: 2rpx 10rpx; border-radius: 6rpx; background-color: $v3-wallet-bg; }
+	.default-text { font-size: 18rpx; color: $v3-wallet-text; }
+	.row-addr { margin-top: 6rpx; font-size: 22rpx; color: $v2-text-3; }
+	.edit { font-size: 28rpx; color: $v2-text-3; padding-left: 16rpx; }
+	.list-tip { margin: 8rpx 8rpx 0; font-size: 20rpx; color: $v2-text-3; }
+	.bottom { position: fixed; left: 0; right: 0; bottom: 0; padding: 20rpx 24rpx 0; background-color: $v2-card; border-top: 1rpx solid $v2-line; }
+	.btn { height: 92rpx; border-radius: $radius-pill; background-color: $v3-black; align-items: center; justify-content: center; }
+	.btn-text { font-size: 30rpx; font-weight: 700; color: $color-white; }
 </style>
