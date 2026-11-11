@@ -1,16 +1,22 @@
 <template>
-	<!-- 侧边栏（design/figma/v3 用户信息-抽屉.png；docs/产品逻辑.md 第 6 节「侧边栏集合所有入口」）：白底，顶部头像 + 昵称（未登录显示登录入口），
+	<!-- 侧边栏（design/figma/v4 我的-01，前版 v3 用户信息-抽屉.png；docs/产品逻辑.md 第 6 节「侧边栏集合所有入口」）：白底，顶部头像 + 昵称（未登录显示登录入口），
 	     菜单列表（设计稿 5 项在前，其余入口在后，组间细分隔），底部「退出账号」；点击右侧遮罩关闭；
 	     选中菜单通过 select 事件交给页面，页面统一调用 utils/drawer.uts 的 handleDrawerSelect 处理 -->
 	<view v-if="show" class="drawer">
 		<view class="panel" :style="{ paddingTop: panelTop + 'px', paddingBottom: panelBottom + 'px' }">
-			<view class="user" @click="onUser">
-				<image class="avatar" :src="avatar" mode="aspectFill" />
-				<text class="nickname">{{ loggedIn ? nickname : '登录 / 注册' }}</text>
-				<image v-if="loggedIn && verified" class="verified" src="/static/images/common/icon-verified.png" mode="aspectFit" />
+			<view class="user">
+				<image class="avatar" :src="avatar" mode="aspectFill" @click="onUser" />
+				<view class="user-info" @click="onUser">
+					<view class="user-line">
+						<text class="nickname">{{ loggedIn ? nickname : '登录 / 注册' }}</text>
+						<view v-if="loggedIn" class="lv"><text class="lv-text">V LV.{{ level }}</text></view>
+					</view>
+					<text v-if="loggedIn && uid != ''" class="uid">花藏号 {{ uid }}</text>
+				</view>
+				<text class="close" @click="emit('close')">✕</text>
 			</view>
 			<scroll-view class="list" direction="vertical" :show-scrollbar="false">
-				<view v-for="(group, gi) in groups" :key="gi" :class="gi > 0 ? 'group group-gap' : 'group'">
+				<view v-for="(group, gi) in groups" :key="gi" class="group">
 					<view v-for="item in group" :key="item.key" class="item" @click="onSelect(item)">
 						<image class="icon" :src="`/static/images/drawer/icon-${item.key}.png`" mode="aspectFit" />
 						<text class="label">{{ item.label }}</text>
@@ -21,7 +27,7 @@
 			</scroll-view>
 			<view v-if="loggedIn" class="logout" @click="onSelect(LOGOUT)">
 				<image class="icon" src="/static/images/drawer/icon-logout.png" mode="aspectFit" />
-				<text class="label">退出账号</text>
+				<text class="label label-danger">退出账号</text>
 				<text class="arrow">›</text>
 			</view>
 		</view>
@@ -41,7 +47,7 @@
 		loggedIn: boolean
 		rankTip?: string // 榜单右侧说明
 		taskTip?: string // 每日任务右侧说明（如未领取积分），后续由接口提供
-	}>(), { rankTip: '每周上午13点更新榜单', taskTip: '' })
+	}>(), { rankTip: '每周更新', taskTip: '' })
 	const emit = defineEmits<{
 		(e: 'close'): void
 		(e: 'select', key: string): void
@@ -56,7 +62,13 @@
 		return a != '' ? a : '/static/images/common/avatar-default.png'
 	})
 	const nickname = computed((): string => authState.user?.nickname ?? '')
-	const verified = computed((): boolean => authState.user?.verified ?? false)
+	const level = computed((): number => authState.user?.level ?? 0)
+	const uid = computed((): string => authState.user?.uid ?? '')
+	// 优惠券右侧提示：可用张数（我的页统计后写在用户信息里）
+	const couponTip = computed((): string => {
+		const n = authState.user?.assets.couponCount ?? 0
+		return n > 0 ? `${n} 张可用` : ''
+	})
 	// 点击头部：已登录进个人主页，未登录去登录
 	const onUser = () => {
 		emit('close')
@@ -64,26 +76,24 @@
 		else uni.navigateTo({ url: '/pages/login/index' })
 	}
 
-	// 菜单分组：设计稿 5 项（图鉴 / DNA / 邀请 / NFC / 托管）；榜单 / 任务 / 活动；社群与服务（退出账号单独放底部）
+	// 菜单分组（v4 我的-01）：榜单 / 每日任务 / 邀请好友 / 客服中心 / 收货地址 / 优惠券；合成活动 / 藏品帮 DNA / 我的社群（设计稿无，保留功能）；设置单独一组；退出账号放底部
+	// 图鉴、NFC 验真、寄回托管已在「我的」常用功能里
 	const groups = computed((): DrawerItem[][] => {
 		const list: DrawerItem[][] = [
 			[
-				{ key: 'handbook', label: '藏品图鉴', tip: '' },
-				{ key: 'dna', label: '藏品帮DNA', tip: '' },
-				{ key: 'invite', label: '邀请好友', tip: '' },
-				{ key: 'nfc', label: 'NFC验真', tip: '' },
-				{ key: 'ship', label: '寄回托管', tip: '' }
-			],
-			[
 				{ key: 'rank', label: '榜单', tip: props.rankTip },
 				{ key: 'task', label: '每日任务', tip: props.taskTip },
-				{ key: 'play', label: '合成活动', tip: '' }
+				{ key: 'invite', label: '邀请好友', tip: '得文脉积分' },
+				{ key: 'service', label: '客服中心', tip: '在线' },
+				{ key: 'address', label: '收货地址', tip: '' },
+				{ key: 'coupon', label: '优惠券', tip: couponTip.value }
 			],
 			[
-				{ key: 'group', label: '我的社群', tip: '' },
-				{ key: 'service', label: '客服中心', tip: '' },
-				{ key: 'address', label: '收货地址', tip: '' },
-				{ key: 'coupon', label: '优惠券', tip: '' },
+				{ key: 'play', label: '合成活动', tip: '' },
+				{ key: 'dna', label: '藏品帮DNA', tip: '' },
+				{ key: 'group', label: '我的社群', tip: '' }
+			],
+			[
 				{ key: 'settings', label: '设置', tip: '' }
 			]
 		]
@@ -99,19 +109,24 @@
 
 <style lang="scss">
 	.drawer { position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 200; flex-direction: row; }
-	.panel { width: $drawer-width; height: 100%; background-color: $v2-card; padding-left: 32rpx; padding-right: 32rpx; }
+	.panel { width: $drawer-width; height: 100%; background-color: $v2-bg; padding-left: 24rpx; padding-right: 24rpx; }
 	.mask { flex: 1; height: 100%; background-color: $color-drawer-mask; }
-	.user { flex-direction: row; align-items: center; height: 120rpx; border-bottom: 1rpx solid $v2-line; }
-	.avatar { width: 80rpx; height: 80rpx; border-radius: 40rpx; background-color: $v2-line; }
-	.nickname { margin-left: 24rpx; font-size: 30rpx; font-weight: 700; color: $v2-text; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 300rpx; }
-	.verified { margin-left: 10rpx; width: 28rpx; height: 28rpx; }
+	.user { flex-direction: row; align-items: center; height: 140rpx; padding: 0 8rpx; }
+	.avatar { width: 88rpx; height: 88rpx; border-radius: 44rpx; background-color: $v2-line; }
+	.user-info { flex: 1; margin-left: 20rpx; }
+	.user-line { flex-direction: row; align-items: center; }
+	.nickname { font-size: 30rpx; font-weight: 700; color: $v2-text; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 220rpx; }
+	.lv { margin-left: 10rpx; height: 32rpx; padding: 0 10rpx; border-radius: $radius-pill; background-color: $v2-gold-light; justify-content: center; }
+	.lv-text { font-size: 18rpx; font-weight: 700; color: $v2-dark; font-style: italic; }
+	.uid { margin-top: 6rpx; font-size: 22rpx; color: $v2-text-3; }
+	.close { font-size: 30rpx; color: $v2-text-3; padding: 8rpx; }
 	.list { flex: 1; }
-	.group { }
-	.group-gap { margin-top: 16rpx; border-top: 8rpx solid $v2-bg; }
-	.item { flex-direction: row; align-items: center; height: 100rpx; border-bottom: 1rpx solid $v2-line; }
-	.icon { width: 40rpx; height: 40rpx; }
-	.label { flex: 1; margin-left: 24rpx; font-size: 28rpx; color: $v2-text; white-space: nowrap; }
-	.tip { font-size: 20rpx; color: $v2-gold; white-space: nowrap; margin-right: 10rpx; }
+	.group { margin-top: 16rpx; padding: 0 20rpx; border-radius: $v2-radius-lg; background-color: $v2-card; }
+	.item { flex-direction: row; align-items: center; height: 96rpx; border-bottom: 1rpx solid $v2-line; }
+	.icon { width: 36rpx; height: 36rpx; }
+	.label { flex: 1; margin-left: 20rpx; font-size: 28rpx; color: $v2-text; white-space: nowrap; }
+	.tip { font-size: 20rpx; color: $v2-text-3; white-space: nowrap; margin-right: 10rpx; }
 	.arrow { font-size: 30rpx; color: $v2-text-3; }
-	.logout { flex-direction: row; align-items: center; height: 100rpx; margin-top: 20rpx; padding: 0 24rpx; border-radius: $v2-radius-card; background-color: $v2-bg; }
+	.label-danger { color: $v3-up; }
+	.logout { flex-direction: row; align-items: center; height: 96rpx; margin-top: 20rpx; padding: 0 20rpx; border-radius: $v2-radius-lg; background-color: $v2-card; }
 </style>
