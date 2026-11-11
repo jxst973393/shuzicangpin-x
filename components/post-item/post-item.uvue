@@ -1,5 +1,5 @@
 <template>
-	<!-- 社区帖子（design/figma/v3 动态.png）：作者 / 认证 / 描边关注 + 标题 + 正文 + 三张方图 + 「# 话题」与时间 + 评论 / 点赞 / 分享
+	<!-- 社区帖子（design/figma/v4 社区-03 / 07 / 08：昵称下「个人认证」标签、+ 关注、图片下时间、金色话题标签；前版 v3 动态.png）：作者 / 认证 / 描边关注 + 标题 + 正文 + 三张方图 + 「# 话题」与时间 + 评论 / 点赞 / 分享
 	     profile = true（用户主页，v3 用户信息-动态）：作者名下方显示时间，右侧「···」（复制正文）代替关注按钮 -->
 	<view class="post" @click="emit('open', item)">
 		<view class="head">
@@ -7,13 +7,13 @@
 			<view class="author-col">
 				<view class="author">
 					<text class="name">{{ item.author.name }}</text>
-					<image v-if="item.author.verified" class="verified-icon" src="/static/images/common/icon-verified.png" mode="aspectFit" />
 				</view>
+				<view v-if="item.author.verified && !profile" class="cert"><text class="cert-text">★ 个人认证</text></view>
 				<text v-if="profile" class="head-time">{{ item.timeText }}</text>
 			</view>
 			<text v-if="profile" class="more" @click.stop="onMore">···</text>
 			<view v-else-if="!item.isSelf" :class="item.author.followed ? 'follow follow-done' : 'follow'" @click.stop="emit('follow', item.author)">
-				<text :class="item.author.followed ? 'follow-text follow-text-done' : 'follow-text'">{{ item.author.followed ? '已关注' : '♡ 关注' }}</text>
+				<text :class="item.author.followed ? 'follow-text follow-text-done' : 'follow-text'">{{ item.author.followed ? '已关注' : '+ 关注' }}</text>
 			</view>
 		</view>
 
@@ -25,10 +25,12 @@
 		</view>
 
 		<!-- 话题 + 时间（showTimeInHead 保留参数兼容，时间统一放在这一行右侧） -->
-		<view class="meta">
-			<text v-if="item.topic != null" class="topic-name" @click.stop="emit('topic', item)"># {{ item.topic?.name }}</text>
+		<view v-if="!profile" class="meta">
 			<view class="fill" />
 			<text class="time">{{ item.timeText }}</text>
+		</view>
+		<view v-if="item.topic != null" class="topic-row">
+			<view class="topic" @click.stop="emit('topic', item)"><text class="topic-name"># {{ item.topic?.name }}</text></view>
 		</view>
 
 		<view class="actions">
@@ -108,11 +110,15 @@
 	.img { width: 218rpx; height: 218rpx; border-radius: 12rpx; margin-right: 16rpx; background-color: $v2-line; }
 	.meta { margin-top: 16rpx; flex-direction: row; align-items: center; }
 	.fill { flex: 1; }
-	.topic-name { font-size: 24rpx; color: $v2-text-2; }
+	.topic-name { font-size: 22rpx; color: $v3-wallet-text; }
 	.time { white-space: nowrap; font-size: 24rpx; color: $v2-text-2; }
 	.actions { flex-direction: row; align-items: center; height: 88rpx; margin-top: 16rpx; border-top: 1rpx solid $v2-line; }
 	.action { flex: 1; flex-direction: row; align-items: center; justify-content: center; }
 	.action-icon { width: 36rpx; height: 36rpx; }
 	.action-num { white-space: nowrap; margin-left: 12rpx; font-size: 28rpx; color: $v2-text; }
 	.action-num-liked { color: $v2-price; }
+	.cert { margin-top: 4rpx; align-self: flex-start; padding: 0 10rpx; border-radius: 6rpx; background-color: $v3-up; }
+	.cert-text { font-size: 18rpx; color: $color-white; }
+	.topic-row { margin-top: 12rpx; flex-direction: row; }
+	.topic { padding: 4rpx 16rpx; border-radius: $radius-pill; background-color: $v2-gold-bg; }
 </style>
