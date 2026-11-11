@@ -1,13 +1,17 @@
 <template>
-	<!-- 消息通知（design/消息通知.png）：系统消息通知（跳系统设置）、订阅发售日历、订阅活动上新
+	<!-- 消息通知（design/figma/v4 我的-14）：系统消息通知（跳系统设置）、订阅发售日历、订阅活动上新
 	     订阅开关见 api/message.uts（MOCK_MESSAGE 时存本机）；入口：消息页右上角、设置「消息通知」 -->
 	<view class="page">
 		<page-nav title="消息通知" />
 		<view class="card">
-			<setting-cell title="系统消息通知" value="去设置" @select="openSystem" />
-			<setting-cell title="订阅发售日历" :is-switch="true" :checked="sub.calendar" @change="onCalendar" />
+			<setting-cell title="系统消息通知" value="去设置" :last="true" @select="openSystem" />
+		</view>
+		<text class="section">订阅提醒</text>
+		<view class="card">
+			<setting-cell title="订阅发售日历" desc="开售前 10 分钟提醒" :is-switch="true" :checked="sub.calendar" @change="onCalendar" />
 			<setting-cell title="订阅活动上新" :is-switch="true" :checked="sub.activity" :last="true" @change="onActivity" />
 		</view>
+		<text class="note">ⓘ 关闭系统通知后，订阅提醒将无法送达</text>
 	</view>
 </template>
 
@@ -54,4 +58,6 @@
 <style lang="scss">
 	.page { flex: 1; background-color: $v2-bg; }
 	.card { margin: 20rpx 24rpx 0; background-color: $v2-card; border-radius: $v2-radius-lg; overflow: hidden; }
+	.section { margin: 28rpx 40rpx 0; font-size: 22rpx; color: $v2-text-3; }
+	.note { margin: 24rpx 40rpx 0; font-size: 22rpx; color: $v2-text-3; }
 </style>

@@ -1,9 +1,13 @@
 <template>
-	<!-- 通用设置（design/通用设置.png）：清理缓存；发布时自动上传视频（开关，本机保存） -->
+	<!-- 通用设置（design/figma/v4 我的-20）：清理缓存；视频自动播放、图片高清模式（开关，本机保存）；发布时自动上传视频 -->
 	<view class="page">
 		<page-nav title="通用设置" />
 		<view class="group">
-			<setting-cell title="清理缓存" :value="cacheText" @select="onClearCache" />
+			<setting-cell title="清理缓存" :value="cacheText" :last="true" @select="onClearCache" />
+		</view>
+		<view class="group">
+			<setting-cell title="视频自动播放" desc="移动网络下不自动播放视频" :is-switch="true" :checked="autoPlay" @change="onAutoPlay" />
+			<setting-cell title="图片高清模式" desc="Wi-Fi 下浏览原图" :is-switch="true" :checked="hdImage" @change="onHdImage" />
 			<setting-cell title="非 Wi-Fi 下发布时自动上传视频" :is-switch="true" :checked="autoUpload" :last="true" @change="onAutoUpload" />
 		</view>
 	</view>
@@ -39,6 +43,18 @@
 				uni.showToast({ title: '清理完成', icon: 'none' })
 			}
 		})
+	}
+
+	// 视频自动播放、图片高清模式（本机保存，供列表 / 详情读取）
+	const autoPlay = ref(getPref('video_auto_play', false))
+	const hdImage = ref(getPref('hd_image', true))
+	const onAutoPlay = (v: boolean) => {
+		autoPlay.value = v
+		setPref('video_auto_play', v)
+	}
+	const onHdImage = (v: boolean) => {
+		hdImage.value = v
+		setPref('hd_image', v)
 	}
 
 	// 切换自动上传视频
