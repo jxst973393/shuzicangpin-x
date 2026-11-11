@@ -229,6 +229,9 @@
 		if (t != '' && tabs.find((x: TabOption): boolean => x.value == t) != null) tab.value = t
 		loadHistory()
 		loadHot()
+		// 参数 keyword：带关键词进入时直接搜索（如藏馆「去购买解锁」）
+		const k = decodeURIComponent(options['keyword'] ?? '')
+		if (k != '') search(k)
 	})
 	onReachBottom(() => { loadMorePosts() })
 </script>
