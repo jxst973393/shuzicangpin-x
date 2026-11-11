@@ -1,26 +1,28 @@
 <template>
-	<!-- 钱包（design/我的钱包.png，样式统一为新版：深色 / 深藏青卡片 + 金色文字）：平台钱包（文脉积分，只能兑换，点击看积分明细）、汇付钱包（人民币支付 / 收款，未开通可点击开通）
-	     后端 2026-10-08 确认：原设计稿的「智付」换成「平台钱包」；平台钱包不能充值、不能付钱，付款只走汇付（下单返回支付链接） -->
+	<!-- 我的钱包（design/figma/v4 我的-04）：钱包卡片竖排（第一张深色，其余浅金）：图标 + 名称 + 状态标签、说明、右侧 管理 / 立即开通；底部说明
+	     后端 2026-10-08 确认：展示「平台钱包」（文脉积分，只能兑换）+「汇付钱包」（人民币支付 / 收款）；卡号、余额后端未返回，不显示 -->
 	<view class="page">
-		<page-nav title="钱包" />
+		<page-nav title="我的钱包" />
 
 		<view v-if="status == 'error'" class="state">
 			<list-status status="error" @retry="load" />
 		</view>
 
 		<view class="list">
-			<view v-for="w in wallets" :key="w.provider" :class="cardClass(w)" @click="onTap(w)">
+			<view v-for="(w, i) in wallets" :key="w.provider" :class="i == 0 ? 'card card-dark' : 'card'" @click="onTap(w)">
 				<view class="card-head">
-					<text class="card-name">{{ w.name }}</text>
-					<view class="card-status">
-						<text class="card-status-text">{{ statusText(w) }}</text>
-					</view>
+					<view :class="i == 0 ? 'logo logo-dark' : 'logo'"><text :class="i == 0 ? 'logo-text logo-text-dark' : 'logo-text'">{{ w.name.substring(0, 1) }}</text></view>
+					<text :class="i == 0 ? 'card-name card-name-dark' : 'card-name'">{{ w.name }}</text>
+					<view :class="i == 0 ? 'tag tag-dark' : 'tag'"><text :class="i == 0 ? 'tag-text tag-text-dark' : 'tag-text'">{{ tagText(w, i) }}</text></view>
 				</view>
-				<text class="card-desc">{{ w.provider == PLATFORM ? `文脉积分 ${points}，用于兑换文脉专区商品` : '用于购买藏品、收取寄售款，自动提现 T+1 到账' }}</text>
+				<view class="card-body">
+					<text :class="i == 0 ? 'card-desc card-desc-dark' : 'card-desc'">{{ w.provider == PLATFORM ? `文脉积分 ${points}，用于兑换文脉专区商品` : (w.accountStatus == 1 ? '用于藏品买卖收付款，自动提现 T+1 到账' : '开通后可用于藏品购买与寄售收款') }}</text>
+					<view :class="w.accountStatus == 1 || w.provider == PLATFORM ? 'btn btn-gold' : 'btn btn-black'"><text :class="w.accountStatus == 1 || w.provider == PLATFORM ? 'btn-text btn-text-dark' : 'btn-text'">{{ w.provider == PLATFORM ? '明细' : (w.accountStatus == 1 ? '管理' : (w.accountStatus == 0 ? '立即开通' : statusText(w))) }}</text></view>
+				</view>
 			</view>
 		</view>
 
-		<text v-if="wallets.length > 0" class="tip">平台钱包存放文脉积分，只能用于积分兑换；购买藏品、收取寄售款请使用汇付钱包（第三方支付机构提供）</text>
+		<text v-if="wallets.length > 0" class="tip">钱包由第三方持牌支付机构提供，资金安全受监管保护。平台钱包存放文脉积分，只能用于积分兑换</text>
 	</view>
 </template>
 
@@ -45,6 +47,16 @@
 		if (w.provider == PLATFORM_PROVIDER || w.provider == 4) return 'card card-zhifu'
 		if (w.provider == 2) return 'card card-huifu'
 		return 'card card-other'
+	}
+
+	// 名称旁的标签：第一张为默认；其余按开通状态
+	const tagText = (w: Wallet, i: number): string => {
+		if (w.provider == PLATFORM) return '积分'
+		if (i == 0 && w.accountStatus == 1) return '默认'
+		if (w.accountStatus == 1) return '已开通'
+		if (w.accountStatus == 2) return '已冻结'
+		if (w.accountStatus == 3) return '暂未开放'
+		return '未开通'
 	}
 
 	// 开通状态文字：0 未开通 1 已开通 2 已冻结 3 暂未开放
@@ -125,14 +137,26 @@
 	.page { background-color: $v2-bg; padding-bottom: 60rpx; }
 	.state { padding-top: 100rpx; }
 	.list { padding: 16rpx 24rpx 0; }
-	.card { height: 220rpx; border-radius: $v2-radius-lg; padding: 0 40rpx; justify-content: center; margin-bottom: 24rpx; box-shadow: $v2-shadow-card; }
-	.card-zhifu { background-image: linear-gradient(to right, $v2-dark, $v2-dark-2); }
-	.card-huifu { background-image: linear-gradient(to right, $v3-navy, $v2-dark-2); }
-	.card-other { background-image: linear-gradient(to right, $v2-text-2, $v2-dark-2); }
-	.card-head { flex-direction: row; align-items: center; justify-content: space-between; }
-	.card-name { font-size: 34rpx; color: $v2-gold-light; font-weight: 700; }
-	.card-status { padding: 6rpx 20rpx; border-radius: $radius-pill; border: 1rpx solid $v2-gold-light; }
-	.card-status-text { font-size: 24rpx; color: $v2-gold-light; white-space: nowrap; }
-	.card-desc { margin-top: 24rpx; font-size: 24rpx; color: $v2-white-80; }
+	.card { margin-bottom: 24rpx; padding: 32rpx 28rpx; border-radius: $v2-radius-lg; background-image: linear-gradient(to bottom right, $v3-wallet-bg, $v2-gold-bg); box-shadow: $v2-shadow-card; }
+	.card-dark { background-image: linear-gradient(to bottom right, $v2-dark-2, $v2-dark); }
+	.card-head { flex-direction: row; align-items: center; }
+	.logo { width: 60rpx; height: 60rpx; border-radius: 30rpx; background-color: $v2-card; align-items: center; justify-content: center; }
+	.logo-dark { background-color: $v2-gold-light; }
+	.logo-text { font-size: 28rpx; font-weight: 700; color: $v3-member-text; }
+	.logo-text-dark { color: $v2-dark; }
+	.card-name { margin-left: 16rpx; font-size: 34rpx; font-weight: 700; color: $v3-member-text; }
+	.card-name-dark { color: $color-white; }
+	.tag { margin-left: 12rpx; padding: 2rpx 12rpx; border-radius: 6rpx; background-color: $v2-white-80; }
+	.tag-dark { background-color: $v2-gold-light; }
+	.tag-text { font-size: 20rpx; color: $v3-member-text; }
+	.tag-text-dark { color: $v2-dark; }
+	.card-body { flex-direction: row; align-items: center; margin-top: 36rpx; }
+	.card-desc { flex: 1; font-size: 24rpx; color: $v3-wallet-text; }
+	.card-desc-dark { color: $v2-white-80; }
+	.btn { height: 64rpx; padding: 0 32rpx; margin-left: 20rpx; border-radius: $radius-pill; justify-content: center; }
+	.btn-gold { background-color: $v2-gold-light; }
+	.btn-black { background-color: $v3-black; }
+	.btn-text { font-size: 26rpx; font-weight: 700; color: $color-white; white-space: nowrap; }
+	.btn-text-dark { color: $v2-dark; }
 	.tip { padding: 24rpx 48rpx; text-align: center; font-size: 22rpx; line-height: 36rpx; color: $v2-text-3; }
 </style>
