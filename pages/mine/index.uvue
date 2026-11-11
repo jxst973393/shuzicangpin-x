@@ -251,22 +251,24 @@
 
 	// 功能区入口：key 交给侧边栏同一套处理（卡券对应优惠券）；icon 为 static/images/drawer 下的图标名
 	type FuncEntry = { key: string, label: string, sub: string, icon: string }
-	// 按 v4 我的-02「常用功能」：藏品百科 / 藏馆 / 邀请好友 / 图鉴 / 任务中心 / 验真托管 / 寄回托管 / 我的社群（设计稿的典当行、租赁没有对应功能，未放）
+	// 按 v4 我的-02「常用功能」：藏品百科 / 藏馆 / 邀请好友 / 图鉴 / 任务中心 / 验真托管 / 典当行 / 租赁（图标为设计稿裁剪临时图）
 	const funcEntries: FuncEntry[] = [
 		{ key: 'wiki', label: '藏品百科', sub: '', icon: '/static/images/mine/temp-svc-handbook.png' },
 		{ key: 'museum', label: '藏馆', sub: '文脉传承', icon: '/static/images/drawer/icon-dna.png' },
 		{ key: 'invite', label: '邀请好友', sub: '', icon: '/static/images/mine/temp-svc-invite.png' },
 		{ key: 'handbook', label: '图鉴', sub: '', icon: '/static/images/drawer/icon-handbook.png' },
 		{ key: 'task', label: '任务中心', sub: '', icon: '/static/images/drawer/icon-task.png' },
-		{ key: 'nfc', label: '验真', sub: 'NFC 验真', icon: '/static/images/mine/temp-svc-nfc.png' },
-		{ key: 'ship', label: '寄回托管', sub: '', icon: '/static/images/mine/temp-svc-ship.png' },
-		{ key: 'group', label: '我的社群', sub: '', icon: '/static/images/drawer/icon-group.png' }
+		{ key: 'ship', label: '验真托管', sub: '寄回托管', icon: '/static/images/mine/temp-svc-verify.png' },
+		{ key: 'pawn', label: '典当行', sub: '', icon: '/static/images/mine/temp-svc-pawn.png' },
+		{ key: 'rent', label: '租赁', sub: '', icon: '/static/images/mine/temp-svc-rent.png' }
 	]
 	// 功能区点击：藏品百科 / 藏馆 / 任务中心直接进入，其余与侧边栏菜单同一套处理
 	const onFunc = (key: string) => {
 		if (key == 'wiki') { go('/pages/market/wiki'); return }
 		if (key == 'museum') { go('/pages/museum/index'); return }
 		if (key == 'task') { go('/pages/task/index?mode=task'); return }
+		// 典当行 / 租赁：设计稿有入口，业务与接口待定
+		if (key == 'pawn' || key == 'rent') { uni.showToast({ title: '功能即将开放', icon: 'none' }); return }
 		handleDrawerSelect(key, () => {})
 	}
 
