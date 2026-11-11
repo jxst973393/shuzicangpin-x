@@ -158,19 +158,30 @@
 			</view>
 		</view>
 
-		<!-- 发售历程弹窗：所有阶段的状态、开始时间、价格、限购 -->
+		<!-- 发售历程弹窗（design/figma/v4 商城-11）：标题 + 藏品名 · 共 N 个阶段、各阶段时间与状态标签、去集市看看 / 提醒 -->
 		<view v-if="showPhases && detail != null" class="phase-mask" @click="showPhases = false">
 			<view class="phase-pop" @click.stop="noop">
-				<text class="phase-pop-title">发售历程</text>
+				<view class="phase-head">
+					<view class="phase-head-info">
+						<text class="phase-pop-title">发售历程</text>
+						<text class="phase-pop-sub">{{ d.name }} · 共 {{ d.salePhases.length }} 个阶段</text>
+					</view>
+					<text class="phase-close" @click="showPhases = false">✕</text>
+				</view>
 				<view v-for="(p, i) in d.salePhases" :key="p.id" class="phase-row">
-					<view :class="i == currentPhaseIndex ? 'phase-dot phase-dot-active' : 'phase-dot'" />
+					<view :class="phaseKind(p) == 'active' ? 'phase-dot phase-dot-active' : (phaseKind(p) == 'ended' ? 'phase-dot phase-dot-ended' : 'phase-dot')" />
 					<view class="phase-row-info">
 						<view class="phase-row-line">
 							<text :class="i == currentPhaseIndex ? 'phase-row-name phase-row-name-active' : 'phase-row-name'">{{ phaseLabel(p, i) }}</text>
-							<text class="phase-row-state">{{ phaseState(p) }}</text>
+							<text :class="'phase-tag phase-tag-' + phaseKind(p)">{{ phaseKind(p) == 'active' ? '进行中' : (phaseKind(p) == 'ended' ? '已结束' : '未开始') }}</text>
 						</view>
-						<text class="phase-row-sub">{{ p.startTime > 0 ? `开始时间 ${formatTime(p.startTime)}` : '' }}{{ p.price != '' ? `  ¥${p.price}` : '' }}{{ p.perUserLimit > 0 ? `  每人限购${p.perUserLimit}份` : '' }}</text>
+						<text class="phase-row-sub">{{ p.startTime > 0 ? formatTime(p.startTime) : '' }}{{ p.price != '' ? ` · ¥${p.price}` : '' }}{{ p.perUserLimit > 0 ? ` · 每人限购${p.perUserLimit}份` : '' }}</text>
 					</view>
+				</view>
+				<text class="phase-note">预约仅记录开售提醒，不会创建购买订单</text>
+				<view class="phase-btns">
+					<view class="phase-btn phase-btn-light" @click="toMarket"><text class="phase-btn-text">去集市看看</text></view>
+					<view v-if="remindKind != ''" class="phase-btn phase-btn-gold" @click="onRemind"><text class="phase-btn-text">{{ remindText }}</text></view>
 				</view>
 			</view>
 		</view>
@@ -316,6 +327,13 @@
 		if (p.startTime > t) return `即将发售 ${formatCountdown(p.startTime - t)}`
 		if (p.endTime > 0 && t >= p.endTime) return '已结束'
 		return '正在热卖'
+	}
+	// 阶段状态：ended 已结束 / active 进行中 / coming 未开始
+	const phaseKind = (p: SalePhase): string => {
+		const t = now.value
+		if (p.startTime > t) return 'coming'
+		if (p.endTime > 0 && t >= p.endTime) return 'ended'
+		return 'active'
 	}
 	// 时间戳 → 「10-06 20:00」
 	const formatTime = (ts: number): string => formatMonthDayTime(ts)
@@ -578,17 +596,31 @@
 	/* 底部 */
 	.bottom { position: fixed; left: 0; right: 0; bottom: 0; z-index: 80; background-color: $v2-card; box-shadow: $v2-shadow-card; }
 	.phase-mask { position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 300; background-color: $color-sheet-mask; align-items: center; justify-content: center; }
-	.phase-pop { width: 620rpx; max-height: 900rpx; padding: 30rpx 30rpx 20rpx; border-radius: $radius-lg; background-image: linear-gradient(to bottom, $color-verified-bg, $color-bg); }
-	.phase-pop-title { font-size: $font-md; font-weight: 700; color: $color-text; margin-bottom: 16rpx; }
-	.phase-row { flex-direction: row; padding: 14rpx 0; }
-	.phase-dot { width: 14rpx; height: 14rpx; border-radius: 7rpx; margin-top: 12rpx; background-color: $color-text-4; }
-	.phase-dot-active { background-color: $color-primary; }
+	.phase-pop { width: 620rpx; padding: 32rpx 32rpx 28rpx; border-radius: $v2-radius-lg; background-color: $v2-card; }
+	.phase-head { flex-direction: row; align-items: flex-start; margin-bottom: 16rpx; }
+	.phase-head-info { flex: 1; }
+	.phase-pop-title { font-size: 32rpx; font-weight: 700; color: $v2-text; }
+	.phase-pop-sub { margin-top: 6rpx; font-size: 22rpx; color: $v2-text-3; }
+	.phase-close { font-size: 30rpx; color: $v2-text-3; padding: 6rpx; }
+	.phase-row { flex-direction: row; padding: 16rpx 0; }
+	.phase-dot { width: 14rpx; height: 14rpx; border-radius: 7rpx; margin-top: 12rpx; background-color: $v2-line; }
+	.phase-dot-ended { background-color: $v2-text; }
+	.phase-dot-active { background-color: $v3-consign-red; }
 	.phase-row-info { flex: 1; margin-left: 16rpx; }
-	.phase-row-line { flex-direction: row; justify-content: space-between; }
-	.phase-row-name { font-size: $font-base; color: $color-text-2; }
-	.phase-row-name-active { color: $color-text; font-weight: 700; }
-	.phase-row-state { font-size: $font-sm; color: $color-text-3; white-space: nowrap; }
-	.phase-row-sub { margin-top: 6rpx; font-size: 22rpx; color: $color-text-4; }
+	.phase-row-line { flex-direction: row; justify-content: space-between; align-items: center; }
+	.phase-row-name { font-size: 26rpx; color: $v2-text-2; }
+	.phase-row-name-active { color: $v2-text; font-weight: 700; }
+	.phase-tag { padding: 2rpx 12rpx; border-radius: 6rpx; font-size: 20rpx; white-space: nowrap; }
+	.phase-tag-ended { color: $v2-text-2; background-color: $v3-chip-bg; }
+	.phase-tag-active { color: $v3-up; background-color: $v3-up-bg; }
+	.phase-tag-coming { color: $v3-wallet-text; background-color: $v3-wallet-bg; }
+	.phase-row-sub { margin-top: 6rpx; font-size: 22rpx; color: $v2-text-3; }
+	.phase-note { margin-top: 16rpx; font-size: 20rpx; color: $v2-text-3; }
+	.phase-btns { flex-direction: row; margin-top: 24rpx; }
+	.phase-btn { flex: 1; height: 80rpx; border-radius: $radius-pill; align-items: center; justify-content: center; }
+	.phase-btn-light { border: 1rpx solid $v2-line; background-color: $v2-card; }
+	.phase-btn-gold { margin-left: 20rpx; background-color: $v3-wallet-bg; }
+	.phase-btn-text { font-size: 28rpx; font-weight: 700; color: $v2-text; }
 	.bar { flex-direction: row; align-items: center; padding: 20rpx 32rpx 0; }
 	/* 价格不参与压缩、不换行；主按钮占剩余宽度，文字过长时省略 */
 	.bar-price { flex-direction: row; align-items: flex-end; flex-shrink: 0; margin-right: 8rpx; }
