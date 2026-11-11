@@ -45,6 +45,11 @@
 						</view>
 					</view>
 				</view>
+				<view class="row row-line" @click="showLogistics = true">
+					<text class="label">物流跟踪</text>
+					<view class="fill" />
+					<text class="value">查看 ›</text>
+				</view>
 				<view v-if="!isOut" class="row row-line">
 					<text class="label">藏品价值</text>
 					<view class="fill" />
@@ -68,6 +73,28 @@
 			</view>
 		</view>
 
+		<!-- 物流跟踪（v4 转赠-03）：快递公司 + 运单号（复制）+ 联系快递 + 轨迹；转赠记录暂无运单数据时显示空态 -->
+		<view v-if="showLogistics" class="mask" @click="showLogistics = false">
+			<view class="sheet" @click.stop="">
+				<view class="sheet-head">
+					<view class="sheet-info">
+						<text class="sheet-title">物流跟踪</text>
+						<text class="sheet-sub">本笔转赠对应运单</text>
+					</view>
+					<text class="sheet-close" @click="showLogistics = false">✕</text>
+				</view>
+				<view class="carrier">
+					<view class="carrier-icon"><text class="carrier-icon-text">▭</text></view>
+					<view class="sheet-info">
+						<text class="carrier-name">快递公司待更新</text>
+						<text class="carrier-no">运单号待更新</text>
+					</view>
+					<view class="carrier-btn"><text class="carrier-btn-text">联系快递</text></view>
+				</view>
+				<text class="trace-empty">暂无物流轨迹，发货后将在这里显示</text>
+			</view>
+		</view>
+
 		<view v-if="record != null" class="bottom" :style="{ paddingBottom: bottomPad + 'px' }">
 			<view class="btn btn-light" @click="onDelete"><text class="btn-text btn-text-dark">删除订单</text></view>
 			<view class="btn btn-dark" @click="viewItem"><text class="btn-text">查看藏品</text></view>
@@ -88,6 +115,8 @@
 	// 模板用的非空数据（模板里禁止 record! 强制解包，iOS 会闪退；只在 record 不为空的 v-if 里使用）
 	const recordV = computed((): TransferRecord => record.value ?? ({ id: '', direction: '', orderNo: '', counterpartName: '', counterpartAddress: '', creatorName: '', collectionName: '', itemId: '', displaySerial: '', image: '', price: '', time: '' } as TransferRecord))
 	const loadError = ref(false)
+	// 物流跟踪弹层（运单数据待后端补）
+	const showLogistics = ref(false)
 
 	// 是否为转赠（否则为接收）
 	const isOut = computed((): boolean => direction.value == 'out')
@@ -182,4 +211,19 @@
 	.btn-dark { background-color: $v3-black; }
 	.btn-text { font-size: 30rpx; font-weight: 700; color: $color-white; }
 	.btn-text-dark { color: $v2-text; }
+	.mask { position: fixed; left: 0; top: 0; right: 0; bottom: 0; background-color: $v2-mask; justify-content: flex-end; }
+	.sheet { padding: 32rpx 32rpx 80rpx; border-top-left-radius: $v2-radius-lg; border-top-right-radius: $v2-radius-lg; background-color: $v2-card; }
+	.sheet-head { flex-direction: row; align-items: flex-start; }
+	.sheet-info { flex: 1; }
+	.sheet-title { font-size: 30rpx; font-weight: 700; color: $v2-text; }
+	.sheet-sub { margin-top: 4rpx; font-size: 22rpx; color: $v2-text-3; }
+	.sheet-close { font-size: 32rpx; color: $v2-text-2; }
+	.carrier { margin-top: 24rpx; flex-direction: row; align-items: center; padding: 24rpx; border-radius: 16rpx; background-color: $v3-tile-bg; }
+	.carrier-icon { width: 64rpx; height: 64rpx; border-radius: 32rpx; background-color: $v2-gold-bg; align-items: center; justify-content: center; margin-right: 20rpx; }
+	.carrier-icon-text { font-size: 26rpx; color: $v3-wallet-text; }
+	.carrier-name { font-size: 26rpx; font-weight: 700; color: $v2-text; }
+	.carrier-no { margin-top: 4rpx; font-size: 22rpx; color: $v2-text-2; }
+	.carrier-btn { height: 52rpx; padding: 0 20rpx; border-radius: $radius-pill; background-color: $v2-card; border: 1rpx solid $v2-line; justify-content: center; }
+	.carrier-btn-text { font-size: 22rpx; color: $v2-text; }
+	.trace-empty { margin-top: 40rpx; text-align: center; font-size: 24rpx; color: $v2-text-3; }
 </style>
