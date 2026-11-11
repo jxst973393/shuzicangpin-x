@@ -447,7 +447,7 @@
 		preLockBatch(collectionId, num, maxPrice).then((_) => {
 			uni.hideLoading()
 			const i = info.value
-			uni.navigateTo({ url: `/pages/market/batch?id=${collectionId}&name=${encodeURIComponent(i?.name ?? '')}&image=${encodeURIComponent(i?.image ?? '')}` })
+			uni.navigateTo({ url: `/pages/market/batch?id=${collectionId}&name=${encodeURIComponent(i?.name ?? '')}&image=${encodeURIComponent(i?.image ?? '')}&total=${i?.totalSupply ?? 0}` })
 		}).catch((e) => {
 			uni.hideLoading()
 			const msg = errorMessage(e)
