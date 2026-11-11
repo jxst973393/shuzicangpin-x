@@ -1,31 +1,62 @@
 <template>
-	<!-- 实名认证（KYC，docs/产品逻辑.md 第 9 节）：姓名 + 身份证号 → 认证成功；无设计稿
-	     入口：登录后提示（from=login）、「我的」页「去实名」、需要实名的操作（购买 / 转赠 / 寄售）前 -->
-	<view class="page">
-		<page-nav title="实名认证" />
+	<!-- 实名认证（design/figma/v4 我的-31 填写、我的-32 认证成功；docs/产品逻辑.md 第 9 节）：
+	     填写：深色提示条、当前账号 + 真实姓名 + 身份证号、说明、协议勾选、底部 取消 / 提交认证；成功：对勾 + 认证信息（姓名、证件号脱敏）+ 返回账号安全 / 回我的
+	     入口：登录后提示（from=login）、账号与安全、需要实名的操作（购买 / 转赠 / 寄售）前 -->
+	<view :class="verified ? 'page page-done' : 'page'" :style="{ paddingBottom: (bottomPad + 120) + 'px' }">
+		<page-nav :title="verified ? '' : '实名认证'" />
 
+		<!-- 认证成功 -->
 		<view v-if="verified" class="done">
-			<text class="done-icon">✓</text>
-			<text class="done-title">已完成实名认证</text>
-			<text class="done-desc">可以正常购买、转赠、寄售藏品</text>
+			<view class="check"><text class="check-text">✓</text></view>
+			<text class="done-title">认证成功</text>
+			<text class="done-desc">实名认证已完成，现在可以购买、转赠与寄售藏品</text>
+			<view class="card done-card">
+				<view class="info-row"><text class="info-label">账号</text><text class="info-value">{{ nickname }}</text></view>
+				<view v-if="maskedName != ''" class="info-row"><text class="info-label">姓名</text><text class="info-value">{{ maskedName }}</text></view>
+				<view v-if="maskedId != ''" class="info-row"><text class="info-label">证件号码</text><text class="info-value">{{ maskedId }}</text></view>
+				<view v-if="doneTime != ''" class="info-row"><text class="info-label">认证时间</text><text class="info-value">{{ doneTime }}</text></view>
+				<view class="info-row"><text class="info-label">当前状态</text><text class="info-value info-green">已认证</text></view>
+			</view>
+			<view class="done-btns">
+				<view class="btn btn-light" @click="toAccount"><text class="btn-text btn-text-dark">返回账号安全</text></view>
+				<view class="btn btn-dark" @click="toMine"><text class="btn-text">回我的</text></view>
+			</view>
 		</view>
 
+		<!-- 填写 -->
 		<view v-else class="body">
-			<text class="tip">根据相关法律法规，购买、转赠、寄售数字藏品需完成实名认证。信息仅用于身份核验，平台将严格保密。</text>
-			<view class="form">
-				<view class="row">
+			<view class="banner">
+				<text class="banner-icon">✓</text>
+				<view class="banner-info">
+					<text class="banner-title">完成实名认证</text>
+					<text class="banner-sub">购买数字藏品、转赠与寄售前需完成实名认证</text>
+				</view>
+			</view>
+			<view class="card">
+				<view class="row row-line"><text class="label">当前账号</text><text class="value">{{ nickname }}</text></view>
+				<view class="row row-line">
 					<text class="label">真实姓名</text>
-					<input v-model="realName" class="input" placeholder="请输入身份证上的姓名" maxlength="20" />
+					<input v-model="realName" class="input" placeholder="请输入身份证上的姓名" placeholder-class="placeholder" maxlength="20" />
 				</view>
 				<view class="row">
 					<text class="label">身份证号</text>
-					<input v-model="idCard" class="input" placeholder="请输入 18 位身份证号" maxlength="18" />
+					<input v-model="idCard" class="input" placeholder="请输入 18 位身份证号" placeholder-class="placeholder" maxlength="18" />
 				</view>
 			</view>
-			<view :class="loading ? 'btn btn-disabled' : 'btn'" @click="submit">
-				<text class="btn-text">{{ loading ? '提交中…' : '提交认证' }}</text>
+			<text class="note">· 实名信息仅用于身份核验，平台将加密保存</text>
+			<text class="note">· 一个身份证号仅可认证一个花藏账号</text>
+			<text class="note">· 认证完成后姓名不可修改</text>
+			<view class="agree" @click="agreed = !agreed">
+				<view :class="agreed ? 'box box-on' : 'box'"><text v-if="agreed" class="box-mark">✓</text></view>
+				<text class="agree-text">我已阅读并同意</text>
+				<text class="agree-link" @click.stop="openAgreement">《实名认证服务协议》</text>
 			</view>
 			<text v-if="fromLogin" class="skip" @click="skip">稍后认证</text>
+		</view>
+
+		<view v-if="!verified" class="bottom" :style="{ paddingBottom: bottomPad + 'px' }">
+			<view class="btn btn-light" @click="cancel"><text class="btn-text btn-text-dark">取消</text></view>
+			<view :class="loading ? 'btn btn-dark btn-off' : 'btn btn-dark'" @click="submit"><text class="btn-text">{{ loading ? '提交中…' : '提交认证' }}</text></view>
 		</view>
 	</view>
 </template>
@@ -34,10 +65,20 @@
 	import { realNameAuth } from '@/api/user.uts'
 	import { authState, updateUser, finishLogin } from '@/utils/auth.uts'
 	import { toast, errorMessage } from '@/utils/validate.uts'
+	import { SAFE_BOTTOM, rpx } from '@/utils/device.uts'
 
 	const realName = ref('')
 	const idCard = ref('')
 	const loading = ref(false)
+	const bottomPad = SAFE_BOTTOM + rpx(16)
+	// 协议勾选
+	const agreed = ref(false)
+	// 认证成功后显示的脱敏信息（本次提交才有；之前已认证的只显示账号和状态）
+	const maskedName = ref('')
+	const maskedId = ref('')
+	const doneTime = ref('')
+	// 当前账号昵称
+	const nickname = computed((): string => authState.user?.nickname ?? '')
 	// 是否已实名（进入页面时读取当前用户）
 	const verified = ref(authState.user?.verified ?? false)
 	// 是否从登录流程进入：是则完成 / 跳过后回到登录前的页面
@@ -70,6 +111,22 @@
 		else uni.navigateBack({})
 	}
 
+	// 返回账号安全 / 回我的
+	const toAccount = () => { uni.navigateBack({ fail: (_) => { uni.navigateTo({ url: '/pages/settings/account' }) } }) }
+	const toMine = () => {
+		if (fromLogin.value) { finishLogin(redirect); return }
+		uni.switchTab({ url: '/pages/mine/index' })
+	}
+	// 取消：登录流程中等同稍后认证，否则返回
+	const cancel = () => {
+		if (fromLogin.value) { finishLogin(redirect); return }
+		uni.navigateBack({})
+	}
+	// 实名认证服务协议（后端暂无单独协议，先打开隐私政策）
+	const openAgreement = () => { uni.navigateTo({ url: '/pages/common/agreement?type=privacy' }) }
+	// 两位补零
+	const pad2 = (n: number): string => n < 10 ? `0${n}` : `${n}`
+
 	// 稍后认证（仅登录流程中显示）
 	const skip = () => { finishLogin(redirect) }
 
@@ -83,8 +140,14 @@
 				u.verified = true
 				updateUser(u)
 			}
-			uni.showToast({ title: '实名认证成功', icon: 'none' })
-			setTimeout(() => { leave() }, 800)
+			// 显示认证成功页（姓名只留姓，证件号留前 4 后 2）
+			const name = realName.value.trim()
+			const id = idCard.value.trim().toUpperCase()
+			maskedName.value = name.substring(0, 1) + '*'
+			maskedId.value = id.length >= 6 ? `${id.substring(0, 4)} **** **** **${id.substring(id.length - 2)}` : ''
+			const d = new Date()
+			doneTime.value = `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())} ${pad2(d.getHours())}:${pad2(d.getMinutes())}`
+			verified.value = true
 		} catch (e) {
 			const msg = errorMessage(e)
 			toast(msg != '' ? msg : '认证失败，请核对信息后重试')
@@ -98,6 +161,7 @@
 		let err = checkName(realName.value.trim())
 		if (err == '') err = checkIdCard(idCard.value.trim())
 		if (err != '') { toast(err); return }
+		if (!agreed.value) { toast('请先阅读并同意实名认证服务协议'); return }
 		doSubmit()
 	}
 
@@ -109,19 +173,45 @@
 </script>
 
 <style lang="scss">
-	.page { background-color: $v2-card; }
-	.body { padding: 20rpx 40rpx 0; }
-	.tip { font-size: $font-sm; line-height: 40rpx; color: $v2-text-3; }
-	.form { margin-top: 40rpx; border-top: 1rpx solid $color-line-login; }
-	.row { flex-direction: row; align-items: center; height: 112rpx; border-bottom: 1rpx solid $color-line-login; }
-	.label { width: 160rpx; font-size: $font-md; color: $v2-text; white-space: nowrap; }
-	.input { flex: 1; height: 100%; font-size: $font-md; color: $v2-text; }
-	.btn { margin-top: 80rpx; height: 88rpx; border-radius: $radius-pill; background-color: $v2-text; align-items: center; justify-content: center; }
-	.btn-disabled { background-color: $color-disabled; }
-	.btn-text { font-size: $font-md; color: $color-white; font-weight: 500; }
-	.skip { margin-top: 32rpx; text-align: center; font-size: $font-base; color: $v2-text-3; padding: 10rpx; }
-	.done { align-items: center; padding-top: 160rpx; }
-	.done-icon { width: 120rpx; height: 120rpx; line-height: 120rpx; border-radius: 60rpx; background-color: $v2-gold; text-align: center; font-size: 64rpx; color: $color-white; }
-	.done-title { margin-top: 32rpx; font-size: $font-lg; font-weight: 700; color: $v2-text; }
-	.done-desc { margin-top: 12rpx; font-size: $font-base; color: $v2-text-3; }
+	.page { flex: 1; background-color: $v2-bg; }
+	.page-done { background-image: linear-gradient(to bottom, $v3-wallet-bg, $v2-bg); }
+	.body { padding: 16rpx 24rpx 0; }
+	.banner { flex-direction: row; align-items: center; padding: 28rpx; border-radius: $v2-radius-lg; background-image: linear-gradient(to right, $v2-dark, $v2-dark-2); }
+	.banner-icon { width: 52rpx; height: 52rpx; line-height: 52rpx; text-align: center; border-radius: 26rpx; background-color: $v2-gold-light; font-size: 28rpx; font-weight: 700; color: $v2-dark; }
+	.banner-info { flex: 1; margin-left: 20rpx; }
+	.banner-title { font-size: 28rpx; font-weight: 700; color: $v2-gold-light; }
+	.banner-sub { margin-top: 6rpx; font-size: 22rpx; color: $v2-white-80; }
+	.card { margin-top: 20rpx; padding: 0 28rpx; border-radius: $v2-radius-lg; background-color: $v2-card; }
+	.row { flex-direction: row; align-items: center; height: 104rpx; }
+	.row-line { border-bottom: 1rpx solid $v2-line; }
+	.label { width: 160rpx; font-size: 26rpx; color: $v2-text-2; white-space: nowrap; }
+	.value { flex: 1; font-size: 28rpx; color: $v2-text; }
+	.input { flex: 1; height: 100%; font-size: 28rpx; color: $v2-text; }
+	.placeholder { color: $v2-text-3; }
+	.note { margin: 16rpx 16rpx 0; font-size: 22rpx; color: $v2-text-3; }
+	.agree { flex-direction: row; align-items: center; margin: 28rpx 16rpx 0; }
+	.box { width: 30rpx; height: 30rpx; border-radius: 6rpx; border: 1rpx solid $v2-text; align-items: center; justify-content: center; }
+	.box-on { background-color: $v3-black; }
+	.box-mark { font-size: 20rpx; color: $color-white; }
+	.agree-text { margin-left: 12rpx; font-size: 22rpx; color: $v2-text-2; }
+	.agree-link { font-size: 22rpx; color: $v2-gold; }
+	.skip { margin-top: 40rpx; text-align: center; font-size: 26rpx; color: $v2-text-3; }
+	.bottom { position: fixed; left: 0; right: 0; bottom: 0; flex-direction: row; padding: 20rpx 24rpx 0; background-color: $v2-card; border-top: 1rpx solid $v2-line; }
+	.btn { flex: 1; height: 88rpx; border-radius: $radius-pill; align-items: center; justify-content: center; }
+	.btn-light { margin-right: 20rpx; background-color: $v2-card; border: 1rpx solid $v2-line; }
+	.btn-dark { background-color: $v3-black; }
+	.btn-off { opacity: 0.5; }
+	.btn-text { font-size: 30rpx; font-weight: 700; color: $color-white; }
+	.btn-text-dark { color: $v2-text; }
+	.done { align-items: center; padding: 40rpx 24rpx 0; }
+	.check { width: 104rpx; height: 104rpx; border-radius: 52rpx; background-color: $v3-black; align-items: center; justify-content: center; }
+	.check-text { font-size: 48rpx; font-weight: 700; color: $color-white; }
+	.done-title { margin-top: 28rpx; font-size: 36rpx; font-weight: 700; color: $v2-text; }
+	.done-desc { margin-top: 10rpx; font-size: 24rpx; color: $v2-text-2; }
+	.done-card { width: 702rpx; margin-top: 36rpx; padding: 16rpx 28rpx; }
+	.info-row { flex-direction: row; justify-content: space-between; align-items: center; height: 64rpx; }
+	.info-label { font-size: 24rpx; color: $v2-text-2; }
+	.info-value { font-size: 24rpx; color: $v2-text; }
+	.info-green { color: $v3-down; }
+	.done-btns { flex-direction: row; width: 702rpx; margin-top: 40rpx; }
 </style>
