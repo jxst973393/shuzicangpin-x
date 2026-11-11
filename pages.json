@@ -33,6 +33,7 @@
 		{ "path": "pages/task/index", "style": { "navigationStyle": "custom" } },
 		{ "path": "pages/member/index", "style": { "navigationStyle": "custom" } },
 		{ "path": "pages/order/result", "style": { "navigationStyle": "custom" } },
+		{ "path": "pages/aftersale/progress", "style": { "navigationStyle": "custom" } },
 		{ "path": "pages/invite/records", "style": { "navigationStyle": "custom", "enablePullDownRefresh": true, "onReachBottomDistance": 100 } },
 		{ "path": "pages/rank/index", "style": { "navigationStyle": "custom" } },
 		{ "path": "pages/collection/detail", "style": { "navigationStyle": "custom" } },

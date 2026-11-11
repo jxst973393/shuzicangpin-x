@@ -195,8 +195,9 @@
 		doSubmit().then(() => {
 			uni.hideLoading()
 			submitting = false
-			uni.showToast({ title: '已提交，等待商家处理', icon: 'none' })
-			setTimeout(() => { uni.navigateBack({ delta: 2 }) }, 800)
+			// 进入售后进度页（v4 订单与售后-18 / 22 / 26）
+			const q = 'type=' + type.value + '&qty=' + `${form.quantity}` + '&amount=' + form.amount + '&reason=' + encodeURIComponent(form.reason) + '&orderId=' + form.orderId
+			uni.redirectTo({ url: `/pages/aftersale/progress?${q}` })
 		}).catch((e) => {
 			uni.hideLoading()
 			submitting = false
