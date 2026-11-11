@@ -1,9 +1,9 @@
 <template>
-	<!-- 找回密码 / 设置登录密码（无设计稿，沿用登录页样式）
+	<!-- 找回密码 / 设置登录密码（无设计稿，沿用 v4 登录页样式：品牌 + 下划线表单 + 黑色按钮）
 	     mode=reset（默认）：忘记密码，手动输入手机号，完成后回登录页
 	     mode=set：登录后首次设置密码，手机号取当前账号且不可改，完成后跳回登录前的页面 -->
 	<auth-layout v-model:agreed="agreed" :show-agreement="false">
-		<view class="card" :style="{ marginTop: cardTop + 'px' }">
+		<view class="card">
 			<text class="title">{{ isSet ? '设置登录密码' : '找回密码' }}</text>
 			<text v-if="isSet" class="sub-title">为账号 {{ maskedPhone }} 设置登录密码，验证码将发送至该手机号</text>
 			<view class="form">
@@ -109,10 +109,10 @@
 </script>
 
 <style lang="scss">
-	.card { background-color: $color-bg; border-top-left-radius: 40rpx; border-top-right-radius: 40rpx; padding: 34rpx 48rpx 0; }
+	.card { padding: 48rpx 50rpx 0; }
 	.title { text-align: center; font-size: $font-lg; font-weight: 700; color: $color-text; }
 	.form { margin-top: 40rpx; border-top: 1rpx solid $color-line-login; }
-	.btn { margin-top: 80rpx; height: 88rpx; border-radius: $radius-pill; background-color: $v2-text; align-items: center; justify-content: center; }
+	.btn { margin-top: 80rpx; height: 88rpx; border-radius: $radius-pill; background-color: $v3-black; align-items: center; justify-content: center; }
 	.btn-disabled { background-color: $color-disabled; }
 	.sub-title { margin-top: 16rpx; text-align: center; font-size: $font-sm; color: $color-text-3; }
 	.skip { margin-top: 32rpx; text-align: center; font-size: $font-base; color: $color-text-3; padding: 10rpx; }

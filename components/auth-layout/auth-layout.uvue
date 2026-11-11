@@ -1,9 +1,17 @@
 <template>
-	<!-- 登录注册页框架：顶部渐变背景 + 返回 + 内容 + 底部操作 + 协议勾选 -->
+	<!-- 登录注册页框架（design/figma/v4 登录-01~05）：顶部浅金渐变 + 左上关闭 ✕ + 品牌（HC + 花开见华，万象永藏）+ 内容 + 底部操作 + 协议勾选 -->
 	<view class="page" :style="{ minHeight: windowHeight + 'px' }">
 		<view class="bg" />
 		<view v-if="showBack" class="back" :style="{ top: statusBarHeight + 'px' }" @click="back">
-			<image class="back-img" src="/static/images/common/icon-back.png" mode="aspectFit" />
+			<text class="close">✕</text>
+		</view>
+		<!-- 品牌：HC 字标（H 深色、C 金色，待设计方切图替换）+ 标语 -->
+		<view v-if="showBrand" class="brand" :style="{ paddingTop: (statusBarHeight + brandTop) + 'px' }">
+			<view class="mark">
+				<text class="mark-h">H</text>
+				<text class="mark-c">C</text>
+			</view>
+			<text class="slogan">花开见华，万象永藏</text>
 		</view>
 
 		<view class="content">
@@ -17,10 +25,10 @@
 			<view :class="agreed ? 'check check-on' : 'check'">
 				<text v-if="agreed" class="check-mark">✓</text>
 			</view>
-			<text class="agreement-text">登录/注册即视为你同意</text>
-			<text class="agreement-link" @click.stop="openAgreement('terms')">《服务条款》</text>
-			<text class="agreement-text">和</text>
-			<text class="agreement-link" @click.stop="openAgreement('privacy')">《花藏隐私协议》</text>
+			<text class="agreement-text">登录即同意</text>
+			<text class="agreement-link" @click.stop="openAgreement('terms')">《服务协议》</text>
+			<text class="agreement-text">与</text>
+			<text class="agreement-link" @click.stop="openAgreement('privacy')">《隐私政策》</text>
 		</view>
 	</view>
 </template>
@@ -29,12 +37,14 @@
 	import { statusBarTop, SAFE_BOTTOM, rpx } from '@/utils/device.uts'
 
 	// showAgreement：是否显示底部协议勾选（找回密码页不需要）
-	withDefaults(defineProps<{ agreed: boolean, showBack?: boolean, showAgreement?: boolean }>(), { showBack: true, showAgreement: true })
+	withDefaults(defineProps<{ agreed: boolean, showBack?: boolean, showAgreement?: boolean, showBrand?: boolean }>(), { showBack: true, showAgreement: true, showBrand: true })
 	const emit = defineEmits<{ (e: 'update:agreed', v: boolean): void }>()
 
 	const windowHeight = uni.getWindowInfo().windowHeight
 	const statusBarHeight = statusBarTop()
 	const footerBottom = SAFE_BOTTOM + rpx(60)
+	// 品牌距状态栏
+	const brandTop = rpx(110)
 
 	// 左上角返回：有上一页就返回，没有（登录页为栈底）则回首页
 	const back = () => {
@@ -49,16 +59,20 @@
 </script>
 
 <style lang="scss">
-	.page { background-color: $color-bg; }
-	/* 新版（design/v2 L01–L03）：顶部浅金渐变 */
-	.bg { position: absolute; left: 0; top: 0; right: 0; height: 700rpx; background-image: linear-gradient(to bottom, $v2-gold-bg, $color-bg); }
+	.page { background-color: $v2-card; }
+	.bg { position: absolute; left: 0; top: 0; right: 0; height: 640rpx; background-image: linear-gradient(to bottom, $v3-wallet-bg, $v2-card); }
 	.back { position: absolute; left: 0; z-index: 10; width: 96rpx; height: 88rpx; align-items: center; justify-content: center; }
-	.back-img { width: 30rpx; height: 42rpx; }
+	.close { font-size: 34rpx; color: $v2-text; }
+	.brand { align-items: center; }
+	.mark { flex-direction: row; align-items: center; }
+	.mark-h { font-size: 120rpx; font-weight: 700; color: $v2-dark; font-family: serif; }
+	.mark-c { margin-left: -16rpx; font-size: 120rpx; font-weight: 700; color: $v2-gold-light; font-family: serif; }
+	.slogan { margin-top: 8rpx; font-size: 22rpx; color: $v2-text-3; letter-spacing: 2rpx; }
 	.content { flex: 1; }
 	.agreement { margin-top: 40rpx; flex-direction: row; align-items: center; justify-content: center; }
-	.check { width: 28rpx; height: 28rpx; border-radius: 14rpx; border: 1rpx solid $color-text-4; margin-right: 8rpx; align-items: center; justify-content: center; }
-	.check-on { background-color: $v2-gold; border-color: $v2-gold; }
-	.check-mark { font-size: 18rpx; color: $color-white; }
+	.check { width: 26rpx; height: 26rpx; border-radius: 4rpx; border: 1rpx solid $v2-text-3; margin-right: 10rpx; align-items: center; justify-content: center; }
+	.check-on { background-color: $v3-black; border-color: $v3-black; }
+	.check-mark { font-size: 16rpx; color: $color-white; }
 	.agreement-text { white-space: nowrap; font-size: 22rpx; color: $v2-text-3; }
 	.agreement-link { white-space: nowrap; font-size: 22rpx; color: $v2-gold; }
 </style>
