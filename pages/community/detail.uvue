@@ -41,21 +41,33 @@
 			<list-status :status="commentStatus" empty-text="还没有评论，快来抢沙发" @retry="loadComments(false)" />
 		</view>
 
-		<!-- 底部评论输入 -->
+		<!-- 底部栏（v4 社区-01）：「说说你的想法…」+ 点赞数 + 评论数；点输入框打开评论弹层 -->
 		<view v-if="post != null" class="input-bar" :style="{ paddingBottom: bottomPad + 'px' }">
-			<input
-				v-model="draft"
-				class="input"
-				:focus="inputFocus"
-				:placeholder="replyTarget != null ? `回复 ${replyTarget!.nickname}` : '说点什么…'"
-				confirm-type="send"
-				maxlength="500"
-				@confirm="onSend"
-				@blur="inputFocus = false"
-			/>
-			<text v-if="replyTarget != null" class="cancel-reply" @click="cancelReply">取消</text>
-			<view :class="draft.trim() == '' || sending ? 'send send-disabled' : 'send'" @click="send">
-				<text class="send-text">发送</text>
+			<view class="fake-input" @click="focusComment(postV)"><text class="fake-input-text">说说你的想法…</text></view>
+			<view class="bar-act" @click="onLike(postV)"><text :class="postV.liked ? 'bar-icon bar-icon-on' : 'bar-icon'">{{ postV.liked ? '♥' : '♡' }}</text><text class="bar-num">{{ postV.likeCount }}</text></view>
+			<view class="bar-act" @click="focusComment(postV)"><text class="bar-icon">▢</text><text class="bar-num">{{ postV.commentCount }}</text></view>
+		</view>
+
+		<!-- 评论动态 / 回复 xx 弹层（v4 社区-16 / 17） -->
+		<view v-if="showSheet" class="mask" @click="closeSheet">
+			<view class="sheet" :style="{ paddingBottom: bottomPad + 'px' }" @click.stop="noopSheet">
+				<view class="sheet-head">
+					<text class="sheet-title">{{ replyTarget != null ? `回复 ${replyName}` : '评论动态' }}</text>
+					<text class="sheet-close" @click="closeSheet">✕</text>
+				</view>
+				<view class="quote"><text class="quote-text">{{ replyTarget != null ? `${replyName}：${replyContent}` : `评论 ${postV.author.name} 的动态` }}</text></view>
+				<view class="area">
+					<textarea v-model="draft" class="textarea" :focus="inputFocus" maxlength="200" placeholder="说说你的想法…" placeholder-class="placeholder" @blur="inputFocus = false" />
+					<text class="count">{{ draft.length }}/200</text>
+				</view>
+				<view class="tools">
+					<text class="tool" @click="notSupported">⌾</text>
+					<text class="tool" @click="notSupported">@提到</text>
+				</view>
+				<view class="sheet-btns">
+					<view class="sbtn sbtn-light" @click="closeSheet"><text class="sbtn-text sbtn-text-dark">取消</text></view>
+					<view :class="draft.trim() == '' || sending ? 'sbtn sbtn-dark sbtn-off' : 'sbtn sbtn-dark'" @click="send"><text class="sbtn-text">{{ replyTarget != null ? '发布回复' : '发布' }}</text></view>
+				</view>
 			</view>
 		</view>
 		<share-poster :show="showPoster" :image="posterImage" :title="posterTitle" :desc="`${post?.author.name ?? ''} 在花藏发布`" :allow-moment="false" @close="showPoster = false" />
@@ -99,6 +111,20 @@
 	const sending = ref(false)
 	// 正在回复的评论（null 表示直接评论帖子）
 	const replyTarget = ref<PostComment | null>(null)
+	// 评论 / 回复弹层
+	const showSheet = ref(false)
+	// 被回复人昵称、内容（模板不强制解包）
+	const replyName = computed((): string => replyTarget.value?.nickname ?? '')
+	const replyContent = computed((): string => replyTarget.value?.content ?? '')
+	// 关闭弹层（草稿保留）
+	const closeSheet = () => {
+		showSheet.value = false
+		inputFocus.value = false
+	}
+	// 阻止点击弹层内容关闭
+	const noopSheet = () => {}
+	// 图片、@提到：评论接口暂不支持
+	const notSupported = () => { uni.showToast({ title: '评论暂不支持图片和 @', icon: 'none' }) }
 
 	// 是否自己的评论（可删除）
 	const isMine = (c: PostComment): boolean => authState.user != null && c.userId != '' && c.userId == authState.user!.id
@@ -212,7 +238,9 @@
 
 	// 点帖子的评论按钮：评论帖子（取消回复对象）并弹出键盘
 	const focusComment = (_: Post) => {
+		if (!requireLogin()) return
 		replyTarget.value = null
+		showSheet.value = true
 		inputFocus.value = true
 	}
 
@@ -220,6 +248,7 @@
 	const startReply = (c: PostComment) => {
 		if (!requireLogin()) return
 		replyTarget.value = c
+		showSheet.value = true
 		inputFocus.value = true
 	}
 	// 取消回复，改回评论帖子
@@ -235,7 +264,8 @@
 			draft.value = ''
 			replyTarget.value = null
 			inputFocus.value = false
-			uni.showToast({ title: '评论成功', icon: 'none' })
+			showSheet.value = false
+			uni.showToast({ title: '发布成功', icon: 'none' })
 			const p = post.value
 			if (p != null) {
 				p.commentCount += 1
@@ -327,7 +357,7 @@
 	.c-like-icon { width: 34rpx; height: 34rpx; }
 	.c-like-num { margin-left: 6rpx; font-size: $font-sm; color: $color-text-4; }
 	.c-like-num-on { color: $color-primary; }
-	.input-bar { position: fixed; left: 0; right: 0; bottom: 0; flex-direction: row; align-items: center; padding: 14rpx 20rpx 0; background-color: $color-bg; border-top: 1rpx solid $color-bg-block; }
+	.input-bar { position: fixed; left: 0; right: 0; bottom: 0; flex-direction: row; align-items: center; padding: 16rpx 32rpx 0; background-color: $v2-card; border-top: 1rpx solid $v2-line; }
 	.input { flex: 1; height: 76rpx; padding: 0 26rpx; border-radius: $radius-pill; background-color: $color-bg-block; font-size: $font-base; }
 	.cancel-reply { margin-left: 14rpx; font-size: $font-sm; color: $color-text-3; }
 	.send { margin-left: 14rpx; height: 64rpx; padding: 0 26rpx; border-radius: $radius-pill; background-color: $color-primary; justify-content: center; }
@@ -335,4 +365,30 @@
 	.send-text { font-size: $font-base; color: $color-white; }
 	.fill { flex: 1; }
 	.comments-sort { font-size: 22rpx; color: $v2-text-3; }
+	.fake-input { flex: 1; height: 68rpx; padding: 0 24rpx; border-radius: $radius-pill; background-color: $v3-tile-bg; justify-content: center; }
+	.fake-input-text { font-size: 24rpx; color: $v2-text-3; }
+	.bar-act { flex-direction: row; align-items: center; margin-left: 28rpx; }
+	.bar-icon { font-size: 32rpx; color: $v2-text; }
+	.bar-icon-on { color: $v3-up; }
+	.bar-num { margin-left: 6rpx; font-size: 24rpx; color: $v2-text; }
+	.mask { position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 300; background-color: $color-sheet-mask; justify-content: flex-end; }
+	.sheet { padding: 28rpx 32rpx 0; border-top-left-radius: $v2-radius-lg; border-top-right-radius: $v2-radius-lg; background-color: $v2-card; }
+	.sheet-head { flex-direction: row; justify-content: space-between; align-items: center; }
+	.sheet-title { font-size: 30rpx; font-weight: 700; color: $v2-text; }
+	.sheet-close { font-size: 30rpx; color: $v2-text-3; padding: 6rpx; }
+	.quote { margin-top: 20rpx; padding: 14rpx 20rpx; border-left: 4rpx solid $v2-gold; border-radius: 8rpx; background-color: $v3-tile-bg; }
+	.quote-text { font-size: 22rpx; color: $v2-text-2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.area { margin-top: 20rpx; padding: 20rpx; border-radius: $v2-radius-card; background-color: $v3-tile-bg; }
+	.textarea { width: 100%; height: 180rpx; font-size: 26rpx; color: $v2-text; }
+	.placeholder { color: $v2-text-3; }
+	.count { text-align: right; font-size: 20rpx; color: $v2-text-3; }
+	.tools { flex-direction: row; align-items: center; margin-top: 20rpx; }
+	.tool { margin-right: 28rpx; font-size: 24rpx; color: $v2-text-2; }
+	.sheet-btns { flex-direction: row; margin-top: 28rpx; }
+	.sbtn { flex: 1; height: 84rpx; border-radius: $radius-pill; align-items: center; justify-content: center; }
+	.sbtn-light { margin-right: 20rpx; background-color: $v2-card; border: 1rpx solid $v2-line; }
+	.sbtn-dark { background-color: $v3-black; }
+	.sbtn-off { opacity: 0.4; }
+	.sbtn-text { font-size: 28rpx; font-weight: 700; color: $color-white; }
+	.sbtn-text-dark { color: $v2-text; }
 </style>
