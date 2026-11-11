@@ -1,0 +1,114 @@
+<template>
+	<!-- 批量购买订单（design/figma/v4 订单与售后-03）：浅金头部「交易完成」+「本次批量购买 N 件，均已存入藏品库」；
+	     卖家行（寄存 · 交易完成）+ 藏品列表（图 / 名称 / 编号 / 单价 ›）；金额卡（商品总价 / 订单运费 提货时结算 / 实付款）；
+	     订单信息（订单编号 复制 / 支付方式 / 下单时间 / 付款时间 / 成交时间）
+	     订单接口暂无批量明细（见缺失接口清单）：数据来自批量下单时保存在本机的清单（storage: batch-order-last）
+	     入口：批量订单确认支付成功（无收银台跳转时） -->
+	<view class="page">
+		<page-nav title="批量购买" :warm="true" />
+		<view class="head">
+			<text class="head-title">交易完成</text>
+			<text class="head-desc">本次批量购买 {{ items.length }} 件，均已存入藏品库</text>
+		</view>
+		<view class="card">
+			<view class="seller">
+				<text class="seller-name">{{ name }}</text>
+				<view class="fill" />
+				<text class="seller-state">寄存 · 交易完成</text>
+			</view>
+			<view v-for="it in items" :key="it.id" class="item" @click="toItem(it)">
+				<image class="item-img" :src="image" mode="aspectFill" />
+				<view class="item-info">
+					<text class="item-name">{{ it.itemName != '' ? it.itemName : name }}</text>
+					<view class="serial"><text class="serial-text">⌗ {{ it.displaySerial }}</text></view>
+				</view>
+				<text class="item-price">¥{{ it.price }}</text>
+				<text class="arrow">›</text>
+			</view>
+		</view>
+		<view class="card">
+			<view class="row"><text class="label">商品总价</text><text class="value">¥{{ total }}</text></view>
+			<view class="row"><text class="label">订单运费</text><text class="value value-gray">提货时结算</text></view>
+			<view class="row"><text class="label label-strong">实付款</text><text class="value value-strong">¥{{ total }}</text></view>
+		</view>
+		<view class="card">
+			<text class="card-title">订单信息</text>
+			<view class="row"><text class="label">订单编号</text><view class="fill" /><text class="value">{{ orderNo != '' ? orderNo : '—' }}</text><text v-if="orderNo != ''" class="copy" @click="copyNo">复制</text></view>
+			<view class="row"><text class="label">支付方式</text><text class="value">{{ payWay }}</text></view>
+			<view class="row"><text class="label">下单时间</text><text class="value">{{ time }}</text></view>
+			<view class="row"><text class="label">成交时间</text><text class="value">{{ time }}</text></view>
+		</view>
+	</view>
+</template>
+
+<script setup lang="uts">
+	import { PreLockItem } from '@/types/index.uts'
+
+	const items = ref<PreLockItem[]>([])
+	const name = ref('')
+	const image = ref('')
+	const orderNo = ref('')
+	const payWay = ref('钱包支付')
+	const time = ref('')
+	let collectionId = ''
+
+	// 合计
+	const total = computed((): string => {
+		let t = 0
+		items.value.forEach((i: PreLockItem) => { const v = parseFloat(i.price); if (!isNaN(v)) t += v })
+		return t.toFixed(2)
+	})
+	// 复制订单号
+	const copyNo = () => { uni.setClipboardData({ data: orderNo.value, success: (_) => { uni.showToast({ title: '已复制', icon: 'none' }) } }) }
+	// 点藏品：进市场详情
+	const toItem = (_: PreLockItem) => { if (collectionId != '') uni.navigateTo({ url: `/pages/market/detail?id=${collectionId}` }) }
+
+	// 读取本机保存的批量下单清单
+	onLoad((_) => {
+		const raw = uni.getStorageSync('batch-order-last')
+		if (raw == null || `${raw}` == '') return
+		const o = JSON.parse(`${raw}`) as UTSJSONObject | null
+		if (o == null) return
+		name.value = o.getString('name') ?? ''
+		image.value = o.getString('image') ?? ''
+		orderNo.value = o.getString('orderNo') ?? ''
+		time.value = o.getString('time') ?? ''
+		collectionId = o.getString('collectionId') ?? ''
+		const w = o.getString('payWay') ?? ''
+		if (w != '') payWay.value = w
+		const arr = o.getArray<UTSJSONObject>('items')
+		const list: PreLockItem[] = []
+		if (arr != null) arr.forEach((x: UTSJSONObject) => {
+			list.push({ id: x.getString('id') ?? '', itemName: x.getString('itemName') ?? '', displaySerial: x.getString('displaySerial') ?? '', price: x.getString('price') ?? '' } as PreLockItem)
+		})
+		items.value = list
+	})
+</script>
+
+<style lang="scss">
+	.page { background-image: linear-gradient(to bottom, $v3-wallet-bg, $v2-bg); min-height: 100%; padding-bottom: 60rpx; }
+	.fill { flex: 1; }
+	.head { padding: 24rpx 40rpx 8rpx; }
+	.head-title { font-size: 38rpx; font-weight: 700; color: $v2-text; }
+	.head-desc { margin-top: 10rpx; font-size: 22rpx; color: $v2-text-2; }
+	.card { margin: 20rpx 28rpx 0; padding: 24rpx 28rpx; border-radius: $v2-radius-lg; background-color: $v2-card; }
+	.card-title { font-size: 30rpx; font-weight: 700; color: $v2-text; margin-bottom: 8rpx; }
+	.seller { flex-direction: row; align-items: center; padding-bottom: 16rpx; border-bottom: 1rpx solid $v2-line; }
+	.seller-name { font-size: 26rpx; color: $v2-text; }
+	.seller-state { font-size: 22rpx; color: $v2-text-3; }
+	.item { flex-direction: row; align-items: center; padding: 20rpx 0; border-bottom: 1rpx solid $v2-line; }
+	.item-img { width: 84rpx; height: 84rpx; border-radius: 10rpx; background-color: $v2-line; }
+	.item-info { flex: 1; margin-left: 20rpx; }
+	.item-name { font-size: 26rpx; font-weight: 700; color: $v2-text; }
+	.serial { margin-top: 6rpx; flex-direction: row; }
+	.serial-text { padding: 2rpx 14rpx; border-radius: $radius-pill; border: 1rpx solid $v2-gold-light; background-color: $v2-gold-bg; font-size: 20rpx; color: $v3-wallet-text; }
+	.item-price { font-size: 26rpx; color: $v2-text; }
+	.arrow { margin-left: 12rpx; font-size: 28rpx; color: $v2-text-3; }
+	.row { flex-direction: row; align-items: center; justify-content: space-between; height: 64rpx; }
+	.label { font-size: 24rpx; color: $v2-text-2; }
+	.label-strong { color: $v2-text; font-weight: 700; }
+	.value { font-size: 24rpx; color: $v2-text; }
+	.value-gray { color: $v2-text-3; }
+	.value-strong { font-size: 30rpx; font-weight: 700; }
+	.copy { margin-left: 16rpx; font-size: 22rpx; color: $v2-gold; }
+</style>
