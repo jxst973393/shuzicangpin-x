@@ -2,7 +2,11 @@
 	<!-- 邀请记录（design/figma/v4 我的-07）：「我的邀请」卡：已邀请 N 人；列表 头像 + 用户名 + 状态标签（已实名 / 已开钱包 / 未实名）+ 邀请时间，右侧奖励
 	     数据：api/invite.uts getInvitees（真实接口）；入口：邀请好友页右上「邀请记录」 -->
 	<view class="page">
-		<page-nav title="邀请记录" />
+		<page-nav title="邀请记录">
+			<template v-slot:right>
+				<text class="nav-link" @click="toRewards">奖励明细</text>
+			</template>
+		</page-nav>
 		<view class="card">
 			<view class="card-head">
 				<text class="card-title">我的邀请</text>
@@ -28,6 +32,8 @@
 	import { Invitee, PageResult } from '@/types/index.uts'
 	import { getInvitees } from '@/api/invite.uts'
 
+	// 奖励明细（v4 我的-18）
+	const toRewards = () => { uni.navigateTo({ url: '/pages/invite/rewards' }) }
 	const PAGE_SIZE = 20
 	const invitees = ref<Invitee[]>([])
 	const total = ref(0)
@@ -81,4 +87,5 @@
 	.time { margin-top: 6rpx; font-size: 20rpx; color: $v2-text-3; }
 	.reward { font-size: 28rpx; font-weight: 700; color: $v2-text; }
 	.reward-wait { font-size: 22rpx; font-weight: 400; color: $v2-text-3; }
+	.nav-link { font-size: 26rpx; color: $v2-text; padding: 0 14rpx; }
 </style>

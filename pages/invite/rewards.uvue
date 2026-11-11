@@ -1,0 +1,101 @@
+<template>
+	<!-- 奖励明细（design/figma/v4 我的-18）：全部 / 已生效 / 未生效 三段（带数量）；列表 头像 + 用户 ***88（脱敏）+ LV + 状态标签（已生效 / 未实名）+ 注册时间，
+	     右侧奖励（+288 文脉 / 待发放）+ 说明（已到账 / 待好友实名）；底部「仅展示近 180 天的邀请记录」
+	     数据：api/invite.uts getInvitees（已实名且有奖励视为已生效）；奖励状态细分（持仓中、待首购等）后端暂无字段
+	     入口：邀请好友页「奖励明细」 -->
+	<view class="page">
+		<page-nav title="奖励明细" :warm="true" />
+		<view class="seg">
+			<view v-for="t in TABS" :key="t.value" :class="tab == t.value ? 'seg-item seg-on' : 'seg-item'" @click="tab = t.value">
+				<text :class="tab == t.value ? 'seg-text seg-text-on' : 'seg-text'">{{ t.label }}</text>
+				<text class="seg-num">{{ countOf(t.value) }}</text>
+			</view>
+		</view>
+		<view v-for="u in shown" :key="u.id" class="row">
+			<image class="avatar" :src="u.avatar != '' ? u.avatar : '/static/images/common/avatar-default.png'" mode="aspectFill" />
+			<view class="info">
+				<text class="name">用户 ***{{ tail(u) }}</text>
+				<view class="line">
+					<text :class="done(u) ? 'tag tag-ok' : 'tag'">{{ done(u) ? '已生效' : '未实名' }}</text>
+					<text class="time">注册于 {{ u.createTime }}</text>
+				</view>
+			</view>
+			<view class="right">
+				<text class="reward">{{ done(u) ? `+${u.reward}` : '待发放' }}</text>
+				<text class="reward-sub">{{ done(u) ? '已到账' : '待好友实名' }}</text>
+			</view>
+		</view>
+		<list-status :status="status" empty-text="暂无奖励记录" @retry="load" />
+		<text v-if="list.length > 0" class="foot">— 仅展示近 180 天的邀请记录 —</text>
+	</view>
+</template>
+
+<script setup lang="uts">
+	import { Invitee, TabOption, PageResult } from '@/types/index.uts'
+	import { getInvitees } from '@/api/invite.uts'
+
+	const TABS: TabOption[] = [
+		{ label: '全部', value: 'all' },
+		{ label: '已生效', value: 'done' },
+		{ label: '未生效', value: 'pending' }
+	]
+	const tab = ref('all')
+	const list = ref<Invitee[]>([])
+	const status = ref('loading')
+
+	// 已生效：已实名且有奖励
+	const done = (u: Invitee): boolean => u.verified && u.reward != ''
+	// 昵称 / 花藏号末两位用于脱敏显示
+	const tail = (u: Invitee): string => {
+		const s = u.userCode != '' ? u.userCode : u.nickname
+		return s.length > 2 ? s.substring(s.length - 2) : s
+	}
+	// 当前 Tab 的列表
+	const shown = computed((): Invitee[] => {
+		if (tab.value == 'done') return list.value.filter((u: Invitee): boolean => done(u))
+		if (tab.value == 'pending') return list.value.filter((u: Invitee): boolean => !done(u))
+		return list.value
+	})
+	// 各 Tab 数量
+	const countOf = (t: string): number => {
+		if (t == 'done') return list.value.filter((u: Invitee): boolean => done(u)).length
+		if (t == 'pending') return list.value.filter((u: Invitee): boolean => !done(u)).length
+		return list.value.length
+	}
+
+	// 加载（一次最多 100 条）
+	async function load(): Promise<void> {
+		status.value = 'loading'
+		try {
+			const res: PageResult<Invitee> = await getInvitees(1, 100)
+			list.value = res.list
+			status.value = res.list.length == 0 ? 'empty' : 'noMore'
+		} catch (e) {
+			status.value = 'error'
+		}
+	}
+
+	onLoad((_) => { load() })
+</script>
+
+<style lang="scss">
+	.page { background-color: $v2-card; min-height: 100%; padding-bottom: 60rpx; }
+	.seg { flex-direction: row; margin: 16rpx 32rpx 8rpx; padding: 6rpx; border-radius: $radius-pill; background-color: $v3-tile-bg; }
+	.seg-item { flex: 1; height: 64rpx; flex-direction: row; border-radius: $radius-pill; align-items: center; justify-content: center; }
+	.seg-on { background-color: $v2-card; }
+	.seg-text { font-size: 26rpx; color: $v2-text-3; }
+	.seg-text-on { color: $v2-text; font-weight: 700; }
+	.seg-num { margin-left: 6rpx; font-size: 20rpx; color: $v2-gold; }
+	.row { flex-direction: row; align-items: center; padding: 24rpx 32rpx; }
+	.avatar { width: 80rpx; height: 80rpx; border-radius: 40rpx; background-color: $v2-line; }
+	.info { flex: 1; margin-left: 20rpx; }
+	.name { font-size: 28rpx; font-weight: 700; color: $v2-text; }
+	.line { flex-direction: row; align-items: center; margin-top: 8rpx; }
+	.tag { padding: 0 10rpx; border-radius: 4rpx; background-color: $v3-tile-bg; font-size: 18rpx; color: $v2-text-3; }
+	.tag-ok { background-color: $v4-ok-bg; color: $v4-ok-text; }
+	.time { margin-left: 10rpx; font-size: 20rpx; color: $v2-text-3; }
+	.right { align-items: flex-end; }
+	.reward { font-size: 28rpx; font-weight: 700; color: $v2-text; }
+	.reward-sub { margin-top: 4rpx; font-size: 20rpx; color: $v2-text-3; }
+	.foot { margin-top: 24rpx; text-align: center; font-size: 22rpx; color: $v2-text-3; }
+</style>
