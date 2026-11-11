@@ -1,0 +1,98 @@
+<template>
+	<!-- NFC 验真（design/figma/v4 权益与服务-06）：白底；左上「NFC 验真」+ ✕；同心圆 + 手机图标（识别成功时右上绿色对勾）；
+	     状态标题（等待识别 / 标签识别成功 / 未识别）+ 已匹配藏品 + 编号；三个状态小标签（等待识别 / 识别成功 / 未识别 · 重试）；
+	     底部 返回 / 继续寄回托管
+	     NFC 读取需原生能力，目前未接入：页面停在「等待识别」，点「未识别 · 重试」提示待开放（见缺失接口清单）
+	     参数 id（藏品编号 ID）、name、serial、image；入口：寄回托管订单「实物标签」 -->
+	<view class="page">
+		<view class="nav" :style="{ paddingTop: statusBarHeight + 'px' }">
+			<text class="nav-title">NFC 验真</text>
+			<view class="fill" />
+			<text class="close" @click="back">✕</text>
+		</view>
+		<view class="ring-outer">
+			<view class="ring-inner">
+				<view class="phone-bg"><view class="phone"><view class="phone-bar" /></view></view>
+			</view>
+			<view v-if="state == 'ok'" class="ok"><text class="ok-mark">✓</text></view>
+		</view>
+		<text class="title">{{ state == 'ok' ? '标签识别成功' : (state == 'fail' ? '未识别到标签' : '请将手机靠近藏品标签') }}</text>
+		<view class="match">
+			<text class="match-text">{{ state == 'ok' ? '已匹配藏品' : '待匹配藏品' }} {{ name }}</text>
+			<view v-if="serial != ''" class="serial"><text class="serial-text">⌗ {{ serial }}</text></view>
+		</view>
+		<text class="sub">{{ state == 'ok' ? '可继续登记寄回资料' : '识别成功后可继续登记寄回资料' }}</text>
+		<view class="pills">
+			<text :class="state == 'wait' ? 'pill pill-on' : 'pill'">等待识别</text>
+			<text :class="state == 'ok' ? 'pill pill-ok' : 'pill'">识别成功</text>
+			<text :class="state == 'fail' ? 'pill pill-on' : 'pill'" @click="retry">未识别 · 重试</text>
+		</view>
+		<view class="fill" />
+		<view class="btns">
+			<view class="btn btn-light" @click="back"><text class="btn-text btn-text-dark">返回</text></view>
+			<view :class="state == 'ok' ? 'btn btn-dark' : 'btn btn-off'" @click="next"><text class="btn-text">继续寄回托管</text></view>
+		</view>
+	</view>
+</template>
+
+<script setup lang="uts">
+	import { statusBarTop } from '@/utils/device.uts'
+
+	const statusBarHeight = statusBarTop()
+	let itemId = ''
+	const name = ref('')
+	const serial = ref('')
+	let image = ''
+	// 识别状态：wait 等待 / ok 成功 / fail 失败
+	const state = ref('wait')
+
+	// 返回
+	const back = () => { uni.navigateBack({}) }
+	// 重试：NFC 能力待接入
+	const retry = () => { uni.showToast({ title: 'NFC 验真能力待开放', icon: 'none' }) }
+	// 继续寄回托管：识别成功后才可继续，并通知托管页「实物标签」已匹配
+	const next = () => {
+		if (state.value != 'ok') { uni.showToast({ title: '请先完成 NFC 验真', icon: 'none' }); return }
+		uni.$emit('custody:nfc', itemId)
+		uni.navigateBack({})
+	}
+
+	onLoad((options: OnLoadOptions) => {
+		itemId = options['id'] ?? ''
+		name.value = decodeURIComponent(options['name'] ?? '')
+		serial.value = decodeURIComponent(options['serial'] ?? '')
+		image = decodeURIComponent(options['image'] ?? '')
+	})
+</script>
+
+<style lang="scss">
+	.page { flex: 1; background-color: $v2-card; align-items: center; }
+	.fill { flex: 1; }
+	.nav { align-self: stretch; flex-direction: row; align-items: center; height: 88rpx; padding: 0 32rpx; box-sizing: content-box; }
+	.nav-title { font-size: 30rpx; font-weight: 700; color: $v2-text; }
+	.close { font-size: 34rpx; color: $v2-text-2; }
+	.ring-outer { margin-top: 60rpx; width: 380rpx; height: 380rpx; border-radius: 190rpx; border: 2rpx solid $v2-gold-bg; align-items: center; justify-content: center; }
+	.ring-inner { width: 300rpx; height: 300rpx; border-radius: 150rpx; border: 3rpx solid $v2-gold-light; align-items: center; justify-content: center; }
+	.phone-bg { width: 210rpx; height: 210rpx; border-radius: 105rpx; background-color: $v2-gold-bg; align-items: center; justify-content: center; }
+	.phone { width: 72rpx; height: 120rpx; border-radius: 14rpx; border: 5rpx solid $v3-wallet-text; justify-content: flex-end; align-items: center; padding-bottom: 12rpx; }
+	.phone-bar { width: 22rpx; height: 5rpx; border-radius: 3rpx; background-color: $v3-wallet-text; }
+	.ok { position: absolute; right: 70rpx; top: 60rpx; width: 64rpx; height: 64rpx; border-radius: 32rpx; background-color: $v4-ok-text; border: 5rpx solid $color-white; align-items: center; justify-content: center; }
+	.ok-mark { font-size: 30rpx; font-weight: 700; color: $color-white; }
+	.title { margin-top: 48rpx; font-size: 38rpx; font-weight: 700; color: $v2-text; }
+	.match { margin-top: 20rpx; flex-direction: row; align-items: center; }
+	.match-text { font-size: 22rpx; color: $v2-text-2; }
+	.serial { margin-left: 10rpx; flex-direction: row; }
+	.serial-text { padding: 2rpx 14rpx; border-radius: $radius-pill; border: 1rpx solid $v2-gold-light; background-color: $v2-gold-bg; font-size: 20rpx; color: $v3-wallet-text; }
+	.sub { margin-top: 20rpx; font-size: 22rpx; color: $v2-text-2; }
+	.pills { margin-top: 20rpx; flex-direction: row; }
+	.pill { margin: 0 6rpx; padding: 4rpx 12rpx; border-radius: 6rpx; background-color: $v3-tile-bg; font-size: 18rpx; color: $v2-text-3; }
+	.pill-on { color: $v2-text; }
+	.pill-ok { background-color: $v4-ok-bg; color: $v4-ok-text; }
+	.btns { align-self: stretch; flex-direction: row; padding: 20rpx 32rpx 60rpx; }
+	.btn { flex: 1; height: 88rpx; border-radius: $radius-pill; align-items: center; justify-content: center; }
+	.btn-light { margin-right: 24rpx; border: 1rpx solid $v2-line; }
+	.btn-dark { background-color: $v3-black; }
+	.btn-off { background-color: $v4-login-btn-off; }
+	.btn-text { font-size: 30rpx; font-weight: 700; color: $color-white; }
+	.btn-text-dark { color: $v2-text; }
+</style>

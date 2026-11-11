@@ -65,6 +65,8 @@
 	// 继续：进入兑换实物
 	const next = () => {
 		if (selected.value == '') { uni.showToast({ title: '请选择权益卡', icon: 'none' }); return }
+		// 实物寄回托管（v4 权益与服务-03）
+		if (selected.value == 'custody') { uni.redirectTo({ url: `/pages/exchange/custody?id=${itemId}&name=${encodeURIComponent(name.value)}&serial=${encodeURIComponent(serial.value)}&image=${encodeURIComponent(image.value)}` }); return }
 		uni.redirectTo({ url: `/pages/exchange/index?id=${itemId}&serial=${encodeURIComponent(serial.value)}` })
 	}
 
@@ -73,7 +75,10 @@
 		name.value = decodeURIComponent(options['name'] ?? '')
 		image.value = decodeURIComponent(options['image'] ?? '')
 		serial.value = decodeURIComponent(options['serial'] ?? '')
-		cards.value = [{ id: 'physical', title: '实物兑换权益卡', desc: '可兑换同款实物一件', used: false } as RightsCard]
+		cards.value = [
+			{ id: 'physical', title: '实物兑换权益卡', desc: '可兑换同款实物一件', used: false } as RightsCard,
+			{ id: 'custody', title: '实物寄回托管', desc: '持有实物可寄回平台文保仓托管', used: false } as RightsCard
+		]
 		selected.value = 'physical'
 	})
 </script>

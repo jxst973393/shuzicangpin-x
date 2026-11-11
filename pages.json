@@ -41,6 +41,8 @@
 		{ "path": "pages/community/publish", "style": { "navigationStyle": "custom" } },
 		{ "path": "pages/market/sell-record", "style": { "navigationStyle": "custom" } },
 		{ "path": "pages/exchange/cards", "style": { "navigationStyle": "custom" } },
+		{ "path": "pages/exchange/custody", "style": { "navigationStyle": "custom" } },
+		{ "path": "pages/exchange/nfc", "style": { "navigationStyle": "custom" } },
 		{ "path": "pages/task/rewards", "style": { "navigationStyle": "custom" } },
 		{ "path": "pages/activity/more", "style": { "navigationStyle": "custom" } },
 		{ "path": "pages/invite/rewards", "style": { "navigationStyle": "custom" } },

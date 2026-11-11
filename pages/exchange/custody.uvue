@@ -1,0 +1,202 @@
+<template>
+	<!-- 寄回托管订单（design/figma/v4 权益与服务-03）：浅金头部「待补充寄回资料」+ 待提交标签 + 说明；
+	     四步进度（NFC 验真 / 填写资料 / 寄出藏品 / 验收入库）；藏品卡（名称 · 实物、编号、托管至集市文保仓）；
+	     资料行：实物标签（NFC 已匹配 / 待验真 → NFC 验真页）、实物图片（缩略图 + 相机）、品相描述（待填写）、寄回运单（待登记）；
+	     寄回地址卡（复制）；底部 回我的 / 保存资料
+	     托管接口后端暂无（见缺失接口清单）：资料先保存在本机，接口开通后提交；寄回地址为平台固定地址，待后端下发
+	     参数 id（藏品编号 ID）、name、serial、image；入口：选择权益卡牌「实物寄回托管」 -->
+	<view class="page">
+		<page-nav title="寄回托管订单" :warm="true" />
+		<scroll-view class="scroll" direction="vertical">
+			<view class="head">
+				<view class="head-line">
+					<text class="head-title">待补充寄回资料</text>
+					<text class="head-tag">待提交</text>
+				</view>
+				<text class="head-desc">完成资料登记并寄出后，平台文保仓将验收入库</text>
+			</view>
+
+			<view class="card steps">
+				<view v-for="(s, i) in STEPS" :key="s" class="step">
+					<view :class="i < step ? 'dot dot-done' : (i == step ? 'dot dot-now' : 'dot')"><text :class="i <= step ? 'dot-text dot-text-on' : 'dot-text'">{{ i < step ? '✓' : `${i + 1}` }}</text></view>
+					<text :class="i == step ? 'step-name step-name-on' : 'step-name'">{{ s }}</text>
+				</view>
+			</view>
+
+			<view class="card goods">
+				<image class="goods-img" :src="image" mode="aspectFill" />
+				<view class="goods-info">
+					<text class="goods-name">{{ name }} · 实物</text>
+					<view class="goods-line">
+						<view v-if="serial != ''" class="serial"><text class="serial-text">⌗ {{ serial }}</text></view>
+						<text class="goods-sub">· 托管至集市文保仓</text>
+					</view>
+				</view>
+			</view>
+
+			<view class="card">
+				<view class="row" @click="toNfc">
+					<text class="row-label">实物标签</text>
+					<view class="fill" />
+					<text :class="nfcOk ? 'tag-ok' : 'row-todo'">{{ nfcOk ? 'NFC 已匹配' : '待验真' }}</text>
+					<text class="arrow">›</text>
+				</view>
+				<view class="row" @click="addPhoto">
+					<text class="row-label">实物图片</text>
+					<view class="fill" />
+					<image v-for="(p, i) in photos" :key="i" class="thumb" :src="p" mode="aspectFill" />
+					<view class="cam"><text class="cam-text">◎</text></view>
+					<text class="arrow">›</text>
+				</view>
+				<view class="row" @click="editDesc">
+					<text class="row-label">品相描述</text>
+					<view class="fill" />
+					<text :class="desc != '' ? 'row-value' : 'row-todo'">{{ desc != '' ? desc : '待填写' }}</text>
+					<text class="arrow">›</text>
+				</view>
+				<view class="row row-last" @click="editWaybill">
+					<text class="row-label">寄回运单</text>
+					<view class="fill" />
+					<text :class="waybill != '' ? 'row-value' : 'row-todo'">{{ waybill != '' ? waybill : '待登记' }}</text>
+					<text class="arrow">›</text>
+				</view>
+			</view>
+
+			<view class="card">
+				<view class="addr-line">
+					<text class="addr-title">▭ 寄回地址 · 集市文保仓</text>
+					<view class="fill" />
+					<text class="copy" @click="copyAddr">复制</text>
+				</view>
+				<text class="addr-text">{{ RETURN_ADDRESS }}</text>
+			</view>
+		</scroll-view>
+		<view class="bottom">
+			<view class="btn btn-light" @click="toMine"><text class="btn-text btn-text-dark">回我的</text></view>
+			<view class="btn btn-dark" @click="save"><text class="btn-text">保存资料</text></view>
+		</view>
+	</view>
+</template>
+
+<script setup lang="uts">
+	const STEPS = ['NFC 验真', '填写资料', '寄出藏品', '验收入库']
+	// 寄回地址：后端下发前显示待通知
+	const RETURN_ADDRESS = '寄回地址待平台通知'
+
+	let itemId = ''
+	const name = ref('')
+	const serial = ref('')
+	const image = ref('')
+	const nfcOk = ref(false)
+	const photos = ref<string[]>([])
+	const desc = ref('')
+	const waybill = ref('')
+	// 当前步骤：NFC 未验真为第 1 步，否则第 2 步（填写资料）
+	const step = computed((): number => nfcOk.value ? 1 : 0)
+
+	// 本机草稿键
+	const draftKey = (): string => `custody-draft-${itemId}`
+
+	// NFC 验真
+	const toNfc = () => {
+		uni.navigateTo({ url: `/pages/exchange/nfc?id=${itemId}&name=${encodeURIComponent(name.value)}&serial=${encodeURIComponent(serial.value)}&image=${encodeURIComponent(image.value)}` })
+	}
+	// 添加实物图片（最多 3 张）
+	const addPhoto = () => {
+		if (photos.value.length >= 3) { uni.showToast({ title: '最多 3 张', icon: 'none' }); return }
+		uni.chooseImage({ count: 3 - photos.value.length, success: (res) => { photos.value = photos.value.concat(res.tempFilePaths) } })
+	}
+	// 品相描述
+	const editDesc = () => {
+		uni.showModal({ title: '品相描述', editable: true, placeholderText: '如：器身完整，无明显磕碰', content: desc.value, success: (res) => { if (res.confirm) desc.value = (res.content ?? '').trim() } })
+	}
+	// 寄回运单
+	const editWaybill = () => {
+		uni.showModal({ title: '寄回运单', editable: true, placeholderText: '请输入快递单号', content: waybill.value, success: (res) => { if (res.confirm) waybill.value = (res.content ?? '').trim() } })
+	}
+	// 复制寄回地址
+	const copyAddr = () => { uni.setClipboardData({ data: RETURN_ADDRESS, success: (_) => { uni.showToast({ title: '已复制', icon: 'none' }) } }) }
+	// 回我的
+	const toMine = () => { uni.switchTab({ url: '/pages/mine/index' }) }
+	// 保存资料：接口开通前先存本机
+	const save = () => {
+		const draft = { photos: photos.value, desc: desc.value, waybill: waybill.value, nfc: nfcOk.value } as UTSJSONObject
+		uni.setStorageSync(draftKey(), JSON.stringify(draft))
+		uni.showToast({ title: '资料已保存，托管服务开通后提交', icon: 'none' })
+	}
+
+	// 读取本机草稿
+	function loadDraft() {
+		const raw = uni.getStorageSync(draftKey())
+		if (raw == null || `${raw}` == '') return
+		const o = JSON.parse(`${raw}`) as UTSJSONObject | null
+		if (o == null) return
+		desc.value = o.getString('desc') ?? ''
+		waybill.value = o.getString('waybill') ?? ''
+		nfcOk.value = o.getBoolean('nfc') ?? false
+		const ps = o.getArray<string>('photos')
+		if (ps != null) photos.value = ps
+	}
+
+	// NFC 验真页回传
+	const onNfc = (_: any) => { nfcOk.value = true }
+
+	onLoad((options: OnLoadOptions) => {
+		itemId = options['id'] ?? ''
+		name.value = decodeURIComponent(options['name'] ?? '')
+		serial.value = decodeURIComponent(options['serial'] ?? '')
+		image.value = decodeURIComponent(options['image'] ?? '')
+		loadDraft()
+		uni.$on('custody:nfc', onNfc)
+	})
+	onUnload(() => { uni.$off('custody:nfc', onNfc) })
+</script>
+
+<style lang="scss">
+	.page { flex: 1; background-image: linear-gradient(to bottom, $v3-wallet-bg, $v2-bg); }
+	.scroll { flex: 1; }
+	.fill { flex: 1; }
+	.head { padding: 24rpx 40rpx 8rpx; }
+	.head-line { flex-direction: row; align-items: center; }
+	.head-title { font-size: 38rpx; font-weight: 700; color: $v2-text; }
+	.head-tag { margin-left: 14rpx; padding: 2rpx 10rpx; border-radius: 6rpx; border: 1rpx solid $v2-gold; font-size: 20rpx; color: $v2-gold; }
+	.head-desc { margin-top: 10rpx; font-size: 22rpx; color: $v2-text-2; }
+	.card { margin: 20rpx 32rpx 0; padding: 24rpx 28rpx; border-radius: $v2-radius-lg; background-color: $v2-card; }
+	.steps { flex-direction: row; }
+	.step { flex: 1; align-items: center; }
+	.dot { width: 40rpx; height: 40rpx; border-radius: 20rpx; background-color: $v3-tile-bg; align-items: center; justify-content: center; }
+	.dot-done { background-color: $v3-black; }
+	.dot-now { background-color: $v2-gold; }
+	.dot-text { font-size: 20rpx; color: $v2-text-3; }
+	.dot-text-on { color: $color-white; }
+	.step-name { margin-top: 10rpx; font-size: 20rpx; color: $v2-text-3; }
+	.step-name-on { color: $v2-text; font-weight: 700; }
+	.goods { flex-direction: row; align-items: center; }
+	.goods-img { width: 112rpx; height: 112rpx; border-radius: 12rpx; background-color: $v2-line; }
+	.goods-info { flex: 1; margin-left: 24rpx; }
+	.goods-name { font-size: 28rpx; font-weight: 700; color: $v2-text; }
+	.goods-line { margin-top: 8rpx; flex-direction: row; align-items: center; }
+	.serial { flex-direction: row; }
+	.serial-text { padding: 2rpx 14rpx; border-radius: $radius-pill; border: 1rpx solid $v2-gold-light; background-color: $v2-gold-bg; font-size: 20rpx; color: $v3-wallet-text; }
+	.goods-sub { margin-left: 10rpx; font-size: 20rpx; color: $v2-text-3; }
+	.row { flex-direction: row; align-items: center; height: 96rpx; border-bottom: 1rpx solid $v2-line; }
+	.row-last { border-bottom-width: 0; }
+	.row-label { font-size: 26rpx; color: $v2-text; }
+	.row-value { font-size: 22rpx; color: $v2-text-2; max-width: 360rpx; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.row-todo { font-size: 22rpx; color: $v4-err-red; }
+	.tag-ok { padding: 2rpx 12rpx; border-radius: 6rpx; background-color: $v4-ok-bg; font-size: 20rpx; color: $v4-ok-text; }
+	.arrow { margin-left: 12rpx; font-size: 28rpx; color: $v2-text-3; }
+	.thumb { width: 60rpx; height: 60rpx; border-radius: 8rpx; margin-right: 10rpx; background-color: $v2-line; }
+	.cam { width: 60rpx; height: 60rpx; border-radius: 8rpx; background-color: $v3-tile-bg; align-items: center; justify-content: center; }
+	.cam-text { font-size: 24rpx; color: $v2-text-3; }
+	.addr-line { flex-direction: row; align-items: center; }
+	.addr-title { font-size: 26rpx; font-weight: 700; color: $v2-text; }
+	.copy { font-size: 22rpx; color: $v2-gold; }
+	.addr-text { margin-top: 10rpx; font-size: 22rpx; color: $v2-text-2; }
+	.bottom { flex-direction: row; padding: 20rpx 32rpx 60rpx; background-color: $v2-card; border-top: 1rpx solid $v2-line; }
+	.btn { flex: 1; height: 88rpx; border-radius: $radius-pill; align-items: center; justify-content: center; }
+	.btn-light { margin-right: 24rpx; background-color: $v2-card; border: 1rpx solid $v2-line; }
+	.btn-dark { background-color: $v3-black; }
+	.btn-text { font-size: 30rpx; font-weight: 700; color: $color-white; }
+	.btn-text-dark { color: $v2-text; }
+</style>
