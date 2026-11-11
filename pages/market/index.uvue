@@ -13,25 +13,26 @@
 			</template>
 		</page-nav>
 
-		<!-- 专区：全部 / 甄选 / 活动 / 自由 -->
-		<view class="types">
-			<view v-for="t in types" :key="t.value" class="type" @click="selectType(t.value)">
-				<text :class="mtype == t.value ? 'type-name type-name-active' : 'type-name'">{{ t.label }}</text>
-				<view :class="mtype == t.value ? 'type-line type-line-on' : 'type-line'" />
-			</view>
-		</view>
-
-		<!-- 关注 + 系列分类 -->
-		<scroll-view class="cats" direction="horizontal" :show-scrollbar="false">
-			<view class="cats-track">
-				<view :class="liked ? 'cat cat-on' : 'cat'" @click="selectLiked"><text :class="liked ? 'cat-name cat-name-on' : 'cat-name'">关注</text></view>
-				<!-- 全部系列（v3 藏品集市：关注 / 全部 / 各系列），默认选中 -->
-				<view :class="!liked && currentCat == ALL_CAT ? 'cat cat-on' : 'cat'" @click="selectCat(ALL_CAT)"><text :class="!liked && currentCat == ALL_CAT ? 'cat-name cat-name-on' : 'cat-name'">全部</text></view>
-				<view v-for="c in categories" :key="c.id" :class="!liked && c.id == currentCat ? 'cat cat-on' : 'cat'" @click="selectCat(c.id)">
-					<text :class="!liked && c.id == currentCat ? 'cat-name cat-name-on' : 'cat-name'">{{ c.name }}</text>
+		<!-- 系列：文字 Tab + 下划线（v4 藏品集市与市场-12） -->
+		<scroll-view class="series" direction="horizontal" :show-scrollbar="false">
+			<view class="series-track">
+				<view class="series-item" @click="selectCat(ALL_CAT)">
+					<text :class="currentCat == ALL_CAT ? 'series-name series-name-on' : 'series-name'">全部系列</text>
+					<view :class="currentCat == ALL_CAT ? 'series-line series-line-on' : 'series-line'" />
+				</view>
+				<view v-for="c in categories" :key="c.id" class="series-item" @click="selectCat(c.id)">
+					<text :class="c.id == currentCat ? 'series-name series-name-on' : 'series-name'">{{ c.name }}</text>
+					<view :class="c.id == currentCat ? 'series-line series-line-on' : 'series-line'" />
 				</view>
 			</view>
 		</scroll-view>
+
+		<!-- 专区胶囊：全部 / 精选 / 关注 / 活动 / 自由 -->
+		<view class="chips">
+			<view v-for="t in chipList" :key="t.value" :class="chipOn(t.value) ? 'chip chip-on' : 'chip'" @click="selectChip(t.value)">
+				<text :class="chipOn(t.value) ? 'chip-text chip-text-on' : 'chip-text'">{{ t.label }}</text>
+			</view>
+		</view>
 		<text v-if="sort != 'default'" class="sort-tip" @click="chooseSort">排序：{{ sortLabel }} ›</text>
 
 		<view v-if="status == 'loading'" class="state"><text class="state-text">加载中…</text></view>
@@ -106,7 +107,7 @@
 	// 加载状态：loading | done | error
 	const status = ref('loading')
 	// 宫格样式（false 为列表样式）
-	const grid = ref(true)
+	const grid = ref(false)
 	// 专区：0 全部 1 甄选 2 活动 3 自由（接口 marketType）
 	const types: TabOption[] = [{ label: '全部', value: '0' }, { label: '甄选', value: '1' }, { label: '活动', value: '2' }, { label: '自由', value: '3' }]
 	const mtype = ref('0')
@@ -153,6 +154,20 @@
 		liked.value = true
 		loadGoods()
 	}
+
+	// 专区胶囊（关注 = 只看喜欢，其余为接口 marketType）
+	const chipList: TabOption[] = [{ label: '全部', value: '0' }, { label: '精选', value: '1' }, { label: '关注', value: 'liked' }, { label: '活动', value: '2' }, { label: '自由', value: '3' }]
+	// 胶囊是否选中
+	const chipOn = (v: string): boolean => v == 'liked' ? liked.value : (!liked.value && mtype.value == v)
+	// 点胶囊
+	const selectChip = (v: string) => {
+		if (v == 'liked') { selectLiked(); return }
+		if (!liked.value && mtype.value == v) return
+		liked.value = false
+		mtype.value = v
+		loadGoods()
+	}
+
 	// 喜欢 / 取消喜欢（切换式接口，列表接口不返回是否已喜欢，只提示结果）
 	const onLike = (g: MarketGoods) => {
 		if (!requireLogin()) return
@@ -228,8 +243,7 @@
 
 	// 切换系列
 	const selectCat = (id: string) => {
-		if (id == currentCat.value && !liked.value) return
-		liked.value = false
+		if (id == currentCat.value) return
 		currentCat.value = id
 		loadGoods()
 	}
@@ -328,4 +342,16 @@
 	.price-label { font-size: 20rpx; color: $v2-text-3; }
 	.price-value { margin-top: 4rpx; font-size: 30rpx; font-weight: 700; color: $v2-text; }
 	.heart { font-size: 34rpx; color: $v2-text; padding-left: 12rpx; }
+	.series { width: 750rpx; height: 84rpx; }
+	.series-track { flex-direction: row; padding: 0 16rpx; height: 84rpx; }
+	.series-item { padding: 0 20rpx; align-items: center; justify-content: center; }
+	.series-name { font-size: 28rpx; color: $v2-text-3; white-space: nowrap; }
+	.series-name-on { color: $v2-text; font-weight: 700; }
+	.series-line { margin-top: 6rpx; width: 36rpx; height: 6rpx; border-radius: 3rpx; }
+	.series-line-on { background-color: $v2-text; }
+	.chips { flex-direction: row; padding: 12rpx 32rpx 16rpx; }
+	.chip { height: 56rpx; padding: 0 26rpx; margin-right: 14rpx; border-radius: $radius-pill; background-color: $v2-card; justify-content: center; }
+	.chip-on { background-color: $v3-black; }
+	.chip-text { font-size: 24rpx; color: $v2-text-2; }
+	.chip-text-on { color: $color-white; }
 </style>
