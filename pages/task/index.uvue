@@ -1,6 +1,6 @@
 <template>
 	<!-- 任务中心 / 签到中心（design/figma/v4 我的-25）：顶部「已连续签到 N 天」+ 当月签到日历（按连续天数推算已签日期）+ 今日签到按钮；「做任务 赚奖励」任务列表
-	     右上「奖励明细」进入文脉积分记录。参数 mode：sign 只看签到 / task 只看任务 / 不传全部
+	     右上「奖励明细」进入任务奖励明细。参数 mode：sign 只看签到 / task 只看任务 / 不传全部
 	     数据：签到 /api/sign/info、/api/sign/doSign；任务 /api/task/list（后端待补，MOCK_PENDING 切换） -->
 	<view class="page">
 		<page-nav :title="mode == 'sign' ? '签到中心' : '任务中心'">
@@ -120,8 +120,8 @@
 	})
 	// 本月已签天数
 	const monthSigned = computed((): number => cells.value.filter((c: DayCell): boolean => c.signed).length)
-	// 奖励明细：文脉积分记录
-	const toDetail = () => { uni.navigateTo({ url: '/pages/wenmai/points' }) }
+	// 奖励明细：任务奖励明细（v4 U14）
+	const toDetail = () => { uni.navigateTo({ url: '/pages/task/rewards' }) }
 
 	// 签到格样式：已签灰色；待签（今天及以后）浅红描边；第 7 天大奖为红色渐变
 	const dayClass = (d: SignDay, i: number): string => {

@@ -225,8 +225,8 @@
 		return `${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`
 	}
 
-	// 更多活动「更多」：进合成活动 / 活动中心
-	const toActivities = () => { uni.navigateTo({ url: '/pages/play/index' }) }
+	// 更多活动「更多」：进更多活动页（v4 H18）
+	const toActivities = () => { uni.navigateTo({ url: '/pages/activity/more' }) }
 
 	// 专区：后台配置的活动板块。有链接按链接跳转，没有链接进活动详情（utils/link.uts）
 	const onZone = (z: Zone) => {
