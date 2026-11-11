@@ -1,7 +1,7 @@
 <template>
 	<!-- 支付成功 / 兑换完成（design/figma/v4 商城-16 ~ 商城-19.png）：浅金渐变底 + 黑色对勾、标题、说明、商品卡（图 / 名称 / 编号）、
 	     明细（数量、实付金额 / 使用文脉、交付方式、订单来源、当前状态）、底部 继续浏览 / 查看本笔订单（文脉兑换为 查看积分记录）
-	     参数（都可选，均需 encodeURIComponent）：kind（pay 支付 / exchange 文脉兑换）、title、desc、name、image、serial、qty、amount、delivery、source、state、orderUrl
+	     参数（都可选，均需 encodeURIComponent）：kind（pay 支付 / exchange 文脉兑换 / consign 寄售已发布 / sell 出售成功，v4 藏品集市与市场-24 / 29）、title、desc、name、image、serial、qty、amount、delivery、source、state、orderUrl
 	     入口：实物订单余额支付成功、文脉兑换成功等 -->
 	<view class="page">
 		<view class="nav" :style="{ paddingTop: statusBarHeight + 'px' }">
@@ -29,8 +29,8 @@
 		</view>
 
 		<view class="btns">
-			<view class="btn btn-light" @click="toBrowse"><text class="btn-text btn-text-dark">继续浏览</text></view>
-			<view class="btn btn-dark" @click="toOrder"><text class="btn-text">{{ kind == 'exchange' ? '查看积分记录' : '查看本笔订单' }}</text></view>
+			<view class="btn btn-light" @click="toBrowse"><text class="btn-text btn-text-dark">{{ kind == 'consign' ? '回我的藏品' : (kind == 'sell' ? '返回求购列表' : '继续浏览') }}</text></view>
+			<view class="btn btn-dark" @click="toOrder"><text class="btn-text">{{ kind == 'exchange' ? '查看积分记录' : (kind == 'consign' ? '管理本次寄售' : (kind == 'sell' ? '我的记录' : '查看本笔订单')) }}</text></view>
 		</view>
 	</view>
 </template>
@@ -56,10 +56,15 @@
 		uni.navigateBack({ fail: (_) => { uni.switchTab({ url: '/pages/mall/index' }) } })
 	}
 	// 继续浏览：回商城
-	const toBrowse = () => { uni.switchTab({ url: '/pages/mall/index' }) }
+	const toBrowse = () => {
+		if (kind.value == 'consign') { uni.switchTab({ url: '/pages/mine/index' }); return }
+		if (kind.value == 'sell') { uni.navigateBack({}); return }
+		uni.switchTab({ url: '/pages/mall/index' })
+	}
 	// 查看本笔订单 / 积分记录
 	const toOrder = () => {
 		if (kind.value == 'exchange') { uni.redirectTo({ url: '/pages/wenmai/points' }); return }
+		if (kind.value == 'consign' || kind.value == 'sell') { uni.redirectTo({ url: '/pages/market/mine' }); return }
 		uni.redirectTo({ url: orderUrl != '' ? orderUrl : '/pages/order/list' })
 	}
 
@@ -72,7 +77,8 @@
 	onLoad((options: OnLoadOptions) => {
 		kind.value = param(options, 'kind') != '' ? param(options, 'kind') : 'pay'
 		const isExchange = kind.value == 'exchange'
-		title.value = param(options, 'title') != '' ? param(options, 'title') : (isExchange ? '兑换完成' : '支付成功')
+		const k = kind.value
+		title.value = param(options, 'title') != '' ? param(options, 'title') : (isExchange ? '兑换完成' : (k == 'consign' ? '寄售已发布' : (k == 'sell' ? '出售成功' : '支付成功')))
 		desc.value = param(options, 'desc')
 		name.value = param(options, 'name')
 		image.value = param(options, 'image')
@@ -80,7 +86,7 @@
 		orderUrl = param(options, 'orderUrl')
 		const list: ResultRow[] = [
 			{ label: '数量', value: param(options, 'qty'), strong: false, gold: false },
-			{ label: isExchange ? '使用文脉' : '实付金额', value: param(options, 'amount'), strong: true, gold: false },
+			{ label: isExchange ? '使用文脉' : (k == 'consign' ? '挂牌价格' : (k == 'sell' ? '成交金额' : '实付金额')), value: param(options, 'amount'), strong: true, gold: false },
 			{ label: '交付方式', value: param(options, 'delivery'), strong: false, gold: false },
 			{ label: '订单来源', value: param(options, 'source'), strong: false, gold: false },
 			{ label: '当前状态', value: param(options, 'state'), strong: false, gold: true }

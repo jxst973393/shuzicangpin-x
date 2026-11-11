@@ -478,7 +478,9 @@
 		uni.showLoading({ title: '提交中' })
 		sellToWant(w.id, pwd).then(() => {
 			uni.hideLoading()
-			uni.showToast({ title: '出售成功', icon: 'none' })
+			// 出售成功（v4 藏品集市与市场-29）
+			const q = 'kind=sell&name=' + encodeURIComponent(info.value?.name ?? '') + '&image=' + encodeURIComponent(info.value?.image ?? '') + '&qty=' + encodeURIComponent('1 份') + '&amount=' + encodeURIComponent('¥' + w.price) + '&state=' + encodeURIComponent('已成交') + '&desc=' + encodeURIComponent('已按求购价成交，货款已结算至收款账户')
+			uni.navigateTo({ url: `/pages/order/result?${q}` })
 			uni.$emit('collection:changed', null)
 			loadWants(true)
 			loadInfo()
