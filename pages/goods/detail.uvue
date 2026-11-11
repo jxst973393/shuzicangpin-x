@@ -1,5 +1,5 @@
 <template>
-	<!-- 实物 / 文脉商品详情（新版 design/v2 M03 / M06；旧版 design/实物藏品详情.png、文脉藏品详情.png）：同一页面按 kind 区分
+	<!-- 实物 / 文脉商品详情（design/figma/v4 商城-03 实物、商城-06 文脉）：同一页面按 kind 区分
 	     physical：人民币价格、配送地址、创作者、链上信息、「立即购买」；wenmai：文脉积分价格、寄存说明、「立即兑换」
 	     数据来自 api/shop.uts（MOCK_SHOP 切换假数据 / 真实接口）；购买 / 兑换结果交给 handleShopOrderResult（进入实物订单详情）
 	     参数 id = 商品 ID，kind = physical | wenmai；入口：文脉专区、商城实体藏品 -->
@@ -9,100 +9,101 @@
 		</view>
 
 		<view v-else>
-			<!-- 主图轮播 -->
+			<!-- 主图轮播 + 右上「1/8」 -->
 			<swiper class="swiper" :circular="true" @change="onSwiper">
 				<swiper-item v-for="(img, i) in g.images" :key="i">
 					<image class="swiper-img" :src="img" mode="aspectFill" @click="preview(i)" />
 				</swiper-item>
 			</swiper>
-			<view class="dots">
-				<view v-for="(img, i) in g.images" :key="i" :class="i == swiperIndex ? 'dot dot-active' : 'dot'" />
-			</view>
 
-			<!-- 价格 + 名称 -->
-			<view class="base">
+			<!-- 价格卡：大号价格 + 库存、名称 + 类型标签、简介 -->
+			<view class="card">
 				<view class="price-line">
 					<text v-if="!isWenmai" class="yen">¥</text>
-					<text class="price">{{ g.price }}</text>
+					<text class="price">{{ priceInt }}</text>
+					<text v-if="!isWenmai" class="price-dec">.{{ priceDec }}</text>
 					<text v-if="isWenmai" class="unit">文脉</text>
-					<text class="stock">库存{{ g.stock }}件</text>
-					<text class="buyers">已有{{ g.buyers }}购买</text>
+					<view class="fill" />
+					<text class="stock">库存 {{ g.stock }} {{ isWenmai ? '份' : '件' }}</text>
 				</view>
-				<text class="name">{{ g.name }}</text>
+				<view class="name-line">
+					<text class="name">{{ g.name }}</text>
+					<text class="kind-tag">{{ isWenmai ? '文脉兑换' : '实体藏品' }}</text>
+				</view>
 				<text v-if="descText != ''" class="desc">{{ descText }}</text>
-				<view v-if="!isWenmai && g.totalSupply > 0" class="limit"><text class="limit-text">本期限量售卖 {{ g.totalSupply }}份</text></view>
 			</view>
 
-			<!-- 服务标签 -->
-			<view class="services">
-				<text class="service-icon">◎</text>
-				<text v-for="s in services" :key="s" class="service">{{ s }}</text>
-			</view>
-
-			<!-- 发行信息（后端没给发行数据时不显示） -->
-			<view v-if="hasIssueInfo" class="stats">
-				<text class="stats-icon">▤</text>
-				<view class="stat"><text class="stat-value">{{ g.totalSupply }}份</text><text class="stat-label">发行量</text></view>
-				<view class="stat"><text class="stat-value">{{ g.issuePrice }}</text><text class="stat-label">发行单价</text></view>
-				<view class="stat"><text class="stat-value">{{ g.issueType }}</text><text class="stat-label">发行类型</text></view>
-			</view>
-
-			<!-- 配送（实物）/ 寄存（文脉） -->
-			<view v-if="!isWenmai" class="ship" @click="toAddress">
-				<view class="ship-info">
-					<text class="ship-title">现在下单，预计 1-3 天内发货</text>
-					<text class="ship-addr">{{ addrLabel }}</text>
+			<!-- 服务条 + 发行数据 + 配送 / 寄存 + 地址 -->
+			<view class="card card-flush">
+				<view class="services">
+					<text class="service-icon">◆</text>
+					<text v-for="(s, k) in services" :key="s" :class="k == 0 ? 'service' : 'service service-sep'">{{ s }}</text>
+					<view class="fill" />
+					<text class="service-arrow">›</text>
 				</view>
-				<text class="arrow">›</text>
-			</view>
-			<view v-else class="ship-line">
-				<text class="ship-strong">寄存</text>
-				<text class="ship-tip">当前商品默认为寄存，需手动提货</text>
+				<view class="stats">
+					<view class="stat"><text class="stat-value">{{ g.stock }}</text><text class="stat-label">库存</text></view>
+					<view class="stat"><text class="stat-value">{{ isWenmai ? g.price : `¥${g.price}` }}</text><text class="stat-label">{{ isWenmai ? '兑换单价' : '发行单价' }}</text></view>
+					<view class="stat"><text class="stat-value">{{ g.issueType != '' ? g.issueType : (isWenmai ? '数字凭证' : '实物商品') }}</text><text class="stat-label">{{ isWenmai ? '发行类型' : '商品类型' }}</text></view>
+					<view class="stat"><text class="stat-value">{{ isWenmai ? '—' : '标准款' }}</text><text class="stat-label">规格</text></view>
+				</view>
+				<view v-if="!isWenmai" class="line-row">
+					<view class="line-icon"><text class="line-icon-text">▭</text></view>
+					<text class="line-title">配送</text>
+					<text class="line-sub">快递寄送 · 付款后 48 小时内发货</text>
+					<text class="arrow">›</text>
+				</view>
+				<view v-if="!isWenmai" class="line-row" @click="toAddress">
+					<view class="line-icon"><text class="line-icon-text">⌖</text></view>
+					<text class="line-title">收货地址</text>
+					<text class="line-sub line-addr">{{ addrLabel }}</text>
+					<text class="arrow">›</text>
+				</view>
+				<view v-if="isWenmai" class="line-row">
+					<view class="line-icon"><text class="line-icon-text">▢</text></view>
+					<text class="line-title">寄存</text>
+					<text class="line-sub">默认寄存 · 兑换后存入藏品库</text>
+					<text class="arrow">›</text>
+				</view>
 			</view>
 
-			<!-- 创作者（实物） -->
-			<view v-if="!isWenmai && g.creatorName != ''" class="creator">
+			<!-- 创作者 -->
+			<view v-if="g.creatorName != ''" class="card creator">
 				<image class="avatar" :src="g.creatorAvatar" mode="aspectFill" />
-				<view class="creator-info">
-					<text class="creator-name">{{ g.creatorName }}</text>
-					<text class="creator-sub">共计{{ g.creatorOnSale }}件藏品在售</text>
-				</view>
-				<text class="creator-more" @click="toCreator">进入主页 ›</text>
+				<text class="creator-name">{{ g.creatorName }}</text>
+				<view class="fill" />
+				<view class="creator-btn" @click="toCreator"><text class="creator-btn-text">个人主页 ›</text></view>
 			</view>
 
-			<!-- 藏品详情长图 -->
-			<view class="section">
+			<!-- 藏品详情 -->
+			<view class="card">
 				<text class="section-title">藏品详情</text>
-				<fit-image v-for="(img, i) in g.detailImages" :key="i" :src="img" :width="714" />
+				<fit-image v-for="(img, i) in g.detailImages" :key="i" :src="img" :width="622" />
 			</view>
 
-			<!-- 链上信息（实物） -->
-			<view v-if="!isWenmai" class="section">
-				<text class="section-title">藏品信息</text>
-				<view class="chain"><text class="chain-label">区块链地址</text><text class="chain-value">{{ shorten(g.chainAddress) }}</text><text class="copy" @click="copy(g.chainAddress)">复制</text></view>
-				<view class="chain"><text class="chain-label">哈希值</text><text class="chain-value">{{ shorten(g.hash) }}</text><text class="copy" @click="copy(g.hash)">复制</text></view>
+			<!-- 藏品信息（链上） -->
+			<view v-if="!isWenmai" class="card">
+				<text class="section-title-sm">藏品信息</text>
+				<view class="chain" @click="copy(g.chainAddress)"><text class="chain-label">区块链地址</text><view class="fill" /><text class="chain-value">{{ shorten(g.chainAddress) }}</text><text class="copy">⧉</text></view>
+				<view class="chain" @click="copy(g.hash)"><text class="chain-label">哈希值</text><view class="fill" /><text class="chain-value">{{ shorten(g.hash) }}</text><text class="copy">⧉</text></view>
 			</view>
 		</view>
 
-		<!-- 顶部操作（浮在图上） -->
+		<!-- 顶部操作（浮在图上）：返回 / 收藏 / 下载，右上图片序号 -->
 		<view class="nav" :style="{ paddingTop: statusBarHeight + 'px' }">
 			<view class="nav-bar">
 				<view class="nav-btn" @click="back"><image class="nav-back" src="/static/images/common/icon-back.png" mode="aspectFit" /></view>
 				<view class="nav-space" />
-				<view class="nav-btn" @click="toCart"><image class="nav-img" src="/static/images/mall/icon-cart.png" mode="aspectFit" /></view>
-				<view class="nav-btn" @click="favorite = !favorite"><image class="nav-img" :src="favorite ? '/static/images/common/icon-star-on.png' : '/static/images/common/icon-star.png'" mode="aspectFit" /></view>
-				<view class="nav-btn" @click="share"><image class="nav-img" src="/static/images/common/icon-share.png" mode="aspectFit" /></view>
+				<view class="nav-btn" @click="favorite = !favorite"><text class="nav-icon-text">{{ favorite ? '♥' : '♡' }}</text></view>
+				<view class="nav-btn" @click="share"><text class="nav-icon-text">⤓</text></view>
 			</view>
+			<view v-if="g.images.length > 1" class="counter"><text class="counter-text">{{ swiperIndex + 1 }}/{{ g.images.length }}</text></view>
 		</view>
 
-		<!-- 底部 -->
+		<!-- 底部：价格 + 立即购买 / 立即兑换 -->
 		<view v-if="detail != null" class="bottom" :style="{ paddingBottom: bottomPad + 'px' }">
-			<view class="bottom-price">
-				<text v-if="!isWenmai" class="yen">¥</text>
-				<text class="bottom-num">{{ g.price }}</text>
-				<text v-if="isWenmai" class="unit">文脉</text>
-			</view>
-			<view v-if="!isWenmai" class="btn btn-light" @click="onAddCart"><text class="btn-text btn-text-dark">加入购物车</text></view>
+			<text class="bottom-num">{{ isWenmai ? `${g.price} 文脉` : `¥${g.price}` }}</text>
+			<view class="fill" />
 			<view class="btn" @click="onBuy"><text class="btn-text">{{ isWenmai ? '立即兑换' : '立即购买' }}</text></view>
 		</view>
 		<share-poster :show="showPoster" :image="posterImage" :title="detail?.name ?? ''" @close="showPoster = false" />
@@ -145,7 +146,11 @@
 	// 是否文脉商品
 	const isWenmai = computed((): boolean => kind.value == 'wenmai')
 	// 服务标签
-	const services = ['3D体验', '兑换实物', '藏品图鉴', '七天无理由']
+	// 服务条（v4 商城-03 / 06）
+	const services = computed((): string[] => isWenmai.value ? ['3D 体验', '兑换权益', '藏品图鉴', '兑换须知'] : ['3D 体验', '权益详情', '藏品图鉴', '购买须知'])
+	// 价格整数 / 小数部分（188.00 → 188 和 00）
+	const priceInt = computed((): string => { const p = g.value.price; const k = p.indexOf('.'); return k < 0 ? p : p.substring(0, k) })
+	const priceDec = computed((): string => { const p = g.value.price; const k = p.indexOf('.'); return k < 0 ? '00' : p.substring(k + 1) })
 
 	// 长字符串中间省略
 	const shorten = (v: string): string => v.length > 10 ? `${v.substring(0, 8)}...` : v
@@ -267,72 +272,62 @@
 </script>
 
 <style lang="scss">
-	/* 新版（design/v2 M03 实物藏品详情）：暖灰底 + 白色圆角卡片 */
+	/* v4 商城-03 实物藏品详情 / 商城-06 文脉藏品详情：大图 + 白色圆角卡片 */
 	.page { background-color: $v2-bg; }
+	.fill { flex: 1; }
 	.state { align-items: center; }
 	.state-text { font-size: 26rpx; color: $v2-text-3; }
 	.swiper { width: 750rpx; height: 700rpx; }
 	.swiper-img { width: 750rpx; height: 700rpx; }
-	.dots { flex-direction: row; justify-content: center; margin-top: -60rpx; height: 40rpx; }
-	.dot { width: 10rpx; height: 10rpx; margin: 0 5rpx; border-radius: 5rpx; background-color: $v2-white-80; }
-	.dot-active { width: 28rpx; background-color: $color-white; }
-
-	.base { margin: 0 24rpx; padding: 28rpx; border-radius: $v2-radius-lg; background-color: $v2-card; box-shadow: $v2-shadow-card; }
+	.card { margin: 20rpx 24rpx 0; padding: 32rpx; border-radius: $v2-radius-lg; background-color: $v2-card; }
+	.card-flush { padding: 0 0 8rpx; overflow: hidden; }
 	.price-line { flex-direction: row; align-items: flex-end; }
-	.yen { font-size: 30rpx; color: $v2-text; font-weight: 700; margin-bottom: 8rpx; }
-	.price { font-size: 52rpx; color: $v2-text; font-weight: 700; }
-	.unit { font-size: 26rpx; color: $v2-text; margin-bottom: 8rpx; }
-	.stock { margin-left: 16rpx; margin-bottom: 8rpx; padding: 2rpx 14rpx; border-radius: $radius-pill; background-color: $v2-bg; font-size: 22rpx; color: $v2-text-2; }
-	.buyers { flex: 1; text-align: right; margin-bottom: 8rpx; font-size: 22rpx; color: $v2-text-3; }
-	.name { margin-top: 12rpx; font-size: 36rpx; font-weight: 700; color: $v2-text; }
-	.desc { margin-top: 10rpx; font-size: 24rpx; color: $v2-text-2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-	.limit { margin-top: 20rpx; height: 80rpx; border-radius: $v2-radius-card; background-image: linear-gradient(to right, $v2-bg, $v2-gold-bg); align-items: flex-end; justify-content: center; padding-right: 30rpx; }
-	.limit-text { font-size: 24rpx; color: $v2-gold; }
-
-	.services { flex-direction: row; align-items: center; height: 72rpx; margin: 20rpx 24rpx 0; padding: 0 20rpx; border-radius: $v2-radius-card; background-color: $v2-gold-bg; }
-	.service-icon { font-size: 24rpx; color: $v2-gold; margin-right: 20rpx; }
-	.service { flex: 1; font-size: 24rpx; color: $v2-text; text-align: center; }
-	.stats { flex-direction: row; align-items: center; margin: 20rpx 24rpx 0; padding: 26rpx 20rpx; border-top-left-radius: $v2-radius-lg; border-top-right-radius: $v2-radius-lg; background-color: $v2-card; }
-	.stats-icon { font-size: 28rpx; color: $v2-gold; margin-right: 12rpx; }
+	.yen { font-size: 32rpx; font-weight: 700; color: $v2-price; margin-bottom: 8rpx; }
+	.price { font-size: 64rpx; font-weight: 700; color: $v2-price; }
+	.price-dec { font-size: 32rpx; font-weight: 700; color: $v2-price; margin-bottom: 8rpx; }
+	.unit { margin-left: 8rpx; font-size: 26rpx; color: $v2-price; margin-bottom: 10rpx; }
+	.stock { padding: 4rpx 16rpx; border-radius: $radius-pill; background-color: $v3-tile-bg; font-size: 22rpx; color: $v2-text-2; margin-bottom: 12rpx; }
+	.name-line { margin-top: 12rpx; flex-direction: row; align-items: center; }
+	.name { font-size: 38rpx; font-weight: 700; color: $v2-text; }
+	.kind-tag { margin-left: 12rpx; padding: 2rpx 10rpx; border-radius: 6rpx; background-color: $v2-gold-bg; font-size: 20rpx; color: $v3-wallet-text; }
+	.desc { margin-top: 12rpx; font-size: 24rpx; color: $v2-text-2; }
+	.services { flex-direction: row; align-items: center; height: 76rpx; padding: 0 28rpx; background-color: $v2-gold-bg; }
+	.service-icon { font-size: 22rpx; color: $v2-gold; margin-right: 20rpx; }
+	.service { font-size: 24rpx; color: $v2-text; padding: 0 18rpx; }
+	.service-sep { border-left: 1rpx solid $v2-gold-light; }
+	.service-arrow { font-size: 28rpx; color: $v2-text-3; }
+	.stats { flex-direction: row; padding: 28rpx 0; margin: 0 28rpx; border-bottom: 1rpx solid $v2-line; }
 	.stat { flex: 1; align-items: center; }
 	.stat-value { font-size: 30rpx; font-weight: 700; color: $v2-text; }
-	.stat-label { margin-top: 6rpx; font-size: 22rpx; color: $v2-text-3; }
-
-	.ship { flex-direction: row; align-items: center; margin: 0 24rpx; padding: 20rpx 28rpx 28rpx; border-bottom-left-radius: $v2-radius-lg; border-bottom-right-radius: $v2-radius-lg; background-color: $v2-card; }
-	.ship-info { flex: 1; }
-	.ship-title { font-size: 26rpx; font-weight: 700; color: $v2-text; }
-	.ship-addr { margin-top: 8rpx; font-size: 24rpx; color: $v2-text-2; }
+	.stat-label { margin-top: 6rpx; font-size: 20rpx; color: $v2-text-3; }
+	.line-row { flex-direction: row; align-items: center; height: 104rpx; margin: 0 28rpx; border-bottom: 1rpx solid $v2-line; }
+	.line-icon { width: 52rpx; height: 52rpx; border-radius: 12rpx; background-color: $v2-gold-bg; align-items: center; justify-content: center; }
+	.line-icon-text { font-size: 26rpx; color: $v3-wallet-text; }
+	.line-title { margin-left: 20rpx; font-size: 28rpx; font-weight: 700; color: $v2-text; }
+	.line-sub { flex: 1; margin-left: 16rpx; font-size: 22rpx; color: $v2-text-3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.line-addr { color: $v2-text-2; }
 	.arrow { font-size: 30rpx; color: $v2-text-3; }
-	.ship-line { flex-direction: row; align-items: center; margin: 0 24rpx; padding: 20rpx 28rpx 28rpx; border-bottom-left-radius: $v2-radius-lg; border-bottom-right-radius: $v2-radius-lg; background-color: $v2-card; }
-	.ship-strong { font-size: 26rpx; color: $v2-text; font-weight: 700; }
-	.ship-tip { margin-left: 16rpx; font-size: 24rpx; color: $v2-text-3; }
-
-	.creator { flex-direction: row; align-items: center; margin: 20rpx 24rpx 0; padding: 28rpx; border-radius: $v2-radius-lg; background-color: $v2-card; box-shadow: $v2-shadow-card; }
-	.avatar { width: 80rpx; height: 80rpx; border-radius: 40rpx; background-color: $v2-line; }
-	.creator-info { flex: 1; margin-left: 16rpx; }
-	.creator-name { font-size: 30rpx; font-weight: 700; color: $v2-text; }
-	.creator-sub { margin-top: 4rpx; font-size: 22rpx; color: $v2-text-3; }
-	.creator-more { height: 52rpx; line-height: 52rpx; padding: 0 20rpx; border-radius: $radius-pill; border: 1rpx solid $v2-line; font-size: 24rpx; color: $v2-text-2; }
-
-	.section { margin: 20rpx 24rpx 0; padding: 28rpx; border-radius: $v2-radius-lg; background-color: $v2-card; box-shadow: $v2-shadow-card; }
-	.section-title { font-size: 32rpx; font-weight: 700; color: $v2-text; margin-bottom: 20rpx; }
-	.chain { flex-direction: row; align-items: center; height: 72rpx; margin-bottom: 12rpx; padding: 0 20rpx; border-radius: $v2-radius-card; background-color: $v2-bg; }
-	.chain-label { flex: 1; font-size: 24rpx; color: $v2-text-2; }
-	.chain-value { font-size: 24rpx; color: $v2-text; }
-	.copy { margin-left: 16rpx; font-size: 24rpx; color: $v2-text-3; }
-
-	.nav { position: fixed; top: 0; left: 0; right: 0; z-index: 90; }
+	.creator { flex-direction: row; align-items: center; padding: 24rpx 32rpx; }
+	.avatar { width: 88rpx; height: 88rpx; border-radius: 44rpx; border: 3rpx solid $v2-gold-light; background-color: $v2-line; }
+	.creator-name { margin-left: 20rpx; font-size: 30rpx; font-weight: 700; color: $v2-text; }
+	.creator-btn { height: 56rpx; padding: 0 24rpx; border-radius: $radius-pill; border: 1rpx solid $v2-line; justify-content: center; }
+	.creator-btn-text { font-size: 22rpx; color: $v2-text-2; }
+	.section-title { font-size: 32rpx; font-weight: 700; color: $v2-text; margin-bottom: 24rpx; }
+	.section-title-sm { font-size: 28rpx; font-weight: 700; color: $v2-text; margin-bottom: 16rpx; }
+	.chain { flex-direction: row; align-items: center; height: 64rpx; margin-top: 12rpx; padding: 0 20rpx; border-radius: 12rpx; background-color: $v3-tile-bg; }
+	.chain-label { font-size: 22rpx; color: $v2-text-2; }
+	.chain-value { font-size: 22rpx; color: $v2-text; }
+	.copy { margin-left: 12rpx; font-size: 24rpx; color: $v2-text-3; }
+	.nav { position: fixed; left: 0; right: 0; top: 0; }
 	.nav-bar { height: 88rpx; flex-direction: row; align-items: center; padding: 0 12rpx; }
-	.nav-btn { width: 64rpx; height: 64rpx; margin: 0 6rpx; border-radius: 32rpx; background-color: $color-nav-float-bg; align-items: center; justify-content: center; }
-	.nav-back { width: 24rpx; height: 34rpx; }
+	.nav-btn { width: 72rpx; height: 72rpx; align-items: center; justify-content: center; }
+	.nav-back { width: 30rpx; height: 42rpx; }
 	.nav-space { flex: 1; }
-	.nav-img { width: 36rpx; height: 36rpx; }
-
-	.bottom { position: fixed; left: 0; right: 0; bottom: 0; flex-direction: row; align-items: center; padding: 18rpx 24rpx 0; background-color: $v2-card; box-shadow: $v2-shadow-card; }
-	.bottom-price { flex: 1; flex-direction: row; align-items: flex-end; }
-	.bottom-num { font-size: 44rpx; font-weight: 700; color: $v2-text; }
-	.btn { width: 240rpx; height: 88rpx; margin-left: 16rpx; border-radius: $radius-pill; background-color: $v3-navy; align-items: center; justify-content: center; }
-	.btn-light { width: 200rpx; background-color: $v2-card; border: 1rpx solid $v2-line; }
+	.nav-icon-text { font-size: 38rpx; color: $v2-text; }
+	.counter { position: absolute; right: 32rpx; bottom: -40rpx; padding: 2rpx 16rpx; border-radius: $radius-pill; background-color: $v2-white-80; }
+	.counter-text { font-size: 20rpx; color: $v2-text; }
+	.bottom { position: fixed; left: 0; right: 0; bottom: 0; flex-direction: row; align-items: center; padding: 20rpx 32rpx 0; background-color: $v2-card; border-top: 1rpx solid $v2-line; }
+	.bottom-num { font-size: 40rpx; font-weight: 700; color: $v2-text; }
+	.btn { height: 88rpx; padding: 0 48rpx; border-radius: $radius-pill; background-color: $v3-black; justify-content: center; }
 	.btn-text { font-size: 30rpx; font-weight: 700; color: $color-white; }
-	.btn-text-dark { color: $v2-text; font-weight: 400; }
 </style>
