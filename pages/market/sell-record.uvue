@@ -1,0 +1,113 @@
+<template>
+	<!-- 求购出售处理记录（design/figma/v4 藏品集市与市场-30）：浅金底；「出售申请已提交」+ 处理中标签、说明；
+	     藏品卡（图 / 名称 / 编号）；明细（求购金额、数量、结算费用、收款账户）；处理进度（提交出售时间、当前状态）；
+	     底部 返回求购列表 / 我的记录
+	     参数（encodeURIComponent）：name、image、serial、amount、qty、account、time、state
+	     入口：出售成功页（kind=sell）「我的记录」 -->
+	<view class="page">
+		<page-nav title="求购出售处理记录" :warm="true" />
+
+		<view class="head">
+			<view class="head-line">
+				<text class="title">出售申请已提交</text>
+				<text class="tag">处理中</text>
+			</view>
+			<text class="desc">等待交易处理，成交后款项将结算至收款账户</text>
+		</view>
+
+		<view class="card goods">
+			<image class="goods-img" :src="image" mode="aspectFill" />
+			<view class="goods-info">
+				<text class="goods-name">{{ name }}</text>
+				<view v-if="serial != ''" class="serial"><text class="serial-text">⌗ {{ serial }}</text></view>
+			</view>
+		</view>
+
+		<view class="card">
+			<view class="row"><text class="label">求购金额</text><text class="value value-strong">{{ amount }}</text></view>
+			<view class="row"><text class="label">数量</text><text class="value">{{ qty }}</text></view>
+			<view class="row"><text class="label">结算费用</text><text class="value">按适用规则核对</text></view>
+			<view class="row"><text class="label">收款账户</text><text class="value">{{ account != '' ? account : '—' }}</text></view>
+		</view>
+
+		<view class="card">
+			<text class="card-title">处理进度</text>
+			<view class="row"><text class="label">提交出售</text><text class="value">{{ time }}</text></view>
+			<view class="row"><text class="label">当前状态</text><text class="value value-gold">{{ state }}</text></view>
+		</view>
+
+		<view class="fill" />
+		<view class="btns">
+			<view class="btn btn-light" @click="back"><text class="btn-text btn-text-dark">返回求购列表</text></view>
+			<view class="btn btn-dark" @click="toMine"><text class="btn-text">我的记录</text></view>
+		</view>
+	</view>
+</template>
+
+<script setup lang="uts">
+	const name = ref('')
+	const image = ref('')
+	const serial = ref('')
+	const amount = ref('')
+	const qty = ref('1 份')
+	const account = ref('')
+	const time = ref('')
+	const state = ref('等待交易处理')
+
+	// 返回求购列表（回到市场详情）
+	const back = () => { uni.navigateBack({}) }
+	// 我的记录：我的寄售 / 求购记录
+	const toMine = () => { uni.redirectTo({ url: '/pages/market/mine' }) }
+
+	// 取参数（自动解码）
+	function param(options: OnLoadOptions, key: string): string {
+		return decodeURIComponent(options[key] ?? '')
+	}
+
+	// 当前时间 yyyy-MM-dd HH:mm（没传 time 时用）
+	function nowText(): string {
+		const d = new Date()
+		const p = (n: number): string => n < 10 ? `0${n}` : `${n}`
+		return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`
+	}
+
+	onLoad((options: OnLoadOptions) => {
+		name.value = param(options, 'name')
+		image.value = param(options, 'image')
+		serial.value = param(options, 'serial')
+		amount.value = param(options, 'amount')
+		if (param(options, 'qty') != '') qty.value = param(options, 'qty')
+		account.value = param(options, 'account')
+		time.value = param(options, 'time') != '' ? param(options, 'time') : nowText()
+		if (param(options, 'state') != '') state.value = param(options, 'state')
+	})
+</script>
+
+<style lang="scss">
+	.page { flex: 1; background-image: linear-gradient(to bottom, $v3-wallet-bg, $v2-bg); }
+	.fill { flex: 1; }
+	.head { padding: 32rpx 40rpx 24rpx; }
+	.head-line { flex-direction: row; align-items: center; }
+	.title { font-size: 40rpx; font-weight: 700; color: $v2-text; }
+	.tag { margin-left: 16rpx; padding: 2rpx 12rpx; border-radius: 6rpx; border: 1rpx solid $v2-gold; font-size: 20rpx; color: $v2-gold; }
+	.desc { margin-top: 12rpx; font-size: 24rpx; color: $v2-text-2; }
+	.card { margin: 24rpx 32rpx 0; padding: 28rpx 32rpx; border-radius: $v2-radius-lg; background-color: $v2-card; }
+	.goods { flex-direction: row; align-items: center; }
+	.goods-img { width: 112rpx; height: 112rpx; border-radius: 12rpx; background-color: $v2-line; }
+	.goods-info { flex: 1; margin-left: 24rpx; }
+	.goods-name { font-size: 28rpx; font-weight: 700; color: $v2-text; }
+	.serial { margin-top: 10rpx; flex-direction: row; }
+	.serial-text { padding: 2rpx 14rpx; border-radius: $radius-pill; border: 1rpx solid $v2-gold-light; background-color: $v2-gold-bg; font-size: 20rpx; color: $v3-wallet-text; }
+	.card-title { font-size: 30rpx; font-weight: 700; color: $v2-text; margin-bottom: 8rpx; }
+	.row { flex-direction: row; align-items: center; justify-content: space-between; height: 58rpx; }
+	.label { font-size: 24rpx; color: $v2-text-2; }
+	.value { font-size: 24rpx; color: $v2-text; }
+	.value-strong { font-size: 30rpx; font-weight: 700; }
+	.value-gold { color: $v2-gold; }
+	.btns { flex-direction: row; padding: 24rpx 32rpx 60rpx; background-color: $v2-card; border-top: 1rpx solid $v2-line; }
+	.btn { flex: 1; height: 92rpx; border-radius: $radius-pill; align-items: center; justify-content: center; }
+	.btn-light { margin-right: 24rpx; background-color: $v2-card; border: 1rpx solid $v2-line; }
+	.btn-dark { background-color: $v3-black; }
+	.btn-text { font-size: 30rpx; font-weight: 700; color: $color-white; }
+	.btn-text-dark { color: $v2-text; }
+</style>

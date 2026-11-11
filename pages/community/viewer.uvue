@@ -1,12 +1,13 @@
 <template>
 	<!-- 配图浏览（design/figma/v4 社区-22 / 23）：深色全屏，左上「配图浏览」、右上 ✕；中间可左右滑动的图片；
 	     底部圆点指示 + 「1 / 2 · 作者 · 标题」+ 上一张 / 关闭 / 下一张
-	     参数：urls（JSON 数组，encodeURIComponent）、current（起始下标）、author、title
+	     参数：urls（JSON 数组，encodeURIComponent）、current（起始下标）、author、title；
+	     head 左上标题（默认「配图浏览」）、plain=1 不显示底部按钮（v4 藏品集市与市场-25 藏品细节）
 	     入口：社区帖子卡片、帖子详情点击配图 -->
 	<view class="page">
 		<view class="nav" :style="{ paddingTop: statusBarHeight + 'px' }">
 			<view class="nav-bar">
-				<text class="nav-title">配图浏览</text>
+				<text class="nav-title">{{ head }}</text>
 				<view class="fill" />
 				<view class="close" @click="close"><text class="close-text">✕</text></view>
 			</view>
@@ -23,7 +24,7 @@
 				<view v-for="(u, i) in urls" :key="i" :class="i == current ? 'dot dot-on' : 'dot'" />
 			</view>
 			<text class="caption">{{ caption }}</text>
-			<view class="btns">
+			<view v-if="!plain" class="btns">
 				<view class="btn btn-dark" @click="prev"><text class="btn-text">上一张</text></view>
 				<view class="btn btn-light" @click="close"><text class="btn-text-dark">关闭</text></view>
 				<view class="btn btn-dark" @click="next"><text class="btn-text">下一张</text></view>
@@ -40,6 +41,8 @@
 	const current = ref(0)
 	const author = ref('')
 	const title = ref('')
+	const head = ref('配图浏览')
+	const plain = ref(false)
 	// 数据到达后换 key 重建 swiper（动态条目不刷新）
 	const swiperKey = ref(0)
 
@@ -79,6 +82,9 @@
 		current.value = isNaN(c) ? 0 : Math.max(0, Math.min(c, list.length - 1))
 		author.value = decodeURIComponent(options['author'] ?? '')
 		title.value = decodeURIComponent(options['title'] ?? '')
+		const hd = decodeURIComponent(options['head'] ?? '')
+		if (hd != '') head.value = hd
+		plain.value = (options['plain'] ?? '') == '1'
 		swiperKey.value = swiperKey.value + 1
 	})
 </script>

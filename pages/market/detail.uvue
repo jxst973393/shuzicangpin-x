@@ -334,7 +334,11 @@
 	// 返回
 	const back = () => { uni.navigateBack({}) }
 	// 大图预览
-	const previewCover = () => { if (m.value.image != '') uni.previewImage({ urls: [m.value.image], current: 0 }) }
+	// 看大图：藏品细节浏览（v4 藏品集市与市场-25）
+	const previewCover = () => {
+		if (m.value.image == '') return
+		uni.navigateTo({ url: `/pages/community/viewer?plain=1&head=${encodeURIComponent('藏品细节')}&urls=${encodeURIComponent(JSON.stringify([m.value.image]))}&title=${encodeURIComponent(m.value.name)}` })
+	}
 	// 3D 鉴赏
 	const open3d = () => {
 		if (modelUrl.value == '') return
@@ -515,6 +519,7 @@
 			uni.hideLoading()
 			// 出售成功（v4 藏品集市与市场-29）
 			const q = 'kind=sell&name=' + encodeURIComponent(info.value?.name ?? '') + '&image=' + encodeURIComponent(info.value?.image ?? '') + '&qty=' + encodeURIComponent('1 份') + '&amount=' + encodeURIComponent('¥' + w.price) + '&state=' + encodeURIComponent('已成交') + '&desc=' + encodeURIComponent('已按求购价成交，货款已结算至收款账户')
+				+ '&orderUrl=' + encodeURIComponent(`/pages/market/sell-record?name=${encodeURIComponent(info.value?.name ?? '')}&image=${encodeURIComponent(info.value?.image ?? '')}&amount=${encodeURIComponent('¥' + w.price)}`)
 			uni.navigateTo({ url: `/pages/order/result?${q}` })
 			uni.$emit('collection:changed', null)
 			loadWants(true)
@@ -527,7 +532,19 @@
 	}
 
 	// 点某一条寄售：购买这一份
-	const onBuyOne = (c: Consignment) => { confirmBuy(c) }
+	// 点寄售行：进入二级藏品详情（v4 藏品集市与市场-08），那里点「立即购买」再回到这里下单
+	const onBuyOne = (c: Consignment) => {
+		const i = m.value
+		const infoObj = { name: i.name, image: i.image, totalSupply: i.totalSupply, modelUrl: modelUrl.value, txHash: i.txHash, chainAddress: i.chainAddress, protocol: i.protocol, secondCreation: i.secondCreation } as UTSJSONObject
+		uni.navigateTo({ url: `/pages/market/item?id=${collectionId}&item=${encodeURIComponent(JSON.stringify(c))}&info=${encodeURIComponent(JSON.stringify(infoObj))}` })
+	}
+	// 二级详情页点「立即购买」：按寄售单 ID 找到后走下单流程
+	const onBuyFromItem = (id: any) => {
+		const c = consignments.value.find((x: Consignment): boolean => x.id == `${id}`)
+		if (c != null) confirmBuy(c)
+	}
+	uni.$on('market-buy-one', onBuyFromItem)
+	onUnload(() => { uni.$off('market-buy-one', onBuyFromItem) })
 
 	// 立即购买：买当前最低价的一份
 	const onBuyCheapest = () => {
