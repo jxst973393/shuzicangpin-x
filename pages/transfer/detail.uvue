@@ -16,7 +16,7 @@
 			<view class="card">
 				<text v-if="isOut" class="card-title">接收人信息</text>
 				<view class="who">
-					<image class="avatar" src="/static/images/common/avatar-xiaohong.png" mode="aspectFill" />
+					<image class="avatar" src="/static/images/common/avatar-default.png" mode="aspectFill" />
 					<view class="who-info">
 						<text class="who-label">{{ isOut ? '接收人' : '转赠人' }}</text>
 						<text class="who-name">{{ recordV.counterpartName }}</text>
