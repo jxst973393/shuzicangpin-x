@@ -141,6 +141,6 @@
 	.cancel { height: 96rpx; border-radius: $radius-pill; background-color: $color-mask; align-items: center; justify-content: center; }
 	.cancel-text { font-size: $font-md; color: $color-white; }
 	.sheet-title { padding: 28rpx 32rpx 0; font-size: 26rpx; font-weight: 700; color: $v2-text; }
-	.op-circle { width: 88rpx; height: 88rpx; border-radius: 44rpx; background-color: $v3-tile-bg; align-items: center; justify-content: center; }
+	.op-circle { width: 92rpx; height: 92rpx; border-radius: 46rpx; background-color: $v3-tile-bg; align-items: center; justify-content: center; }
 	.op-circle-text { font-size: 34rpx; color: $v2-text; }
 </style>
