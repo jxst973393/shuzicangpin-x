@@ -1,20 +1,19 @@
 <template>
-	<!-- 售后类型（design/售后.png）：退款退货 / 换货 / 退款（无需退货），选择后进入对应申请页
+	<!-- 售后类型（design/figma/v4 订单与售后-01，前版 design/售后.png）：「请选择售后类型」+ 三张卡（圆形图标 + 标题 + 说明 + 箭头）+ 底部提示
 	     参数 orderId；入口：订单详情「申请售后」 -->
 	<view class="page">
 		<page-nav title="售后类型" />
-		<view class="card">
-			<view v-for="(t, i) in types" :key="t.value" :class="i == types.length - 1 ? 'row' : 'row row-line'" @click="choose(t.value)">
-				<view class="row-main">
-					<view class="title-line">
-						<text class="icon">{{ t.icon }}</text>
-						<text class="title">{{ t.title }}</text>
-					</view>
-					<text v-for="d in t.descs" :key="d" class="desc">{{ d }}</text>
-				</view>
-				<text class="arrow">›</text>
+		<text class="sec-title">请选择售后类型</text>
+		<text class="sec-sub">按你的实际情况选择，提交后商家将在 48 小时内处理</text>
+		<view v-for="t in types" :key="t.value" class="card" @click="choose(t.value)">
+			<view class="icon"><text class="icon-text">{{ t.icon }}</text></view>
+			<view class="main">
+				<text class="title">{{ t.title }}</text>
+				<text class="desc">{{ t.descs[0] }}</text>
 			</view>
+			<text class="arrow">›</text>
 		</view>
+		<text class="note">ⓘ 具体售后资格以本笔订单状态为准</text>
 	</view>
 </template>
 
@@ -24,7 +23,7 @@
 
 	const types: AftersaleType[] = [
 		{ value: 'return', icon: '¥', title: '退款退货', descs: ['已收到货，可申请退货退款', '未收货/已拒收/于商家协商一致，可申请退款'] },
-		{ value: 'exchange', icon: '⇄', title: '换货', descs: ['已收到货，需要更换收到的货物'] },
+		{ value: 'exchange', icon: '⇄', title: '换货', descs: ['已收到货，需要更换收到的藏品'] },
 		{ value: 'refund', icon: '¥', title: '退款（无需退货）', descs: ['未收到货，或与商家协商一致无需退货'] }
 	]
 	let orderId = ''
@@ -38,14 +37,15 @@
 </script>
 
 <style lang="scss">
-	.page { flex: 1; background-color: $v2-bg; }
-	.card { margin: 20rpx 24rpx 0; padding: 0 24rpx; background-color: $v2-card; border-radius: $v2-radius-lg; }
-	.row { flex-direction: row; align-items: center; padding: 30rpx 0; }
-	.row-line { border-bottom: 1rpx solid $v3-tile-bg; }
-	.row-main { flex: 1; }
-	.title-line { flex-direction: row; align-items: center; }
-	.icon { width: 36rpx; height: 36rpx; line-height: 34rpx; text-align: center; border: 2rpx solid $v2-gold; border-radius: 18rpx; font-size: 22rpx; color: $v2-gold; }
-	.title { margin-left: 16rpx; font-size: $font-lg; color: $v2-text; }
-	.desc { margin-top: 8rpx; margin-left: 52rpx; font-size: $font-sm; color: $v2-text-3; }
-	.arrow { font-size: $font-lg; color: $v2-text-3; }
+	.page { flex: 1; background-color: $v2-bg; padding-bottom: 40rpx; }
+	.sec-title { margin: 24rpx 32rpx 0; font-size: 32rpx; font-weight: 700; color: $v2-text; }
+	.sec-sub { margin: 8rpx 32rpx 8rpx; font-size: 22rpx; color: $v2-text-3; }
+	.card { flex-direction: row; align-items: center; margin: 16rpx 24rpx 0; padding: 28rpx; border-radius: $v2-radius-lg; background-color: $v2-card; }
+	.icon { width: 72rpx; height: 72rpx; border-radius: 36rpx; background-color: $v2-gold-bg; align-items: center; justify-content: center; }
+	.icon-text { font-size: 30rpx; color: $v2-gold; }
+	.main { flex: 1; margin-left: 20rpx; }
+	.title { font-size: 28rpx; font-weight: 700; color: $v2-text; }
+	.desc { margin-top: 6rpx; font-size: 22rpx; color: $v2-text-3; }
+	.arrow { font-size: 30rpx; color: $v2-text-3; }
+	.note { margin: 24rpx 32rpx 0; font-size: 22rpx; color: $v2-text-3; }
 </style>

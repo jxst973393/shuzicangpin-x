@@ -7,19 +7,22 @@
 	     参数 orderId、type -->
 	<view class="page" :style="{ paddingBottom: (bottomPad + 120) + 'px' }">
 		<page-nav :title="pageTitle" />
+		<!-- 仅退款提示条（v4 订单与售后-07） -->
+		<view v-if="type == 'refund'" class="notice"><text class="notice-text">仅退款 · 无需退回藏品，审核通过后原路退回</text></view>
 
 		<view class="card">
 			<view class="row" @click="showReason = true">
-				<text class="label">退货原因</text>
+				<text class="star">*</text>
+				<text class="label">{{ type == 'refund' ? '退款原因' : (type == 'exchange' ? '换货原因' : '退货原因') }}</text>
 				<text :class="form.reason != '' ? 'value' : 'value value-placeholder'">{{ form.reason != '' ? form.reason : '请选择' }}</text>
 				<text class="arrow">›</text>
 			</view>
 			<view v-if="type == 'refund'" class="row">
-				<text class="label">退货状态</text>
+				<text class="label">货物状态</text>
 				<text class="value">{{ info?.received == true ? '已收到货' : '未收到货' }}</text>
 			</view>
 			<view class="row">
-				<text class="label">退货件数</text>
+				<text class="label">申请份数</text>
 				<view class="stepper">
 					<view class="step" @click="changeQty(-1)"><text class="step-text">−</text></view>
 					<text class="qty">{{ form.quantity }}</text>
@@ -35,7 +38,7 @@
 
 		<view v-if="type != 'exchange'" class="card">
 			<view class="row">
-				<text class="label">申请退款金额</text>
+				<text class="label">退款金额</text>
 				<text class="amount">¥{{ amountText }}</text>
 			</view>
 		</view>
@@ -59,15 +62,15 @@
 		</view>
 
 		<view class="card">
-			<view class="row"><text class="label">补充描述</text></view>
-			<textarea class="textarea" :value="form.description" placeholder="请填写补充描述" placeholder-class="placeholder" maxlength="200" @input="onDesc" />
-			<text class="tip">建议提供清晰图片</text>
+			<view class="row"><text class="label">补充描述与凭证</text><view class="fill" /><text class="optional">选填</text></view>
+			<textarea class="textarea" :value="form.description" placeholder="补充说明情况，便于商家快速处理" placeholder-class="placeholder" maxlength="200" @input="onDesc" />
+			<text class="counter">{{ form.description.length }}/200</text>
 			<view class="images">
 				<view v-for="(img, i) in localImages" :key="img" class="img-wrap">
 					<image class="img" :src="img" mode="aspectFill" @click="preview(i)" />
 					<view class="img-del" @click="removeImage(i)"><text class="img-del-text">×</text></view>
 				</view>
-				<view v-if="localImages.length < MAX_IMAGES" class="img-add" @click="addImage"><text class="img-add-text">+</text></view>
+				<view v-if="localImages.length < MAX_IMAGES" class="img-add" @click="addImage"><text class="img-add-text">⌾</text><text class="img-add-sub">上传凭证</text></view>
 			</view>
 		</view>
 
@@ -226,7 +229,7 @@
 	.value { flex: 1; text-align: right; font-size: $font-sm; color: $v2-text; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-left: 20rpx; }
 	.value-placeholder { color: $v2-text-3; }
 	.arrow { margin-left: 10rpx; font-size: $font-lg; color: $v2-text-3; }
-	.amount { flex: 1; text-align: right; font-size: $font-lg; color: $v2-text; }
+	.amount { flex: 1; text-align: right; font-size: 32rpx; font-weight: 700; color: $v3-up; }
 	.stepper { flex: 1; flex-direction: row; align-items: center; justify-content: flex-end; }
 	.step { width: 44rpx; height: 44rpx; border-radius: 22rpx; background-color: $v3-tile-bg; align-items: center; justify-content: center; }
 	.step-text { font-size: $font-md; color: $v2-text; }
@@ -239,9 +242,17 @@
 	.img { width: 154rpx; height: 154rpx; border-radius: $v2-radius-card; }
 	.img-del { position: absolute; right: 0; top: 0; width: 44rpx; height: 44rpx; border-top-right-radius: $v2-radius-card; background-color: $v2-text; align-items: center; justify-content: center; }
 	.img-del-text { font-size: $font-md; color: $color-white; }
-	.img-add { width: 154rpx; height: 154rpx; border-radius: $v2-radius-card; border: 2rpx solid $v2-line; align-items: center; justify-content: center; }
-	.img-add-text { font-size: 64rpx; color: $v2-text-3; }
+	.img-add { width: 154rpx; height: 154rpx; border-radius: $v2-radius-card; border: 2rpx dashed $v2-line; background-color: $v3-tile-bg; align-items: center; justify-content: center; }
+	.img-add-text { font-size: 40rpx; color: $v2-text-3; }
 	.bottom { position: fixed; left: 0; right: 0; bottom: 0; padding: 16rpx 30rpx 0; background-color: $v2-bg; }
 	.btn { height: 96rpx; border-radius: $radius-pill; background-color: $v3-black; align-items: center; justify-content: center; }
 	.btn-text { font-size: $font-md; color: $color-white; }
+	.notice { margin: 16rpx 24rpx 0; padding: 18rpx 24rpx; border-radius: $v2-radius-card; background-color: $v3-wallet-bg; }
+	.notice-text { font-size: 22rpx; color: $v3-wallet-text; }
+	.star { margin-right: 4rpx; font-size: 26rpx; color: $v3-up; }
+	.fill { flex: 1; }
+	.optional { font-size: 22rpx; color: $v2-text-3; }
+	.counter { margin-top: 8rpx; text-align: right; font-size: 20rpx; color: $v2-text-3; }
+	.img-add-sub { margin-top: 4rpx; font-size: 18rpx; color: $v2-text-3; }
+	.tip-photo { margin-top: 8rpx; font-size: 20rpx; color: $v2-text-3; }
 </style>
