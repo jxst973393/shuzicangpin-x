@@ -84,9 +84,12 @@
 		})
 	}
 
-	// 点击帖子图片，全屏预览（可左右滑动）
+	// 点击帖子图片，打开配图浏览页（v4 社区-22 / 23）
 	const preview = (i: number) => {
-		uni.previewImage({ urls: props.item.images, current: i })
+		const it = props.item
+		const t = it.title != '' ? it.title : it.content
+		const urls = encodeURIComponent(JSON.stringify(it.images))
+		uni.navigateTo({ url: `/pages/community/viewer?urls=${urls}&current=${i}&author=${encodeURIComponent(it.author.name)}&title=${encodeURIComponent(t.length > 12 ? t.substring(0, 12) : t)}` })
 	}
 </script>
 

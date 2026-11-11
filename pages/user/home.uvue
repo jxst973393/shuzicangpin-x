@@ -8,7 +8,9 @@
 			<view class="nav-bar">
 				<view class="back" @click="back"><image class="back-img" src="/static/images/common/icon-back-white.png" mode="aspectFit" /></view>
 				<view class="fill" />
-				<view v-if="litCount > 0" class="lit"><text class="lit-text">✦ 点亮 {{ litCount }} 件</text></view>
+				<view v-if="isSelf && litCount > 0" class="lit"><text class="lit-text">✦ 点亮 {{ litCount }} 件</text></view>
+				<!-- 他人主页（v4 社区-14 / 19）：「发行 N 个系列 · 共 X 份」 -->
+				<view v-if="!isSelf && works.length > 0" class="lit"><text class="lit-text">✦ 发行 {{ works.length }} 个系列 · 共 {{ formatCount(worksTotal) }}份</text></view>
 				<view class="fill" />
 				<!-- 右上：分享主页 / 更多（侧边栏菜单，v3 用户信息-抽屉） -->
 				<view class="nav-btn" @click="shareProfile"><text class="nav-more">⇪</text></view>
@@ -23,11 +25,11 @@
 							<view class="lv"><text class="lv-text">V LV.{{ h.level }}</text></view>
 							<view class="fill" />
 							<!-- 藏馆入口：本人进入自己的藏馆 -->
-							<text class="hall-link" @click="toHall">藏馆 ›</text>
+							<text v-if="isSelf" class="hall-link" @click="toHall">藏馆 ›</text>
 						</view>
 						<view v-if="h.verified" class="cert"><text class="cert-text">★ 个人认证</text></view>
-						<text v-if="h.uid != ''" class="meta" @click="copy(h.uid, '花藏号')">花藏号：{{ h.uid }}</text>
-						<text v-if="h.wallet != ''" class="meta" @click="copy(h.wallet, '钱包地址')">钱包地址：{{ shorten(h.wallet) }}</text>
+						<text v-if="isSelf && h.uid != ''" class="meta" @click="copy(h.uid, '花藏号')">花藏号：{{ h.uid }}</text>
+						<text v-if="isSelf && h.wallet != ''" class="meta" @click="copy(h.wallet, '钱包地址')">钱包地址：{{ shorten(h.wallet) }}</text>
 					</view>
 				</view>
 				<text v-if="h.bio != ''" class="bio">{{ h.bio }}</text>
@@ -47,7 +49,7 @@
 					<view v-if="!isSelf" class="act act-outline act-gap" @click="toChat"><text class="act-text">私信</text></view>
 					<view v-if="!isSelf" :class="h.followed ? 'act act-outline' : 'act act-gold'" @click="onFollow"><text :class="h.followed ? 'act-text' : 'act-text act-text-gold'">{{ h.followed ? '已关注' : '+ 关注' }}</text></view>
 				</view>
-				<view class="foot">
+				<view v-if="isSelf" class="foot">
 					<text v-if="h.ipLocation != ''" class="ip">IP属地：{{ h.ipLocation }}</text>
 					<view class="fill" />
 					<text v-if="!isSelf" class="ip" @click="showQualification">店铺资质 ›</text>
@@ -63,8 +65,33 @@
 
 			<!-- 动态：本人走「我的帖子」接口；他人走 getUserPosts（后端待补，MOCK_PENDING 时为空） -->
 			<view v-if="tab == 'posts'">
-				<post-item v-for="(p, i) in posts" :key="p.id" :item="p" :show-time-in-head="true" :profile="true" @open="openPost" @like="onLike" @comment="openPost" />
-				<list-status :status="listStatus" :empty-text="isSelf ? '还没有发布过动态' : '暂无动态'" @retry="loadPosts(false)" />
+				<post-item v-for="(p, i) in posts" :key="p.id" :item="p" :show-time-in-head="true" :profile="isSelf" @open="openPost" @like="onLike" @comment="openPost" />
+				<list-status :status="listStatus" :empty-text="isSelf ? '还没有发布过动态' : 'TA 还没有发布动态'" @retry="loadPosts(false)" />
+				<!-- 他人没有动态时，下方列出作者作品（v4 社区-19） -->
+				<view v-if="!isSelf && listStatus == 'empty'" class="works">
+					<view v-for="w in works" :key="w.id" class="work" @click="openWork(w)">
+						<image class="work-img" :src="w.image" mode="aspectFill" />
+						<view class="work-info">
+							<text class="work-name">{{ w.name }}</text>
+							<text class="work-sub">作者作品  ·  限量 {{ w.total }} 份</text>
+						</view>
+						<text class="work-arrow">›</text>
+					</view>
+				</view>
+			</view>
+			<!-- 作品（他人主页，v4 社区-14 / 19） -->
+			<view v-else-if="tab == 'works'">
+				<view class="works">
+					<view v-for="w in works" :key="w.id" class="work" @click="openWork(w)">
+						<image class="work-img" :src="w.image" mode="aspectFill" />
+						<view class="work-info">
+							<text class="work-name">{{ w.name }}</text>
+							<text class="work-sub">作者作品  ·  限量 {{ w.total }} 份</text>
+						</view>
+						<text class="work-arrow">›</text>
+					</view>
+				</view>
+				<list-status :status="worksStatus" empty-text="TA 还没有发布作品" @retry="loadWorks" />
 			</view>
 			<!-- 商城：认证商户的在售商品（api/shop.uts getUserShopGoods，后端暂无接口，MOCK_SHOP 假数据） -->
 			<view v-else-if="tab == 'shop'">
@@ -81,7 +108,7 @@
 				<list-status :status="shopStatus" empty-text="暂无在售商品" @retry="loadShop" />
 			</view>
 			<!-- 藏品：寄售中的数字凭证；本人走「我的挂售 - 寄售中」，他人走 getUserConsignments（后端待补） -->
-			<view v-else>
+			<view v-else-if="tab == 'collections'">
 				<view class="grid grid-4">
 					<view v-for="c in consigns" :key="c.id" class="cell" @click="openConsign(c)">
 						<image class="cell-img" :src="c.image" mode="aspectFill" />
@@ -102,7 +129,8 @@
 	import { getUserInfo, getMyMoments, getOtherUserInfo, toggleFollow } from '@/api/user.uts'
 	import { getUserPosts } from '@/api/community.uts'
 	import { getMyListings, getUserConsignments } from '@/api/market.uts'
-	import { MyListing, Consignment } from '@/types/index.uts'
+	import { MyListing, Consignment, CreatorWork } from '@/types/index.uts'
+	import { getUserWorks } from '@/api/user.uts'
 	import { openMarketDetail } from '@/utils/market.uts'
 	import { openShop } from '@/utils/shop.uts'
 	import { getUserShopGoods } from '@/api/shop.uts'
@@ -123,11 +151,34 @@
 	// 关注操作进行中，防止重复点击
 	let following = false
 
-	const tabs: TabOption[] = [
+	// 本人：商城 / 动态 / 发售藏品；他人（v4 社区-14 / 19）：动态 / 作品
+	const SELF_TABS: TabOption[] = [
 		{ label: '商城', value: 'shop' },
 		{ label: '动态', value: 'posts' },
 		{ label: '发售藏品', value: 'collections' }
 	]
+	const OTHER_TABS: TabOption[] = [
+		{ label: '动态', value: 'posts' },
+		{ label: '作品', value: 'works' }
+	]
+	const tabs = computed((): TabOption[] => isSelf.value ? SELF_TABS : OTHER_TABS)
+
+	// 他人作品（系列）列表与总份数
+	const works = ref<CreatorWork[]>([])
+	const worksStatus = ref('loading')
+	const worksTotal = computed((): number => {
+		let n = 0
+		works.value.forEach((w: CreatorWork) => { n += w.total })
+		return n
+	})
+	// 加载作品（接口不可用时为空）
+	async function loadWorks(): Promise<void> {
+		worksStatus.value = 'loading'
+		works.value = await getUserWorks(userId)
+		worksStatus.value = works.value.length == 0 ? 'empty' : 'noMore'
+	}
+	// 点作品：进入藏品详情
+	const openWork = (w: CreatorWork) => { uni.navigateTo({ url: `/pages/collection/detail?id=${w.id}` }) }
 	const tab = ref('posts')
 
 	// 动态分页（与「我的」页同一个接口，转换成社区帖子格式以复用 post-item 组件）
@@ -252,6 +303,8 @@
 				total = res.total
 			} else {
 				const res2: PageResult<Post> = await getUserPosts(userId, page, PAGE_SIZE)
+				// 他人主页的帖子卡不显示「+ 关注」（顶部已有关注按钮，v4 社区-14）
+				res2.list.forEach((p: Post) => { p.isSelf = true })
 				list = res2.list
 				total = res2.total
 			}
@@ -331,6 +384,7 @@
 		await loadUser()
 		await loadPosts(true)
 		if (consignLoaded) await loadConsigns()
+		if (!isSelf.value) await loadWorks()
 		uni.stopPullDownRefresh()
 	}
 
@@ -357,6 +411,7 @@
 		if (isSelf.value) user.value = me
 		loadPosts(true)
 		loadUser()
+		if (!isSelf.value) loadWorks()
 	})
 	// 从编辑资料返回时刷新昵称、头像
 	onShow(() => { if (isSelf.value && authState.user != null) user.value = authState.user })
@@ -416,6 +471,13 @@
 	.consign-line { flex-direction: row; align-items: center; justify-content: space-between; padding: 8rpx 16rpx 16rpx; }
 	.consign-sub { font-size: 20rpx; color: $v2-text-3; }
 	.consign-price { font-size: 28rpx; color: $v2-price; font-weight: 500; }
+	.works { padding: 24rpx 32rpx 0; }
+	.work { flex-direction: row; align-items: center; margin-bottom: 20rpx; padding: 24rpx; border-radius: $v2-radius-card; background-color: $v2-card; box-shadow: $v2-shadow-card; }
+	.work-img { width: 112rpx; height: 112rpx; border-radius: 12rpx; background-color: $v2-line; }
+	.work-info { flex: 1; margin-left: 24rpx; }
+	.work-name { font-size: 30rpx; font-weight: 700; color: $v2-text; }
+	.work-sub { margin-top: 8rpx; font-size: 24rpx; color: $v2-text-3; }
+	.work-arrow { font-size: 36rpx; color: $v2-text-3; }
 	.cell { width: 158rpx; margin-right: 12rpx; margin-bottom: 24rpx; }
 	.cell-img { width: 158rpx; height: 158rpx; border-radius: $v2-radius-card; }
 	.cell-name { margin-top: 10rpx; font-size: 24rpx; font-weight: 500; color: $v2-text; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

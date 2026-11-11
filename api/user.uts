@@ -1,6 +1,6 @@
 // 用户 / 我的 接口
 import { fillList, fillPage, orDemo } from '@/utils/demo.uts'
-import { UserInfo, UserAssets, OrderCounts, Moment, CollectionItem, FollowUser, PageResult } from '@/types/index.uts'
+import { UserInfo, UserAssets, OrderCounts, Moment, CollectionItem, FollowUser, PageResult, CreatorWork } from '@/types/index.uts'
 import { MOCK_AUTH, MOCK_MINE, MOCK_PENDING, API_LOG, BASE_URL, TOKEN_PREFIX } from '@/config/env.uts'
 import { get, del, post, getToken } from '@/utils/request.uts'
 import { jStr, jNum, asObj, jStrAny, jNumAny, jBoolAny, rawPage, parseImages } from '@/utils/json.uts'
@@ -341,4 +341,21 @@ export async function getFollowList(type: string, page: number, pageSize: number
 	const path = type == 'follows' ? '/api/user/follow/my-follows' : '/api/user/follow/my-followers'
 	const raw = rawPage(await get(`${path}?current=${page}&size=${pageSize}`, null))
 	return fillPage<FollowUser>({ list: raw.items.map((x: any): FollowUser => toFollowUser(x, type == 'follows')), total: raw.total, page: page, pageSize: pageSize } as PageResult<FollowUser>, demo)
+}
+
+// 创作者作品列表（他人主页「作品」Tab 与顶部「发行 N 个系列 · 共 X 份」）
+// 后端暂无接口（已记入 docs/缺失接口清单.md），约定 GET /api/user/works?userId=；接口不可用时返回空列表
+export async function getUserWorks(userId: string): Promise<CreatorWork[]> {
+	if (MOCK_PENDING) return await delay<CreatorWork[]>([{ id: 'w1', name: '西汉青铜器', image: '/static/images/home/temp-collection-1.png', total: 20034 } as CreatorWork])
+	try {
+		const raw = await get(`/api/user/works?userId=${userId}`, null)
+		const list: CreatorWork[] = []
+		if (Array.isArray(raw)) (raw as any[]).forEach((x: any) => {
+			const o = asObj(x)
+			list.push({ id: jStr(o, 'id'), name: jStr(o, 'name'), image: jStr(o, 'image'), total: jNum(o, 'total') } as CreatorWork)
+		})
+		return list
+	} catch (e) {
+		return [] as CreatorWork[]
+	}
 }

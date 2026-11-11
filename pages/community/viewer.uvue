@@ -1,0 +1,107 @@
+<template>
+	<!-- 配图浏览（design/figma/v4 社区-22 / 23）：深色全屏，左上「配图浏览」、右上 ✕；中间可左右滑动的图片；
+	     底部圆点指示 + 「1 / 2 · 作者 · 标题」+ 上一张 / 关闭 / 下一张
+	     参数：urls（JSON 数组，encodeURIComponent）、current（起始下标）、author、title
+	     入口：社区帖子卡片、帖子详情点击配图 -->
+	<view class="page">
+		<view class="nav" :style="{ paddingTop: statusBarHeight + 'px' }">
+			<view class="nav-bar">
+				<text class="nav-title">配图浏览</text>
+				<view class="fill" />
+				<view class="close" @click="close"><text class="close-text">✕</text></view>
+			</view>
+		</view>
+
+		<swiper class="swiper" :key="swiperKey" :current="current" @change="onChange">
+			<swiper-item v-for="(u, i) in urls" :key="i" class="item">
+				<image class="img" :src="u" mode="aspectFit" />
+			</swiper-item>
+		</swiper>
+
+		<view class="foot">
+			<view class="dots">
+				<view v-for="(u, i) in urls" :key="i" :class="i == current ? 'dot dot-on' : 'dot'" />
+			</view>
+			<text class="caption">{{ caption }}</text>
+			<view class="btns">
+				<view class="btn btn-dark" @click="prev"><text class="btn-text">上一张</text></view>
+				<view class="btn btn-light" @click="close"><text class="btn-text-dark">关闭</text></view>
+				<view class="btn btn-dark" @click="next"><text class="btn-text">下一张</text></view>
+			</view>
+		</view>
+	</view>
+</template>
+
+<script setup lang="uts">
+	import { statusBarTop } from '@/utils/device.uts'
+
+	const statusBarHeight = statusBarTop()
+	const urls = ref<string[]>([])
+	const current = ref(0)
+	const author = ref('')
+	const title = ref('')
+	// 数据到达后换 key 重建 swiper（动态条目不刷新）
+	const swiperKey = ref(0)
+
+	// 底部说明：「1 / 2 · 作者 · 标题」，没有的项不显示
+	const caption = computed((): string => {
+		let s = `${current.value + 1} / ${urls.value.length}`
+		if (author.value != '') s = `${s}  ·  ${author.value}`
+		if (title.value != '') s = `${s}  ·  ${title.value}`
+		return s
+	})
+
+	// 滑动切换
+	const onChange = (e: UniSwiperChangeEvent) => { current.value = e.detail.current }
+	// 上一张（第一张时提示）
+	const prev = () => {
+		if (current.value <= 0) { uni.showToast({ title: '已是第一张', icon: 'none' }); return }
+		current.value = current.value - 1
+	}
+	// 下一张（最后一张时提示）
+	const next = () => {
+		if (current.value >= urls.value.length - 1) { uni.showToast({ title: '已是最后一张', icon: 'none' }); return }
+		current.value = current.value + 1
+	}
+	// 关闭：返回上一页
+	const close = () => { uni.navigateBack({}) }
+
+	// 解析参数（urls 为 JSON 数组）
+	onLoad((options: OnLoadOptions) => {
+		const raw = decodeURIComponent(options['urls'] ?? '')
+		const list: string[] = []
+		if (raw != '') {
+			const arr = JSON.parse<string[]>(raw)
+			if (arr != null) arr.forEach((u: string) => { list.push(u) })
+		}
+		urls.value = list
+		const c = parseInt(options['current'] ?? '0')
+		current.value = isNaN(c) ? 0 : Math.max(0, Math.min(c, list.length - 1))
+		author.value = decodeURIComponent(options['author'] ?? '')
+		title.value = decodeURIComponent(options['title'] ?? '')
+		swiperKey.value = swiperKey.value + 1
+	})
+</script>
+
+<style lang="scss">
+	.page { flex: 1; background-color: $v4-viewer-bg; }
+	.fill { flex: 1; }
+	.nav-bar { height: 88rpx; flex-direction: row; align-items: center; padding-left: 32rpx; }
+	.nav-title { font-size: 28rpx; color: $color-white; }
+	.close { width: 96rpx; height: 88rpx; align-items: center; justify-content: center; }
+	.close-text { font-size: 36rpx; color: $color-white; }
+	.swiper { flex: 1; }
+	.item { flex: 1; justify-content: center; }
+	.img { width: 750rpx; height: 100%; }
+	.foot { padding: 24rpx 32rpx 60rpx; align-items: center; }
+	.dots { flex-direction: row; align-items: center; }
+	.dot { width: 10rpx; height: 10rpx; border-radius: 5rpx; margin: 0 4rpx; background-color: $v4-viewer-dot; }
+	.dot-on { width: 32rpx; background-color: $color-white; }
+	.caption { margin-top: 20rpx; font-size: 24rpx; color: $v4-viewer-caption; }
+	.btns { flex-direction: row; margin-top: 20rpx; }
+	.btn { flex: 1; height: 68rpx; border-radius: $radius-pill; align-items: center; justify-content: center; }
+	.btn-dark { background-color: $v4-viewer-btn; }
+	.btn-light { margin: 0 24rpx; background-color: $v4-viewer-btn-light; }
+	.btn-text { font-size: 24rpx; color: $color-white; }
+	.btn-text-dark { font-size: 24rpx; color: $v2-text; }
+</style>

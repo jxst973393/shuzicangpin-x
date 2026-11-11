@@ -1030,3 +1030,11 @@ export type SynthesisRecord = {
 	image: string
 	time: string
 }
+
+// 创作者作品（他人主页「作品」Tab，v4 社区-14 / 19）：系列 ID、名称、封面、限量份数
+export type CreatorWork = {
+	id: string
+	name: string
+	image: string
+	total: number
+}
