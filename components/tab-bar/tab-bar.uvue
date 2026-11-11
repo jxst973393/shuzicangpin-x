@@ -1,6 +1,6 @@
 <template>
-	<!-- 自定义底部导航（design/figma/v3 Nav.png）：贴底通栏白条，首页 / 分类 / 订单 / 我的；选中金色图标 + 深色粗体文字
-	     「订单」不是 Tab 页，点击打开我的订单（普通页面）；社区入口在首页
+	<!-- 自定义底部导航（design/figma/v4 H17-首页 · 优化版）：悬浮白色胶囊，首页 / 商城 / 社区 / 我的；选中彩色立体图标 + 深色粗体文字
+	     四个都是原生 Tab 页（switchTab）；图标为设计稿裁剪的临时图 static/tabbar/<key>[-active].png
 	     iPhone Duo（右侧有状态栏竖列时，见 utils/device.uts duoState）：改成右侧竖排，放在状态栏 / 摄像头下方，与系统导航的位置一致 -->
 	<view v-if="side > 0" class="side" :style="{ width: side + 'px', paddingTop: duoState.statusTop + 'px', paddingBottom: duoState.bottom + 'px' }">
 		<view v-for="t in tabs" :key="t.key" class="side-item" @click="go(t)">
@@ -8,7 +8,7 @@
 			<text :class="current == t.key ? 'side-text text-active' : 'side-text'">{{ t.text }}</text>
 		</view>
 	</view>
-	<view v-else class="wrap" :style="{ paddingBottom: bottom + 'px' }">
+	<view v-else class="wrap" :style="{ bottom: bottom + 'px' }">
 		<view class="bar">
 			<view v-for="t in tabs" :key="t.key" :class="current == t.key ? 'item item-active' : 'item'" @click="go(t)">
 				<image class="icon" :src="iconOf(t)" mode="aspectFit" />
@@ -29,11 +29,12 @@
 
 	const tabs: Tab[] = [
 		{ key: 'home', text: '首页', path: '/pages/home/index', isTab: true },
-		{ key: 'mall', text: '分类', path: '/pages/mall/index', isTab: true },
-		{ key: 'order', text: '订单', path: '/pages/order/list', isTab: false },
+		{ key: 'mall', text: '商城', path: '/pages/mall/index', isTab: true },
+		{ key: 'community', text: '社区', path: '/pages/community/index', isTab: true },
 		{ key: 'mine', text: '我的', path: '/pages/mine/index', isTab: true }
 	]
-	const bottom = SAFE_BOTTOM + rpx(8)
+	// 胶囊距底：安全区上方留 8rpx（无安全区的机型留 24rpx）
+	const bottom = SAFE_BOTTOM > 0 ? SAFE_BOTTOM + rpx(8) : rpx(24)
 
 	// iPhone Duo 右侧竖列宽度（px）；0 表示普通手机，用底部导航
 	const side = computed((): number => duoState.side)
@@ -61,12 +62,12 @@
 </script>
 
 <style lang="scss">
-	.wrap { position: fixed; left: 0; right: 0; bottom: 0; z-index: 99; background-color: $v2-card; border-top: 1rpx solid $v2-line; box-shadow: $shadow-tabbar; }
-	.bar { height: 108rpx; flex-direction: row; align-items: center; }
-	.item { flex: 1; height: 108rpx; align-items: center; justify-content: center; }
+	.wrap { position: fixed; left: 24rpx; right: 24rpx; z-index: 99; height: 112rpx; border-radius: 56rpx; background-color: $v4-tabbar-bg; border: 1rpx solid $v4-tabbar-border; box-shadow: $shadow-tabbar; }
+	.bar { height: 110rpx; flex-direction: row; align-items: center; padding: 0 24rpx; }
+	.item { flex: 1; height: 110rpx; align-items: center; justify-content: center; }
 	.item-active { }
-	.icon { width: 52rpx; height: 52rpx; }
-	.text { margin-top: 4rpx; white-space: nowrap; font-size: 22rpx; color: $v2-text-3; }
+	.icon { width: 56rpx; height: 56rpx; }
+	.text { margin-top: 2rpx; white-space: nowrap; font-size: 22rpx; color: $v2-text-3; }
 	.text-active { color: $v2-text; font-weight: 700; }
 	/* iPhone Duo 右侧竖排：尺寸用 px（内屏很宽时 rpx 会被放大），宽度由脚本按右侧安全区绑定 */
 	.side { position: fixed; top: 0; right: 0; bottom: 0; z-index: 99; background-color: $v2-card; border-left: 1px solid $v2-line; align-items: center; }

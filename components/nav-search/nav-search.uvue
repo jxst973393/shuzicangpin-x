@@ -1,8 +1,8 @@
 <template>
-	<!-- 顶部搜索导航：状态栏占位 + 侧边栏按钮 + 搜索框 + 扫码 + 消息。solid 为 true 时显示白底 -->
+	<!-- 顶部搜索导航：状态栏占位 + 侧边栏按钮（menu=false 时不显示，v4 首页）+ 搜索框 + 扫码 + 消息。solid 为 true 时显示白底 -->
 	<view :class="solid ? 'nav nav-solid' : 'nav'" :style="{ paddingTop: statusBarHeight + 'px', right: duoState.navRight + 'px' }">
 		<view class="bar">
-			<image class="icon-menu" src="/static/images/mine/icon-layers.png" mode="aspectFit" @click="emit('menu')" />
+			<image v-if="menu" class="icon-menu" src="/static/images/mine/icon-layers.png" mode="aspectFit" @click="emit('menu')" />
 			<view :class="solid ? 'search search-solid' : 'search'" @click="emit('search')">
 				<image class="icon-search" src="/static/images/home/icon-search.png" mode="aspectFit" />
 				<view class="divider" />
@@ -17,7 +17,7 @@
 <script setup lang="uts">
 	import { duoState, onDuoResize } from '@/utils/device.uts'
 
-	withDefaults(defineProps<{ placeholder?: string, solid?: boolean }>(), { placeholder: '搜索你想要的商品', solid: false })
+	withDefaults(defineProps<{ placeholder?: string, solid?: boolean, menu?: boolean }>(), { placeholder: '搜索你想要的商品', solid: false, menu: true })
 	const emit = defineEmits<{
 		(e: 'menu'): void
 		(e: 'search'): void
