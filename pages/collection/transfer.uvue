@@ -45,7 +45,7 @@
 			</view>
 		</view>
 
-		<pay-password :show="showPwd" title="请输入支付密码" :desc="`转赠给花藏号 ${receiver}`" @close="showPwd = false" @confirm="onPwd" />
+		<pay-password :show="showPwd" title="支付密码" :desc="`转赠给花藏号 ${receiver}`" confirm-text="确认转赠" @close="showPwd = false" @confirm="onPwd" />
 	</view>
 </template>
 

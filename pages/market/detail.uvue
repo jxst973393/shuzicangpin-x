@@ -210,7 +210,7 @@
 		<!-- 发布求购弹窗 -->
 		<want-sheet :show="showWant" :name="info?.name ?? ''" :image="info?.image ?? ''" :floor-price="floorPrice" :creator="info?.creatorName ?? ''" @close="showWant = false" @confirm="onWantConfirm" />
 		<!-- 出售给求购：支付密码 -->
-		<pay-password :show="showPwd" title="出售给求购" :desc="pwdDesc" @close="showPwd = false" @confirm="onSellPwd" />
+		<pay-password :show="showPwd" title="出售给求购" :desc="pwdDesc" confirm-text="确认出售" @close="showPwd = false" @confirm="onSellPwd" />
 	</view>
 </template>
 

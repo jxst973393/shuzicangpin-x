@@ -49,7 +49,7 @@
 			</view>
 			<view class="btn" @click="submit"><text class="btn-text">立即支付 ¥{{ infoV.freight }}</text></view>
 		</view>
-		<pay-password :show="showPwd" title="确认兑换" desc="兑换后数字藏品将被销毁，不可恢复" @close="showPwd = false" @confirm="onPwd" />
+		<pay-password :show="showPwd" title="确认兑换" desc="兑换后数字藏品将被销毁，不可恢复" confirm-text="确认兑换" @close="showPwd = false" @confirm="onPwd" />
 	</view>
 </template>
 

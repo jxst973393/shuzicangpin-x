@@ -44,7 +44,7 @@
 		</view>
 
 		<consign-sheet :show="showSheet" :name="name" :serial="batchMode == 'consign' ? `批量寄售 ${picked.length} 件` : (current?.displaySerial ?? '')" :image="image" :floor-price="floor" @close="showSheet = false" @confirm="onPrice" />
-		<pay-password :show="showPwd" title="确认寄售" :desc="pwdDesc" @close="showPwd = false" @confirm="onPwd" />
+		<pay-password :show="showPwd" title="确认寄售" :desc="pwdDesc" confirm-text="确认寄售" @close="showPwd = false" @confirm="onPwd" />
 	</view>
 </template>
 

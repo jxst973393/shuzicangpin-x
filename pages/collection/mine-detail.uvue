@@ -89,7 +89,7 @@
 
 		<!-- 寄售：填价格 → 支付密码 -->
 		<consign-sheet :show="showSheet" :name="detail?.itemName ?? ''" :serial="detail?.displaySerial ?? ''" :image="detail?.cover ?? ''" @close="showSheet = false" @confirm="onConsignPrice" />
-		<pay-password :show="showPwd" title="确认寄售" :desc="`以 ¥${consignPrice} 寄售`" @close="showPwd = false" @confirm="onConsignPwd" />
+		<pay-password :show="showPwd" title="确认寄售" :desc="`以 ¥${consignPrice} 寄售`" confirm-text="确认寄售" @close="showPwd = false" @confirm="onConsignPwd" />
 		<share-poster :show="showPoster" :image="detail?.cover ?? ''" :title="`${detail?.itemName ?? ''} ${detail?.displaySerial ?? ''}`" desc="我在花藏收藏了这件数字藏品，快来看看" @close="showPoster = false" />
 	</view>
 </template>

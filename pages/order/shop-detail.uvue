@@ -101,7 +101,7 @@
 				<view v-if="ov.status == 'done'" class="btn btn-main" @click="contact"><text class="btn-text">联系商家</text></view>
 			</template>
 		</view>
-		<pay-password :show="showPayPwd" title="确认支付" :desc="`支付 ${unit}${order?.total ?? ''}`" @close="showPayPwd = false" @confirm="onPayPwd" />
+		<pay-password :show="showPayPwd" title="支付密码" :goods-name="order?.name ?? ''" :goods-qty="`${order?.quantity ?? 0} 件`" :amount="`${unit}${order?.total ?? ''}`" confirm-text="确认支付" @close="showPayPwd = false" @confirm="onPayPwd" />
 	</view>
 </template>
 
