@@ -1,5 +1,5 @@
 <template>
-	<!-- 购物车（design/figma/v4 商城-10）：按加入日期分组；每行 左侧单选圈 + 白卡（图 / 名称 / 类型标签 + 规格 · 交付方式 / 价格 / 数量加减）；
+	<!-- 购物车（design/figma/v4 商城-10）：按加入日期分组；每行 白卡内含左侧勾选圈（图 / 名称 / 类型标签 + 规格 · 交付方式 / 价格 / 数量加减）；
 	     底栏 全选 + 合计（红）+ 结算（N）；长按商品可删除（设计稿无管理按钮）
 	     数据来自 api/shop.uts；结算进入订单确认页（pages/cart/confirm）。入口：商城右上角 -->
 	<view class="page" :style="{ paddingBottom: (bottomPad + 120) + 'px' }">
@@ -7,23 +7,21 @@
 
 		<view v-for="g in groups" :key="g.date" class="group">
 			<text class="date">{{ g.date }}</text>
-			<view v-for="c in g.items" :key="c.id" class="line" @longpress="removeOne(c)">
+			<view v-for="c in g.items" :key="c.id" class="item" @longpress="removeOne(c)">
 				<view :class="c.checked ? 'check check-on' : 'check'" @click="toggle(c)"><text v-if="c.checked" class="check-mark">✓</text></view>
-				<view class="item">
-					<image class="img" :src="c.image" mode="aspectFill" @click="toGoods(c)" />
-					<view class="info">
-						<text class="name">{{ c.name }}</text>
-						<view class="spec-line">
-							<text :class="c.spec == '3D' ? 'kind kind-digital' : 'kind'">{{ c.spec == '3D' ? '数字' : '实物' }}</text>
-							<text class="spec">{{ c.spec == '3D' ? '3D · 默认寄存' : '标准款 · 快递' }}</text>
-						</view>
-						<view class="price-line">
-							<text class="price">¥{{ c.price }}</text>
-							<view class="stepper">
-								<view class="step" @click="changeQty(c, -1)"><text class="step-text">−</text></view>
-								<text class="qty">{{ c.quantity }}</text>
-								<view class="step" @click="changeQty(c, 1)"><text class="step-text">+</text></view>
-							</view>
+				<image class="img" :src="c.image" mode="aspectFill" @click="toGoods(c)" />
+				<view class="info">
+					<text class="name">{{ c.name }}</text>
+					<view class="spec-line">
+						<text :class="c.spec == '3D' ? 'kind kind-digital' : 'kind'">{{ c.spec == '3D' ? '数字' : '实物' }}</text>
+						<text class="spec">{{ c.spec == '3D' ? '3D · 默认寄存' : (c.spec != '' ? c.spec : '标准款') + ' · 快递' }}</text>
+					</view>
+					<view class="price-line">
+						<text class="price">¥{{ c.price }}</text>
+						<view class="stepper">
+							<view class="step" @click="changeQty(c, -1)"><text class="step-text">−</text></view>
+							<text class="qty">{{ c.quantity }}</text>
+							<view class="step" @click="changeQty(c, 1)"><text class="step-text">+</text></view>
 						</view>
 					</view>
 				</view>
@@ -187,13 +185,12 @@
 	.page { background-color: $v2-bg; }
 	.group { margin: 0 28rpx; }
 	.date { padding: 24rpx 0 16rpx; font-size: 24rpx; color: $v2-text-2; }
-	.line { flex-direction: row; align-items: center; margin-bottom: 16rpx; }
-	.check { margin-right: 16rpx; width: 34rpx; height: 34rpx; border-radius: 17rpx; border: 2rpx solid $v2-text-3; align-items: center; justify-content: center; }
+	.check { margin-right: 16rpx; width: 30rpx; height: 30rpx; flex-shrink: 0; border-radius: 15rpx; border: 2rpx solid $v2-text-3; align-items: center; justify-content: center; }
 	.check-on { background-color: $v2-text; border-color: $v2-text; }
 	.check-mark { font-size: 20rpx; color: $color-white; }
-	.item { flex: 1; flex-direction: row; align-items: center; padding: 20rpx; border-radius: $v2-radius-lg; background-color: $v2-card; }
-	.img { width: 120rpx; height: 120rpx; border-radius: 12rpx; background-color: $v2-line; }
-	.info { flex: 1; margin-left: 20rpx; }
+	.item { flex-direction: row; align-items: center; margin-bottom: 16rpx; padding: 24rpx 28rpx; border-radius: $v2-radius-lg; background-color: $v2-card; }
+	.img { width: 160rpx; height: 160rpx; flex-shrink: 0; border-radius: 12rpx; background-color: $v2-line; }
+	.info { flex: 1; min-width: 0; margin-left: 20rpx; }
 	.name { font-size: 26rpx; font-weight: 700; color: $v2-text; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 	.spec-line { margin-top: 8rpx; flex-direction: row; align-items: center; }
 	.kind { padding: 0 8rpx; border-radius: 4rpx; background-color: $v2-gold-bg; font-size: 18rpx; color: $v3-wallet-text; }

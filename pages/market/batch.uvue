@@ -167,9 +167,9 @@
 		})
 	}
 
-	// 立即支付：批量购买，结果交给 handleOrderResult（支付页 / 订单详情 / 订单列表）
+	// 批量下单后打开收银台，或进入订单页查询实际支付状态
 	const pay = () => {
-		if (items.value.length == 0 || paying) return
+		if (items.value.length == 0 || paying || ordered) return
 		if (provider.value == 0) { uni.showModal({ title: '提示', content: '购买需要使用汇付钱包支付，请先开通', confirmText: '去开通', success: (res) => { if (res.confirm) uni.navigateTo({ url: '/pages/wallet/index' }) } }); return }
 		if (!agreed.value) { uni.showToast({ title: '请先同意服务条款和隐私政策', icon: 'none' }); return }
 		paying = true
@@ -178,16 +178,21 @@
 			uni.hideLoading()
 			paying = false
 			ordered = true
-			// 保存本次批量清单，供批量购买订单页显示（v4 订单与售后-03，订单接口暂无批量明细）
-			const d = new Date()
-			const p2 = (n: number): string => n < 10 ? `0${n}` : `${n}`
 			const o = asObj(data)
-			const payUrl = data != null && typeof data == 'string' && (data as string).startsWith('http') ? (data as string) : jStrAny(o, ['payUrl', 'url', 'cashierUrl'])
-			const snap = { name: name.value, image: image.value, collectionId: collectionId, orderNo: data != null && typeof data == 'string' && payUrl == '' ? (data as string) : jStrAny(o, ['orderNo', 'orderId', 'id']), time: `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())} ${p2(d.getHours())}:${p2(d.getMinutes())}:${p2(d.getSeconds())}`, items: items.value } as UTSJSONObject
-			uni.setStorageSync('batch-order-last', JSON.stringify(snap))
-			// 需跳收银台时照旧；否则进入批量购买订单页
-			if (payUrl != '') { handleOrderResult(data); return }
-			uni.redirectTo({ url: '/pages/order/batch' })
+			const result = typeof data == 'string' ? (data as string).trim() : ''
+			const payUrl = result.startsWith('http') ? result : jStrAny(o, ['payUrl', 'url', 'cashierUrl'])
+			if (payUrl != '') { handleOrderResult(payUrl); return }
+			const orderId = jStrAny(o, ['orderId', 'id'], /^\d+$/.test(result) ? result : '')
+			const orderNo = jStrAny(o, ['orderNo'], result.startsWith('CO') ? result : '')
+			if (orderId == '' && orderNo == '') {
+				uni.showToast({ title: '请在我的订单中查看支付状态', icon: 'none' })
+				uni.redirectTo({ url: '/pages/order/list' })
+				return
+			}
+			// 预锁清单只作本次订单的商品展示，支付状态由订单接口确认。
+			const snapshot = { orderId: orderId, orderNo: orderNo, items: items.value } as UTSJSONObject
+			uni.setStorageSync('batch-order-last', JSON.stringify(snapshot))
+			uni.redirectTo({ url: `/pages/order/batch?id=${encodeURIComponent(orderId)}&no=${encodeURIComponent(orderNo)}` })
 		}).catch((e) => {
 			uni.hideLoading()
 			paying = false

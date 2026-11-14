@@ -15,7 +15,7 @@
 				<text v-if="ov.status == 0 && remainMs > 0" class="status-sub status-sub-red">剩余 {{ remainText }}，超时订单将自动取消</text>
 				<text v-else-if="ov.status == 0" class="status-sub status-sub-red">订单已超时，将自动取消</text>
 				<text v-else-if="isCancelled && ov.cancelReason != ''" class="status-sub">取消原因：{{ ov.cancelReason }}</text>
-				<text v-else class="status-sub">藏品已存入你的藏品库，由平台代为保管</text>
+				<text v-else-if="ov.status == ORDER_DONE" class="status-sub">藏品已存入你的藏品库，由平台代为保管</text>
 			</view>
 			<!-- 寄存说明（数字藏品默认寄存） -->
 			<view class="card deposit">
@@ -99,7 +99,7 @@
 
 <script setup lang="uts">
 	import { CollectionOrder } from '@/types/index.uts'
-	import { getOrderDetail, orderStatusText } from '@/api/order.uts'
+	import { getOrderDetail, ORDER_DONE, orderStatusText } from '@/api/order.uts'
 	import { cancelOrder, payOrder, rebuyOrder } from '@/utils/order-actions.uts'
 	import { parseTime, formatCountdown } from '@/utils/time.uts'
 	import { SAFE_BOTTOM, rpx } from '@/utils/device.uts'

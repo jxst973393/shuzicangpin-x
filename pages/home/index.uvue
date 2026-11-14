@@ -1,5 +1,5 @@
 <template>
-	<!-- 首页（design/figma/v4 H17-首页 · 优化版-1，用户 2026-11-11 选定）：浅色头图（后台轮播，没有时用默认图）+ 标题 / 副标题；发售日历横向时间轴 + 场次卡；更多活动横向图片卡；
+	<!-- 首页（design/figma/v4 H17-首页 · 优化版-1，用户 2026-11-11 选定）：浅色头图（首屏，横滑查看后台轮播）+ 标题 / 副标题；发售日历横向时间轴 + 场次卡；更多活动横向图片卡；
 	     收藏集市（深色卡，书法标题）；文章流；顶部搜索栏（无侧边栏按钮）、悬浮底部导航（首页 / 商城 / 社区 / 我的） -->
 	<view class="page" :style="{ paddingBottom: tabbarSpace + 'px', paddingRight: sideSpace + 'px' }">
 		<view v-if="loadError && home == null" class="state" :style="{ paddingTop: navHeight + 'px' }">
@@ -7,13 +7,21 @@
 		</view>
 
 		<view v-if="home != null">
-			<!-- 头图：后台首页轮播；图上叠加轮播标题、副标题。数据到齐后再创建 swiper（uvue 的 swiper 不响应创建后的条目变化） -->
+			<!-- H17 头图作为轮播首屏，后台活动轮播仍可横滑查看。 -->
 			<view class="hero">
-				<swiper v-if="bannersReady && banners.length > 0" :key="bannerKey" class="hero-swiper" :circular="true" :autoplay="true" :interval="4000" @change="onBannerChange">
+				<swiper :key="bannerKey" class="hero-swiper" @change="onBannerChange">
+					<swiper-item>
+						<view class="hero-item">
+							<image class="hero-img" src="/static/images/home/temp-hero.png" mode="aspectFill" />
+							<view class="hero-text" :style="{ top: heroTextTop + 'px' }">
+								<text class="hero-title">时间的礼物，历史的财富</text>
+								<text class="hero-sub">央视文博类节目《如果国宝会说话》收到观众热捧</text>
+							</view>
+						</view>
+					</swiper-item>
 					<swiper-item v-for="b in banners" :key="b.id">
 						<view class="hero-item" @click="onBanner(b)">
 							<image class="hero-img" :src="b.image" mode="aspectFill" />
-							<!-- 左侧浅色渐变：后台轮播图明暗不一，保证深色标题可读（设计稿头图为浅色底） -->
 							<view class="hero-shade" />
 							<view class="hero-text" :style="{ top: heroTextTop + 'px' }">
 								<text class="hero-title">{{ b.title }}</text>
@@ -22,16 +30,9 @@
 						</view>
 					</swiper-item>
 				</swiper>
-				<view v-else class="hero-item">
-					<!-- 默认头图：设计稿裁剪的临时图（天空 + 青铜爵），待切图替换 -->
-					<image class="hero-img" src="/static/images/home/temp-hero.png" mode="aspectFill" />
-					<view class="hero-text" :style="{ top: heroTextTop + 'px' }">
-						<text class="hero-title">时间的礼物，历史的财富</text>
-						<text class="hero-sub">央视文博类节目《如果国宝会说话》收到观众热捧</text>
-					</view>
-				</view>
-				<view v-if="bannersReady && banners.length > 1" class="dots">
-					<view v-for="(b, i) in banners" :key="b.id" :class="i == bannerIndex ? 'dot dot-active' : 'dot'" />
+				<view v-if="banners.length > 0" class="dots">
+					<view :class="bannerIndex == 0 ? 'dot dot-active' : 'dot'" />
+					<view v-for="(b, i) in banners" :key="b.id" :class="i + 1 == bannerIndex ? 'dot dot-active' : 'dot'" />
 				</view>
 			</view>
 
@@ -78,18 +79,14 @@
 				</view>
 			</scroll-view>
 
-			<!-- 收藏集市（v4 优化版-1）：深色卡，顶部书法标题（设计稿裁剪临时图）；藏品卡 名称 / 价格 / 涨跌；底部居中「查看更多」，点标题也进集市 -->
-			<view v-if="marketList.length > 0" class="market">
+			<!-- 收藏集市（v4 优化版-1）：深色卡，顶部书法标题（设计稿裁剪临时图）；藏品卡封面与名称；底部居中「查看更多」，点标题也进集市 -->
+			<view class="market">
 				<image class="market-head-img" src="/static/images/home/temp-market-bg.png" mode="aspectFill" @click="toMarket" />
-				<scroll-view class="market-scroll" direction="horizontal" :show-scrollbar="false">
+				<scroll-view v-if="marketList.length > 0" class="market-scroll" direction="horizontal" :show-scrollbar="false">
 					<view class="market-track">
 						<view v-for="m in marketList" :key="m.id" class="market-item" @click="toMarket">
 							<image class="market-img" :src="m.cover" mode="aspectFill" />
 							<text class="market-name">{{ m.name }}</text>
-							<view class="market-row">
-								<text class="market-price">{{ m.price != '' ? `¥${shortPrice(m.price)}` : m.desc }}</text>
-								<text v-if="m.change != ''" :class="isRise(m.change) ? 'market-change market-up' : 'market-change market-down'">{{ changeText(m.change) }}</text>
-							</view>
 						</view>
 					</view>
 				</scroll-view>
@@ -132,7 +129,7 @@
 	import { handleDrawerSelect, openMessages } from '@/utils/drawer.uts'
 	import { authState, requireLogin } from '@/utils/auth.uts'
 	import { TabOption, ArticleCategory, HomeData, Article, PageResult, Zone, Banner, CalendarItem, MarketItem, MuseumItem } from '@/types/index.uts'
-	import { baseHome, loadHomeCalendar, loadHomeBanners, loadLatestNotice, loadHomeMarket, loadHomeTicker, getHomeMuseums, getArticleList, getArticleCategories } from '@/api/home.uts'
+	import { baseHome, loadHomeCalendar, loadHomeBanners, loadLatestNotice, loadHomeMarket, getHomeMuseums, getArticleList, getArticleCategories } from '@/api/home.uts'
 	import { errorMessage } from '@/utils/validate.uts'
 	import { demoEnabled } from '@/utils/demo.uts'
 	import { TABBAR_SPACE, rpx, duoState, tabbarSpaceOf } from '@/utils/device.uts'
@@ -152,9 +149,8 @@
 	const bannerIndex = ref(0)
 	// 轮播重建用的 key（轮播数据到达后加 1）
 	const bannerKey = ref(0)
-	// 轮播数据（单独存放，不放在 home 对象里）及是否已加载完成
+	// 后台活动轮播，排在固定头图之后
 	const banners = ref<Banner[]>([])
-	const bannersReady = ref(false)
 	// 最新公告（头图下方文字卡片）
 	const noticeId = ref('')
 	const noticeTitle = ref('')
@@ -196,26 +192,6 @@
 	// 收藏集市藏品 / 博物馆卡片（模板不直接强制解包 home!）
 	const marketList = computed((): MarketItem[] => home.value?.market ?? ([] as MarketItem[]))
 	const museums = computed((): MuseumItem[] => home.value?.museums ?? ([] as MuseumItem[]))
-	// 成交滚动条分两行（奇偶交替），对应设计稿上下两排胶囊
-	const tickerRows = computed((): string[][] => {
-		const all = home.value?.ticker ?? ([] as string[])
-		const a: string[] = []
-		const b: string[] = []
-		all.forEach((t: string, i: number) => { if (i % 2 == 0) a.push(t); else b.push(t) })
-		return [a, b]
-	})
-
-	// 卡片价格去掉末尾的 .00（设计稿「¥152」）
-	const shortPrice = (p: string): string => p.endsWith('.00') ? p.substring(0, p.length - 3) : p
-	// 涨跌幅是否为上涨（以 - 开头为下跌）
-	const isRise = (change: string): boolean => !change.startsWith('-')
-	// 涨跌幅显示：箭头 + 去掉正负号的百分比，如「↗ 1.3%」「↘ 1.3%」
-	const changeText = (change: string): string => {
-		const v = change.replace('+', '').replace('-', '')
-		return `${isRise(change) ? '↗' : '↘'} ${v.endsWith('%') ? v : v + '%'}`
-	}
-
-
 	// 发售日历时间「09-08 15:40」（saleTime 为毫秒时间戳字符串）
 	const calendarTime = (c: CalendarItem): string => {
 		const ts = parseInt(c.saleTime)
@@ -278,20 +254,16 @@
 		if (home.value == null) home.value = baseHome()
 		loadHomeCalendar().then((v: CalendarItem[]) => { const h = home.value; if (h != null) h.calendar = v }).catch((e) => { console.log('[首页] 发售日历失败', errorMessage(e)) })
 		loadHomeBanners().then((v: Banner[]) => {
-			// 数据到齐后再创建 swiper（bannersReady），刷新时换 key 重建
-			// 先销毁旧 swiper，稍后再用新数据创建（同一帧内 false→true 不会真正重建，下拉刷新后会空白）
+			// 轮播数据变化时重建 swiper，确保新增画板被渲染
 			const list = v.length > 0 ? v : (demoEnabled() ? (home.value?.banners ?? ([] as Banner[])) : ([] as Banner[]))
-			bannersReady.value = false
-			setTimeout(() => {
-				banners.value = list
-				bannerIndex.value = 0
-				bannerKey.value++
-				bannersReady.value = true
-			}, 50)
+			banners.value = list
+			bannerIndex.value = 0
+			bannerKey.value++
 		}).catch((e) => {
 			console.log('[首页] 轮播失败', errorMessage(e))
 			banners.value = [] as Banner[]
-			bannersReady.value = true
+			bannerIndex.value = 0
+			bannerKey.value++
 		})
 		loadLatestNotice().then((n: Article | null) => {
 			if (n != null) {
@@ -302,10 +274,7 @@
 		}).catch((e) => { console.log('[首页] 公告失败', errorMessage(e)) })
 		loadHomeMarket().then((v: MarketItem[]) => {
 			const h = home.value
-			if (h == null || v.length == 0) return
-			h.market = v
-			// 集市藏品到了再取成交滚动条（依赖藏品 ID）
-			loadHomeTicker(v).then((t: string[]) => { const hh = home.value; if (hh != null && t.length > 0) hh.ticker = t }).catch((e) => { console.log('[首页] 成交滚动条失败', errorMessage(e)) })
+			if (h != null) h.market = v
 		}).catch((e) => { console.log('[首页] 集市失败', errorMessage(e)) })
 		getHomeMuseums().then((v: MuseumItem[]) => { const h = home.value; if (h != null) h.museums = v }).catch((e) => { console.log('[首页] 博物馆卡片失败', errorMessage(e)) })
 	}
@@ -425,20 +394,11 @@
 	.market { margin: 28rpx 32rpx 0; padding-bottom: 24rpx; border-radius: $v2-radius-lg; background-color: $v4-market-bg; overflow: hidden; }
 	.market-head-img { width: 686rpx; height: 110rpx; }
 	.market-more { margin-top: 16rpx; text-align: center; font-size: 24rpx; color: $v2-white-80; }
-	.ticker-scroll { width: 686rpx; height: 40rpx; margin-top: 4rpx; }
-	.ticker-track { flex-direction: row; padding-left: 24rpx; }
-	.ticker-chip { height: 40rpx; margin-right: 14rpx; padding: 0 18rpx; border-radius: 20rpx; background-color: $v3-ticker-bg; justify-content: center; }
-	.ticker-text { font-size: 20rpx; color: $color-white-60; white-space: nowrap; }
-	.market-scroll { width: 686rpx; height: 236rpx; margin-top: 16rpx; }
+	.market-scroll { width: 686rpx; height: 192rpx; margin-top: 14rpx; }
 	.market-track { flex-direction: row; padding: 0 24rpx; }
-	.market-item { width: 172rpx; margin-right: 16rpx; padding: 10rpx 10rpx 12rpx; border-radius: 12rpx; background-color: $v4-market-card; }
-	.market-img { width: 152rpx; height: 144rpx; border-radius: 8rpx; }
-	.market-name { margin-top: 8rpx; font-size: 20rpx; color: $v2-text-2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-	.market-row { margin-top: 2rpx; flex-direction: row; align-items: center; justify-content: space-between; }
-	.market-price { font-size: 26rpx; color: $v2-text; white-space: nowrap; }
-	.market-change { font-size: 18rpx; white-space: nowrap; }
-	.market-up { color: $v3-up; }
-	.market-down { color: $v3-down; }
+	.market-item { width: 164rpx; margin-right: 16rpx; padding: 10rpx; border-radius: 12rpx; background-color: $v4-market-card; }
+	.market-img { width: 144rpx; height: 144rpx; border-radius: 8rpx; }
+	.market-name { margin-top: 6rpx; text-align: center; font-size: 20rpx; color: $v2-text-2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 	/* 文章 */
 	.article-tabs { width: 750rpx; height: 88rpx; margin-top: 24rpx; padding: 0 32rpx; }
