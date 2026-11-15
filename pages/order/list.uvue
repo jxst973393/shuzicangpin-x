@@ -22,19 +22,18 @@
 		<view class="list">
 			<view v-for="r in shown" :key="r.key" class="card" @click="openRow(r)">
 				<view class="head">
-					<view class="src-icon"><text class="src-icon-text">{{ r.kind == 'shop' ? '商' : (r.kind == 'transfer' ? '赠' : '藏') }}</text></view>
-					<text class="src">{{ r.source }} ›</text>
+					<text class="src">{{ r.source }}</text>
 					<view class="fill" />
 					<text :class="'status status-' + r.statusColor">{{ r.statusText }}</text>
 				</view>
 				<view class="body">
-					<image class="img" :src="r.image" mode="aspectFill" />
+					<view class="img"><image v-if="r.image != ''" class="img" :src="r.image" mode="aspectFill" /></view>
 					<view class="info">
 						<view class="row">
 							<text class="name">{{ r.name }}</text>
-							<text class="price">{{ r.price }}</text>
+							<text v-if="r.price != ''" class="price">{{ r.price }}</text>
 						</view>
-						<view v-if="r.chip != ''" class="chip"><text class="chip-text">⌗ {{ r.chip }}</text></view>
+						<view v-if="r.kind == 'transfer' && r.chip != ''" class="chip"><text class="chip-text">⌗ {{ r.chip }}</text></view>
 						<view class="row row-gap">
 							<text class="sub">共{{ r.qty }}件</text>
 							<view :class="r.tag == '受赠' ? 'tag tag-green' : 'tag'"><text :class="r.tag == '受赠' ? 'tag-text tag-text-green' : 'tag-text'">{{ r.tag }}</text></view>
@@ -46,7 +45,9 @@
 					<text class="addr-value">{{ shorten(r.address) }}</text>
 					<text class="addr-copy">⧉</text>
 				</view>
-				<view class="actions">
+				<view v-if="r.actions.length > 0 || r.expiresAt > now" class="actions">
+					<text v-if="r.expiresAt > now" class="countdown">剩余 {{ formatCountdown(r.expiresAt - now) }}</text>
+					<view class="fill" />
 					<view v-for="(a, ai) in r.actions" :key="ai" :class="a.primary ? 'btn' : 'btn btn-light'" @click.stop="onAction(r, a.key)">
 						<text :class="a.primary ? 'btn-text' : 'btn-text btn-text-dark'">{{ a.label }}</text>
 					</view>
@@ -64,6 +65,7 @@
 	import { getShopOrders } from '@/api/shop.uts'
 	import { getTransferRecords } from '@/api/transfer.uts'
 	import { cancelOrder, payOrder, rebuyOrder } from '@/utils/order-actions.uts'
+	import { parseTime, formatCountdown } from '@/utils/time.uts'
 	import { FEATURE_SHOP } from '@/config/env.uts'
 
 	// 卡片按钮
@@ -73,10 +75,12 @@
 		key: string, kind: string, id: string, source: string, statusText: string, statusColor: string,
 		name: string, image: string, price: string, chip: string, qty: number, tag: string,
 		address: string, addressLabel: string, time: string, actions: RowAction[],
-		coll: CollectionOrder | null
+		expiresAt: number
 	}
 
 	const PAGE_SIZE = 10
+	const now = ref(Date.now())
+	let clock = 0
 	const tabs: TabOption[] = [
 		{ label: '全部', value: 'all' },
 		{ label: '待付款', value: 'unpaid' },
@@ -123,8 +127,8 @@
 		return {
 			key: `c${o.id}`, kind: 'collection', id: o.id, source: o.orderType == 2 ? '集市购买' : '首发购买',
 			statusText: o.status == 0 ? '待付款' : (cancelled ? '已取消' : orderStatusText(o.status)), statusColor: o.status == 0 ? 'red' : 'grey',
-			name: o.collectionName, image: o.collectionImage, price: `¥${o.unitPrice != '' ? o.unitPrice : o.totalAmount}`, chip: o.orderNo, qty: o.quantity, tag: '寄存',
-			address: '', addressLabel: '', time: o.createTime, actions: actions, coll: null
+			name: o.collectionName, image: o.collectionImage, price: o.unitPrice != '' ? `¥${o.unitPrice}` : (o.totalAmount != '' ? `¥${o.totalAmount}` : ''), chip: o.orderNo, qty: o.quantity, tag: '寄存',
+			address: '', addressLabel: '', time: o.createTime, actions: actions, expiresAt: o.status == 0 ? parseTime(o.expireTime) : 0
 		} as OrderRow
 	}
 
@@ -140,8 +144,8 @@
 		return {
 			key: `s${o.id}`, kind: 'shop', id: o.id, source: o.kind == 'wenmai' ? '文脉兑换' : '花藏商城',
 			statusText: o.statusText, statusColor: color,
-			name: o.name, image: o.image, price: o.kind == 'wenmai' ? `${o.total} 文脉` : `¥${o.total}`, chip: o.orderNo, qty: o.quantity, tag: o.kind == 'wenmai' ? '寄存' : '邮寄',
-			address: '', addressLabel: '', time: o.createTime, actions: actions, coll: null
+			name: o.name, image: o.image, price: o.total == '' ? '' : (o.kind == 'wenmai' ? `${o.total} 文脉` : `¥${o.total}`), chip: o.orderNo, qty: o.quantity, tag: o.kind == 'wenmai' ? '寄存' : '邮寄',
+			address: '', addressLabel: '', time: o.createTime, actions: actions, expiresAt: o.status == 'unpaid' ? o.expireTime : 0
 		} as OrderRow
 	}
 
@@ -153,7 +157,7 @@
 			key: `t${t.direction}${t.id}`, kind: 'transfer', id: t.id, source: t.creatorName != '' ? t.creatorName : (out ? '转赠' : '接收'),
 			statusText: out ? '已转赠' : '已接收', statusColor: out ? 'gold' : 'green',
 			name: t.collectionName, image: t.image, price: t.price != '' ? `¥${t.price}` : '', chip: t.displaySerial, qty: 1, tag: out ? '转赠' : '受赠',
-			address: t.counterpartAddress, addressLabel: out ? '接收地址' : '转赠地址', time: t.time, actions: actions, coll: null
+			address: t.counterpartAddress, addressLabel: out ? '接收地址' : '转赠地址', time: t.time, actions: actions, expiresAt: 0
 		} as OrderRow
 	}
 
@@ -270,15 +274,20 @@
 	// 从详情返回后刷新（可能已支付 / 取消 / 收货）
 	let shownOnce = false
 	onShow(() => {
+		now.value = Date.now()
+		clearInterval(clock)
+		clock = setInterval(() => { now.value = Date.now() }, 1000)
 		if (shownOnce) load(true)
 		shownOnce = true
 	})
+	onHide(() => { clearInterval(clock) })
+	onUnload(() => { clearInterval(clock) })
 	onPullDownRefresh(() => { load(true).then(() => { uni.stopPullDownRefresh() }) })
 	onReachBottom(() => { load(false) })
 </script>
 
 <style lang="scss">
-	.page { flex: 1; background-color: $v2-bg; padding-bottom: 40rpx; }
+	.page { flex: 1; background-color: $v4-home-bg; padding-bottom: 40rpx; }
 	.fill { flex: 1; }
 	.search { flex-direction: row; align-items: center; margin: 4rpx 24rpx 0; height: 72rpx; padding: 0 24rpx; border-radius: $radius-pill; background-color: $v2-card; }
 	.search-icon { font-size: 30rpx; color: $v2-text-3; }
@@ -293,20 +302,18 @@
 	.tab-text-on { font-size: 28rpx; font-weight: 700; color: $v2-text; }
 	.tab-line { margin-top: 6rpx; width: 32rpx; height: 6rpx; border-radius: 3rpx; }
 	.tab-line-on { background-color: $v2-text; }
-	.list { padding: 8rpx 24rpx 0; }
-	.card { margin-bottom: 20rpx; padding: 24rpx 28rpx 28rpx; border-radius: $v2-radius-lg; background-color: $v2-card; }
+	.list { padding: 8rpx 32rpx 0; }
+	.card { margin-bottom: 20rpx; padding: 28rpx 32rpx 32rpx; border-radius: $v2-radius-lg; background-color: $v2-card; }
 	.head { flex-direction: row; align-items: center; padding-bottom: 20rpx; border-bottom: 1rpx solid $v2-line; }
-	.src-icon { width: 40rpx; height: 40rpx; border-radius: 20rpx; background-color: $v2-gold-bg; align-items: center; justify-content: center; }
-	.src-icon-text { font-size: 20rpx; color: $v2-gold; }
-	.src { margin-left: 12rpx; font-size: 26rpx; font-weight: 500; color: $v2-text; }
+	.src { font-size: 26rpx; font-weight: 500; color: $v2-text; }
 	.status { font-size: 24rpx; color: $v2-text-3; }
 	.status-grey { color: $v2-text-3; }
 	.status-red { color: $v3-up; }
 	.status-gold { color: $v2-gold; }
 	.status-green { color: $v3-down; }
 	.body { margin-top: 24rpx; flex-direction: row; }
-	.img { width: 156rpx; height: 156rpx; border-radius: 12rpx; background-color: $v2-line; }
-	.info { flex: 1; margin-left: 20rpx; }
+	.img { width: 160rpx; height: 160rpx; border-radius: 16rpx; background-color: $v2-line; }
+	.info { flex: 1; min-width: 0; margin-left: 24rpx; padding: 16rpx 0 10rpx; justify-content: space-between; }
 	.row { flex-direction: row; justify-content: space-between; align-items: center; }
 	.row-gap { margin-top: 16rpx; }
 	.name { flex: 1; font-size: 28rpx; font-weight: 700; color: $v2-text; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -322,8 +329,9 @@
 	.addr-label { font-size: 22rpx; color: $v2-text-3; }
 	.addr-value { flex: 1; margin-left: 16rpx; font-size: 24rpx; color: $v2-text; }
 	.addr-copy { font-size: 24rpx; color: $v2-text-3; }
-	.actions { margin-top: 20rpx; flex-direction: row; justify-content: flex-end; }
-	.btn { margin-left: 16rpx; height: 60rpx; padding: 0 26rpx; border-radius: $radius-pill; background-color: $v3-black; justify-content: center; }
+	.actions { margin-top: 20rpx; flex-direction: row; align-items: center; }
+	.countdown { font-size: 22rpx; color: $v3-up; }
+	.btn { margin-left: 16rpx; height: 56rpx; padding: 0 24rpx; border-radius: $radius-pill; background-color: $v3-black; justify-content: center; }
 	.btn-light { background-color: $v2-card; border: 1rpx solid $v2-line; }
 	.btn-text { font-size: 24rpx; color: $color-white; white-space: nowrap; }
 	.btn-text-dark { color: $v2-text; }

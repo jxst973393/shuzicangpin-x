@@ -1,6 +1,6 @@
 <template>
 	<!-- 购物车结算确认（design/figma/v4 商城-23 实物订单确认；同时含数字与实物商品时为商城-22 核对所选商品）
-	     23：收货地址、商品卡（名称 / 实物商品 · 规格）、配送方式 / 商品单价 / 购买数量 / 优惠券、钱包余额 / 微信支付（暂未开通）、协议、底部 支付总额 + 确认支付
+	     23：收货地址、商品卡（名称 / 实物商品 · 规格）、配送方式 / 商品单价 / 购买数量 / 优惠券、钱包余额、协议、底部 支付总额 + 确认支付
 	     22：浅金提示「数字与实物商品交付方式不同…」、按 数字商品 · 默认寄存 / 实物商品 · 需选择地址 分组（单价 × 数量 = 小计）、底部 商品合计
 	     提交实物订单后进入收银台或订单详情，待付款订单通过现有支付接口校验交易密码
 	     数据：重新读取购物车中已勾选的商品；入口：购物车「结算」 -->
@@ -44,11 +44,6 @@
 				<view class="pay-icon"><text class="pay-icon-text">▭</text></view>
 				<view class="pay-info"><text class="pay-name">钱包余额</text><text class="pay-sub">可用 ¥{{ balance }}</text></view>
 				<view class="radio-on"><text class="radio-mark">✓</text></view>
-			</view>
-			<view v-if="physical.length > 0" class="pay pay-off">
-				<view class="pay-icon"><text class="pay-wx">◎</text></view>
-				<view class="pay-info"><text class="pay-name pay-name-off">微信支付</text><text class="pay-sub">暂未开通</text></view>
-				<view class="radio" />
 			</view>
 			<view v-if="physical.length > 0" class="agree" @click="agreed = !agreed">
 				<view :class="agreed ? 'check check-on' : 'check'"><text v-if="agreed" class="radio-mark">✓</text></view>
@@ -196,15 +191,11 @@
 	.value-gray { color: $v2-text-3; }
 	.pay { margin: 20rpx 24rpx 0; flex-direction: row; align-items: center; padding: 24rpx; border-radius: $v2-radius-lg; background-color: $v2-card; }
 	.pay-on { border: 2rpx solid $v2-text; }
-	.pay-off { border: 1rpx solid $v2-line; }
 	.pay-icon { width: 56rpx; height: 56rpx; border-radius: 12rpx; background-color: $v2-gold-bg; align-items: center; justify-content: center; }
 	.pay-icon-text { font-size: 26rpx; color: $v3-wallet-text; }
-	.pay-wx { font-size: 26rpx; color: $v4-ok-text; }
 	.pay-info { flex: 1; margin-left: 20rpx; }
 	.pay-name { font-size: 26rpx; font-weight: 700; color: $v2-text; }
-	.pay-name-off { color: $v2-text-3; }
 	.pay-sub { margin-top: 4rpx; font-size: 20rpx; color: $v2-text-3; }
-	.radio { width: 34rpx; height: 34rpx; border-radius: 17rpx; border: 2rpx solid $v2-line; }
 	.radio-on { width: 34rpx; height: 34rpx; border-radius: 17rpx; background-color: $v2-text; align-items: center; justify-content: center; }
 	.radio-mark { font-size: 18rpx; color: $color-white; }
 	.agree { margin: 24rpx 28rpx 0; flex-direction: row; align-items: center; flex-wrap: wrap; }

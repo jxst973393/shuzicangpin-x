@@ -32,6 +32,7 @@
 </template>
 
 <script setup lang="uts">
+	import { openMarketCashier, showMarketPurchaseResult } from '@/utils/order-actions.uts'
 	import { CollectionOrder } from '@/types/index.uts'
 	import { getOrderDetail, getOrders, orderStatusText, ORDER_DONE, ORDER_UNPAID } from '@/api/order.uts'
 
@@ -48,6 +49,8 @@
 	let requestedNo = ''
 	let collectionId = ''
 	let loading = false
+	let marketResult = false
+	let cashier = ''
 
 	// 已完成订单沿用批量购买稿的标题，未知状态保留刷新入口。
 	const statusText = computed((): string => orderStatus.value == ORDER_DONE ? '交易完成' : orderStatusText(orderStatus.value))
@@ -87,6 +90,7 @@
 			createTime.value = order.createTime
 			payTime.value = order.payTime
 			loadStatus.value = 'done'
+			if (marketResult && showMarketPurchaseResult(order, true)) marketResult = false
 		} catch (e) {
 			loadStatus.value = 'error'
 		} finally {
@@ -98,8 +102,15 @@
 	onLoad((options: OnLoadOptions) => {
 		orderId = decodeURIComponent(options['id'] ?? '')
 		requestedNo = decodeURIComponent(options['no'] ?? '')
+		marketResult = options['marketResult'] == '1'
+		cashier = decodeURIComponent(options['cashier'] ?? '')
 	})
-	onShow(() => { load() })
+	onShow(() => {
+		const url = cashier
+		cashier = ''
+		if (url != '') { openMarketCashier(url, () => { load() }); return }
+		load()
+	})
 </script>
 
 <style lang="scss">

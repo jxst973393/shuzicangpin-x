@@ -3,7 +3,7 @@
  * 「继续操作订单」接口的 type 取值未确认前（api/order.uts 的 ORDER_ACTION_CONFIRMED 为 false），只提示不调接口
  */
 import { CollectionOrder } from '@/types/index.uts'
-import { keepOrder, ORDER_ACTION_CONFIRMED, ORDER_ACTION_PAY, ORDER_ACTION_CANCEL } from '@/api/order.uts'
+import { keepOrder, ORDER_DONE, ORDER_ACTION_CONFIRMED, ORDER_ACTION_PAY, ORDER_ACTION_CANCEL } from '@/api/order.uts'
 import { toast, errorMessage } from '@/utils/validate.uts'
 import { asObj, jStrAny } from '@/utils/json.uts'
 import { openMarketDetail } from '@/utils/market.uts'
@@ -77,4 +77,39 @@ export function handleOrderResult(data: any | null) {
 		uni.showToast({ title: '下单成功，请在订单中完成支付', icon: 'none' })
 		setTimeout(() => { uni.navigateTo({ url: '/pages/order/list?tab=unpaid' }) }, 800)
 	}
+}
+
+// 集市购买优先按订单主键或订单号跟踪；只有支付链接时沿用收银台。
+export function followMarketPurchase(data: any | null, batch: boolean) {
+	const o = asObj(data)
+	const result = typeof data == 'string' ? (data as string).trim() : ''
+	const cashier = result.startsWith('http') ? result : jStrAny(o, ['payUrl', 'url', 'cashierUrl'])
+	const id = jStrAny(o, ['orderId', 'id'], /^\d+$/.test(result) ? result : '')
+	const no = jStrAny(o, ['orderNo'], result.startsWith('CO') ? result : '')
+	if (id == '' && no == '') {
+		if (cashier != '') { handleOrderResult(cashier); return }
+		toast('请在我的订单中查看支付状态')
+		uni.redirectTo({ url: '/pages/order/list' })
+		return
+	}
+	const path = batch ? '/pages/order/batch' : '/pages/order/detail'
+	const url = `${path}?id=${encodeURIComponent(id)}&no=${encodeURIComponent(no)}&marketResult=1&cashier=${encodeURIComponent(cashier)}`
+	if (batch) uni.redirectTo({ url: url })
+	else uni.navigateTo({ url: url })
+}
+
+// 只用已确认完成的二级购买订单生成支付结果页。
+export function showMarketPurchaseResult(order: CollectionOrder, batch: boolean): boolean {
+	if (order.id == '' || order.orderType != 2 || order.status != ORDER_DONE) return false
+	const path = batch ? '/pages/order/batch' : '/pages/order/detail'
+	const detail = `${path}?id=${encodeURIComponent(order.id)}`
+	const amount = order.totalAmount != '' ? '¥' + order.totalAmount : ''
+	const url = `/pages/order/result?kind=${batch ? 'marketBatch' : 'marketSingle'}&name=${encodeURIComponent(order.collectionName)}&image=${encodeURIComponent(order.collectionImage)}&amount=${encodeURIComponent(amount)}&qty=${encodeURIComponent(`${order.quantity} 份`)}&orderUrl=${encodeURIComponent(detail)}`
+	uni.redirectTo({ url: url })
+	return true
+}
+
+// 收银台页返回后由订单页再次查询服务器。
+export function openMarketCashier(cashier: string, onFail: () => void) {
+	uni.navigateTo({ url: `/pages/common/webview?title=${encodeURIComponent('支付')}&url=${encodeURIComponent(cashier)}`, fail: (_) => { onFail() } })
 }

@@ -8,15 +8,15 @@
 			<view class="back" @click="back"><image class="back-img" src="/static/images/common/icon-back.png" mode="aspectFit" /></view>
 		</view>
 
-		<view class="head">
-			<view class="check"><text class="check-text">✓</text></view>
+		<view :class="marketResult ? 'head head-market' : 'head'">
+			<view class="check"><text :class="marketResult ? 'check-text check-gold' : 'check-text'">✓</text></view>
 			<text class="title">{{ title }}</text>
 			<text v-if="desc != ''" class="desc">{{ desc }}</text>
 		</view>
 
 		<view class="card">
 			<view v-if="name != ''" class="goods">
-				<image class="goods-img" :src="image" mode="aspectFill" />
+				<image v-if="image != ''" class="goods-img" :src="image" mode="aspectFill" />
 				<view class="goods-info">
 					<text class="goods-name">{{ name }}</text>
 					<view v-if="serial != ''" class="serial"><text class="serial-text">⌗ {{ serial }}</text></view>
@@ -24,13 +24,17 @@
 			</view>
 			<view v-for="r in rows" :key="r.label" class="row">
 				<text class="row-label">{{ r.label }}</text>
-				<text :class="r.strong ? 'row-value row-strong' : (r.gold ? 'row-value row-gold' : 'row-value')">{{ r.value }}</text>
+				<text :class="r.strong ? 'row-value row-strong' : (r.gold ? (marketResult ? 'row-value row-green' : 'row-value row-gold') : 'row-value')">{{ r.value }}</text>
 			</view>
 		</view>
 		<!-- 转赠完成提示（v4 转赠-08） -->
 		<text v-if="kind == 'transfer'" class="tip">ⓘ 本次转赠不可撤销，你将不能再对该编号寄售、提货或兑换</text>
 
-		<view class="btns">
+		<view v-if="marketResult" class="btns btns-market">
+			<view class="btn btn-light" @click="toMarket"><text class="btn-text btn-text-dark">{{ kind == 'marketSingle' ? '前往集市' : '继续浏览' }}</text></view>
+			<view v-if="kind == 'marketBatch'" class="btn btn-dark" @click="toOrder"><text class="btn-text">查看本笔订单</text></view>
+		</view>
+		<view v-else class="btns">
 			<view class="btn btn-light" @click="toBrowse"><text class="btn-text btn-text-dark">{{ kind == 'rights' ? '订单说明' : kind == 'transfer' ? '回我的' : kind == 'consign' ? '回我的藏品' : (kind == 'sell' ? '返回求购列表' : (kind == 'post' ? '回本人主页' : '继续浏览')) }}</text></view>
 			<view class="btn btn-dark" @click="toOrder"><text class="btn-text">{{ kind == 'rights' ? '回我的藏品' : kind == 'transfer' ? '查看转赠记录' : kind == 'exchange' ? '查看积分记录' : (kind == 'consign' ? '管理本次寄售' : (kind == 'sell' ? '我的记录' : (kind == 'post' ? '查看新动态' : '查看本笔订单'))) }}</text></view>
 		</view>
@@ -45,6 +49,8 @@
 
 	const statusBarHeight = statusBarTop()
 	const kind = ref('pay')
+	const marketResult = computed((): boolean => kind.value == 'marketSingle' || kind.value == 'marketBatch')
+	const toMarket = () => { uni.redirectTo({ url: '/pages/market/index' }) }
 	const title = ref('支付成功')
 	const desc = ref('')
 	const name = ref('')
@@ -89,6 +95,7 @@
 		const k = kind.value
 		title.value = param(options, 'title') != '' ? param(options, 'title') : (isExchange ? '兑换完成' : (k == 'consign' ? '寄售已发布' : (k == 'sell' ? '出售成功' : (k == 'post' ? '发布成功' : (k == 'transfer' ? '转赠已完成' : (k == 'rights' ? '兑换申请已提交' : '支付成功'))))))
 		desc.value = param(options, 'desc')
+		if (marketResult.value) desc.value = '数字藏品已交付至你的藏品库'
 		if (k == 'rights' && desc.value == '') desc.value = '请以订单中的支付和发货状态为准'
 		if (k == 'transfer' && desc.value == '') desc.value = `藏品已转入${param(options, 'to')}的藏品库`
 		name.value = param(options, 'name')
@@ -98,9 +105,9 @@
 		const list: ResultRow[] = [
 			{ label: '数量', value: param(options, 'qty'), strong: false, gold: false },
 			{ label: isExchange ? '使用文脉' : (k == 'consign' ? '挂牌价格' : (k == 'sell' ? '成交金额' : '实付金额')), value: param(options, 'amount'), strong: true, gold: false },
-			{ label: k == 'post' ? '可见范围' : '交付方式', value: param(options, 'delivery'), strong: false, gold: false },
-			{ label: k == 'post' ? '话题' : '订单来源', value: param(options, 'source'), strong: false, gold: false },
-			{ label: '当前状态', value: param(options, 'state'), strong: false, gold: true }
+			{ label: k == 'post' ? '可见范围' : '交付方式', value: marketResult.value ? '数字寄存' : param(options, 'delivery'), strong: false, gold: false },
+			{ label: k == 'post' ? '话题' : '订单来源', value: marketResult.value ? (k == 'marketBatch' ? '二级批量购买' : '二级单件购买') : param(options, 'source'), strong: false, gold: false },
+			{ label: '当前状态', value: marketResult.value ? '已完成' : param(options, 'state'), strong: false, gold: true }
 		]
 		// 转赠完成（v4 转赠-08）：转出人 / 接收人 / 转赠时间 / 链上存证 / 当前状态
 		if (k == 'transfer') {
@@ -129,7 +136,10 @@
 	.back-img { width: 30rpx; height: 42rpx; }
 	.head { align-items: center; padding: 72rpx 32rpx 40rpx; }
 	.check { width: 104rpx; height: 104rpx; border-radius: 52rpx; background-color: $v3-black; align-items: center; justify-content: center; }
+	.head-market { padding-top: 28rpx; }
 	.check-text { font-size: 48rpx; color: $color-white; font-weight: 700; }
+	.check-gold { color: $v2-gold-light; }
+	.row-green { color: $v4-ok-text; }
 	.title { margin-top: 32rpx; font-size: 36rpx; font-weight: 700; color: $v2-text; }
 	.desc { margin-top: 12rpx; font-size: 24rpx; color: $v2-text-2; }
 	.card { margin: 0 24rpx; padding: 28rpx; border-radius: $v2-radius-lg; background-color: $v2-card; }
@@ -145,6 +155,7 @@
 	.row-strong { font-size: 30rpx; font-weight: 700; }
 	.row-gold { color: $v2-gold; }
 	.btns { flex-direction: row; margin: 40rpx 24rpx 0; }
+	.btns-market { margin-top: 48rpx; }
 	.tip { margin: 24rpx 32rpx 0; font-size: 22rpx; color: $v2-text-3; }
 	.btn { flex: 1; height: 92rpx; border-radius: $radius-pill; align-items: center; justify-content: center; }
 	.btn-light { margin-right: 20rpx; background-color: $v2-card; border: 1rpx solid $v2-line; }

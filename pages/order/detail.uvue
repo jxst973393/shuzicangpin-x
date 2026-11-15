@@ -13,7 +13,7 @@
 			<view class="status-head">
 				<text class="status-title">{{ statusText }}</text>
 				<text v-if="ov.status == 0 && remainMs > 0" class="status-sub status-sub-red">剩余 {{ remainText }}，超时订单将自动取消</text>
-				<text v-else-if="ov.status == 0" class="status-sub status-sub-red">订单已超时，将自动取消</text>
+				<text v-else-if="ov.status == 0 && expireAt > 0" class="status-sub status-sub-red">已到支付截止时间，请刷新订单状态</text>
 				<text v-else-if="isCancelled && ov.cancelReason != ''" class="status-sub">取消原因：{{ ov.cancelReason }}</text>
 				<text v-else-if="ov.status == ORDER_DONE" class="status-sub">藏品已存入你的藏品库，由平台代为保管</text>
 			</view>
@@ -87,7 +87,7 @@
 			<view v-if="ov.status == 0" class="bottom-btn bottom-btn-main" @click="onPay">
 				<text class="bottom-btn-text">{{ remainMs > 0 ? `去支付 ${remainText}` : '去支付' }}</text>
 			</view>
-			<view v-if="ov.status != 0 && !isCancelled" class="bottom-btn bottom-btn-gray" @click="onAftersale">
+			<view v-if="ov.status == ORDER_DONE" class="bottom-btn bottom-btn-gray" @click="onAftersale">
 				<text class="bottom-btn-text bottom-btn-text-gray">申请售后</text>
 			</view>
 			<view v-if="ov.status != 0" class="bottom-btn bottom-btn-main" @click="onRebuy">
@@ -99,8 +99,8 @@
 
 <script setup lang="uts">
 	import { CollectionOrder } from '@/types/index.uts'
-	import { getOrderDetail, ORDER_DONE, orderStatusText } from '@/api/order.uts'
-	import { cancelOrder, payOrder, rebuyOrder } from '@/utils/order-actions.uts'
+	import { getOrderDetail, getOrders, ORDER_DONE, orderStatusText } from '@/api/order.uts'
+	import { cancelOrder, payOrder, rebuyOrder, openMarketCashier, showMarketPurchaseResult } from '@/utils/order-actions.uts'
 	import { parseTime, formatCountdown } from '@/utils/time.uts'
 	import { SAFE_BOTTOM, rpx } from '@/utils/device.uts'
 	import { openShop } from '@/utils/shop.uts'
@@ -113,6 +113,7 @@
 	const loadStatus = ref('loading')
 	// 待付款剩余毫秒数（每秒更新）
 	const remainMs = ref(0)
+	const expireAt = computed((): number => parseTime(order.value?.expireTime ?? ''))
 	const bottomPad = SAFE_BOTTOM + rpx(20)
 	let orderId = ''
 	let timer = 0
@@ -132,27 +133,47 @@
 	// 开始待付款倒计时（根据 expireTime），到时间后停止
 	function startCountdown() {
 		clearInterval(timer)
+		remainMs.value = 0
 		const o = order.value
 		if (o == null || o.status != 0) return
-		const expireAt = parseTime(o.expireTime)
-		if (expireAt == 0) return
+		const deadline = expireAt.value
+		if (deadline == 0) return
 		// 每秒计算一次剩余时间
 		const tick = () => {
-			remainMs.value = Math.max(0, expireAt - Date.now())
+			remainMs.value = Math.max(0, deadline - Date.now())
 			if (remainMs.value <= 0) clearInterval(timer)
 		}
 		tick()
-		timer = setInterval(tick, 1000)
+		if (remainMs.value > 0) timer = setInterval(tick, 1000)
 	}
 
-	// 加载订单详情
+	let requestedNo = ''
+	let marketResult = false
+	let cashier = ''
+	let loadingOrder = false
+	// 按主键查详情，只有订单号时使用订单列表精确匹配。
 	async function load(): Promise<void> {
+		if (loadingOrder) return
+		loadingOrder = true
 		loadStatus.value = 'loading'
 		try {
-			order.value = await getOrderDetail(orderId)
+			let current: CollectionOrder | null = null
+			if (orderId != '') {
+				const detail = await getOrderDetail(orderId)
+				if (!marketResult || (detail.id == orderId && (requestedNo == '' || detail.orderNo == requestedNo))) current = detail
+			} else if (requestedNo != '') {
+				const result = await getOrders('', requestedNo, 1, 20)
+				current = result.list.find((o: CollectionOrder): boolean => o.orderNo == requestedNo) ?? null
+			}
+			if (current == null || (marketResult && current.id == '')) { loadStatus.value = 'error'; return }
+			orderId = current.id != '' ? current.id : orderId
+			order.value = current
 			startCountdown()
+			if (marketResult && showMarketPurchaseResult(current, false)) marketResult = false
 		} catch (e) {
 			loadStatus.value = 'error'
+		} finally {
+			loadingOrder = false
 		}
 	}
 
@@ -172,11 +193,18 @@
 
 	// 参数 id：订单主键
 	onLoad((options: OnLoadOptions) => {
-		orderId = options['id'] ?? ''
-		load()
+		orderId = decodeURIComponent(options['id'] ?? '')
+		requestedNo = decodeURIComponent(options['no'] ?? '')
+		marketResult = options['marketResult'] == '1'
+		cashier = decodeURIComponent(options['cashier'] ?? '')
 	})
 	// 从支付页返回时刷新状态
-	onShow(() => { if (order.value != null) load() })
+	onShow(() => {
+		const url = cashier
+		cashier = ''
+		if (url != '') { openMarketCashier(url, () => { load() }); return }
+		load()
+	})
 	onUnload(() => { clearInterval(timer) })
 </script>
 

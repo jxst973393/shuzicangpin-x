@@ -145,11 +145,6 @@
 					<view class="pay-info"><text class="pay-name">余额支付</text><text class="pay-sub">可用 ¥{{ balance }}</text></view>
 					<view class="radio-on"><text class="radio-mark">✓</text></view>
 				</view>
-				<view v-if="!isWenmai" class="pay pay-off">
-					<view class="pay-icon"><text class="pay-wx">◎</text></view>
-					<view class="pay-info"><text class="pay-name pay-name-off">微信支付</text><text class="pay-sub">暂未开通</text></view>
-					<view class="radio" />
-				</view>
 				<view class="agree" @click="agreed = !agreed">
 					<view :class="agreed ? 'check check-on' : 'check'"><text v-if="agreed" class="radio-mark">✓</text></view>
 					<text class="agree-text">我已阅读并同意</text>
@@ -429,14 +424,10 @@
 	.step-num { width: 56rpx; height: 44rpx; text-align: center; line-height: 44rpx; font-size: 24rpx; color: $v2-text; border-left: 1rpx solid $v2-line; border-right: 1rpx solid $v2-line; }
 	.pay { margin-top: 20rpx; flex-direction: row; align-items: center; padding: 24rpx; border-radius: $v2-radius-lg; background-color: $v2-card; }
 	.pay-on { border: 2rpx solid $v2-text; }
-	.pay-off { border: 1rpx solid $v2-line; }
 	.pay-icon { width: 56rpx; height: 56rpx; border-radius: 12rpx; background-color: $v2-gold-bg; align-items: center; justify-content: center; }
-	.pay-wx { font-size: 26rpx; color: $v4-ok-text; }
 	.pay-info { flex: 1; margin-left: 20rpx; }
 	.pay-name { font-size: 26rpx; font-weight: 700; color: $v2-text; }
-	.pay-name-off { color: $v2-text-3; }
 	.pay-sub { margin-top: 4rpx; font-size: 20rpx; color: $v2-text-3; }
-	.radio { width: 34rpx; height: 34rpx; border-radius: 17rpx; border: 2rpx solid $v2-line; }
 	.radio-on { width: 34rpx; height: 34rpx; border-radius: 17rpx; background-color: $v2-text; align-items: center; justify-content: center; }
 	.radio-mark { font-size: 18rpx; color: $color-white; }
 	.agree { margin-top: 24rpx; flex-direction: row; align-items: center; flex-wrap: wrap; }

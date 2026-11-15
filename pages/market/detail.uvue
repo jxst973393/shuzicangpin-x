@@ -158,7 +158,7 @@
 	import { descImages } from '@/utils/json.uts'
 	import { getIssuerNotice, getMarketInfo, getFloorTrend, toggleCollectionFollow, getConsignments, getWantOrders, buyConsignment, pushWant, sellToWant, preLockBatch } from '@/api/market.uts'
 	import { requireLogin, requireRealName } from '@/utils/auth.uts'
-	import { handleOrderResult } from '@/utils/order-actions.uts'
+	import { followMarketPurchase, handleOrderResult } from '@/utils/order-actions.uts'
 	import { errorMessage } from '@/utils/validate.uts'
 	import { statusBarTop, SAFE_BOTTOM, rpx } from '@/utils/device.uts'
 
@@ -402,7 +402,7 @@
 			buying = false
 			paySubmitting.value = false
 			showPay.value = false
-			handleOrderResult(data)
+			followMarketPurchase(data, false)
 		}).catch((e) => {
 			buying = false
 			paySubmitting.value = false
