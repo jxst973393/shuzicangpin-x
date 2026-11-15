@@ -78,16 +78,25 @@ export async function loadLatestNotice(): Promise<Article | null> {
 	return notices.list.length > 0 ? notices.list[0] : null
 }
 
-// 藏品集市卡片：第一个集市分类下的藏品
+// 首页集市按系列顺序补足六件，跨系列的同一藏品只展示一次。
 export async function loadHomeMarket(): Promise<MarketItem[]> {
 	const cats = await getMarketCategories()
-	if (cats.length == 0) return [] as MarketItem[]
-	// 依次取各系列，直到某个系列下有藏品（第一个系列可能还没上架藏品）
-	let goods: MarketGoods[] = []
-	for (let i = 0; i < cats.length && goods.length == 0; i++) {
-		goods = await getMarketGoods(cats[i].id)
+	const goods: MarketGoods[] = []
+	const seen = new Set<string>()
+	for (let i = 0; i < cats.length && goods.length < 6; i++) {
+		try {
+			const list = await getMarketGoods(cats[i].id)
+			for (let j = 0; j < list.length && goods.length < 6; j++) {
+				const g = list[j]
+				if (g.id == '' || seen.has(g.id)) continue
+				seen.add(g.id)
+				goods.push(g)
+			}
+		} catch (e) {
+			console.log('[首页] 集市系列加载失败', cats[i].id)
+		}
 	}
-	return goods.slice(0, 6).map((g: MarketGoods): MarketItem => { return { id: parseInt(g.id), name: g.name, desc: g.price != '' ? '' : '已退市', cover: g.image, price: g.price, change: g.change } as MarketItem })
+	return goods.map((g: MarketGoods): MarketItem => { return { id: parseInt(g.id), name: g.name, desc: g.price != '' ? '' : '已退市', cover: g.image, price: g.price, change: g.change } as MarketItem })
 }
 
 // 收藏集市成交滚动条：取前 3 个藏品的最近成交（GET /api/market/tradeRecordList），每个最多 4 条，

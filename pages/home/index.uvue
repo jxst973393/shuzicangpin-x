@@ -81,7 +81,10 @@
 
 			<!-- 收藏集市（v4 优化版-1）：深色卡，顶部书法标题（设计稿裁剪临时图）；藏品卡封面与名称；底部居中「查看更多」，点标题也进集市 -->
 			<view class="market">
-				<image class="market-head-img" src="/static/images/home/temp-market-bg.png" mode="aspectFill" @click="toMarket" />
+				<view class="market-head" @click="toMarket">
+					<image class="market-head-img" src="/static/images/home/temp-market-bg.png" mode="scaleToFill" />
+					<view class="market-head-fade" />
+				</view>
 				<scroll-view v-if="marketList.length > 0" class="market-scroll" direction="horizontal" :show-scrollbar="false">
 					<view class="market-track">
 						<view v-for="m in marketList" :key="m.id" class="market-item" @click="toMarket">
@@ -93,13 +96,8 @@
 				<text class="market-more" @click="toMarket">查看更多 ›</text>
 			</view>
 
-			<!-- 文章分类（后台配置了分类才显示，第一个为「全部」） -->
-			<scroll-view v-if="articleTabs.length > 1" class="article-tabs" direction="horizontal" :show-scrollbar="false">
-				<tab-switch :tabs="articleTabs" v-model="articleCategory" @change="onArticleTab" />
-			</scroll-view>
-
 			<!-- 文章列表（第 MUSEUM_AFTER 条后插入博物馆卡，后端暂无博物馆接口时不显示） -->
-			<view class="articles">
+			<view class="articles articles-first">
 				<article-item v-for="a in articlesHead" :key="a.id" :item="a" @select="toArticle" />
 			</view>
 			<scroll-view v-if="museums.length > 0 && articles.length >= MUSEUM_AFTER" class="museum-scroll" direction="horizontal" :show-scrollbar="false">
@@ -128,8 +126,8 @@
 	import { openActivity, openLink } from '@/utils/link.uts'
 	import { handleDrawerSelect, openMessages } from '@/utils/drawer.uts'
 	import { authState, requireLogin } from '@/utils/auth.uts'
-	import { TabOption, ArticleCategory, HomeData, Article, PageResult, Zone, Banner, CalendarItem, MarketItem, MuseumItem } from '@/types/index.uts'
-	import { baseHome, loadHomeCalendar, loadHomeBanners, loadLatestNotice, loadHomeMarket, getHomeMuseums, getArticleList, getArticleCategories } from '@/api/home.uts'
+	import { HomeData, Article, PageResult, Zone, Banner, CalendarItem, MarketItem, MuseumItem } from '@/types/index.uts'
+	import { baseHome, loadHomeCalendar, loadHomeBanners, loadLatestNotice, loadHomeMarket, getHomeMuseums, getArticleList } from '@/api/home.uts'
 	import { errorMessage } from '@/utils/validate.uts'
 	import { demoEnabled } from '@/utils/demo.uts'
 	import { TABBAR_SPACE, rpx, duoState, tabbarSpaceOf } from '@/utils/device.uts'
@@ -167,9 +165,6 @@
 
 	// 文章分页
 	const articles = ref<Article[]>([])
-	// 文章分类 Tab 与当前分类 id（空为全部）
-	const articleTabs = ref<TabOption[]>([])
-	const articleCategory = ref('')
 	const listStatus = ref('more')
 	let page = 1
 	let reqId = 0
@@ -287,7 +282,7 @@
 		const id = ++reqId
 		listStatus.value = 'loading'
 		try {
-			const res: PageResult<Article> = await getArticleList(page, PAGE_SIZE, articleCategory.value)
+			const res: PageResult<Article> = await getArticleList(page, PAGE_SIZE)
 			if (id != reqId) return
 			articles.value = reset ? res.list : articles.value.concat(res.list)
 			page++
@@ -298,29 +293,14 @@
 		}
 	}
 
-	// 加载文章分类（失败时不显示分类栏）
-	function loadArticleTabs() {
-		getArticleCategories().then((cs: ArticleCategory[]) => {
-			articleTabs.value = cs.map((c: ArticleCategory): TabOption => ({ label: c.name, value: c.id } as TabOption))
-		}).catch((e) => { console.log('[首页] 文章分类失败', errorMessage(e)) })
-	}
-
-	// 切换文章分类
-	const onArticleTab = (_: string) => {
-		articles.value = [] as Article[]
-		loadArticles(true)
-	}
-
 	onLoad((_) => {
 		loadHome()
-		loadArticleTabs()
 		loadArticles(true)
 	})
 
 	// 下拉刷新：重新加载首页数据和文章第一页
 	async function refreshAll(): Promise<void> {
 		loadHome()
-		loadArticleTabs()
 		await loadArticles(true)
 		uni.stopPullDownRefresh()
 	}
@@ -340,7 +320,7 @@
 </script>
 
 <style lang="scss">
-	.page { background-color: $v2-bg; }
+	.page { background-color: $v4-home-bg; }
 	.state { padding-bottom: 200rpx; }
 
 	/* 头图：全宽图片，文字叠在左侧 */
@@ -391,17 +371,19 @@
 	.tile-btn-text { font-size: 20rpx; color: $color-white; }
 
 	/* 收藏集市：深色卡片 */
-	.market { margin: 28rpx 32rpx 0; padding-bottom: 24rpx; border-radius: $v2-radius-lg; background-color: $v4-market-bg; overflow: hidden; }
-	.market-head-img { width: 686rpx; height: 110rpx; }
-	.market-more { margin-top: 16rpx; text-align: center; font-size: 24rpx; color: $v2-white-80; }
-	.market-scroll { width: 686rpx; height: 192rpx; margin-top: 14rpx; }
+	.market { margin: 28rpx 32rpx 0; padding-bottom: 18rpx; border-radius: 20rpx; background-color: $v4-market-bg; overflow: hidden; }
+	.market-head { height: 110rpx; }
+	.market-head-img { width: 100%; height: 110rpx; }
+	.market-head-fade { position: absolute; left: 0; right: 0; bottom: 0; height: 18rpx; background-image: linear-gradient(to bottom, $v4-transparent, $v4-market-bg); }
+	.market-more { margin-top: 4rpx; text-align: center; font-size: 24rpx; color: $v2-white-80; }
+	.market-scroll { width: 100%; height: 192rpx; margin-top: 14rpx; }
 	.market-track { flex-direction: row; padding: 0 24rpx; }
 	.market-item { width: 164rpx; margin-right: 16rpx; padding: 10rpx; border-radius: 12rpx; background-color: $v4-market-card; }
 	.market-img { width: 144rpx; height: 144rpx; border-radius: 8rpx; }
-	.market-name { margin-top: 6rpx; text-align: center; font-size: 20rpx; color: $v2-text-2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.market-name { margin-top: 6rpx; text-align: center; font-size: 18rpx; color: $v2-white-80; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 	/* 文章 */
-	.article-tabs { width: 750rpx; height: 88rpx; margin-top: 24rpx; padding: 0 32rpx; }
+	.articles-first { margin-top: 32rpx; }
 	.articles { padding: 0 32rpx; }
 	.museum-scroll { flex-direction: row; padding: 20rpx 0 20rpx 32rpx; }
 	.museum-item { margin-right: 16rpx; }

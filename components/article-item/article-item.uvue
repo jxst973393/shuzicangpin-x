@@ -1,5 +1,5 @@
 <template>
-	<!-- 文章列表项（design/v2 H17）：左侧标题 / 作者 / 发布时间，右侧方形封面，底部分割线 -->
+	<!-- 文章列表项（design/figma/v4 H17 优化版-1）：左侧标题 / 作者 / 发布时间，右侧方形封面，底部分割线 -->
 	<view class="item" @click="emit('select', item)">
 		<view class="info">
 			<text class="title">{{ item.title }}</text>
@@ -21,12 +21,12 @@
 </script>
 
 <style lang="scss">
-	.item { flex-direction: row; align-items: center; padding: 24rpx 0; border-bottom: 1rpx solid $v2-line; }
+	.item { flex-direction: row; align-items: center; padding: 16rpx 0; border-bottom: 1rpx solid $v2-line; }
 	.info { flex: 1; margin-right: 24rpx; }
-	.title { font-size: 28rpx; color: $v2-text; font-weight: 500; line-height: 42rpx; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.title { font-size: 26rpx; color: $v2-text; font-weight: 400; line-height: 34rpx; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 	.author { font-size: 24rpx; color: $v2-text-2; margin-top: 10rpx; line-height: 34rpx; }
 	.time { margin-top: 12rpx; flex-direction: row; }
 	.time-text { white-space: nowrap; font-size: 22rpx; color: $v2-text-3; }
 	.time-value { margin-left: 12rpx; }
-	.cover { width: 128rpx; height: 128rpx; border-radius: $v2-radius-card; background-color: $v2-line; }
+	.cover { width: 128rpx; height: 128rpx; border-radius: 12rpx; background-color: $v2-line; }
 </style>
