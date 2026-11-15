@@ -51,6 +51,7 @@
 	import { ExchangeInfo, Address } from '@/types/index.uts'
 	import { getExchangeInfo, createExchange } from '@/api/exchange.uts'
 	import { getAddresses, addressText } from '@/api/shop.uts'
+	import { asObj, jStrAny } from '@/utils/json.uts'
 	import { handleShopOrderResult } from '@/utils/shop.uts'
 	import { requireRealName } from '@/utils/auth.uts'
 	import { errorMessage } from '@/utils/validate.uts'
@@ -123,7 +124,7 @@
 			uni.$emit('collection:changed', null)
 			// 返回收银台链接时打开支付页；否则进入兑换申请已提交（v4 权益与服务-05）
 			const o = data as any | null
-			if (o != null && typeof o == 'string' && (o as string).startsWith('http')) { handleShopOrderResult(data, true); return }
+			if ((typeof o == 'string' && (o as string).startsWith('http')) || jStrAny(asObj(o), ['payUrl', 'url', 'cashierUrl']) != '') { handleShopOrderResult(data, true); return }
 			const i = infoV.value
 			const q = `kind=rights&name=${encodeURIComponent(i.name)}&image=${encodeURIComponent(i.images.length > 0 ? i.images[0] : '')}&serial=${encodeURIComponent(serial.value)}&amount=${encodeURIComponent('¥' + i.freight)}&delivery=${encodeURIComponent(addressText.value)}`
 			uni.redirectTo({ url: `/pages/order/result?${q}` })

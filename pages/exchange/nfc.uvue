@@ -2,7 +2,7 @@
 	<!-- NFC 验真（design/figma/v4 权益与服务-06）：白底；左上「NFC 验真」+ ✕；同心圆 + 手机图标（识别成功时右上绿色对勾）；
 	     状态标题（等待识别 / 标签识别成功 / 未识别）+ 已匹配藏品 + 编号；三个状态小标签（等待识别 / 识别成功 / 未识别 · 重试）；
 	     底部 返回 / 继续寄回托管
-	     NFC 读取需原生能力，目前未接入：页面停在「等待识别」，点「未识别 · 重试」提示待开放（见缺失接口清单）
+	     通过原生读卡及现有验真服务校验标签绑定的藏品编号
 	     参数 id（藏品编号 ID）、name、serial、image；入口：寄回托管订单「实物标签」 -->
 	<view class="page">
 		<view class="nav" :style="{ paddingTop: statusBarHeight + 'px' }">
@@ -16,12 +16,12 @@
 			</view>
 			<view v-if="state == 'ok'" class="ok"><text class="ok-mark">✓</text></view>
 		</view>
-		<text class="title">{{ state == 'ok' ? '标签识别成功' : (state == 'fail' ? '未识别到标签' : '请将手机靠近藏品标签') }}</text>
+		<text class="title">{{ state == 'ok' ? '标签识别成功' : (state == 'fail' ? '验真未完成' : '请将手机靠近藏品标签') }}</text>
 		<view class="match">
 			<text class="match-text">{{ state == 'ok' ? '已匹配藏品' : '待匹配藏品' }} {{ name }}</text>
 			<view v-if="serial != ''" class="serial"><text class="serial-text">⌗ {{ serial }}</text></view>
 		</view>
-		<text class="sub">{{ state == 'ok' ? '可继续登记寄回资料' : '识别成功后可继续登记寄回资料' }}</text>
+		<text class="sub">{{ state == 'ok' ? '可继续登记寄回资料' : hint }}</text>
 		<view class="pills">
 			<text :class="state == 'wait' ? 'pill pill-on' : 'pill'">等待识别</text>
 			<text :class="state == 'ok' ? 'pill pill-ok' : 'pill'">识别成功</text>
@@ -36,20 +36,65 @@
 </template>
 
 <script setup lang="uts">
+	import { verifyCode } from '@/api/verify.uts'
+	import { MOCK_VERIFY } from '@/config/env.uts'
+	import { isNfcAvailable, startNfcRead, stopNfcRead, NfcReadResult } from '@/uni_modules/hc-nfc'
 	import { statusBarTop } from '@/utils/device.uts'
 
 	const statusBarHeight = statusBarTop()
 	let itemId = ''
 	const name = ref('')
 	const serial = ref('')
-	let image = ''
 	// 识别状态：wait 等待 / ok 成功 / fail 失败
 	const state = ref('wait')
+	const hint = ref('识别成功后可继续登记寄回资料')
+	let attempt = 0
 
 	// 返回
 	const back = () => { uni.navigateBack({}) }
-	// 重试：NFC 能力待接入
-	const retry = () => { uni.showToast({ title: 'NFC 验真能力待开放', icon: 'none' }) }
+	// 仅当前读卡会话能更新界面，匹配成功以服务端藏品编号为准。
+	async function checkTag(code: string, request: number): Promise<void> {
+		if (request != attempt) return
+		hint.value = '正在校验标签'
+		try {
+			const result = await verifyCode(code)
+			if (request != attempt) return
+			if (result.valid && result.itemId == itemId) {
+				state.value = 'ok'
+				if (result.name != '') name.value = result.name
+				if (result.displaySerial != '') serial.value = result.displaySerial
+			} else {
+				state.value = 'fail'
+				hint.value = '标签未通过本件藏品的验真'
+			}
+		} catch (e) {
+			if (request != attempt) return
+			state.value = 'fail'
+			hint.value = '目前无法查询验真结果，请稍后重试'
+		}
+	}
+
+	// 支持 NFC 的设备使用现有读卡插件。
+	const retry = () => {
+		if (state.value == 'ok') return
+		const request = ++attempt
+		stopNfcRead()
+		if (itemId == '' || MOCK_VERIFY || !isNfcAvailable()) {
+			state.value = 'fail'
+			hint.value = '当前无法进行实物标签验真'
+			return
+		}
+		state.value = 'wait'
+		hint.value = '识别成功后可继续登记寄回资料'
+		startNfcRead({
+			success: (res: NfcReadResult) => { checkTag(res.uri != '' ? res.uri : res.id, request) },
+			fail: (msg: string) => {
+				if (request != attempt) return
+				state.value = 'fail'
+				hint.value = msg != '' ? msg : '未读取到标签，请重试'
+			}
+		})
+	}
 	// 继续寄回托管：识别成功后才可继续，并通知托管页「实物标签」已匹配
 	const next = () => {
 		if (state.value != 'ok') { uni.showToast({ title: '请先完成 NFC 验真', icon: 'none' }); return }
@@ -61,8 +106,10 @@
 		itemId = options['id'] ?? ''
 		name.value = decodeURIComponent(options['name'] ?? '')
 		serial.value = decodeURIComponent(options['serial'] ?? '')
-		image = decodeURIComponent(options['image'] ?? '')
 	})
+	onShow(() => { retry() })
+	onHide(() => { attempt++; stopNfcRead() })
+	onUnload(() => { attempt++; stopNfcRead() })
 </script>
 
 <style lang="scss">

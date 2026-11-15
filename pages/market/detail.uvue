@@ -124,7 +124,7 @@
 		<!-- 发布求购弹窗 -->
 		<want-sheet :show="showWant" :name="info?.name ?? ''" :image="info?.image ?? ''" :floor-price="floorPrice" :creator="info?.creatorName ?? ''" @close="showWant = false" @confirm="onWantConfirm" />
 		<!-- 出售给求购：支付密码 -->
-		<pay-password :show="showPwd" title="输入支付密码" :goods-name="info?.name ?? ''" goods-qty="1 份" qty-label="出售数量" :amount="`¥${sellIncome}`" amount-label="预计到账" confirm-text="确认出售" @close="showPwd = false" @confirm="onSellPwd" />
+		<pay-password :show="showPwd" title="输入支付密码" :goods-name="info?.name ?? ''" goods-qty="1 份" qty-label="出售数量" :amount="wantedAmount" amount-label="求购金额" confirm-text="确认出售" @close="showPwd = false" @confirm="onSellPwd" />
 		<!-- 确认出售（v4 藏品集市与市场-27） -->
 		<view v-if="showSellConfirm" class="mask" @click="showSellConfirm = false">
 			<view class="sheet" :style="{ paddingBottom: bottomPad + 'px' }" @click.stop="noop">
@@ -140,10 +140,8 @@
 					<text class="sc-name">{{ m.name }}</text>
 				</view>
 				<view class="sc-box">
-					<view class="sc-row"><text class="sc-label">求购金额</text><text class="sc-value">¥{{ sellingWant?.price ?? '' }}</text></view>
+					<view class="sc-row"><text class="sc-label">求购金额</text><text class="sc-value">{{ wantedAmount != '' ? wantedAmount : '—' }}</text></view>
 					<view class="sc-row"><text class="sc-label">出售数量</text><text class="sc-value">1 份</text></view>
-					<view class="sc-row"><text class="sc-label">成交费用（{{ feePercent }}%）</text><text class="sc-value">-¥{{ sellFee }}</text></view>
-					<view class="sc-row sc-row-total"><text class="sc-label sc-strong">预计到账</text><text class="sc-value sc-strong">¥{{ sellIncome }}</text></view>
 				</view>
 				<view class="sc-btns">
 					<view class="btn btn-light" @click="showSellConfirm = false"><text class="btn-text btn-text-dark">取消</text></view>
@@ -158,7 +156,7 @@
 	import { LaunchDetail, IssuerNotice, MarketInfo, Consignment, WantOrder, PageResult, FloorTrend, FloorPoint } from '@/types/index.uts'
 	import { getLaunchDetail } from '@/api/collection.uts'
 	import { descImages } from '@/utils/json.uts'
-	import { CONSIGN_FEE_RATE, getIssuerNotice, getMarketInfo, getFloorTrend, toggleCollectionFollow, getConsignments, getWantOrders, buyConsignment, pushWant, sellToWant, preLockBatch } from '@/api/market.uts'
+	import { getIssuerNotice, getMarketInfo, getFloorTrend, toggleCollectionFollow, getConsignments, getWantOrders, buyConsignment, pushWant, sellToWant, preLockBatch } from '@/api/market.uts'
 	import { requireLogin, requireRealName } from '@/utils/auth.uts'
 	import { handleOrderResult } from '@/utils/order-actions.uts'
 	import { errorMessage } from '@/utils/validate.uts'
@@ -485,18 +483,13 @@
 	// 出售给求购：确认价格 → 支付密码 → sellToWant
 	const showPwd = ref(false)
 	const sellingWant = ref<WantOrder | null>(null)
-	const pwdDesc = computed((): string => `以 ¥${sellingWant.value?.price ?? ''} 出售 1 份「${info.value?.name ?? ''}」`)
-	// 确认出售弹层：费用按寄售费率估算（以后端结算为准）
+	// 求购金额以当前求购记录为准。
+	const wantedAmount = computed((): string => {
+		const price = sellingWant.value?.price ?? ''
+		return price != '' ? `¥${price}` : ''
+	})
 	const showSellConfirm = ref(false)
-	const feePercent = Math.round(CONSIGN_FEE_RATE * 1000) / 10
-	const sellFee = computed((): string => {
-		const n = parseFloat(sellingWant.value?.price ?? '0')
-		return isNaN(n) ? '0.00' : (n * CONSIGN_FEE_RATE).toFixed(2)
-	})
-	const sellIncome = computed((): string => {
-		const n = parseFloat(sellingWant.value?.price ?? '0')
-		return isNaN(n) ? '0.00' : (n * (1 - CONSIGN_FEE_RATE)).toFixed(2)
-	})
+	let selling = false
 	// 确认出售 → 输入支付密码
 	const confirmSell = () => {
 		showSellConfirm.value = false
@@ -512,19 +505,21 @@
 	// 支付密码输入完成：调用出售接口
 	const onSellPwd = (pwd: string) => {
 		const w = sellingWant.value
-		if (w == null) return
+		if (w == null || selling) return
+		selling = true
 		showPwd.value = false
 		uni.showLoading({ title: '提交中' })
 		sellToWant(w.id, pwd).then(() => {
 			uni.hideLoading()
-			// 出售成功（v4 藏品集市与市场-29）
-			const q = 'kind=sell&name=' + encodeURIComponent(info.value?.name ?? '') + '&image=' + encodeURIComponent(info.value?.image ?? '') + '&qty=' + encodeURIComponent('1 份') + '&amount=' + encodeURIComponent('¥' + w.price) + '&state=' + encodeURIComponent('已成交') + '&desc=' + encodeURIComponent('已按求购价成交，货款已结算至收款账户')
-				+ '&orderUrl=' + encodeURIComponent(`/pages/market/sell-record?name=${encodeURIComponent(info.value?.name ?? '')}&image=${encodeURIComponent(info.value?.image ?? '')}&amount=${encodeURIComponent('¥' + w.price)}`)
+			// 已收到接口提交成功响应，实际结算和记录仍以服务端为准。
+			selling = false
+			const q = 'kind=sell&title=' + encodeURIComponent('出售申请已提交') + '&name=' + encodeURIComponent(info.value?.name ?? '') + '&image=' + encodeURIComponent(info.value?.image ?? '') + '&qty=' + encodeURIComponent('1 份')
 			uni.navigateTo({ url: `/pages/order/result?${q}` })
 			uni.$emit('collection:changed', null)
 			loadWants(true)
 			loadInfo()
 		}).catch((e) => {
+			selling = false
 			uni.hideLoading()
 			const msg = errorMessage(e)
 			uni.showToast({ title: msg != '' ? msg : '出售失败，可能你没有可出售的该藏品', icon: 'none' })

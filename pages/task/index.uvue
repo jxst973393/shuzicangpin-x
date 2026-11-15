@@ -1,5 +1,5 @@
 <template>
-	<!-- 任务中心 / 签到中心（design/figma/v4 我的-25）：顶部「已连续签到 N 天」+ 当月签到日历（按连续天数推算已签日期）+ 今日签到按钮；「做任务 赚奖励」任务列表
+	<!-- 任务中心 / 签到中心（design/figma/v4 我的-25）：顶部「已连续签到 N 天」+ 当月签到日历（标记服务端确认的今日签到）+ 今日签到按钮；「做任务 赚奖励」任务列表
 	     右上「奖励明细」进入任务奖励明细。参数 mode：sign 只看签到 / task 只看任务 / 不传全部
 	     数据：签到 /api/sign/info、/api/sign/doSign；任务 /api/task/list（后端待补，MOCK_PENDING 切换） -->
 	<view class="page">
@@ -25,9 +25,7 @@
 			<view class="month-row">
 				<text class="month">{{ monthTitle }}</text>
 				<view class="fill" />
-				<text class="month-sum">本月已签 </text>
-				<text class="month-sum month-sum-num">{{ monthSigned }}</text>
-				<text class="month-sum"> / {{ daysInMonth }} 天</text>
+				<text class="month-sum">历史签到日期暂不可查询</text>
 			</view>
 			<view class="weeks">
 				<text v-for="w in WEEK" :key="w" class="week">{{ w }}</text>
@@ -41,7 +39,7 @@
 				</view>
 			</view>
 			<view :class="infoV.todaySigned || signing ? 'sign-btn sign-btn-done' : 'sign-btn'" @click="onSign">
-				<text :class="infoV.todaySigned || signing ? 'sign-btn-text sign-btn-text-done' : 'sign-btn-text'">{{ infoV.todaySigned ? '今日已签到' : (signing ? '签到中…' : `立即签到 +${todayReward}`) }}</text>
+				<text :class="infoV.todaySigned || signing ? 'sign-btn-text sign-btn-text-done' : 'sign-btn-text'">{{ infoV.todaySigned ? '今日已签到' : (signing ? '签到中…' : '立即签到') }}</text>
 			</view>
 		</view>
 
@@ -53,7 +51,6 @@
 				<view class="task-info">
 					<view class="task-name-row">
 						<text class="task-name">每日签到</text>
-						<view class="chip"><text class="chip-text">+{{ todayReward }} 积分</text></view>
 					</view>
 					<text class="task-desc">{{ infoV.todaySigned ? '今日已签到，明天再来' : '每天签到领取积分，连续签到奖励更多' }}</text>
 				</view>
@@ -64,7 +61,7 @@
 				<view class="task-info">
 					<view class="task-name-row">
 						<text class="task-name">{{ t.name }}</text>
-						<view class="chip"><text class="chip-text">+{{ t.reward }} 积分</text></view>
+						<view v-if="t.reward > 0" class="chip"><text class="chip-text">+{{ t.reward }} 积分</text></view>
 					</view>
 					<text class="task-desc">{{ t.desc }} · {{ t.progress }}/{{ t.target }}</text>
 				</view>
@@ -78,7 +75,7 @@
 </template>
 
 <script setup lang="uts">
-	import { SignInfo, SignDay, TaskItem } from '@/types/index.uts'
+	import { SignDay, SignInfo, TaskItem } from '@/types/index.uts'
 	import { getSignInfo, doSign, getTasks, claimTask } from '@/api/task.uts'
 	import { toast, errorMessage } from '@/utils/validate.uts'
 
@@ -87,12 +84,6 @@
 	const infoV = computed((): SignInfo => info.value ?? ({ points: 0, continuousDays: 0, todaySigned: false, days: [] as SignDay[] } as SignInfo))
 	const loadError = ref(false)
 	const signing = ref(false)
-
-	// 今天的签到奖励（7 天格里标记为今天的那一格，取不到默认 +2）
-	const todayReward = computed((): number => {
-		const d = info.value?.days?.find((x: SignDay): boolean => x.isToday)
-		return d != null ? d.reward : 2
-	})
 
 	// 返回上一页
 	const back = () => { uni.navigateBack({}) }
@@ -103,45 +94,20 @@
 	const now = new Date()
 	const daysInMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate()
 	const monthTitle = `${now.getFullYear()}年${now.getMonth() + 1}月`
-	// 当月日历：按连续签到天数从今天（未签则昨天）往前推算已签日期
+	// 当月日历：服务端只明确返回今天是否已签到。
 	const cells = computed((): DayCell[] => {
 		const list: DayCell[] = []
 		const first = new Date(now.getFullYear(), now.getMonth(), 1).getDay()
 		for (let i = 0; i < first; i++) list.push({ key: `e${i}`, day: 0, signed: false, today: false } as DayCell)
 		const today = now.getDate()
-		const i0 = info.value
-		const n = i0 != null ? i0.continuousDays : 0
-		const end = i0 != null && i0.todaySigned ? today : today - 1
 		for (let d = 1; d <= daysInMonth; d++) {
-			const signed = d <= end && d > end - n
+			const signed = d == today && infoV.value.todaySigned
 			list.push({ key: `d${d}`, day: d, signed: signed, today: d == today } as DayCell)
 		}
 		return list
 	})
-	// 本月已签天数
-	const monthSigned = computed((): number => cells.value.filter((c: DayCell): boolean => c.signed).length)
 	// 奖励明细：任务奖励明细（v4 U14）
 	const toDetail = () => { uni.navigateTo({ url: '/pages/task/rewards' }) }
-
-	// 签到格样式：已签灰色；待签（今天及以后）浅红描边；第 7 天大奖为红色渐变
-	const dayClass = (d: SignDay, i: number): string => {
-		if (d.signed) return 'day-box day-box-done'
-		if (i == 6) return 'day-box day-box-big'
-		return d.isToday ? 'day-box day-box-today' : 'day-box day-box-todo'
-	}
-
-	// 签到格金币图：已签银币；第 7 天金币堆；其他金币
-	const dayCoin = (d: SignDay, i: number): string => {
-		if (d.signed) return '/static/images/task/coin-silver.png'
-		if (i == 6) return '/static/images/task/coin-stack.png'
-		return '/static/images/task/coin-gold.png'
-	}
-
-	// 签到格文字：已签 / 今天 / 待签
-	const dayLabel = (d: SignDay): string => {
-		if (d.signed) return '已签'
-		return d.isToday ? '今天' : '待签'
-	}
 
 	// 签到以外的任务
 	const tasks = ref<TaskItem[]>([])

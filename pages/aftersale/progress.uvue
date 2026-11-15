@@ -7,9 +7,9 @@
 		<view class="head">
 			<view class="head-line">
 				<text class="head-title">{{ typeName }}申请已提交</text>
-				<view class="badge"><text class="badge-text">等待处理</text></view>
+				<view class="badge"><text class="badge-text">已提交</text></view>
 			</view>
-			<text class="head-sub">商家将在 48 小时内处理，超时将自动同意申请</text>
+			<text class="head-sub">申请已收到，后续处理状态暂不可查询</text>
 		</view>
 
 		<view class="card steps">
@@ -29,9 +29,7 @@
 			<view class="row"><text class="row-label">申请份数</text><text class="row-value">{{ qty }} 份</text></view>
 			<view v-if="amount != ''" class="row"><text class="row-label">申请金额</text><text class="row-value">¥{{ amount }}</text></view>
 			<view v-if="reason != ''" class="row"><text class="row-label">申请原因</text><text class="row-value">{{ reason }}</text></view>
-			<view class="row"><text class="row-label">提交时间</text><text class="row-value">{{ submitTime }}</text></view>
 		</view>
-		<text class="note">ⓘ {{ noteText }}</text>
 
 		<view class="bottom" :style="{ paddingBottom: bottomPad + 'px' }">
 			<view class="btn btn-light" @click="toOrder"><text class="btn-text btn-text-dark">返回订单</text></view>
@@ -48,10 +46,9 @@
 	const qty = ref('1')
 	const amount = ref('')
 	const reason = ref('')
-	const submitTime = ref('')
 	let orderId = ''
-	// 当前步骤：提交后处于「商家处理」
-	const current = 1
+	// 当前仅能确认申请已提交。
+	const current = 0
 
 	// 类型名称
 	const typeName = computed((): string => type.value == 'refund' ? '退款' : (type.value == 'return' ? '退货退款' : '换货'))
@@ -61,30 +58,18 @@
 		if (type.value == 'return') return ['提交申请', '商家处理', '寄回藏品', '退款到账']
 		return ['提交申请', '商家处理', '寄回藏品', '换新发出']
 	})
-	// 底部提示
-	const noteText = computed((): string => {
-		if (type.value == 'refund') return '退款将原路退回支付账户，预计 1-3 个工作日到账'
-		if (type.value == 'exchange') return '换货完成前，原订单藏品暂不可寄售或转赠'
-		return '商家同意后请在 7 天内寄回，逾期申请将自动关闭'
-	})
-
 	// 返回订单详情 / 实物订单「退款售后」
 	const toOrder = () => {
-		if (orderId != '') uni.redirectTo({ url: `/pages/order/shop-detail?id=${orderId}` })
+		if (orderId != '') uni.redirectTo({ url: `/pages/order/shop-detail?id=${encodeURIComponent(orderId)}` })
 		else uni.navigateBack({})
 	}
 	const toShopOrders = () => { uni.redirectTo({ url: '/pages/order/list?tab=aftersale' }) }
-	// 两位补零
-	const pad2 = (n: number): string => n < 10 ? `0${n}` : `${n}`
-
 	onLoad((options: OnLoadOptions) => {
 		type.value = options['type'] ?? 'refund'
 		qty.value = options['qty'] ?? '1'
 		amount.value = options['amount'] ?? ''
 		reason.value = decodeURIComponent(options['reason'] ?? '')
 		orderId = options['orderId'] ?? ''
-		const d = new Date()
-		submitTime.value = `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())} ${pad2(d.getHours())}:${pad2(d.getMinutes())}`
 	})
 </script>
 
@@ -114,7 +99,6 @@
 	.row { flex-direction: row; justify-content: space-between; align-items: center; height: 60rpx; }
 	.row-label { font-size: 24rpx; color: $v2-text-2; }
 	.row-value { font-size: 24rpx; color: $v2-text; }
-	.note { margin: 20rpx 40rpx 0; font-size: 22rpx; color: $v2-text-3; }
 	.bottom { position: fixed; left: 0; right: 0; bottom: 0; flex-direction: row; padding: 20rpx 24rpx 0; background-color: $v2-card; border-top: 1rpx solid $v2-line; }
 	.btn { flex: 1; height: 88rpx; border-radius: $radius-pill; align-items: center; justify-content: center; }
 	.btn-light { margin-right: 20rpx; background-color: $v2-card; border: 1rpx solid $v2-line; }

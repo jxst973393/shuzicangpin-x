@@ -1,5 +1,5 @@
 <template>
-	<!-- v4 订单与售后-03：由藏品订单接口确认状态和金额，商品编号从本次预锁清单补充。 -->
+	<!-- v4 订单与售后-03：状态、商品汇总和金额来自藏品订单接口。 -->
 	<view class="page">
 		<page-nav title="批量购买" :warm="true" />
 		<list-status v-if="loadStatus != 'done'" :status="loadStatus" @retry="load" />
@@ -10,23 +10,15 @@
 				<text v-if="orderStatus == ORDER_UNPAID" class="action" @click="toOrder">查看待付款订单 ›</text>
 				<text v-if="orderStatus == ORDER_UNPAID || statusText == '状态待确认'" class="action" @click="load">刷新订单状态</text>
 			</view>
-			<view v-if="items.length > 0 && items.length == quantity" class="card">
-				<view v-for="it in items" :key="it.id" class="item" @click="toItem">
-					<image class="item-img" :src="image" mode="aspectFill" />
-					<view class="item-info">
-						<text class="item-name">{{ it.itemName != '' ? it.itemName : name }}</text>
-						<view class="serial"><text class="serial-text">⌗ {{ it.displaySerial }}</text></view>
-					</view>
-					<text class="item-price">¥{{ it.price }}</text>
-					<text class="arrow">›</text>
+			<view class="card">
+				<view class="item" @click="toItem">
+					<image v-if="image != ''" class="item-img" :src="image" mode="aspectFill" />
+					<view class="item-info"><text class="item-name">{{ name }}</text></view>
+					<text class="value">共 {{ quantity }} 件</text>
 				</view>
-			</view>
-			<view v-else class="card">
-				<view class="row"><text class="label">{{ name }}</text><text class="value">共 {{ quantity }} 件</text></view>
 			</view>
 			<view class="card">
 				<view class="row"><text class="label">商品总价</text><text class="value">{{ total != '' ? '¥' + total : '—' }}</text></view>
-				<view class="row"><text class="label">订单运费</text><text class="value value-gray">提货时结算</text></view>
 				<view v-if="orderStatus == ORDER_DONE && total != ''" class="row"><text class="label label-strong">实付款</text><text class="value value-strong">¥{{ total }}</text></view>
 			</view>
 			<view class="card">
@@ -40,10 +32,9 @@
 </template>
 
 <script setup lang="uts">
-	import { CollectionOrder, PreLockItem } from '@/types/index.uts'
+	import { CollectionOrder } from '@/types/index.uts'
 	import { getOrderDetail, getOrders, orderStatusText, ORDER_DONE, ORDER_UNPAID } from '@/api/order.uts'
 
-	const items = ref<PreLockItem[]>([])
 	const name = ref('')
 	const image = ref('')
 	const orderNo = ref('')
@@ -103,21 +94,10 @@
 		}
 	}
 
-	// 仅使用与当前路由订单标识匹配的预锁清单。
+	// 从当前订单路由读取订单主键或订单号。
 	onLoad((options: OnLoadOptions) => {
 		orderId = decodeURIComponent(options['id'] ?? '')
 		requestedNo = decodeURIComponent(options['no'] ?? '')
-		const raw = uni.getStorageSync('batch-order-last')
-		if ((orderId != '' || requestedNo != '') && typeof raw == 'string' && raw != '') {
-			try {
-				const o = JSON.parse(raw as string) as UTSJSONObject | null
-				if (o != null && o.getString('orderId') == orderId && o.getString('orderNo') == requestedNo) {
-					items.value = (o.getArray<UTSJSONObject>('items') ?? []).map((x: UTSJSONObject): PreLockItem => {
-						return { id: x.getString('id') ?? '', itemName: x.getString('itemName') ?? '', displaySerial: x.getString('displaySerial') ?? '', price: x.getString('price') ?? '' } as PreLockItem
-					})
-				}
-			} catch (e) {}
-		}
 	})
 	onShow(() => { load() })
 </script>
@@ -135,15 +115,10 @@
 	.item-img { width: 84rpx; height: 84rpx; border-radius: 10rpx; background-color: $v2-line; }
 	.item-info { flex: 1; margin-left: 20rpx; }
 	.item-name { font-size: 26rpx; font-weight: 700; color: $v2-text; }
-	.serial { margin-top: 6rpx; flex-direction: row; }
-	.serial-text { padding: 2rpx 14rpx; border-radius: $radius-pill; border: 1rpx solid $v2-gold-light; background-color: $v2-gold-bg; font-size: 20rpx; color: $v3-wallet-text; }
-	.item-price { font-size: 26rpx; color: $v2-text; }
-	.arrow { margin-left: 12rpx; font-size: 28rpx; color: $v2-text-3; }
 	.row { flex-direction: row; align-items: center; justify-content: space-between; height: 64rpx; }
 	.label { font-size: 24rpx; color: $v2-text-2; }
 	.label-strong { color: $v2-text; font-weight: 700; }
 	.value { font-size: 24rpx; color: $v2-text; }
-	.value-gray { color: $v2-text-3; }
 	.value-strong { font-size: 30rpx; font-weight: 700; }
 	.copy { margin-left: 16rpx; font-size: 22rpx; color: $v2-gold; }
 </style>

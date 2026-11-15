@@ -189,9 +189,6 @@
 				uni.redirectTo({ url: '/pages/order/list' })
 				return
 			}
-			// 预锁清单只作本次订单的商品展示，支付状态由订单接口确认。
-			const snapshot = { orderId: orderId, orderNo: orderNo, items: items.value } as UTSJSONObject
-			uni.setStorageSync('batch-order-last', JSON.stringify(snapshot))
 			uni.redirectTo({ url: `/pages/order/batch?id=${encodeURIComponent(orderId)}&no=${encodeURIComponent(orderNo)}` })
 		}).catch((e) => {
 			uni.hideLoading()

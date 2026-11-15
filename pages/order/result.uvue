@@ -89,7 +89,7 @@
 		const k = kind.value
 		title.value = param(options, 'title') != '' ? param(options, 'title') : (isExchange ? '兑换完成' : (k == 'consign' ? '寄售已发布' : (k == 'sell' ? '出售成功' : (k == 'post' ? '发布成功' : (k == 'transfer' ? '转赠已完成' : (k == 'rights' ? '兑换申请已提交' : '支付成功'))))))
 		desc.value = param(options, 'desc')
-		if (k == 'rights' && desc.value == '') desc.value = '邮费已支付，平台将在 3 个工作日内安排发货'
+		if (k == 'rights' && desc.value == '') desc.value = '请以订单中的支付和发货状态为准'
 		if (k == 'transfer' && desc.value == '') desc.value = `藏品已转入${param(options, 'to')}的藏品库`
 		name.value = param(options, 'name')
 		image.value = param(options, 'image')
@@ -104,24 +104,19 @@
 		]
 		// 转赠完成（v4 转赠-08）：转出人 / 接收人 / 转赠时间 / 链上存证 / 当前状态
 		if (k == 'transfer') {
-			const d = new Date()
-			const p = (n: number): string => n < 10 ? `0${n}` : `${n}`
-			const t = `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`
+
 			list.splice(0, list.length)
 			list.push({ label: '转出人', value: param(options, 'from'), strong: false, gold: false } as ResultRow)
 			list.push({ label: '接收人', value: param(options, 'to'), strong: false, gold: false } as ResultRow)
-			list.push({ label: '转赠时间', value: t, strong: false, gold: false } as ResultRow)
+			list.push({ label: '转赠时间', value: param(options, 'time'), strong: false, gold: false } as ResultRow)
 			list.push({ label: '链上存证', value: param(options, 'hash'), strong: false, gold: false } as ResultRow)
 			list.push({ label: '当前状态', value: '已转出', strong: false, gold: true } as ResultRow)
 		}
 		// 权益兑换（v4 权益与服务-05）：商品权益 / 本次邮费 / 当前状态 / 收货地址
 		if (k == 'rights') {
 			list.splice(0, list.length)
-			list.push({ label: '商品权益', value: '¥0.00', strong: false, gold: false } as ResultRow)
 			list.push({ label: '本次邮费', value: param(options, 'amount'), strong: false, gold: false } as ResultRow)
-			list.push({ label: '当前状态', value: '待发货', strong: false, gold: true } as ResultRow)
 			list.push({ label: '收货地址', value: param(options, 'delivery'), strong: false, gold: false } as ResultRow)
-			list.push({ label: '支付方式', value: '钱包余额', strong: false, gold: false } as ResultRow)
 		}
 		rows.value = list.filter((r: ResultRow): boolean => r.value != '')
 	})

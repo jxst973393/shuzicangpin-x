@@ -1,19 +1,19 @@
 <template>
-	<!-- 寄回托管订单（design/figma/v4 权益与服务-03）：浅金头部「待补充寄回资料」+ 待提交标签 + 说明；
+	<!-- 寄回托管订单（design/figma/v4 权益与服务-03）：浅金头部「填写寄回资料」+ 待提交标签 + 说明；
 	     四步进度（NFC 验真 / 填写资料 / 寄出藏品 / 验收入库）；藏品卡（名称 · 实物、编号、托管至集市文保仓）；
 	     资料行：实物标签（NFC 已匹配 / 待验真 → NFC 验真页）、实物图片（缩略图 + 相机）、品相描述（待填写）、寄回运单（待登记）；
 	     寄回地址卡（复制）；底部 回我的 / 保存资料
-	     托管接口后端暂无（见缺失接口清单）：资料先保存在本机，接口开通后提交；寄回地址为平台固定地址，待后端下发
+	     托管接口后端暂无（见缺失接口清单）：资料先保存在本机，接口开通后提交；寄回地址待平台下发
 	     参数 id（藏品编号 ID）、name、serial、image；入口：选择权益卡牌「实物寄回托管」 -->
 	<view class="page">
 		<page-nav title="寄回托管订单" :warm="true" />
 		<scroll-view class="scroll" direction="vertical">
 			<view class="head">
 				<view class="head-line">
-					<text class="head-title">待补充寄回资料</text>
+					<text class="head-title">填写寄回资料</text>
 					<text class="head-tag">待提交</text>
 				</view>
-				<text class="head-desc">完成资料登记并寄出后，平台文保仓将验收入库</text>
+				<text class="head-desc">资料可暂存本机，寄回服务开放后可提交</text>
 			</view>
 
 			<view class="card steps">
@@ -66,14 +66,13 @@
 				<view class="addr-line">
 					<text class="addr-title">▭ 寄回地址 · 集市文保仓</text>
 					<view class="fill" />
-					<text class="copy" @click="copyAddr">复制</text>
 				</view>
 				<text class="addr-text">{{ RETURN_ADDRESS }}</text>
 			</view>
 		</scroll-view>
 		<view class="bottom">
 			<view class="btn btn-light" @click="toMine"><text class="btn-text btn-text-dark">回我的</text></view>
-			<view class="btn btn-dark" @click="save"><text class="btn-text">保存资料</text></view>
+			<view class="btn btn-dark" @click="save"><text class="btn-text">保存草稿</text></view>
 		</view>
 	</view>
 </template>
@@ -114,13 +113,11 @@
 	const editWaybill = () => {
 		uni.showModal({ title: '寄回运单', editable: true, placeholderText: '请输入快递单号', content: waybill.value, success: (res) => { if (res.confirm) waybill.value = (res.content ?? '').trim() } })
 	}
-	// 复制寄回地址
-	const copyAddr = () => { uni.setClipboardData({ data: RETURN_ADDRESS, success: (_) => { uni.showToast({ title: '已复制', icon: 'none' }) } }) }
 	// 回我的
 	const toMine = () => { uni.switchTab({ url: '/pages/mine/index' }) }
 	// 保存资料：接口开通前先存本机
 	const save = () => {
-		const draft = { photos: photos.value, desc: desc.value, waybill: waybill.value, nfc: nfcOk.value } as UTSJSONObject
+		const draft = { photos: photos.value, desc: desc.value, waybill: waybill.value } as UTSJSONObject
 		uni.setStorageSync(draftKey(), JSON.stringify(draft))
 		uni.showToast({ title: '资料已保存，托管服务开通后提交', icon: 'none' })
 	}
@@ -133,13 +130,12 @@
 		if (o == null) return
 		desc.value = o.getString('desc') ?? ''
 		waybill.value = o.getString('waybill') ?? ''
-		nfcOk.value = o.getBoolean('nfc') ?? false
 		const ps = o.getArray<string>('photos')
 		if (ps != null) photos.value = ps
 	}
 
 	// NFC 验真页回传
-	const onNfc = (_: any) => { nfcOk.value = true }
+	const onNfc = (matchedId: any) => { if (itemId != '' && typeof matchedId == 'string' && matchedId == itemId) nfcOk.value = true }
 
 	onLoad((options: OnLoadOptions) => {
 		itemId = options['id'] ?? ''

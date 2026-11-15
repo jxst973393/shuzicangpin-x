@@ -242,33 +242,48 @@
 		doPay(pwd)
 	}
 
-	// 调用支付接口：返回收银台链接时打开支付页，否则视为支付成功
-	function doPay(pwd: string) {
+	// 支付请求成功后，用订单详情确认状态；收银台链接仍按原流程打开。
+	async function doPay(pwd: string): Promise<void> {
 		const o = order.value
 		if (o == null || o.status != 'unpaid' || paying) return
 		paying = true
 		uni.showLoading({ title: '支付中' })
-		payShopOrder(o.id, pwd).then((data) => {
-			uni.hideLoading()
-			paying = false
+		try {
+			const data = await payShopOrder(o.id, pwd)
 			const url = typeof data == 'string' && (data as string).startsWith('http') ? (data as string) : jStrAny(asObj(data), ['payUrl', 'url', 'cashierUrl'])
 			if (url != '') {
 				uni.navigateTo({ url: `/pages/common/webview?title=${encodeURIComponent('支付')}&url=${encodeURIComponent(url)}` })
 				return
 			}
-			changed()
-			// 余额支付成功：进入支付成功页（design/figma/v4 商城-17）
-			const qty = `${o.quantity} 件`
-			const amount = '¥' + o.total
-			const delivery = o.kind == 'wenmai' ? '数字寄存' : '快递寄送'
-			const detailUrl = '/pages/order/shop-detail?id=' + o.id
-			const q = 'kind=pay&name=' + encodeURIComponent(o.name) + '&image=' + encodeURIComponent(o.image) + '&qty=' + encodeURIComponent(qty) + '&amount=' + encodeURIComponent(amount) + '&delivery=' + encodeURIComponent(delivery) + '&source=' + encodeURIComponent('商城实物购买') + '&state=' + encodeURIComponent('待发货') + '&desc=' + encodeURIComponent('已付款，等待商家发货') + '&orderUrl=' + encodeURIComponent(detailUrl)
+			let confirmed: ShopOrder
+			try {
+				confirmed = await getShopOrder(o.id)
+			} catch (e) {
+				uni.showToast({ title: '支付结果暂时无法查询，请稍后刷新订单', icon: 'none' })
+				return
+			}
+			if (confirmed.id != o.id) {
+				uni.showToast({ title: '订单状态待确认，请稍后刷新', icon: 'none' })
+				return
+			}
+			order.value = confirmed
+			startCountdown()
+			uni.$emit('shopOrder:changed', null)
+			if (confirmed.status != 'unshipped' && confirmed.status != 'unreceived' && confirmed.status != 'done') {
+				uni.showToast({ title: '订单未确认付款，请查看最新订单状态', icon: 'none' })
+				return
+			}
+			const detailUrl = '/pages/order/shop-detail?id=' + encodeURIComponent(confirmed.id)
+			const amount = confirmed.total != '' ? '¥' + confirmed.total : ''
+			const delivery = confirmed.kind == 'wenmai' ? '数字寄存' : '快递寄送'
+			const q = 'kind=pay&name=' + encodeURIComponent(confirmed.name) + '&image=' + encodeURIComponent(confirmed.image) + '&qty=' + encodeURIComponent(`${confirmed.quantity} 件`) + '&amount=' + encodeURIComponent(amount) + '&delivery=' + encodeURIComponent(delivery) + '&state=' + encodeURIComponent(confirmed.statusText) + '&orderUrl=' + encodeURIComponent(detailUrl)
 			uni.redirectTo({ url: `/pages/order/result?${q}` })
-		}).catch((e) => {
+		} catch (e) {
+			fail(e, '支付失败')
+		} finally {
 			uni.hideLoading()
 			paying = false
-			fail(e, '支付失败')
-		})
+		}
 	}
 
 	// 取消订单（待付款）
