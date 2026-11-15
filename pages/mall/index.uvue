@@ -34,7 +34,7 @@
 						<view class="fill" />
 						<text class="zone-arrow">›</text>
 					</view>
-					<view class="zone-thumbs">
+					<view v-if="wenmaiThumbs.length > 0" class="zone-thumbs">
 						<view v-for="t in wenmaiThumbs" :key="t.id" class="thumb">
 							<image class="thumb-img" :src="t.cover" mode="aspectFill" />
 							<text class="thumb-name">{{ t.name }}</text>
@@ -48,7 +48,7 @@
 						<view class="fill" />
 						<text class="zone-arrow">›</text>
 					</view>
-					<view class="zone-thumbs">
+					<view v-if="artThumbs.length > 0" class="zone-thumbs">
 						<view v-for="t in artThumbs" :key="t.id" class="thumb">
 							<image class="thumb-img" :src="t.cover" mode="aspectFill" />
 							<text class="thumb-name">{{ t.name }}</text>
@@ -57,7 +57,7 @@
 				</view>
 			</view>
 
-			<!-- 花藏精选：横向滑动卡片（后端无精选数据时取推荐列表前几个） -->
+			<!-- 花藏精选：首发藏品横向滑动卡片 -->
 			<view v-if="featuredShown.length > 0" class="section-head">
 				<text class="section-title">花藏精选</text>
 				<text class="section-more" @click="toAllGoods">更多 ›</text>
@@ -126,11 +126,14 @@
 	import { MallHome, Goods, PageResult, TabOption, Banner, WenmaiZoneItem, ArtZoneItem } from '@/types/index.uts'
 	import { openShop } from '@/utils/shop.uts'
 	import { errorMessage } from '@/utils/validate.uts'
-	import { baseMall, loadMallBanners, loadCartCount, getGoodsList } from '@/api/mall.uts'
+	import { baseMall, loadMallBanners, loadMallFeatured, loadMallWenmai, loadMallArt, loadCartCount, getGoodsList } from '@/api/mall.uts'
 	import { TABBAR_SPACE, rpx, duoState, tabbarSpaceOf } from '@/utils/device.uts'
+	import { MOCK_MALL } from '@/config/env.uts'
+	import { demoEnabled } from '@/utils/demo.uts'
 	import { authState } from '@/utils/auth.uts'
 
 	const PAGE_SIZE = 10
+	const mockContent = MOCK_MALL || demoEnabled()
 	// 顶部上边距、导航高度：随 iPhone Duo 展开 / 合上变化（普通手机按状态栏高度）
 	const statusBarHeight = computed((): number => duoState.top)
 	const navHeight = computed((): number => duoState.top + rpx(100))
@@ -146,14 +149,9 @@
 	const bannerIndex = ref(0)
 	// 轮播重建用的 key（轮播数据到达后加 1）
 	const bannerKey = ref(0)
-	// 花藏精选 swiper 重建用的 key
-	const featuredKey = ref(0)
 	// 轮播、花藏精选数据（单独存放，加载完成后才创建 swiper）
 	const banners = ref<Banner[]>([])
 	const bannersReady = ref(false)
-	const featured = ref<Goods[]>([])
-	const featuredReady = ref(false)
-	const featuredIndex = ref(0)
 	// 购物车角标数量（0 时不显示）
 	const cartCount = computed((): number => mall.value?.cartCount ?? 0)
 
@@ -225,23 +223,16 @@
 
 	// 专区缩略图：id / 封面 / 名称
 	type ZoneThumb = { id: string, cover: string, name: string }
-	// 文脉专区缩略图：后端专区数据优先，没有时取推荐列表
+	// 专区和精选固定使用各自的数据源。
 	const wenmaiThumbs = computed((): ZoneThumb[] => {
-		const z = mall.value?.wenmaiZone ?? ([] as WenmaiZoneItem[])
-		if (z.length > 0) return z.slice(0, 2).map((x: WenmaiZoneItem): ZoneThumb => ({ id: `${x.id}`, cover: x.cover, name: x.author.name } as ZoneThumb))
-		return goods.value.slice(0, 2).map((g: Goods): ZoneThumb => ({ id: g.id, cover: g.cover, name: g.name } as ZoneThumb))
+		const list = mall.value?.wenmaiZone ?? ([] as WenmaiZoneItem[])
+		return list.slice(0, 2).map((x: WenmaiZoneItem): ZoneThumb => ({ id: `${x.id}`, cover: x.cover, name: x.name } as ZoneThumb))
 	})
-	// 品牌专区缩略图
 	const artThumbs = computed((): ZoneThumb[] => {
-		const z = mall.value?.artZone ?? ([] as ArtZoneItem[])
-		if (z.length > 0) return z.slice(0, 2).map((x: ArtZoneItem): ZoneThumb => ({ id: `${x.id}`, cover: x.cover, name: x.name } as ZoneThumb))
-		return goods.value.slice(2, 4).map((g: Goods): ZoneThumb => ({ id: g.id, cover: g.cover, name: g.name } as ZoneThumb))
+		const list = mall.value?.artZone ?? ([] as ArtZoneItem[])
+		return list.slice(0, 2).map((x: ArtZoneItem): ZoneThumb => ({ id: `${x.id}`, cover: x.cover, name: x.name } as ZoneThumb))
 	})
-	// 花藏精选：后端精选优先，没有时取推荐列表前 6 个
-	const featuredShown = computed((): Goods[] => {
-		const f = mall.value?.featured ?? ([] as Goods[])
-		return f.length > 0 ? f : goods.value.slice(0, 6)
-	})
+	const featuredShown = computed((): Goods[] => mall.value?.featured ?? ([] as Goods[]))
 
 	// 「更多」：切到推荐列表的「全部」并滚到分类处
 	const toAllGoods = () => {
@@ -260,7 +251,6 @@
 
 	// 轮播切换时同步自定义指示条
 	const onBannerChange = (e: UniSwiperChangeEvent) => { bannerIndex.value = e.detail.current }
-	// 花藏精选切换时记录当前卡片（当前卡片放大并显示限量标签）
 
 	// 加载商城首页聚合数据，成功后重新测量分类栏位置
 	/**
@@ -285,7 +275,18 @@
 				measureTabs()
 			}, 50)
 		}).catch((e) => { console.log('[商城] 轮播失败', errorMessage(e)) })
-		// v3 不再展示花藏精选、专区商品缩略图，不再请求这三个接口（loadMallFeatured / loadMallWenmai / loadMallArt）
+		if (!MOCK_MALL) loadMallFeatured().then((v: Goods[]) => {
+			const m = mall.value
+			if (m != null && (v.length > 0 || !mockContent)) { m.featured = v; measureTabs() }
+		}).catch((e) => { console.log('[商城] 精选加载失败', errorMessage(e)) })
+		if (!MOCK_MALL) loadMallWenmai().then((v: WenmaiZoneItem[]) => {
+			const m = mall.value
+			if (m != null && (v.length > 0 || !mockContent)) { m.wenmaiZone = v; measureTabs() }
+		}).catch((e) => { console.log('[商城] 文脉专区加载失败', errorMessage(e)) })
+		if (!MOCK_MALL) loadMallArt().then((v: ArtZoneItem[]) => {
+			const m = mall.value
+			if (m != null && (v.length > 0 || !mockContent)) { m.artZone = v; measureTabs() }
+		}).catch((e) => { console.log('[商城] 品牌专区加载失败', errorMessage(e)) })
 		loadCartCount().then((v: number) => { const m = mall.value; if (m != null) m.cartCount = v }).catch((e) => { console.log('[商城] 购物车数量失败', errorMessage(e)) })
 	}
 

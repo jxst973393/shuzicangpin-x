@@ -179,7 +179,7 @@ export async function addToCart(goodsId: string, name: string, image: string, sp
 	await post('/api/product/cart/add', { productId: parseInt(goodsId), quantity: 1 } as UTSJSONObject)
 }
 
-// 购物车结算：POST /api/shop/order/createFromCart { cartIds, addressId, couponId }；假数据模式生成一个合并订单并移出购物车
+// 购物车实物结算：复用实物订单创建接口，密码由订单支付接口校验。
 export async function checkoutCart(items: CartItem[], address: Address, couponId: string): Promise<any | null> {
 	if (MOCK_SHOP) {
 		let qty = 0
@@ -551,7 +551,7 @@ export async function getShopOrder(id: string): Promise<ShopOrder> {
 		if (o == null) throw new Error('订单不存在')
 		return await delay<ShopOrder>(copyOrder(o), 200)
 	}
-	return toShopOrder(await get(`/api/product/order/${id}`, null))
+	return toShopOrder(await get(`/api/product/order/${encodeURIComponent(id)}`, null))
 }
 
 // 修改假数据订单状态

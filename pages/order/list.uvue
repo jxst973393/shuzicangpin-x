@@ -1,8 +1,8 @@
 <template>
-	<!-- 我的订单（design/figma/v4 订单与售后-02 / 30~34）：搜索 + 全部 / 待付款 / 待发货 / 待收货 / 退款售后 / 转赠
+	<!-- 我的订单（design/figma/v4 订单与售后-02 / 30~34）：搜索 + 全部 / 待付款 / 待发货 / 待收货 / 已完成 / 退款售后 / 转赠
 	     藏品订单（api/order.uts）、实物订单（api/shop.uts）、转赠记录（api/transfer.uts）合并成一个列表，按下单时间倒序：
 	       全部 = 藏品订单 + 实物订单；待付款 = 藏品待付款 + 实物待付款；待发货 / 待收货 / 退款售后 = 实物订单；转赠 = 转出 + 接收记录
-	     参数 tab（all / unpaid / unshipped / unreceived / aftersale / transfer），兼容旧参数 status=0（待付款）；入口：「我的」我的订单各入口 -->
+	     参数 tab（all / unpaid / unshipped / unreceived / done / aftersale / transfer），兼容旧参数 status=0（待付款）；入口：「我的」我的订单各入口 -->
 	<view class="page">
 		<page-nav title="我的订单" />
 		<view class="search">
@@ -53,7 +53,8 @@
 				</view>
 			</view>
 		</view>
-		<list-status :status="listStatus" :empty-text="keyword != '' ? '没有找到相关订单' : '暂无订单'" @retry="load(false)" />
+		<text v-if="searchTerm != '' && listStatus == 'more'" class="search-next" @click="load(false)">继续查找</text>
+		<list-status v-else :status="listStatus" :empty-text="searchTerm != '' ? '没有找到相关订单' : '暂无订单'" @retry="load(true)" />
 	</view>
 </template>
 
@@ -81,11 +82,13 @@
 		{ label: '待付款', value: 'unpaid' },
 		{ label: '待发货', value: 'unshipped' },
 		{ label: '待收货', value: 'unreceived' },
+		{ label: '已完成', value: 'done' },
 		{ label: '退款/售后', value: 'aftersale' },
 		{ label: '转赠', value: 'transfer' }
 	]
 	const tab = ref('all')
 	const keyword = ref('')
+	const searchTerm = ref('')
 	const rows = ref<OrderRow[]>([])
 	const listStatus = ref('more')
 	let page = 1
@@ -96,11 +99,11 @@
 	let outDone = false
 	let inDone = false
 
-	// 搜索：藏品订单由接口按订单号搜；实物订单 / 转赠按名称、订单号在本地筛
+	// 用订单号、商品名称或转赠编号筛选已取得的结果。
 	const shown = computed((): OrderRow[] => {
-		const k = keyword.value.trim()
+		const k = searchTerm.value.toLowerCase()
 		if (k == '') return rows.value
-		return rows.value.filter((r: OrderRow): boolean => r.kind == 'collection' || r.name.includes(k) || r.chip.includes(k))
+		return rows.value.filter((r: OrderRow): boolean => r.name.toLowerCase().includes(k) || r.chip.toLowerCase().includes(k))
 	})
 
 	// 长地址中间省略
@@ -168,26 +171,28 @@
 		const add: OrderRow[] = []
 		let failed = 0
 		let tried = 0
-		// 藏品订单：全部 / 待付款
-		if ((t == 'all' || t == 'unpaid') && !collDone) {
+		// 藏品订单：全部 / 待付款 / 已完成；输入完整 CO 订单号时使用服务端搜索。
+		if ((t == 'all' || t == 'unpaid' || t == 'done') && !collDone) {
 			tried++
 			try {
-				const res: PageResult<CollectionOrder> = await getOrders(t == 'unpaid' ? '0' : '', keyword.value.trim(), page, PAGE_SIZE)
+				const res: PageResult<CollectionOrder> = await getOrders(t == 'unpaid' ? '0' : (t == 'done' ? '1' : ''), /^CO\d+$/i.test(searchTerm.value) ? searchTerm.value.toUpperCase() : '', page, PAGE_SIZE)
+				if (id != reqId) return
 				res.list.forEach((o: CollectionOrder) => {
 					collMap.set(`c${o.id}`, o)
 					add.push(fromCollection(o))
 				})
 				if (res.list.length < PAGE_SIZE || page * PAGE_SIZE >= res.total) collDone = true
-			} catch (e) { failed++; collDone = true }
+			} catch (e) { if (id != reqId) return; failed++; collDone = true }
 		} else collDone = true
 		// 实物订单：除转赠外各 Tab
 		if (FEATURE_SHOP && t != 'transfer' && !shopDone) {
 			tried++
 			try {
 				const res2: PageResult<ShopOrder> = await getShopOrders(t == 'all' ? '' : t, page, PAGE_SIZE)
+				if (id != reqId) return
 				res2.list.forEach((o: ShopOrder) => { add.push(fromShop(o)) })
 				if (res2.list.length < PAGE_SIZE || page * PAGE_SIZE >= res2.total) shopDone = true
-			} catch (e) { failed++; shopDone = true }
+			} catch (e) { if (id != reqId) return; failed++; shopDone = true }
 		} else shopDone = true
 		// 转赠：转出 + 接收
 		if (t == 'transfer') {
@@ -195,17 +200,19 @@
 				tried++
 				try {
 					const r1: PageResult<TransferRecord> = await getTransferRecords('out', page, PAGE_SIZE)
+					if (id != reqId) return
 					r1.list.forEach((x: TransferRecord) => { add.push(fromTransfer(x)) })
 					if (r1.list.length < PAGE_SIZE || page * PAGE_SIZE >= r1.total) outDone = true
-				} catch (e) { failed++; outDone = true }
+				} catch (e) { if (id != reqId) return; failed++; outDone = true }
 			}
 			if (!inDone) {
 				tried++
 				try {
 					const r2: PageResult<TransferRecord> = await getTransferRecords('in', page, PAGE_SIZE)
+					if (id != reqId) return
 					r2.list.forEach((x: TransferRecord) => { add.push(fromTransfer(x)) })
 					if (r2.list.length < PAGE_SIZE || page * PAGE_SIZE >= r2.total) inDone = true
-				} catch (e) { failed++; inDone = true }
+				} catch (e) { if (id != reqId) return; failed++; inDone = true }
 			}
 		} else { outDone = true; inDone = true }
 		if (id != reqId) return
@@ -215,8 +222,8 @@
 		rows.value = merged
 		page++
 		if (tried > 0 && failed == tried && rows.value.length == 0) { listStatus.value = 'error'; return }
-		if (rows.value.length == 0) listStatus.value = 'empty'
-		else listStatus.value = collDone && shopDone && outDone && inDone ? 'noMore' : 'more'
+		const exhausted = collDone && shopDone && outDone && inDone
+		listStatus.value = exhausted ? (shown.value.length == 0 ? 'empty' : 'noMore') : 'more'
 	}
 
 	// 切换 Tab
@@ -227,9 +234,10 @@
 		load(true)
 	}
 	// 搜索 / 清空
-	const onSearch = (_: UniInputConfirmEvent) => { load(true) }
+	const onSearch = (_: UniInputConfirmEvent) => { searchTerm.value = keyword.value.trim(); load(true) }
 	const clearKeyword = () => {
 		keyword.value = ''
+		searchTerm.value = ''
 		load(true)
 	}
 
@@ -256,7 +264,7 @@
 		const st = options['status'] ?? ''
 		if (t != '' && tabs.find((x: TabOption): boolean => x.value == t) != null) tab.value = t
 		else if (st == '0' || st == 'unpaid') tab.value = 'unpaid'
-		else if (st == 'unshipped' || st == 'unreceived' || st == 'aftersale') tab.value = st
+		else if (st == 'unshipped' || st == 'unreceived' || st == 'done' || st == 'aftersale') tab.value = st
 		load(true)
 	})
 	// 从详情返回后刷新（可能已支付 / 取消 / 收货）
@@ -277,9 +285,10 @@
 	.search-input { flex: 1; margin-left: 12rpx; height: 72rpx; font-size: 26rpx; color: $v2-text; }
 	.placeholder { color: $v2-text-3; }
 	.search-clear { font-size: 24rpx; color: $v2-text-3; padding-left: 12rpx; }
+	.search-next { padding: 28rpx; text-align: center; color: $v2-text-2; font-size: 24rpx; }
 	.tabs { width: 750rpx; height: 84rpx; margin-top: 8rpx; }
 	.tabs-track { flex-direction: row; padding: 0 16rpx; height: 84rpx; }
-	.tab { padding: 0 18rpx; align-items: center; justify-content: center; }
+	.tab { padding: 0 10rpx; align-items: center; justify-content: center; }
 	.tab-text { font-size: 26rpx; color: $v2-text-2; white-space: nowrap; }
 	.tab-text-on { font-size: 28rpx; font-weight: 700; color: $v2-text; }
 	.tab-line { margin-top: 6rpx; width: 32rpx; height: 6rpx; border-radius: 3rpx; }

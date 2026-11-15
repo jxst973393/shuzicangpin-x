@@ -19,6 +19,8 @@
 			<view v-if="user != null">
 				<!-- 用户卡（深色）：头像、昵称、等级、花藏号、进入主页；底部会员中心 + 成长值进度 -->
 				<view class="ucard">
+					<image class="ucard-texture" src="/static/images/mine/temp-profile-texture.png" mode="aspectFill" />
+					<view class="ucard-texture-fade" />
 					<view class="ucard-row">
 						<image class="avatar" :src="h.avatar" mode="aspectFill" @click="go('/pages/user/home')" />
 						<view class="user-info">
@@ -300,8 +302,8 @@
 		return { avatar: u?.avatar ?? '', nickname: u?.nickname ?? '', level: u?.level ?? 0, verified: u?.verified ?? false, uid: u?.uid ?? '', wallet: u?.walletAddress ?? '' } as HeadView
 	})
 
-	// 订单入口图标（待发货暂用待付款图标，等设计方切图）
-	const orderIcon = (key: string): string => `/static/images/mine/temp-order-${key == 'unshipped' ? 'unpaid' : key}.png`
+	// 订单入口图标（待发货使用 v4 临时切图）
+	const orderIcon = (key: string): string => `/static/images/mine/temp-order-${key}.png`
 	// 订单总数（各入口角标之和，用于「共 N 单」）
 	const orderTotal = computed((): number => {
 		const u = user.value
@@ -809,7 +811,9 @@
 	.grid-count { font-size: 22rpx; color: $v2-text-3; line-height: 30rpx; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 	.grid-item-last { margin-right: 0; }
 	/* v4 用户卡 */
-	.ucard { margin: 16rpx 24rpx 0; padding: 28rpx 28rpx 0; border-radius: $v2-radius-lg; background-image: linear-gradient(to bottom right, $v2-dark-2, $v2-dark); }
+	.ucard { margin: 16rpx 24rpx 0; padding: 28rpx 28rpx 0; border-radius: $v2-radius-lg; overflow: hidden; background-image: linear-gradient(to right, $v2-dark-2, $v2-dark); }
+	.ucard-texture { position: absolute; top: 0; right: 0; bottom: 0; width: 420rpx; }
+	.ucard-texture-fade { position: absolute; top: 0; right: 0; bottom: 0; width: 420rpx; background-image: linear-gradient(to right, $v2-dark-2, $v4-transparent); }
 	.ucard-row { flex-direction: row; align-items: center; }
 	.home-link { font-size: 24rpx; color: $v2-white-80; }
 	.ucard-member { margin-top: 24rpx; padding: 18rpx 0 22rpx; border-top: 1rpx solid $v2-dark-2; }

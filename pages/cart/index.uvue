@@ -44,10 +44,8 @@
 </template>
 
 <script setup lang="uts">
-	import { CartItem, Address } from '@/types/index.uts'
-	import { getCart, updateCartQuantity, removeCartItems, setCartChecked, getAddresses, checkoutCart, addressText } from '@/api/shop.uts'
-	import { handleShopOrderResult, pickCoupon } from '@/utils/shop.uts'
-	import { errorMessage } from '@/utils/validate.uts'
+	import { CartItem } from '@/types/index.uts'
+	import { getCart, updateCartQuantity, removeCartItems, setCartChecked } from '@/api/shop.uts'
 	import { SAFE_BOTTOM, rpx } from '@/utils/device.uts'
 
 	// 按日期分组
@@ -143,36 +141,7 @@
 	// 商品详情
 	const toGoods = (c: CartItem) => { uni.navigateTo({ url: `/pages/goods/detail?id=${c.goodsId}&kind=physical` }) }
 
-	// 结算：取默认地址（没有就去添加）→ 确认 → 下单，结果交给 handleShopOrderResult（进入实物订单详情付款）
-	async function doCheckout(): Promise<void> {
-		const picked = items.value.filter((c: CartItem): boolean => c.checked)
-		let addr: Address | null = null
-		try {
-			const list = await getAddresses()
-			addr = list.find((a: Address): boolean => a.isDefault) ?? (list.length > 0 ? list[0] : null)
-		} catch (e) {}
-		if (addr == null) {
-			uni.showToast({ title: '请先添加收货地址', icon: 'none' })
-			uni.navigateTo({ url: '/pages/address/index' })
-			return
-		}
-		const a = addr!
-		uni.showModal({
-			title: '确认结算',
-			content: `共 ${picked.length} 件，合计 ¥${totalText.value}，寄送到 ${addressText(a)}`,
-			success: (res) => {
-				if (!res.confirm) return
-				// 先选优惠券（没有可用券直接跳过），再结算
-				pickCoupon(totalText.value).then((couponId: string): Promise<any | null> => checkoutCart(picked, a, couponId)).then((data) => {
-					handleShopOrderResult(data)
-				}).catch((e) => {
-					const msg = errorMessage(e)
-					uni.showToast({ title: msg != '' ? msg : '结算失败', icon: 'none' })
-				})
-			}
-		})
-	}
-	// 结算：进入订单确认页（v4 商城-22 / 23）；旧的弹框结算 doCheckout 保留备用
+	// 结算：进入 v4 订单确认页。
 	const checkout = () => {
 		if (checkedCount.value == 0) return
 		uni.navigateTo({ url: '/pages/cart/confirm' })

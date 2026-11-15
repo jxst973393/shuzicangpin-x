@@ -15,8 +15,8 @@ export function mockMallHome(): MallHome {
 		cartCount: 12,
 		banners: banners,
 		wenmaiZone: [
-			{ id: 11, cover: img('zone-wenmai-1.png'), author: author },
-			{ id: 12, cover: img('zone-wenmai-2.png'), author: author }
+			{ id: 11, name: '宋代瓷器', cover: img('zone-wenmai-1.png'), author: author },
+			{ id: 12, name: '东汉青铜器', cover: img('zone-wenmai-2.png'), author: author }
 		],
 		artZone: [
 			{ id: 21, name: '唐代青花瓷', cover: img('zone-art-vase-1.png') },

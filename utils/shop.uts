@@ -25,24 +25,26 @@ export function openShop(url: string, needLogin: boolean = false) {
  *  - 其他 → 实物订单列表「待付款」
  * redirect 为 true 时用 redirectTo（下单页不保留在返回栈里）
  */
-export function handleShopOrderResult(data: any | null, redirect: boolean = false) {
+export function handleShopOrderResult(data: any | null, redirect: boolean = false, promptPayment: boolean = false) {
 	const o = asObj(data)
 	const payUrl = jStrAny(o, ['payUrl', 'url', 'cashierUrl'])
 	let orderId = jStrAny(o, ['orderNo', 'orderId', 'id'])
 	if (data != null && typeof data == 'string') {
 		const s = data as string
-		if (s.startsWith('http')) { openPay(s); return }
+		if (s.startsWith('http')) { openPay(s, redirect); return }
 		orderId = s
 	}
-	if (payUrl != '') { openPay(payUrl); return }
-	const url = orderId != '' ? `/pages/order/shop-detail?id=${orderId}` : '/pages/order/list?tab=unpaid'
+	if (payUrl != '') { openPay(payUrl, redirect); return }
+	const url = orderId != '' ? `/pages/order/shop-detail?id=${encodeURIComponent(orderId)}${promptPayment ? '&pay=1' : ''}` : '/pages/order/list?tab=unpaid'
 	if (redirect) uni.redirectTo({ url: url })
 	else uni.navigateTo({ url: url })
 }
 
 // 打开收银台网页
-function openPay(url: string) {
-	uni.navigateTo({ url: `/pages/common/webview?title=${encodeURIComponent('支付')}&url=${encodeURIComponent(url)}` })
+function openPay(url: string, redirect: boolean) {
+	const target = `/pages/common/webview?title=${encodeURIComponent('支付')}&url=${encodeURIComponent(url)}`
+	if (redirect) uni.redirectTo({ url: target })
+	else uni.navigateTo({ url: target })
 }
 
 /**

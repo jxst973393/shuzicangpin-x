@@ -2,12 +2,12 @@
 	<!-- 购物车结算确认（design/figma/v4 商城-23 实物订单确认；同时含数字与实物商品时为商城-22 核对所选商品）
 	     23：收货地址、商品卡（名称 / 实物商品 · 规格）、配送方式 / 商品单价 / 购买数量 / 优惠券、钱包余额 / 微信支付（暂未开通）、协议、底部 支付总额 + 确认支付
 	     22：浅金提示「数字与实物商品交付方式不同…」、按 数字商品 · 默认寄存 / 实物商品 · 需选择地址 分组（单价 × 数量 = 小计）、底部 商品合计
-	     确认支付 → 支付密码（商城-14）→ 结算（checkoutCart），结果交给 handleShopOrderResult
+	     提交实物订单后进入收银台或订单详情，待付款订单通过现有支付接口校验交易密码
 	     数据：重新读取购物车中已勾选的商品；入口：购物车「结算」 -->
 	<view class="page">
-		<page-nav :title="mixed ? '核对所选商品' : '实物订单确认'" :warm="true" />
+		<page-nav :title="mixed ? '核对所选商品' : (digital.length > 0 ? '数字商品确认' : '实物订单确认')" :warm="true" />
 		<scroll-view class="scroll" direction="vertical">
-			<view v-if="mixed" class="warn"><text class="warn-text">ⓘ 数字与实物商品交付方式不同，需分别确认下单</text></view>
+			<view v-if="digital.length > 0" class="warn"><text class="warn-text">{{ mixed ? '实物商品可单独下单，数字商品暂不支持购物车结算' : '数字商品暂不支持购物车结算' }}</text></view>
 
 			<view v-if="physical.length > 0" class="card addr" @click="toAddress">
 				<text class="addr-icon">⌖</text>
@@ -31,7 +31,6 @@
 				<view v-if="mixed" class="sub-line">
 					<text class="sub-total">小计 ¥{{ groupTotal(grp.items) }}</text>
 					<view class="fill" />
-					<view class="sub-btn" @click="submit"><text class="sub-btn-text">{{ grp.key == 'digital' ? '数字商品确认' : '实物商品确认' }}</text></view>
 				</view>
 				<view v-else>
 					<view class="row"><text class="label">配送方式</text><text class="value">{{ grp.key == 'digital' ? '数字寄存' : '快递寄送' }}</text></view>
@@ -41,17 +40,17 @@
 				</view>
 			</view>
 
-			<view v-if="!mixed" class="pay pay-on">
+			<view v-if="physical.length > 0" class="pay pay-on">
 				<view class="pay-icon"><text class="pay-icon-text">▭</text></view>
 				<view class="pay-info"><text class="pay-name">钱包余额</text><text class="pay-sub">可用 ¥{{ balance }}</text></view>
 				<view class="radio-on"><text class="radio-mark">✓</text></view>
 			</view>
-			<view v-if="!mixed" class="pay pay-off">
+			<view v-if="physical.length > 0" class="pay pay-off">
 				<view class="pay-icon"><text class="pay-wx">◎</text></view>
 				<view class="pay-info"><text class="pay-name pay-name-off">微信支付</text><text class="pay-sub">暂未开通</text></view>
 				<view class="radio" />
 			</view>
-			<view v-if="!mixed" class="agree" @click="agreed = !agreed">
+			<view v-if="physical.length > 0" class="agree" @click="agreed = !agreed">
 				<view :class="agreed ? 'check check-on' : 'check'"><text v-if="agreed" class="radio-mark">✓</text></view>
 				<text class="agree-text">我已阅读并同意</text>
 				<text class="agree-link" @click.stop="openTerms('terms')">《服务条款》</text>
@@ -64,10 +63,9 @@
 			<text class="total-label">{{ mixed ? '商品合计' : '支付总额' }}</text>
 			<text :class="mixed ? 'total total-dark' : 'total'">¥{{ totalText }}</text>
 			<view class="fill" />
-			<view v-if="!mixed" class="btn" @click="submit"><text class="btn-text">确认支付</text></view>
+			<view v-if="physical.length > 0" class="btn" @click="submit"><text class="btn-text">{{ mixed ? '提交实物订单' : '提交订单' }}</text></view>
 		</view>
 
-		<pay-password :show="showPwd" title="支付密码" :goods-name="pwdGoods" :goods-qty="`${totalQty} 份 · 购物车`" :amount="`¥${totalText}`" confirm-text="确认支付" @close="showPwd = false" @confirm="onPwd" />
 	</view>
 </template>
 
@@ -87,7 +85,6 @@
 	const agreed = ref(false)
 	const couponId = ref('')
 	const couponLabel = ref('暂无可用优惠券')
-	const showPwd = ref(false)
 	let submitting = false
 
 	// 数字商品（规格 3D）/ 实物商品
@@ -115,8 +112,6 @@
 		items.value.forEach((c: CartItem) => { n += c.quantity })
 		return n
 	})
-	// 密码弹窗商品名
-	const pwdGoods = computed((): string => items.value.length == 1 ? items.value[0].name : `${items.value.length > 0 ? items.value[0].name : ''} 等`)
 	const balance = computed((): string => authState.user?.assets.balance ?? '0.00')
 
 	// 选地址
@@ -131,23 +126,15 @@
 		})
 	}
 
-	// 确认支付：校验地址、协议后弹支付密码
+	// 先创建实物订单，支付和密码验证交给收银台或待付款订单详情。
 	const submit = () => {
-		if (submitting || items.value.length == 0) return
-		if (physical.value.length > 0 && address == null) { toAddress(); return }
-		if (!mixed.value && !agreed.value) { uni.showToast({ title: '请先阅读并同意服务条款和购买须知', icon: 'none' }); return }
-		showPwd.value = true
-	}
-
-	// 密码输入完成：结算（后端结算接口暂不校验密码，见缺失接口清单）
-	const onPwd = (_: string) => {
+		if (submitting || physical.value.length == 0) return
 		const a = address
-		if (a == null) return
-		showPwd.value = false
+		if (a == null) { toAddress(); return }
+		if (!agreed.value) { uni.showToast({ title: '请先阅读并同意服务条款和购买须知', icon: 'none' }); return }
 		submitting = true
-		checkoutCart(items.value, a, couponId.value).then((data) => {
-			submitting = false
-			handleShopOrderResult(data, true)
+		checkoutCart(physical.value, a, couponId.value).then((data) => {
+			handleShopOrderResult(data, true, true)
 		}).catch((e) => {
 			submitting = false
 			const msg = errorMessage(e)
@@ -203,8 +190,6 @@
 	.goods-sub { margin-top: 6rpx; font-size: 20rpx; color: $v2-text-3; }
 	.sub-line { flex-direction: row; align-items: center; }
 	.sub-total { font-size: 28rpx; font-weight: 700; color: $v2-text; }
-	.sub-btn { height: 52rpx; padding: 0 20rpx; border-radius: $radius-pill; background-color: $v3-black; justify-content: center; }
-	.sub-btn-text { font-size: 20rpx; color: $color-white; }
 	.row { flex-direction: row; align-items: center; justify-content: space-between; height: 56rpx; }
 	.label { font-size: 22rpx; color: $v2-text-2; }
 	.value { font-size: 22rpx; color: $v2-text; }

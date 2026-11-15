@@ -86,6 +86,7 @@ export type HomeData = {
 /* ---------- 商城 ---------- */
 export type WenmaiZoneItem = {
 	id: number
+	name: string
 	cover: string
 	author: Author
 }

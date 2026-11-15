@@ -66,7 +66,7 @@ export async function loadMallFeatured(): Promise<Goods[]> {
 // 文脉专区：文脉商品前 2 个（GET /api/wenmai/goods/list，后端待补）
 export async function loadMallWenmai(): Promise<WenmaiZoneItem[]> {
 	const w = await getWenmaiGoods()
-	return w.slice(0, 2).map((g: WenmaiGoods): WenmaiZoneItem => { return { id: parseInt(g.id), cover: g.image, author: { id: '', name: g.creatorName, avatar: '', verified: false, followed: false } as Author } as WenmaiZoneItem })
+	return w.slice(0, 2).map((g: WenmaiGoods): WenmaiZoneItem => { return { id: parseInt(g.id), name: g.name, cover: g.image, author: { id: '', name: g.creatorName, avatar: '', verified: false, followed: false } as Author } as WenmaiZoneItem })
 }
 
 // 原创艺术（GET /api/shop/goods/list?zone=art，后端待补）

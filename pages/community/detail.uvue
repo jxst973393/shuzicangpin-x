@@ -1,5 +1,5 @@
 <template>
-	<!-- 帖子详情（design/figma/v4 社区-01 / 10~12：标题「xx 的动态」、全部回复 N + 按热度、底部输入栏；前版 design/帖子详情.png）：帖子（复用 post-item）+ 全部回复 + 底部评论输入
+	<!-- 帖子详情（design/figma/v4 社区-01 / 10~12：标题「xx 的动态」、全部回复 N、底部输入栏；前版 design/帖子详情.png）：帖子（复用 post-item）+ 全部回复 + 底部评论输入
 	     参数 id：帖子 ID；入口：社区列表点帖子 / 评论按钮 -->
 	<view class="page" :style="{ paddingBottom: (inputBarHeight + bottomPad) + 'px' }">
 		<page-nav :title="navTitle">
@@ -20,7 +20,6 @@
 			<view class="comments-head">
 				<text class="comments-title">全部回复 {{ postV.commentCount }}</text>
 				<view class="fill" />
-				<text class="comments-sort">按热度</text>
 			</view>
 			<view v-for="c in comments" :key="c.id" :class="c.rootId != c.id ? 'comment comment-reply' : 'comment'">
 				<image class="c-avatar" :src="c.avatar" mode="aspectFill" @click="openUser(c.userId)" />
@@ -59,10 +58,6 @@
 				<view class="area">
 					<textarea v-model="draft" class="textarea" :focus="inputFocus" maxlength="200" placeholder="说说你的想法…" placeholder-class="placeholder" @blur="inputFocus = false" />
 					<text class="count">{{ draft.length }}/200</text>
-				</view>
-				<view class="tools">
-					<text class="tool" @click="notSupported">⌾</text>
-					<text class="tool" @click="notSupported">@提到</text>
 				</view>
 				<view class="sheet-btns">
 					<view class="sbtn sbtn-light" @click="closeSheet"><text class="sbtn-text sbtn-text-dark">取消</text></view>
@@ -123,8 +118,6 @@
 	}
 	// 阻止点击弹层内容关闭
 	const noopSheet = () => {}
-	// 图片、@提到：评论接口暂不支持
-	const notSupported = () => { uni.showToast({ title: '评论暂不支持图片和 @', icon: 'none' }) }
 
 	// 是否自己的评论（可删除）
 	const isMine = (c: PostComment): boolean => authState.user != null && c.userId != '' && c.userId == authState.user!.id
@@ -364,7 +357,6 @@
 	.send-disabled { background-color: $color-disabled; }
 	.send-text { font-size: $font-base; color: $color-white; }
 	.fill { flex: 1; }
-	.comments-sort { font-size: 22rpx; color: $v2-text-3; }
 	.fake-input { flex: 1; height: 68rpx; padding: 0 24rpx; border-radius: $radius-pill; background-color: $v3-tile-bg; justify-content: center; }
 	.fake-input-text { font-size: 24rpx; color: $v2-text-3; }
 	.bar-act { flex-direction: row; align-items: center; margin-left: 28rpx; }
@@ -382,8 +374,6 @@
 	.textarea { width: 100%; height: 180rpx; font-size: 26rpx; color: $v2-text; }
 	.placeholder { color: $v2-text-3; }
 	.count { text-align: right; font-size: 20rpx; color: $v2-text-3; }
-	.tools { flex-direction: row; align-items: center; margin-top: 20rpx; }
-	.tool { margin-right: 28rpx; font-size: 24rpx; color: $v2-text-2; }
 	.sheet-btns { flex-direction: row; margin-top: 28rpx; }
 	.sbtn { flex: 1; height: 84rpx; border-radius: $radius-pill; align-items: center; justify-content: center; }
 	.sbtn-light { margin-right: 20rpx; background-color: $v2-card; border: 1rpx solid $v2-line; }
