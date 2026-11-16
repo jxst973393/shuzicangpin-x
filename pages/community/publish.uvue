@@ -1,5 +1,5 @@
 <template>
-	<!-- C06 发布帖子：标题、正文、图片（最多 9 张，可删除）、确认
+	<!-- C06 发布帖子：标题、正文、图片（最多 9 张，可删除）、话题、确认
 	     入口：社区右下角发布按钮；发布成功后通知社区列表刷新 -->
 	<view class="page" :style="{ paddingBottom: (bottomPad + 120) + 'px' }">
 		<page-nav title="发表" :white="true" />
@@ -20,14 +20,22 @@
 				</view>
 			</view>
 
+			<!-- 话题：选择后随帖子提交 topicId（2026-11-16 新版发布接口） -->
+			<view class="topic" @click="showTopic = true">
+				<text class="topic-icon">#</text>
+				<text class="topic-text">{{ topicName != '' ? `#${topicName}` : '话题' }}</text>
+				<text v-if="topicName != ''" class="topic-arrow" @click.stop="clearTopic">×</text>
+				<image v-else class="topic-chevron" src="/static/images/community/c06-chevron.svg" mode="aspectFit" />
+			</view>
 		</view>
+		<topic-sheet :show="showTopic" :selected-id="topicId" @close="showTopic = false" @select="onTopicSelect" />
 		<!-- 未发布离开确认（v4 社区-21） -->
 		<view v-if="showLeave" class="lmask" @click="showLeave = false">
 			<view class="lsheet" :style="{ paddingBottom: bottomPad + 'px' }" @click.stop="noopLeave">
 				<view class="lgrip" />
 				<view class="licon"><image class="licon-img" src="/static/images/community/publish-leave-info.svg" mode="aspectFit" /></view>
 				<text class="ltitle">当前内容尚未发布</text>
-				<text class="ldesc">继续编辑会保留已填写的标题、正文和图片；放弃后内容将不会保存。</text>
+				<text class="ldesc">继续编辑会保留已填写的标题、正文、话题和图片；放弃后内容将不会保存。</text>
 				<view class="lbtn lbtn-dark" @click="showLeave = false"><text class="lbtn-text">继续编辑</text></view>
 				<view class="lbtn lbtn-light" @click="giveUp"><text class="lbtn-text lbtn-text-dark">放弃并返回</text></view>
 			</view>
@@ -43,6 +51,7 @@
 
 <script setup lang="uts">
 	import { publishPost } from '@/api/community.uts'
+	import { TopicInfo } from '@/types/index.uts'
 	import { uploadImage } from '@/api/user.uts'
 	import { errorMessage } from '@/utils/validate.uts'
 	import { SAFE_BOTTOM, rpx } from '@/utils/device.uts'
@@ -90,6 +99,17 @@
 	// 预览图片
 	const preview = (i: number) => { uni.previewImage({ urls: images.value, current: i }) }
 
+	// 话题：选择 / 清除
+	const showTopic = ref(false)
+	const topicId = ref('')
+	const topicName = ref('')
+	const onTopicSelect = (t: TopicInfo) => {
+		topicId.value = t.id
+		topicName.value = t.name
+		showTopic.value = false
+	}
+	const clearTopic = () => { topicId.value = ''; topicName.value = '' }
+
 	// 发布：逐张上传图片拿到 URL → 提交帖子 → 通知社区列表刷新并返回
 	async function doSubmit(): Promise<void> {
 		submitting.value = true
@@ -102,11 +122,11 @@
 				urls.push(img.startsWith('http') ? img : await uploadImage(img))
 			}
 			progressText.value = '发布中…'
-			await publishPost(title.value.trim(), content.value.trim(), urls)
+			const newId = await publishPost(title.value.trim(), content.value.trim(), urls, topicId.value)
 			uni.$emit('post:published', null)
 			// 发布成功页（v4 社区-20）
 			const t = title.value.trim() != '' ? title.value.trim() : content.value.trim().substring(0, 16)
-			const q = 'kind=post&name=' + encodeURIComponent(t) + '&image=' + encodeURIComponent(images.value.length > 0 ? images.value[0] : '') + '&delivery=' + encodeURIComponent('所有人') + '&state=' + encodeURIComponent('已发布') + '&desc=' + encodeURIComponent('动态已发布到社区，可在个人主页再次查看')
+			const q = 'kind=post&name=' + encodeURIComponent(t) + '&image=' + encodeURIComponent(images.value.length > 0 ? images.value[0] : '') + '&serial=' + encodeURIComponent(topicName.value != '' ? '#' + topicName.value : '') + '&source=' + encodeURIComponent(topicName.value != '' ? '#' + topicName.value : '') + '&delivery=' + encodeURIComponent('所有人') + '&state=' + encodeURIComponent('已发布') + '&desc=' + encodeURIComponent('动态已发布到社区，可在个人主页再次查看') + (newId != '' ? '&orderUrl=' + encodeURIComponent(`/pages/community/detail?id=${newId}`) : '')
 			uni.redirectTo({ url: `/pages/order/result?${q}` })
 		} catch (e) {
 			const msg = errorMessage(e)
@@ -121,7 +141,7 @@
 		doSubmit()
 	}
 
-	// 参数 shareTitle / shareImage：从分享海报「分享至动态」进入时预填
+	// 参数 topicId / topicName：从话题页进入时预选话题；shareTitle / shareImage：从分享海报「分享至动态」进入时预填
 	// 返回时有未发布内容：先弹确认（发布成功跳转用 redirectTo，不会经过这里）
 	onBackPress((_: OnBackPressOptions): boolean => {
 		if (leaving) return false
@@ -132,6 +152,8 @@
 	})
 
 	onLoad((options: OnLoadOptions) => {
+		topicId.value = options['topicId'] ?? ''
+		topicName.value = decodeURIComponent(options['topicName'] ?? '')
 		const shareTitle = decodeURIComponent(options['shareTitle'] ?? '')
 		const shareImage = decodeURIComponent(options['shareImage'] ?? '')
 		if (shareTitle != '') content.value = `分享藏品「${shareTitle}」`
@@ -157,6 +179,11 @@
 	.img-add-icon { width: 64rpx; height: 64rpx; }
 	.img-add-icon-small { width: 46rpx; height: 46rpx; }
 	.img-count { margin-top: 4rpx; font-size: 20rpx; color: $v2-text-3; }
+	.topic { margin-top: 20rpx; height: 112rpx; padding: 0 16rpx; flex-direction: row; align-items: center; border-top: 1rpx solid $v2-line; border-bottom: 1rpx solid $v2-line; }
+	.topic-icon { width: 40rpx; text-align: center; font-size: 28rpx; color: $v2-text; }
+	.topic-text { flex: 1; margin-left: 20rpx; font-size: 32rpx; color: $v2-text; }
+	.topic-arrow { font-size: $font-lg; color: $v2-text-3; }
+	.topic-chevron { width: 32rpx; height: 32rpx; }
 	.bottom { position: fixed; left: 0; right: 0; bottom: 0; padding: 32rpx 32rpx 0; background-color: $v2-card; border-top: 1rpx solid $v2-line; }
 	.btn { height: 96rpx; border-radius: $radius-pill; background-color: $v3-black; align-items: center; justify-content: center; }
 	.btn-disabled { background-color: $v3-chip-bg; }

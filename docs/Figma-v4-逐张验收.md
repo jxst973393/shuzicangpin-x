@@ -258,4 +258,3 @@
 | --- | --- |
 | [X_PASSWORD_PAY｜输入支付密码 · 未输入](https://www.figma.com/design/q6dv8UkvP9mgDDAsTZ1RWU/集市-中式?node-id=699-12957) | 待补验 · 共用数字键盘弹层尺寸、金额、钱包区和空密码格已对照 |
 | [X_PASSWORD_PAY_TYPING｜输入支付密码 · 输入中](https://www.figma.com/design/q6dv8UkvP9mgDDAsTZ1RWU/集市-中式?node-id=699-13327) | 待补验 · 输入点、当前格和删除键已按原稿调整，尚无可安全打开的待支付订单 |
-

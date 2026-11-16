@@ -41,8 +41,8 @@ export const API_CATALOG: ApiProbe[] = [
 	{ name: '我的帖子', path: '/api/post/my-posts?keyword=&sortBy=1&current=1&size=1' },
 	{ name: '我的收藏帖子', path: '/api/post/my-favorites?current=1&size=1' },
 	{ name: '评论列表', path: '/api/comment/list?postId=0&current=1&size=1' },
-	{ name: '我的关注', path: '/api/user/follow/my-follows?current=1&size=1' },
-	{ name: '我的粉丝', path: '/api/user/follow/my-followers?current=1&size=1' },
+	{ name: '我的关注', path: '/api/user/follow/my-follows?pageNum=1&pageSize=1' },
+	{ name: '我的粉丝', path: '/api/user/follow/my-followers?pageNum=1&pageSize=1' },
 	{ name: '藏馆汇总', path: '/api/miner/reward/info?minerTypeId=1' },
 	{ name: '藏馆已上架', path: '/api/miner/reward/getMinerRewardPage?current=1&size=1&minerTypeId=1' },
 	// —— 以下为前端约定、后端待补的接口（docs/缺失接口清单.md） ——

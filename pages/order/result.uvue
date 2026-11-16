@@ -170,7 +170,8 @@
 		if (kind.value == 'exchange') { uni.redirectTo({ url: '/pages/wenmai/points' }); return }
 		if (kind.value == 'sell' && orderUrl != '') { uni.redirectTo({ url: orderUrl }); return }
 		if (kind.value == 'consign' || kind.value == 'sell') { uni.redirectTo({ url: '/pages/market/mine' }); return }
-		if (kind.value == 'post') { uni.switchTab({ url: '/pages/community/index' }); return }
+		// 发布成功：有新帖子 ID 时进入帖子详情，否则回社区
+		if (kind.value == 'post') { if (orderUrl != '') uni.redirectTo({ url: orderUrl }); else uni.switchTab({ url: '/pages/community/index' }); return }
 		uni.redirectTo({ url: orderUrl != '' ? orderUrl : '/pages/order/list' })
 	}
 

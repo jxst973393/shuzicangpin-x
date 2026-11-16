@@ -3,14 +3,14 @@
  * 接口（2026-10-26 后端提供）：
  *  - 话题列表  GET /api/post/topicList?keyword=  → [{ id, name, description, coverUrl, postCount, followCount, followed }]
  *  - 话题详情  无单独接口，从话题列表里按 id / 名称查找
- *  - 话题帖子  GET /api/post/list?keyword=&sortBy=&current=&size=&topicId=
+ *  - 话题帖子  GET /api/post/topicPosts?topicId=&sortBy=&feed=all&current=&size=
  * MOCK_TOPIC = true 时话题列表 / 详情用假数据
  */
 import { TopicInfo, Post, PageResult } from '@/types/index.uts'
 import { MOCK_TOPIC } from '@/config/env.uts'
 import { get } from '@/utils/request.uts'
 import { asObj, jStr, jStrAny, rawPage } from '@/utils/json.uts'
-import { getPublicPosts } from '@/api/community.uts'
+import { getPublicPosts, toPost } from '@/api/community.uts'
 import { delay } from '@/mock/common.uts'
 
 const TOPIC_IMG = '/static/images/calendar/sale-bronze.png'
@@ -62,9 +62,11 @@ export async function getTopic(id: string, name: string): Promise<TopicInfo> {
 	return t ?? ({ id: id, name: name, image: '', desc: '', views: '' } as TopicInfo)
 }
 
-// 话题下的帖子；sort：default 默认（热度）/ latest 最新
+// 话题下的帖子（2026-11-16 新版接口）：GET /api/post/topicPosts?topicId=&sortBy=&feed=all&current=&size=
+// sort：default 默认（热度，sortBy=2）/ latest 最新（sortBy=1）；没有话题 ID 时按话题名搜索公共帖子
 export async function getTopicPosts(t: TopicInfo, sort: string, page: number, pageSize: number): Promise<PageResult<Post>> {
 	const sortBy = sort == 'latest' ? 1 : 2
-	if (MOCK_TOPIC || t.id == '') return await getPublicPosts(t.name, sortBy, page, pageSize)
-	return await getPublicPosts('', sortBy, page, pageSize, t.id)
+	if (MOCK_TOPIC || t.id == '') return await getPublicPosts(t.name, sortBy == 2 ? 'hot' : 'all', page, pageSize)
+	const raw = rawPage(await get(`/api/post/topicPosts?topicId=${encodeURIComponent(t.id)}&sortBy=${sortBy}&feed=all&current=${page}&size=${pageSize}`, null))
+	return { list: raw.items.map((x: any): Post => toPost(x)), total: raw.total, page: page, pageSize: pageSize } as PageResult<Post>
 }

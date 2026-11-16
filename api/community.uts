@@ -1,9 +1,9 @@
 /**
  * 社区接口（docs/api/openapi.json「dream/用户端/社区」）
- *  - 帖子列表    GET    /api/post/list?keyword=&sortBy=&current=&size=&topicId=（sortBy：1 时间 2 热度）
+ *  - 帖子列表    GET    /api/post/list?keyword=&feed=&current=&size=&topicId=（feed：all 全部 / follow 关注 / hot 最热）
  *  - 帖子详情    GET    /api/post/detail/{postId}
  *  - 点赞 / 收藏 POST   /api/post/like、/api/post/favorite { postId } → { isLiked, isFavorited, likeCount, favoriteCount }（切换式）
- *  - 发布        POST   /api/post/push { title, content, mediaList: string[] }
+ *  - 发布        POST   /api/post/push { topicId?, title, content, mediaList: string[] }
  *  - 删除帖子    DELETE /api/post/delete/{postId}
  *  - 评论        GET    /api/comment/list?postId=&page=&size=；POST /api/comment/add { postId, content, rootId?, parentId? }；
  *               DELETE /api/comment/delete/{commentId}；POST /api/comment/like/{commentId}
@@ -71,10 +71,16 @@ export function toPost(item: any): Post {
 	} as Post
 }
 
-// 公共帖子列表，话题筛选和分页由服务端处理。
-export async function getPublicPosts(keyword: string, sortBy: number, page: number, pageSize: number, topicId: string = ''): Promise<PageResult<Post>> {
+// 公共帖子列表（2026-11-16 新版接口）：GET /api/post/list?keyword=&feed=&current=&size=&topicId=
+// feed：all 全部 / follow 关注 / hot 最热；话题筛选和分页由服务端处理
+export async function getPublicPosts(keyword: string, feed: string, page: number, pageSize: number, topicId: string = ''): Promise<PageResult<Post>> {
+	// 后端示例（2026-11-16）：查看全部帖子为 ?current=1&size=10&feed=all，keyword、topicId 都不带；有值时才拼上
+	const keywordQuery = keyword == '' ? '' : `&keyword=${encodeURIComponent(keyword)}`
 	const topicQuery = topicId == '' ? '' : `&topicId=${encodeURIComponent(topicId)}`
-	const raw = rawPage(await get(`/api/post/list?keyword=${encodeURIComponent(keyword)}&sortBy=${sortBy}&current=${page}&size=${pageSize}${topicQuery}`, null))
+	const raw = rawPage(await get(`/api/post/list?feed=${feed}&current=${page}&size=${pageSize}${keywordQuery}${topicQuery}`, null))
+	// 旧参数暂停使用（用户 2026-11-16 要求只用新参数）：
+	// - sortBy（1 时间 2 热度）：raw = rawPage(await get(`/api/post/list?keyword=${encodeURIComponent(keyword)}&sortBy=${feed == 'hot' ? 2 : 1}&current=${page}&size=${pageSize}${topicQuery}`, null))
+	// - feed 失败后改用 sortBy 重试的兜底
 	return { list: raw.items.map((x: any): Post => toPost(x)), total: raw.total, page: page, pageSize: pageSize } as PageResult<Post>
 }
 
@@ -87,7 +93,7 @@ async function followPostsFallback(page: number, pageSize: number): Promise<Page
 	const follows = await getFollowList('follows', 1, 200)
 	const ids = follows.list.map((u: FollowUser): string => u.id)
 	if (ids.length == 0) return { list: [] as Post[], total: 0, page: page, pageSize: pageSize } as PageResult<Post>
-	const result = await getPublicPosts('', 1, 1, 200)
+	const result = await getPublicPosts('', 'all', 1, 200)
 	const list = result.list.filter((p: Post): boolean => ids.includes(p.author.id))
 	list.forEach((p: Post) => { p.author.followed = true })
 	return paginate<Post>(list, page, pageSize)
@@ -107,33 +113,26 @@ export async function getPostList(tab: string, page: number, pageSize: number): 
 	if (MOCK_COMMUNITY) return await delay<PageResult<Post>>(demo())
 	if (page == 1) await refreshFollowIds()
 	if (tab == 'follow') {
-		// 关注的人的帖子：GET /api/post/topicPosts?feed=follow（2026-10-26 后端提供，替代原约定的 follow-list）
+		// 关注的人的帖子：GET /api/post/list?feed=follow（2026-11-16 新版接口）
 		if (MOCK_PENDING) return fillPage<Post>(paginate<Post>([] as Post[], page, pageSize), demo)
-		try {
-			const fr = rawPage(await get(`/api/post/topicPosts?keyword=&sortBy=1&feed=follow&current=${page}&size=${pageSize}`, null))
-			return fillPage<Post>({ list: fr.items.map((x: any): Post => toPost(x)), total: fr.total, page: page, pageSize: pageSize } as PageResult<Post>, demo)
-		} catch (e) {
-			// 接口不可用时的兜底：取「我的关注」用户，再从帖子列表里筛出他们的帖子（最近 200 条内）
-			const msg = (e as Error).message
-			if (!msg.startsWith('接口不存在')) throw e
-			return await followPostsFallback(page, pageSize)
-		}
+		return fillPage<Post>(await getPublicPosts('', 'follow', page, pageSize), demo)
+		// 旧兜底暂停使用：接口不存在时取「我的关注」再从帖子列表筛选
+		// return await followPostsFallback(page, pageSize)
 	}
-	const sortBy = tab == 'hot' ? 2 : 1
-	return fillPage<Post>(await getPublicPosts('', sortBy, page, pageSize), demo)
+	return fillPage<Post>(await getPublicPosts('', tab == 'hot' ? 'hot' : 'all', page, pageSize), demo)
 }
 
 // 搜索帖子（标题关键词，按时间）：GET /api/post/list?keyword=
 export async function searchPosts(keyword: string, page: number, pageSize: number): Promise<PageResult<Post>> {
 	if (MOCK_COMMUNITY) return await delay<PageResult<Post>>(paginate<Post>(allPosts.filter((p: Post): boolean => p.title.includes(keyword) || p.content.includes(keyword)), page, pageSize))
-	return await getPublicPosts(keyword, 1, page, pageSize)
+	return await getPublicPosts(keyword, 'all', page, pageSize)
 }
 
-// 某用户发布的帖子（他人主页「动态」Tab）：GET /api/post/user-posts?userId=&keyword=&sortBy=1&current=&size=
+// 某用户发布的帖子（他人主页「动态」Tab）：GET /api/post/user-posts?userId=&sortBy=1&current=&size=（keyword 为空不带，同 /api/post/list 约定）
 export async function getUserPosts(userId: string, page: number, pageSize: number): Promise<PageResult<Post>> {
 	const demo = (): PageResult<Post> => paginate<Post>(allPosts.slice(0, 3), page, pageSize)
 	if (MOCK_PENDING) return fillPage<Post>(paginate<Post>([] as Post[], page, pageSize), demo)
-	const raw = rawPage(await get(`/api/post/user-posts?userId=${userId}&keyword=&sortBy=1&current=${page}&size=${pageSize}`, null))
+	const raw = rawPage(await get(`/api/post/user-posts?userId=${userId}&sortBy=1&current=${page}&size=${pageSize}`, null))
 	return fillPage<Post>({ list: raw.items.map((x: any): Post => toPost(x)), total: raw.total, page: page, pageSize: pageSize } as PageResult<Post>, demo)
 }
 
@@ -225,12 +224,16 @@ export async function deletePost(postId: string): Promise<boolean> {
 	return true
 }
 
-// 发布帖子：mediaList 为已上传的图片 URL
-export async function publishPost(title: string, content: string, mediaList: string[]): Promise<boolean> {
-	if (MOCK_COMMUNITY) return await delay<boolean>(true)
+// 发布帖子（2026-11-16 新版接口支持话题）：POST /api/post/push { topicId?, title, content, mediaList }
+// mediaList 为已上传的图片 URL；topicId 为空表示无话题（不传该字段）
+// 返回新帖子 ID（后端 data 为帖子 ID 字符串，如 "463"），没有时返回空字符串
+export async function publishPost(title: string, content: string, mediaList: string[], topicId: string = ''): Promise<string> {
+	if (MOCK_COMMUNITY) return await delay<string>('')
 	const body = { title: title, content: content, mediaList: mediaList } as UTSJSONObject
-	await post('/api/post/push', body)
-	return true
+	const tid = Number(topicId)
+	if (topicId != '' && !isNaN(tid) && tid > 0) body['topicId'] = tid
+	const data = await post('/api/post/push', body)
+	return data == null ? '' : `${data}`
 }
 
 /* ---------- 评论 ---------- */

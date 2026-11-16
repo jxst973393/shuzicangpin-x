@@ -1,5 +1,5 @@
 <template>
-	<!-- 发售日历：默认显示连续 5 天，右上月历可选日期；发售状态使用日接口。 -->
+	<!-- 发售日历：默认显示连续 7 天，右上月历可选日期；发售状态使用日接口。 -->
 	<view class="page">
 		<page-nav title="发售日历">
 			<template v-slot:right>
@@ -7,12 +7,15 @@
 			</template>
 		</page-nav>
 
-		<view class="days">
-			<view v-for="d in days" :key="d.key" :class="d.key == pickDay ? 'dchip dchip-on' : 'dchip'" @click="selectDay(d.key, false)">
-				<text :class="d.key == pickDay ? 'dchip-week dchip-week-on' : 'dchip-week'">{{ d.key == todayKey ? '今日' : week[d.weekday] }}</text>
-				<text :class="d.key == pickDay ? 'dchip-day dchip-day-on' : 'dchip-day'">{{ d.day }}</text>
+		<scroll-view class="days" direction="horizontal" :show-scrollbar="false">
+			<view class="days-track">
+				<view v-for="d in days" :key="d.key" :class="d.key == pickDay ? 'dchip dchip-on' : 'dchip'" @click="selectDay(d.key, false)">
+					<text :class="d.key == pickDay ? 'dchip-week dchip-week-on' : 'dchip-week'">{{ d.key == todayKey ? '今日' : week[d.weekday] }}</text>
+					<text :class="d.key == pickDay ? 'dchip-day dchip-day-on' : 'dchip-day'">{{ d.day }}</text>
+					<view v-if="stripDates.includes(d.key) || (d.key == pickDay && listStatus == 'done')" class="dchip-dot" />
+				</view>
 			</view>
-		</view>
+		</scroll-view>
 
 		<view v-if="listStatus == 'done'" class="timeline">
 			<view v-for="(slot, i) in slots" :key="slot.key" class="slot">
@@ -76,6 +79,8 @@
 	const todayKey = computed((): string => formatDayKey(now.value))
 	const pickDay = ref(formatDayKey(Date.now()))
 	const startDay = ref(pickDay.value)
+	const stripDates = ref<string[]>([])
+	let stripRequest = 0
 	const sales = ref<SaleItem[]>([])
 	const listStatus = ref('loading')
 	let dayRequest = 0
@@ -101,7 +106,13 @@
 		const m = parseInt(parts[1]) - 1
 		const d = parseInt(parts[2])
 		const result: DayCell[] = []
-		for (let i = 0; i < 5; i++) result.push(makeDay(new Date(y, m, d + i)))
+		for (let i = 0; i < 7; i++) result.push(makeDay(new Date(y, m, d + i)))
+		stripDates.value.forEach((key: string) => {
+			if (key < startDay.value || result.some((cell: DayCell): boolean => cell.key == key)) return
+			const date = key.split('-')
+			result.push(makeDay(new Date(parseInt(date[0]), parseInt(date[1]) - 1, parseInt(date[2]))))
+		})
+		result.sort((a: DayCell, b: DayCell): number => a.key < b.key ? -1 : (a.key > b.key ? 1 : 0))
 		return result
 	})
 
@@ -146,16 +157,32 @@
 		}
 	}
 
-	// 月历选日回到发售列表。日期超出当前范围时，从所选日重新展示五天。
+	// 月历选日回到发售列表。日期超出当前范围时，从所选日重新展示七天。
 	const selectDay = (key: string, fromCalendar: boolean) => {
 		if (fromCalendar) {
 			showCalendar.value = false
-			if (!days.value.some((d: DayCell): boolean => d.key == key)) startDay.value = key
+			if (!days.value.some((d: DayCell): boolean => d.key == key)) {
+				startDay.value = key
+				loadStripDates()
+			}
 			uni.pageScrollTo({ scrollTop: 0, duration: 0 })
 		}
 		if (key == pickDay.value && listStatus.value != 'error') return
 		pickDay.value = key
 		loadSales()
+	}
+
+	async function loadStripDates(): Promise<void> {
+		const id = ++stripRequest
+		const parts = startDay.value.split('-')
+		const y = parseInt(parts[0])
+		const m = parseInt(parts[1])
+		const next = new Date(y, m, 1)
+		const dates = await Promise.all([
+			getSaleMonthDates(y, m).catch((): string[] => []),
+			getSaleMonthDates(next.getFullYear(), next.getMonth() + 1).catch((): string[] => [])
+		])
+		if (id == stripRequest) stripDates.value = dates[0].concat(dates[1])
 	}
 
 	// 日期格独立生成，取不到月接口时仍可翻月和选日。
@@ -231,7 +258,7 @@
 		uni.stopPullDownRefresh()
 	}
 
-	onLoad((_) => { loadSales() })
+	onLoad((_) => { loadSales(); loadStripDates() })
 	// 页面可见时才走倒计时，切走时停止，节省性能
 	onShow(() => { startTimer() })
 	onHide(() => { clearInterval(timer) })
@@ -256,8 +283,10 @@
 	.nav-calendar-icon { width: 36rpx; height: 36rpx; }
 	.status-text { font-size: 26rpx; font-weight: 700; color: $v2-text; }
 	.note { margin-top: 24rpx; text-align: center; font-size: 22rpx; color: $v2-text-3; }
-	.days { flex-direction: row; justify-content: space-between; align-items: center; padding: 0 32rpx; height: 140rpx; }
-	.dchip { width: 104rpx; height: 112rpx; border-radius: 16rpx; background-color: $v2-card; align-items: center; justify-content: center; }
+	.days { height: 140rpx; }
+	.days-track { flex-direction: row; align-items: center; height: 140rpx; padding: 0 32rpx; }
+	.dchip-dot { position: absolute; bottom: 8rpx; width: 8rpx; height: 8rpx; border-radius: 4rpx; background-color: $v2-price; }
+	.dchip { flex-shrink: 0; margin-right: 12rpx; width: 104rpx; height: 112rpx; border-radius: 16rpx; background-color: $v2-card; align-items: center; justify-content: center; }
 	.dchip-on { background-color: $v3-black; }
 	.dchip-week { font-size: 20rpx; color: $v2-text-3; }
 	.dchip-week-on { color: $v2-white-80; }
