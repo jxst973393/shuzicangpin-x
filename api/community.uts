@@ -71,13 +71,14 @@ export function toPost(item: any): Post {
 	} as Post
 }
 
-// 公共帖子列表（2026-11-16 新版接口）：GET /api/post/list?keyword=&feed=&current=&size=&topicId=
+// 公共帖子列表（2026-11-16 新版接口）：GET /api/post/list?keyword=&feed=&sortBy=&current=&size=&topicId=
 // feed：all 全部 / follow 关注 / hot 最热；话题筛选和分页由服务端处理
 export async function getPublicPosts(keyword: string, feed: string, page: number, pageSize: number, topicId: string = ''): Promise<PageResult<Post>> {
 	const topicQuery = topicId == '' ? '' : `&topicId=${encodeURIComponent(topicId)}`
 	let raw: RawPage
 	try {
-		raw = rawPage(await get(`/api/post/list?keyword=${encodeURIComponent(keyword)}&feed=${feed}&current=${page}&size=${pageSize}${topicQuery}`, null))
+		// 参数补齐：keyword / feed / sortBy（1 时间 2 热度）/ current / size（与 topicPosts 文档一致，后端缺 sortBy 会报 500）
+		raw = rawPage(await get(`/api/post/list?keyword=${encodeURIComponent(keyword)}&feed=${feed}&sortBy=${feed == 'hot' ? 2 : 1}&current=${page}&size=${pageSize}${topicQuery}`, null))
 	} catch (e) {
 		// 兜底（2026-11-16 新版 feed 参数后端报 500）：全部 / 最热改用旧参数 sortBy（1 时间 2 热度）重试；关注无法兜底，原样抛出
 		if (feed == 'follow') throw e
