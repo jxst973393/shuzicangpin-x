@@ -5,41 +5,52 @@
 	<view v-if="show" class="mask" @click="close">
 		<view class="sheet" :style="{ paddingBottom: bottomPad + 'px' }" @click.stop="noop">
 			<view class="grip" />
-			<view class="head"><text class="title">{{ title }}</text><text class="close" @click="close">✕</text></view>
+			<view class="head">
+				<text class="title">{{ title }}</text>
+				<view class="close" @click="close"><image class="close-icon" src="/static/images/market/h04-close.svg" mode="aspectFit" /></view>
+			</view>
 			<view class="card">
 				<view class="goods">
 					<image class="img" :src="image" mode="aspectFill" />
 					<view class="goods-info">
 						<text class="name">{{ name }}</text>
-						<view v-if="serial != ''" class="serial-box"><text class="serial">⌗ {{ serial }}</text></view>
+						<view v-if="serial != ''" class="serial-box"><image class="serial-icon" src="/static/images/market/h04-chain.svg" mode="aspectFit" /><text class="serial">{{ serial }}</text></view>
 					</view>
 				</view>
 				<view class="row"><text class="label">价格</text><text class="price">¥{{ price }}</text></view>
 				<view class="row" @click="toCoupon">
 					<text class="label">优惠券</text>
-					<text class="coupon">{{ couponCount > 0 ? `${couponCount}张优惠券未使用` : '暂无可用' }} ›</text>
+					<view class="coupon-row">
+						<text class="coupon">{{ couponCount > 0 ? `本单不支持用券 · 账户有 ${couponCount} 张` : '本单不支持用券' }}</text>
+						<image class="coupon-arrow" src="/static/images/market/h14-arrow.svg" mode="aspectFit" />
+					</view>
 				</view>
 			</view>
 
 			<view class="card">
 				<view v-for="w in wallets" :key="w.provider" :class="provider == w.provider && w.accountStatus == 1 ? 'pay pay-on' : 'pay'" @click="pick(w)">
-					<view :class="w.provider == platform ? 'pay-icon pay-icon-red' : 'pay-icon pay-icon-blue'"><text class="pay-icon-text">{{ w.name.substring(0, 1) }}</text></view>
+					<view class="pay-icon">
+						<image v-if="w.provider != platform" class="wallet-icon" src="/static/images/market/h04-wallet.svg" mode="aspectFit" />
+						<text v-else class="pay-link">{{ w.name.substring(0, 1) }}</text>
+					</view>
 					<text :class="w.accountStatus == 1 ? 'pay-name' : 'pay-name pay-name-off'">{{ w.name }}</text>
-					<view v-if="w.accountStatus == 1" :class="provider == w.provider ? 'radio radio-on' : 'radio'"><text v-if="provider == w.provider" class="radio-mark">✓</text></view>
+					<image v-if="w.accountStatus == 1" class="radio" :src="provider == w.provider ? '/static/images/market/h04-radio.svg' : '/static/images/market/h14-unselected.svg'" mode="aspectFit" />
 					<text v-else class="pay-link">{{ w.accountStatus == 0 ? '去开通 ›' : '暂不可用' }}</text>
 				</view>
 				<text v-if="loading" class="loading">正在获取支付方式…</text>
+				<text v-else-if="wallets.length == 0" class="loading" @click="load">未获取到支付方式，点击重试</text>
 				<text class="pay-tip">下单后跳转汇付页面完成付款；平台钱包仅用于积分兑换</text>
 			</view>
 
 			<view class="agree" @click="agreed = !agreed">
-				<view :class="agreed ? 'check check-on' : 'check'"><text v-if="agreed" class="check-mark">✓</text></view>
-				<text class="agree-text">点击继续，即表示你同意我们的</text>
-				<text class="agree-link" @click.stop="openPolicy('terms')">服务条款</text>
+				<image v-if="agreed" class="check-icon" src="/static/images/market/h14-checked.svg" mode="aspectFit" />
+				<view v-else class="check" />
+				<text class="agree-text">我已阅读并同意</text>
+				<text class="agree-link" @click.stop="openPolicy('terms')">《服务条款》</text>
 				<text class="agree-text">和</text>
-				<text class="agree-link" @click.stop="openPolicy('privacy')">隐私政策</text>
+				<text class="agree-link" @click.stop="openPolicy('privacy')">《隐私政策》</text>
 			</view>
-			<view :class="submitting ? 'btn btn-disabled' : 'btn'" @click="submit"><text class="btn-text">{{ submitting ? '提交中…' : `确认支付 · ¥${price}` }}</text></view>
+			<view :class="buttonDisabled ? 'btn btn-disabled' : 'btn'" @click="submit"><text class="btn-text">{{ buttonText }}</text></view>
 		</view>
 	</view>
 </template>
@@ -71,16 +82,28 @@
 	const loading = ref(false)
 	const agreed = ref(true)
 	const couponCount = ref(0)
+	const canOpenWallet = computed((): boolean => wallets.value.some((w: Wallet): boolean => w.accountStatus == 0))
+	const buttonDisabled = computed((): boolean => props.submitting || loading.value || (provider.value == 0 && !canOpenWallet.value))
+	const buttonText = computed((): string => {
+		if (props.submitting) return '提交中…'
+		if (loading.value) return '正在获取支付方式…'
+		if (provider.value != 0) return `确认支付 · ¥${props.price}`
+		return canOpenWallet.value ? '去开通汇付钱包' : '暂无可用支付方式'
+	})
 
 	// 加载钱包（默认选第一个已开通的）和可用券数
 	async function load(): Promise<void> {
+		if (loading.value) return
 		loading.value = true
 		try {
 			wallets.value = await getPayWallets()
-			const opened = wallets.value.find((w: Wallet): boolean => w.accountStatus == 1)
-			if (opened != null && provider.value == 0) provider.value = opened.provider
-		} catch (e) {}
-		loading.value = false
+			const opened = wallets.value.find((w: Wallet): boolean => w.accountStatus == 1 && w.provider == provider.value)
+				?? wallets.value.find((w: Wallet): boolean => w.accountStatus == 1)
+			provider.value = opened?.provider ?? 0
+		} catch (e) {
+			wallets.value = []
+			provider.value = 0
+		} finally { loading.value = false }
 		try {
 			const list: Coupon[] = await getCoupons('unused')
 			couponCount.value = list.length
@@ -112,7 +135,7 @@
 
 	// 提交
 	const submit = () => {
-		if (props.submitting) return
+		if (buttonDisabled.value) return
 		if (provider.value == 0) { uni.showModal({ title: '提示', content: '购买需要使用汇付钱包支付，请先开通', confirmText: '去开通', success: (res) => { if (res.confirm) toWallet() } }); return }
 		if (!agreed.value) { uni.showToast({ title: '请先同意服务条款和隐私政策', icon: 'none' }); return }
 		emit('confirm', provider.value)
@@ -124,43 +147,42 @@
 
 <style lang="scss">
 	.mask { position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 300; background-color: $color-sheet-mask; justify-content: flex-end; }
-	.sheet { background-color: $v2-card; border-top-left-radius: $v2-radius-lg; border-top-right-radius: $v2-radius-lg; padding: 30rpx 18rpx 0; }
-	.title { font-size: $font-md; font-weight: 700; color: $color-text; margin-left: 6rpx; }
-	.card { margin-top: 20rpx; padding: 20rpx 22rpx; border-radius: $radius-lg; background-color: $color-bg-page; }
-	.goods { flex-direction: row; align-items: center; padding-bottom: 16rpx; }
-	.img { width: 120rpx; height: 120rpx; border-radius: $radius-sm; }
-	.goods-info { flex: 1; margin-left: 18rpx; }
-	.name { font-size: $font-md; color: $color-text; }
-	.serial { padding: 2rpx 12rpx; border-radius: $radius-pill; border: 1rpx solid $v2-gold-light; background-color: $v2-gold-bg; font-size: 20rpx; color: $v3-wallet-text; }
-	.row { flex-direction: row; align-items: center; justify-content: space-between; height: 60rpx; }
-	.label { font-size: $font-base; color: $color-text; }
-	.price { font-size: $font-xl; color: $color-text; }
-	.coupon { font-size: $font-sm; color: $color-primary; }
-	.pay { flex-direction: row; align-items: center; height: 96rpx; padding: 0 20rpx; margin-bottom: 12rpx; border-radius: $v2-radius-card; border: 2rpx solid $v2-line; }
-	.pay-icon { width: 52rpx; height: 52rpx; border-radius: $radius-sm; align-items: center; justify-content: center; }
-	.pay-icon-red { background-color: $color-primary; }
-	.pay-icon-blue { background-color: $color-wallet-huifu-start; }
-	.pay-icon-text { font-size: $font-sm; color: $color-white; }
-	.pay-name { flex: 1; margin-left: 20rpx; font-size: $font-base; color: $color-text; }
-	.pay-name-off { color: $color-text-4; }
-	.pay-link { font-size: $font-sm; color: $color-primary; }
-	.radio { width: 36rpx; height: 36rpx; border-radius: 18rpx; border: 2rpx solid $color-border; align-items: center; justify-content: center; }
-	.radio-on { background-color: $color-text; border-color: $color-text; }
-	.radio-mark { font-size: 22rpx; color: $color-white; }
-	.pay-tip { padding-top: 6rpx; font-size: 22rpx; color: $color-text-4; }
-	.loading { height: 80rpx; line-height: 80rpx; font-size: $font-sm; color: $color-text-4; }
-	.agree { margin-top: 24rpx; flex-direction: row; align-items: center; justify-content: center; }
-	.check { width: 26rpx; height: 26rpx; border: 1rpx solid $v2-text; border-radius: 4rpx; align-items: center; justify-content: center; margin-right: 8rpx; }
-	.check-on { background-color: $v3-black; }
-	.check-mark { font-size: 18rpx; color: $color-white; }
-	.agree-text { font-size: 22rpx; color: $color-text-3; }
-	.agree-link { font-size: 22rpx; color: $v2-gold; }
-	.btn { margin-top: 20rpx; height: 96rpx; border-radius: $radius-pill; background-color: $v3-black; align-items: center; justify-content: center; }
+	.sheet { background-color: $v4-home-bg; border-top-left-radius: 32rpx; border-top-right-radius: 32rpx; padding: 16rpx 32rpx 0; }
+	.grip { align-self: center; width: 72rpx; height: 8rpx; border-radius: 4rpx; background-color: #E5E7EB; }
+	.head { flex-direction: row; justify-content: space-between; align-items: center; margin-top: 16rpx; }
+	.title { font-size: 32rpx; font-weight: 500; color: $v3-navy; }
+	.close { padding: 4rpx 0 4rpx 12rpx; }
+	.close-icon { width: 44rpx; height: 44rpx; }
+	.card { margin-top: 24rpx; padding: 28rpx; border-radius: 24rpx; background-color: $v2-card; }
+	.goods { flex-direction: row; align-items: center; padding-bottom: 20rpx; margin-bottom: 12rpx; border-bottom: 2rpx solid #F3F4F6; }
+	.img { width: 168rpx; height: 168rpx; border-radius: 20rpx; }
+	.goods-info { flex: 1; margin-left: 24rpx; }
+	.name { font-size: 32rpx; font-weight: 500; color: $v3-navy; }
+	.serial-box { align-self: flex-start; flex-direction: row; align-items: center; height: 36rpx; margin-top: 16rpx; padding: 0 8rpx; border-radius: $radius-pill; border: 1.5rpx solid $v4-serial-border; background-color: $v4-serial-bg; }
+	.serial-icon { width: 24rpx; height: 24rpx; margin-right: 4rpx; }
+	.serial { font-size: 20rpx; color: $v4-serial-text; }
+	.row { flex-direction: row; align-items: center; justify-content: space-between; min-height: 46rpx; }
+	.label { font-size: 24rpx; color: $v2-text-2; }
+	.price { font-size: 32rpx; font-weight: 600; color: $v3-navy; }
+	.coupon-row { flex-direction: row; align-items: center; }
+	.coupon { font-size: 24rpx; color: $v2-text-3; }
+	.coupon-arrow { width: 28rpx; height: 28rpx; margin-left: 12rpx; }
+	.pay { flex-direction: row; align-items: center; min-height: 120rpx; padding: 20rpx 24rpx; margin-bottom: 16rpx; border-radius: 16rpx; border: 2rpx solid #E5E7EB; }
+	.pay-on { border-color: $v3-black; }
+	.pay-icon { width: 64rpx; height: 64rpx; border-radius: 16rpx; background-color: $v3-wallet-bg; align-items: center; justify-content: center; }
+	.wallet-icon { width: 36rpx; height: 36rpx; }
+	.pay-name { flex: 1; margin-left: 24rpx; font-size: 28rpx; font-weight: 500; color: $v3-navy; }
+	.pay-name-off { color: $v2-text-3; }
+	.pay-link { font-size: 24rpx; color: $v2-gold; }
+	.radio { width: 40rpx; height: 40rpx; }
+	.pay-tip { font-size: 22rpx; line-height: 32rpx; color: $v2-text-3; }
+	.loading { height: 80rpx; line-height: 80rpx; font-size: $font-sm; color: $v2-text-3; }
+	.agree { margin-top: 24rpx; flex-direction: row; flex-wrap: wrap; align-items: center; padding-left: 4rpx; }
+	.check { width: 22rpx; height: 22rpx; margin: 0 17rpx 0 5rpx; border: 2rpx solid #E5E7EB; border-radius: 4rpx; }
+	.check-icon { width: 32rpx; height: 32rpx; margin-right: 12rpx; }
+	.agree-text { font-size: 24rpx; line-height: 34rpx; color: $v2-text-2; }
+	.agree-link { font-size: 24rpx; line-height: 34rpx; color: $v2-gold; }
+	.btn { margin-top: 24rpx; height: 88rpx; border-radius: $radius-pill; background-color: $v3-black; align-items: center; justify-content: center; }
 	.btn-disabled { background-color: $color-disabled; }
-	.btn-text { font-size: $font-md; color: $color-white; }
-	.grip { align-self: center; width: 72rpx; height: 8rpx; border-radius: 4rpx; background-color: $v2-line; margin-bottom: 12rpx; }
-	.head { flex-direction: row; justify-content: space-between; align-items: center; margin-bottom: 8rpx; }
-	.close { font-size: 30rpx; color: $v2-text-3; padding: 6rpx; }
-	.serial-box { margin-top: 10rpx; flex-direction: row; }
-	.pay-on { border: 2rpx solid $v3-black; border-radius: $v2-radius-card; }
+	.btn-text { font-size: 32rpx; font-weight: 500; color: $color-white; }
 </style>

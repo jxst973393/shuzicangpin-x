@@ -3,60 +3,151 @@
 	     明细（数量、实付金额 / 使用文脉、交付方式、订单来源、当前状态）、底部 继续浏览 / 查看本笔订单（文脉兑换为 查看积分记录）
 	     参数（都可选，均需 encodeURIComponent）：kind（pay 支付 / exchange 文脉兑换 / consign 寄售已发布 / sell 出售成功，v4 藏品集市与市场-24 / 29；transfer 转赠已完成，v4 转赠-08，另传 from、to、hash；rights 权益兑换申请已提交，v4 权益与服务-05）、title、desc、name、image、serial、qty、amount、delivery、source、state、orderUrl
 	     入口：实物订单余额支付成功、文脉兑换成功等 -->
-	<view class="page">
-		<view class="nav" :style="{ paddingTop: statusBarHeight + 'px' }">
+	<view v-if="kind == 'rights'" class="rights-page">
+		<view class="rights-nav" :style="{ paddingTop: statusBarHeight + 'px' }">
+			<view class="rights-back" @click="back"><image class="back-img" src="/static/images/common/icon-back.png" mode="aspectFit" /></view>
+			<text class="rights-nav-title">权益兑换记录</text>
+		</view>
+		<scroll-view class="rights-scroll" direction="vertical">
+			<view class="rights-intro">
+				<text class="rights-title">{{ title }}</text>
+				<text v-if="desc != ''" class="desc">{{ desc }}</text>
+			</view>
+			<view v-if="name != ''" class="rights-card rights-goods">
+				<image v-if="image != ''" class="rights-goods-img" :src="image" mode="aspectFill" />
+				<view class="goods-info">
+					<text class="goods-name">{{ name }} · 实物权益</text>
+					<view v-if="serial != ''" class="rights-serial">
+						<image class="rights-chain" src="/static/images/exchange/chain.svg" mode="aspectFit" />
+						<text class="rights-serial-text">{{ serial }}</text>
+					</view>
+				</view>
+			</view>
+			<view v-if="rows.length > 0" class="rights-card">
+				<view v-for="r in rows" :key="r.label" class="rights-row">
+					<text class="row-label">{{ r.label }}</text>
+					<text class="rights-value">{{ r.value }}</text>
+				</view>
+			</view>
+			<view v-if="rightsOrderRows.length > 0" class="rights-card">
+				<text class="rights-section">订单信息</text>
+				<view v-for="r in rightsOrderRows" :key="r.label" class="rights-row">
+					<text class="row-label">{{ r.label }}</text>
+					<text class="rights-value">{{ r.value }}</text>
+				</view>
+			</view>
+		</scroll-view>
+		<view class="rights-actions" :style="{ paddingBottom: rightsBottomPad + 'px' }">
+			<view class="btn btn-light rights-button" @click="toBrowse"><text class="rights-button-text rights-button-text-dark">订单说明</text></view>
+			<view class="btn btn-dark rights-button" @click="toOrder"><text class="rights-button-text">回我的藏品</text></view>
+		</view>
+	</view>
+	<view v-else-if="kind == 'pay' || kind == 'exchange' || tradeSuccess" class="success-page">
+		<view class="success-glow" />
+		<view class="success-nav" :style="{ paddingTop: statusBarHeight + 'px' }">
+			<view class="success-back" @click="back"><image class="back-img" src="/static/images/common/icon-back.png" mode="aspectFit" /></view>
+		</view>
+		<scroll-view class="success-scroll" direction="vertical">
+			<view class="success-head">
+				<view class="success-badge"><image class="success-icon" src="/static/images/order/success-check.svg" mode="aspectFit" /></view>
+				<text class="success-title">{{ title }}</text>
+				<text v-if="desc != ''" class="success-desc">{{ desc }}</text>
+			</view>
+			<view v-if="name != '' || rows.length > 0" class="success-card">
+				<view v-if="kind == 'marketBatch'" class="batch-summary">
+					<text class="success-name">藏品{{ quantity != '' ? `（${quantity}）` : '' }}</text>
+					<text v-if="name != ''" class="batch-summary-name">{{ name }}</text>
+				</view>
+				<view v-else-if="name != ''" :class="rows.length > 0 ? 'success-goods success-goods-line' : 'success-goods'">
+					<image v-if="image != ''" class="success-cover" :src="image" mode="aspectFill" />
+					<view :class="image != '' ? 'success-info success-info-padded' : 'success-info'">
+						<text class="success-name">{{ name }}</text>
+						<view v-if="serial != ''" class="success-serial">
+							<image class="success-chain" src="/static/images/exchange/chain.svg" mode="aspectFit" />
+							<text class="success-serial-text">{{ serial }}</text>
+						</view>
+					</view>
+				</view>
+				<view v-for="r in rows" :key="r.label" class="success-row">
+					<text class="success-label">{{ r.label }}</text>
+					<text :class="r.strong ? 'success-value success-value-strong' : (r.gold ? (marketResult ? 'success-value row-green' : 'success-value success-value-gold') : 'success-value')">{{ r.value }}</text>
+				</view>
+			</view>
+			<view class="success-actions">
+				<view v-if="marketResult" :class="kind == 'marketSingle' ? 'btn btn-light success-btn success-btn-wide' : 'btn btn-light success-btn'" @click="toMarket">
+					<text class="success-btn-text success-btn-ink">{{ kind == 'marketSingle' ? '前往集市' : '继续浏览' }}</text>
+				</view>
+				<view v-else class="btn btn-light success-btn" @click="toBrowse">
+					<text class="success-btn-text success-btn-ink">{{ kind == 'consign' ? '回我的藏品' : '继续浏览' }}</text>
+				</view>
+				<view v-if="kind != 'marketSingle'" class="btn btn-dark success-btn" @click="toOrder">
+					<text class="success-btn-text">{{ kind == 'exchange' ? '查看积分记录' : (kind == 'consign' ? '管理本次寄售' : '查看本笔订单') }}</text>
+				</view>
+			</view>
+		</scroll-view>
+	</view>
+	<view v-else :class="kind == 'transfer' ? 'page-transfer' : 'page'">
+		<view v-if="kind == 'transfer'" class="transfer-glow" />
+		<view :class="kind == 'transfer' ? 'nav nav-transfer' : 'nav'" :style="kind == 'transfer' ? { marginTop: statusBarHeight + 'px' } : { paddingTop: statusBarHeight + 'px' }">
 			<view class="back" @click="back"><image class="back-img" src="/static/images/common/icon-back.png" mode="aspectFit" /></view>
 		</view>
 
-		<view :class="marketResult ? 'head head-market' : 'head'">
-			<view class="check"><text :class="marketResult ? 'check-text check-gold' : 'check-text'">✓</text></view>
-			<text class="title">{{ title }}</text>
+		<view :class="kind == 'transfer' ? 'head head-transfer' : 'head'">
+			<view :class="kind == 'transfer' ? 'check check-transfer' : 'check'">
+				<image v-if="kind == 'transfer'" class="transfer-check-icon" src="/static/images/collection/transfer-success.svg" mode="aspectFit" />
+				<text v-else class="check-text">✓</text>
+			</view>
+			<text :class="kind == 'transfer' ? 'title title-transfer' : 'title'">{{ title }}</text>
 			<text v-if="desc != ''" class="desc">{{ desc }}</text>
 		</view>
 
-		<view class="card">
+		<view :class="kind == 'transfer' ? 'card card-transfer' : 'card'">
 			<view v-if="name != ''" class="goods">
-				<image v-if="image != ''" class="goods-img" :src="image" mode="aspectFill" />
+				<image v-if="image != ''" :class="kind == 'transfer' ? 'goods-img goods-img-transfer' : 'goods-img'" :src="image" mode="aspectFill" />
 				<view class="goods-info">
 					<text class="goods-name">{{ name }}</text>
-					<view v-if="serial != ''" class="serial"><text class="serial-text">⌗ {{ serial }}</text></view>
+					<view v-if="serial != '' && kind == 'transfer'" class="transfer-serial"><image class="transfer-serial-icon" src="/static/images/market/h04-chain.svg" mode="aspectFit" /><text class="transfer-serial-text">{{ serial }}</text></view>
+					<view v-else-if="serial != ''" class="serial"><text class="serial-text">⌗ {{ serial }}</text></view>
 				</view>
 			</view>
-			<view v-for="r in rows" :key="r.label" class="row">
+			<view v-for="r in rows" :key="r.label" :class="kind == 'transfer' ? 'row row-transfer' : 'row'">
 				<text class="row-label">{{ r.label }}</text>
-				<text :class="r.strong ? 'row-value row-strong' : (r.gold ? (marketResult ? 'row-value row-green' : 'row-value row-gold') : 'row-value')">{{ r.value }}</text>
+				<text :class="r.strong ? 'row-value row-strong' : (r.gold ? 'row-value row-gold' : 'row-value')">{{ r.value }}</text>
 			</view>
 		</view>
 		<!-- 转赠完成提示（v4 转赠-08） -->
-		<text v-if="kind == 'transfer'" class="tip">ⓘ 本次转赠不可撤销，你将不能再对该编号寄售、提货或兑换</text>
-
-		<view v-if="marketResult" class="btns btns-market">
-			<view class="btn btn-light" @click="toMarket"><text class="btn-text btn-text-dark">{{ kind == 'marketSingle' ? '前往集市' : '继续浏览' }}</text></view>
-			<view v-if="kind == 'marketBatch'" class="btn btn-dark" @click="toOrder"><text class="btn-text">查看本笔订单</text></view>
+		<view v-if="kind == 'transfer'" class="transfer-tip">
+			<image class="transfer-tip-icon" src="/static/images/collection/transfer-info.svg" mode="aspectFit" />
+			<text class="transfer-tip-text">本次转赠不可撤销，你将不能再对该编号寄售、提货或兑换</text>
 		</view>
-		<view v-else class="btns">
-			<view class="btn btn-light" @click="toBrowse"><text class="btn-text btn-text-dark">{{ kind == 'rights' ? '订单说明' : kind == 'transfer' ? '回我的' : kind == 'consign' ? '回我的藏品' : (kind == 'sell' ? '返回求购列表' : (kind == 'post' ? '回本人主页' : '继续浏览')) }}</text></view>
-			<view class="btn btn-dark" @click="toOrder"><text class="btn-text">{{ kind == 'rights' ? '回我的藏品' : kind == 'transfer' ? '查看转赠记录' : kind == 'exchange' ? '查看积分记录' : (kind == 'consign' ? '管理本次寄售' : (kind == 'sell' ? '我的记录' : (kind == 'post' ? '查看新动态' : '查看本笔订单'))) }}</text></view>
+
+		<view :class="kind == 'transfer' ? 'btns btns-transfer' : 'btns'">
+			<view class="btn btn-light" @click="toBrowse"><text class="btn-text btn-text-dark">{{ kind == 'transfer' ? '回我的' : kind == 'consign' ? '回我的藏品' : (kind == 'sell' ? '返回求购列表' : (kind == 'post' ? '回本人主页' : '继续浏览')) }}</text></view>
+			<view class="btn btn-dark" @click="toOrder"><text class="btn-text">{{ kind == 'transfer' ? '查看转赠记录' : kind == 'exchange' ? '查看积分记录' : (kind == 'consign' ? '管理本次寄售' : (kind == 'sell' ? '我的记录' : (kind == 'post' ? '查看新动态' : '查看本笔订单'))) }}</text></view>
 		</view>
 	</view>
 </template>
 
 <script setup lang="uts">
-	import { statusBarTop } from '@/utils/device.uts'
+	import { SAFE_BOTTOM, rpx, statusBarTop } from '@/utils/device.uts'
 
 	// 明细行（strong 加粗金额、gold 金色状态）
 	type ResultRow = { label: string, value: string, strong: boolean, gold: boolean }
 
 	const statusBarHeight = statusBarTop()
+	const rightsBottomPad = SAFE_BOTTOM + rpx(16)
 	const kind = ref('pay')
 	const marketResult = computed((): boolean => kind.value == 'marketSingle' || kind.value == 'marketBatch')
+	const tradeSuccess = computed((): boolean => marketResult.value || kind.value == 'consign')
 	const toMarket = () => { uni.redirectTo({ url: '/pages/market/index' }) }
 	const title = ref('支付成功')
 	const desc = ref('')
 	const name = ref('')
 	const image = ref('')
 	const serial = ref('')
+	const quantity = ref('')
 	const rows = ref<ResultRow[]>([])
+	const rightsOrderRows = ref<ResultRow[]>([])
 	let orderUrl = ''
 
 	// 返回上一页（没有上一页时回商城）
@@ -95,7 +186,8 @@
 		const k = kind.value
 		title.value = param(options, 'title') != '' ? param(options, 'title') : (isExchange ? '兑换完成' : (k == 'consign' ? '寄售已发布' : (k == 'sell' ? '出售成功' : (k == 'post' ? '发布成功' : (k == 'transfer' ? '转赠已完成' : (k == 'rights' ? '兑换申请已提交' : '支付成功'))))))
 		desc.value = param(options, 'desc')
-		if (marketResult.value) desc.value = '数字藏品已交付至你的藏品库'
+		quantity.value = param(options, 'qty')
+		if (marketResult.value) desc.value = k == 'marketBatch' && quantity.value != '' ? `本次批量购买 ${quantity.value}数字藏品` : '数字藏品订单已完成'
 		if (k == 'rights' && desc.value == '') desc.value = '请以订单中的支付和发货状态为准'
 		if (k == 'transfer' && desc.value == '') desc.value = `藏品已转入${param(options, 'to')}的藏品库`
 		name.value = param(options, 'name')
@@ -103,12 +195,19 @@
 		serial.value = param(options, 'serial')
 		orderUrl = param(options, 'orderUrl')
 		const list: ResultRow[] = [
-			{ label: '数量', value: param(options, 'qty'), strong: false, gold: false },
+			{ label: '数量', value: k == 'marketBatch' ? '' : quantity.value, strong: false, gold: false },
 			{ label: isExchange ? '使用文脉' : (k == 'consign' ? '挂牌价格' : (k == 'sell' ? '成交金额' : '实付金额')), value: param(options, 'amount'), strong: true, gold: false },
 			{ label: k == 'post' ? '可见范围' : '交付方式', value: marketResult.value ? '数字寄存' : param(options, 'delivery'), strong: false, gold: false },
 			{ label: k == 'post' ? '话题' : '订单来源', value: marketResult.value ? (k == 'marketBatch' ? '二级批量购买' : '二级单件购买') : param(options, 'source'), strong: false, gold: false },
 			{ label: '当前状态', value: marketResult.value ? '已完成' : param(options, 'state'), strong: false, gold: true }
 		]
+		if (k == 'consign') {
+			list.splice(0, list.length)
+			list.push({ label: '挂牌价格', value: param(options, 'amount'), strong: true, gold: false } as ResultRow)
+			list.push({ label: '平台及版权费用', value: '按已确认规则结算', strong: false, gold: false } as ResultRow)
+			list.push({ label: '挂牌状态', value: param(options, 'state'), strong: false, gold: true } as ResultRow)
+			list.push({ label: '操作范围', value: '未成交前可取消挂售', strong: false, gold: false } as ResultRow)
+		}
 		// 转赠完成（v4 转赠-08）：转出人 / 接收人 / 转赠时间 / 链上存证 / 当前状态
 		if (k == 'transfer') {
 
@@ -123,7 +222,11 @@
 		if (k == 'rights') {
 			list.splice(0, list.length)
 			list.push({ label: '本次邮费', value: param(options, 'amount'), strong: false, gold: false } as ResultRow)
-			list.push({ label: '收货地址', value: param(options, 'delivery'), strong: false, gold: false } as ResultRow)
+			const orderRows: ResultRow[] = [
+				{ label: '兑换编号', value: param(options, 'orderNo'), strong: false, gold: false },
+				{ label: '收货地址', value: param(options, 'delivery'), strong: false, gold: false }
+			]
+			rightsOrderRows.value = orderRows.filter((r: ResultRow): boolean => r.value != '')
 		}
 		rows.value = list.filter((r: ResultRow): boolean => r.value != '')
 	})
@@ -136,9 +239,7 @@
 	.back-img { width: 30rpx; height: 42rpx; }
 	.head { align-items: center; padding: 72rpx 32rpx 40rpx; }
 	.check { width: 104rpx; height: 104rpx; border-radius: 52rpx; background-color: $v3-black; align-items: center; justify-content: center; }
-	.head-market { padding-top: 28rpx; }
 	.check-text { font-size: 48rpx; color: $color-white; font-weight: 700; }
-	.check-gold { color: $v2-gold-light; }
 	.row-green { color: $v4-ok-text; }
 	.title { margin-top: 32rpx; font-size: 36rpx; font-weight: 700; color: $v2-text; }
 	.desc { margin-top: 12rpx; font-size: 24rpx; color: $v2-text-2; }
@@ -155,11 +256,78 @@
 	.row-strong { font-size: 30rpx; font-weight: 700; }
 	.row-gold { color: $v2-gold; }
 	.btns { flex-direction: row; margin: 40rpx 24rpx 0; }
-	.btns-market { margin-top: 48rpx; }
-	.tip { margin: 24rpx 32rpx 0; font-size: 22rpx; color: $v2-text-3; }
 	.btn { flex: 1; height: 92rpx; border-radius: $radius-pill; align-items: center; justify-content: center; }
 	.btn-light { margin-right: 20rpx; background-color: $v2-card; border: 1rpx solid $v2-line; }
 	.btn-dark { background-color: $v3-black; }
 	.btn-text { font-size: 30rpx; font-weight: 700; color: $color-white; }
 	.btn-text-dark { color: $v2-text; }
+	.success-page { flex: 1; background-color: #f8f8f7; }
+	.success-glow { position: absolute; top: 0; left: 0; right: 0; height: 680rpx; background-image: linear-gradient(to bottom, #fcebd1, #f8f8f7); }
+	.success-nav { flex-direction: row; }
+	.success-back { width: 110rpx; height: 88rpx; align-items: center; justify-content: center; }
+	.success-scroll { flex: 1; }
+	.success-head { align-items: center; margin: 16rpx 32rpx 32rpx; }
+	.success-badge { width: 128rpx; height: 128rpx; border-radius: 64rpx; align-items: center; justify-content: center; background-color: $v3-black; }
+	.success-icon { width: 64rpx; height: 64rpx; }
+	.success-title { margin-top: 32rpx; font-size: 40rpx; font-weight: 500; color: #111827; }
+	.success-desc { margin-top: 8rpx; font-size: 24rpx; color: #666666; text-align: center; }
+	.success-card { margin: 0 32rpx; padding: 32rpx; border-radius: 24rpx; background-color: $v2-card; border-bottom: 1rpx solid #eeeeeb; }
+	.success-goods { flex-direction: row; align-items: center; }
+	.success-goods-line { padding-bottom: 24rpx; margin-bottom: 12rpx; border-bottom: 1rpx solid #f3f4f6; }
+	.success-cover { width: 112rpx; height: 112rpx; border-radius: 16rpx; background-color: $v3-tile-bg; }
+	.success-info { flex: 1; }
+	.success-info-padded { margin-left: 24rpx; }
+	.success-name { font-size: 28rpx; font-weight: 500; color: #111827; }
+	.success-serial { align-self: flex-start; margin-top: 8rpx; flex-direction: row; align-items: center; padding: 0 8rpx; height: 36rpx; border-radius: 18rpx; border: 1rpx solid #b38947; background-color: #fffdf9; }
+	.success-chain { width: 24rpx; height: 24rpx; margin-right: 4rpx; }
+	.success-serial-text { font-size: 22rpx; color: #66382b; }
+	.success-row { flex-direction: row; align-items: center; justify-content: space-between; min-height: 60rpx; }
+	.success-label { font-size: 24rpx; color: #666666; }
+	.success-value { flex: 1; margin-left: 24rpx; text-align: right; font-size: 24rpx; color: #111827; }
+	.success-value-strong { font-size: 30rpx; font-weight: 700; }
+	.success-value-gold { color: $v2-gold; }
+	.success-actions { flex-direction: row; margin: 48rpx 32rpx 32rpx; }
+	.success-btn { height: 88rpx; }
+	.success-btn-wide { margin-right: 0; }
+	.success-btn-text { font-size: 32rpx; font-weight: 500; color: $color-white; }
+	.success-btn-ink { color: #111827; }
+	.batch-summary { padding-bottom: 24rpx; margin-bottom: 12rpx; border-bottom: 1rpx solid #f3f4f6; }
+	.batch-summary-name { margin-top: 20rpx; font-size: 28rpx; color: #111827; }
+	.rights-page { flex: 1; background-image: linear-gradient(to bottom, #fcebd1, #f8f8f7); }
+	.rights-nav { flex-direction: row; align-items: center; }
+	.rights-back { width: 96rpx; height: 88rpx; align-items: center; justify-content: center; }
+	.rights-nav-title { font-size: 32rpx; font-weight: 500; color: #111827; }
+	.rights-scroll { flex: 1; }
+	.rights-intro { margin: 36rpx 40rpx 40rpx; }
+	.rights-title { font-size: 40rpx; font-weight: 500; color: #111827; }
+	.rights-card { margin: 0 32rpx 24rpx; padding: 32rpx; border-radius: 24rpx; background-color: $v2-card; }
+	.rights-goods { flex-direction: row; align-items: center; }
+	.rights-goods-img { width: 112rpx; height: 112rpx; border-radius: 16rpx; background-color: $v2-line; }
+	.rights-serial { margin-top: 8rpx; align-self: flex-start; flex-direction: row; align-items: center; padding: 0 8rpx; height: 36rpx; border-radius: 18rpx; border: 1rpx solid #b38947; background-color: #fffdf9; }
+	.rights-chain { width: 24rpx; height: 24rpx; margin-right: 4rpx; }
+	.rights-serial-text { font-size: 22rpx; color: #66382b; }
+	.rights-section { margin-bottom: 8rpx; font-size: 32rpx; font-weight: 500; color: #111827; }
+	.rights-row { flex-direction: row; align-items: flex-start; justify-content: space-between; padding: 12rpx 0; }
+	.rights-value { flex: 1; margin-left: 24rpx; font-size: 24rpx; color: #111827; text-align: right; }
+	.rights-actions { flex-direction: row; padding: 20rpx 32rpx 0; background-color: $v2-card; border-top: 1rpx solid $v2-line; }
+	.rights-button { height: 88rpx; }
+	.rights-button-text { font-size: 32rpx; font-weight: 500; color: $color-white; }
+	.rights-button-text-dark { color: #111827; }
+	.page-transfer { flex: 1; background-color: $v4-home-bg; padding-bottom: 60rpx; }
+	.transfer-glow { position: absolute; top: 0; left: 0; right: 0; height: 720rpx; background-image: linear-gradient(to bottom, #FDECD3, $v4-home-bg); }
+	.nav-transfer { position: relative; height: 100rpx; }
+	.head-transfer { padding: 16rpx 32rpx 32rpx; }
+	.check-transfer { width: 128rpx; height: 128rpx; border-radius: 64rpx; }
+	.transfer-check-icon { width: 64rpx; height: 64rpx; }
+	.title-transfer { margin-top: 32rpx; font-size: 40rpx; line-height: 56rpx; font-weight: 500; color: $v3-navy; }
+	.card-transfer { margin: 0 32rpx; padding: 32rpx; border-radius: 24rpx; }
+	.goods-img-transfer { width: 112rpx; height: 112rpx; border-radius: 16rpx; }
+	.transfer-serial { align-self: flex-start; margin-top: 6rpx; height: 36rpx; padding: 0 8rpx; flex-direction: row; align-items: center; border-radius: $radius-pill; border: 1.5rpx solid $v4-serial-border; background-color: $v4-serial-bg; }
+	.transfer-serial-icon { width: 24rpx; height: 24rpx; margin-right: 4rpx; }
+	.transfer-serial-text { font-size: 20rpx; color: $v4-serial-text; }
+	.row-transfer { height: 58rpx; }
+	.transfer-tip { margin: 32rpx 32rpx 0; flex-direction: row; align-items: flex-start; }
+	.transfer-tip-icon { width: 28rpx; height: 28rpx; margin-right: 12rpx; }
+	.transfer-tip-text { flex: 1; font-size: 24rpx; line-height: 34rpx; color: $v2-text-3; }
+	.btns-transfer { margin: 48rpx 32rpx 0; }
 </style>

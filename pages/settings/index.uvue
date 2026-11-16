@@ -1,25 +1,43 @@
 <template>
 	<!-- 设置（design/figma/v4 我的-24 / 34）：账户与安全 / 消息通知 / 隐私设置 / 通用设置；关于花藏 / 用户协议 / 隐私政策；底部「退出登录」（二次确认）。侧边栏「设置」进入 -->
 	<view class="page">
-		<page-nav title="设置" />
+		<page-nav title="设置" neutral />
 		<view class="group">
-			<setting-cell title="账户与安全" icon="/static/images/settings/icon-account.png" @select="go('/pages/settings/account')" />
-			<setting-cell title="消息通知" icon="/static/images/settings/icon-notify.png" @select="toNotify" />
-			<setting-cell title="隐私设置" icon="/static/images/settings/icon-privacy.png" @select="go('/pages/settings/privacy')" />
-			<setting-cell title="通用设置" icon="/static/images/settings/icon-general.png" :last="true" @select="go('/pages/settings/general')" />
+			<setting-cell compact title="账户与安全" @select="go('/pages/settings/account')" />
+			<setting-cell compact title="消息通知" @select="toNotify" />
+			<setting-cell compact title="隐私设置" @select="go('/pages/settings/privacy')" />
+			<setting-cell compact title="通用设置" :last="true" @select="go('/pages/settings/general')" />
 		</view>
 		<view class="group">
-			<setting-cell title="关于花藏" icon="/static/images/settings/icon-about.png" @select="go('/pages/settings/about')" />
-			<setting-cell title="用户协议" @select="go('/pages/common/agreement?type=terms')" />
-			<setting-cell title="隐私政策" :last="true" @select="go('/pages/common/agreement?type=privacy')" />
+			<setting-cell compact title="关于花藏" :value="version" @select="go('/pages/settings/about')" />
+			<setting-cell compact title="用户协议" @select="go('/pages/common/agreement?type=terms')" />
+			<setting-cell compact title="隐私政策" :last="true" @select="go('/pages/common/agreement?type=privacy')" />
 		</view>
-		<view v-if="loggedIn" class="logout" @click="onLogout"><text class="logout-text">退出登录</text></view>
+		<view v-if="loggedIn" class="footer" :style="{ paddingBottom: safeBottom + 'px' }">
+			<view class="logout" @click="showLogout = true"><text class="logout-text">退出登录</text></view>
+		</view>
+		<view v-if="showLogout" class="mask" @click="showLogout = false">
+			<view class="dialog" @click.stop="">
+				<text class="dialog-title">确认退出登录？</text>
+				<text class="dialog-note">退出后需重新登录才能查看订单、藏品与钱包</text>
+				<view class="dialog-actions">
+					<view class="dialog-button dialog-cancel" @click="showLogout = false"><text class="dialog-button-text">取消</text></view>
+					<view class="dialog-button dialog-confirm" @click="onLogout"><text class="dialog-button-text dialog-confirm-text">退出登录</text></view>
+				</view>
+			</view>
+		</view>
 	</view>
 </template>
 
 <script setup lang="uts">
 	import { authState } from '@/utils/auth.uts'
-	import { handleDrawerSelect } from '@/utils/drawer.uts'
+	import { finishLogout } from '@/utils/drawer.uts'
+	import { SAFE_BOTTOM } from '@/utils/device.uts'
+
+	const showLogout = ref(false)
+	const safeBottom = SAFE_BOTTOM
+	const appVersion = uni.getAppBaseInfo().appVersion ?? ''
+	const version = appVersion == '' ? '' : `v${appVersion}`
 
 	// 进入子页面
 	const go = (url: string) => { uni.navigateTo({ url: url }) }
@@ -28,7 +46,8 @@
 	const loggedIn = computed((): boolean => authState.token != '')
 	// 退出登录：二次确认后退出，回到「我的」
 	const onLogout = () => {
-		handleDrawerSelect('logout', () => { uni.switchTab({ url: '/pages/mine/index' }) })
+		showLogout.value = false
+		finishLogout(() => { uni.switchTab({ url: '/pages/mine/index' }) })
 	}
 
 	// 消息通知设置
@@ -37,8 +56,19 @@
 </script>
 
 <style lang="scss">
-	.page { background-color: $v2-bg; }
-	.group { margin: 20rpx 24rpx 0; background-color: $v2-card; border-radius: $v2-radius-lg; }
-	.logout { margin: 60rpx 24rpx 0; height: 92rpx; border-radius: $radius-pill; border: 1rpx solid $v2-line; background-color: $v2-card; align-items: center; justify-content: center; }
-	.logout-text { font-size: 30rpx; color: $v3-up; }
+	.page { flex: 1; background-color: $v4-home-bg; }
+	.group { margin: 24rpx 32rpx 0; background-color: $v2-card; border-radius: 24rpx; overflow: hidden; }
+	.footer { margin-top: auto; padding: 0 32rpx; }
+	.logout { height: 88rpx; border-radius: $radius-pill; border: 2rpx solid #e5e7eb; background-color: $v2-card; align-items: center; justify-content: center; }
+	.logout-text { font-size: 32rpx; color: #dc2626; }
+	.mask { position: fixed; left: 0; right: 0; top: 0; bottom: 0; z-index: 400; background-color: rgba(0, 0, 0, 0.35); align-items: center; justify-content: center; }
+	.dialog { width: 590rpx; padding: 44rpx 40rpx 40rpx; border-radius: 32rpx; background-color: #ffffff; }
+	.dialog-title { color: #111827; font-size: 32rpx; line-height: 46rpx; font-weight: 600; text-align: center; }
+	.dialog-note { margin-top: 12rpx; color: #666666; font-size: 24rpx; line-height: 34rpx; text-align: center; }
+	.dialog-actions { flex-direction: row; margin-top: 40rpx; }
+	.dialog-button { flex: 1; height: 88rpx; border-radius: 44rpx; align-items: center; justify-content: center; }
+	.dialog-cancel { margin-right: 24rpx; border: 2rpx solid #e5e7eb; }
+	.dialog-confirm { background-color: #861d1d; }
+	.dialog-button-text { color: #111827; font-size: 32rpx; }
+	.dialog-confirm-text { color: #ffffff; }
 </style>

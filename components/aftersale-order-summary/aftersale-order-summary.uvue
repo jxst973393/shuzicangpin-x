@@ -1,0 +1,60 @@
+<template>
+	<view v-if="order != null" class="card">
+		<view class="head">
+			<text class="title">原订单商品</text>
+			<text v-if="item.total != ''" class="total">原订单 {{ currency }}{{ item.total }}</text>
+		</view>
+		<view class="goods">
+			<image v-if="item.image != ''" class="cover" :src="item.image" mode="aspectFill" />
+			<view class="info">
+				<view class="line">
+					<text class="title name">{{ item.name }}</text>
+					<text v-if="item.price != ''" class="price">{{ currency }}{{ item.price }}</text>
+				</view>
+				<text v-if="item.spec != ''" class="meta">{{ item.spec }}</text>
+				<view class="line meta-line">
+					<text v-if="item.quantity > 0" class="meta">共{{ item.quantity }}件</text>
+					<text class="tag">{{ item.kind == 'wenmai' ? '寄存' : '邮寄' }}</text>
+				</view>
+			</view>
+		</view>
+	</view>
+</template>
+
+<script setup lang="uts">
+	import { ShopOrder } from '@/types/index.uts'
+	import { getShopOrder } from '@/api/shop.uts'
+
+	const props = defineProps<{ orderId: string }>()
+	const order = ref<ShopOrder | null>(null)
+	type OrderSummary = { name: string, image: string, spec: string, quantity: number, price: string, total: string, kind: string }
+	const item = computed((): OrderSummary => {
+		const o = order.value
+		return { name: o?.name ?? '', image: o?.image ?? '', spec: o?.spec ?? '', quantity: o?.quantity ?? 0, price: o?.price ?? '', total: o?.total ?? '', kind: o?.kind ?? '' } as OrderSummary
+	})
+	const currency = computed((): string => item.value.kind == 'wenmai' ? '积分 ' : '¥')
+	watch((): string => props.orderId, async (id: string) => {
+		order.value = null
+		if (id == '') return
+		try {
+			const detail = await getShopOrder(id)
+			if (props.orderId == id && (detail.id == id || detail.orderNo == id)) order.value = detail
+		} catch (e) {}
+	}, { immediate: true })
+</script>
+
+<style lang="scss">
+	.card { margin: 24rpx 32rpx 0; padding: 32rpx; border-radius: 24rpx; background-color: $v2-card; }
+	.head { flex-direction: row; align-items: center; justify-content: space-between; padding-bottom: 24rpx; border-bottom: 2rpx solid #F3F4F6; }
+	.title { font-size: 28rpx; font-weight: 500; color: $v3-navy; }
+	.total { font-size: 24rpx; color: $v2-text-3; }
+	.goods { flex-direction: row; align-items: center; padding-top: 24rpx; }
+	.cover { width: 160rpx; height: 160rpx; margin-right: 24rpx; border-radius: 16rpx; }
+	.info { flex: 1; }
+	.line { flex-direction: row; align-items: center; }
+	.name { flex: 1; margin-right: 16rpx; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.price { font-size: 32rpx; font-weight: 600; color: $v3-navy; }
+	.meta-line { justify-content: space-between; margin-top: 8rpx; }
+	.meta { font-size: 24rpx; color: $v2-text-3; }
+	.tag { padding: 4rpx 12rpx; border-radius: 8rpx; background-color: #F2F2F2; font-size: 20rpx; color: $v2-text-2; }
+</style>

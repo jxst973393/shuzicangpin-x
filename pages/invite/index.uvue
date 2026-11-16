@@ -8,32 +8,38 @@
 			<view class="records" @click="toRecords"><text class="records-text">邀请记录</text></view>
 		</view>
 
-		<view class="poster">
-			<text class="slogan">雅藏共赏，文脉共藏</text>
-			<view class="sub"><text class="sub-text">与好友一起解锁惊喜，共享好礼</text></view>
-			<view class="qr-box">
-				<image v-if="qrCode != ''" class="qr" :src="qrCode" mode="aspectFit" @click="previewQr" />
-				<!-- 后端没返回邀请二维码图片时，用邀请链接本地生成 -->
-				<qr-code v-else-if="inviteLink != ''" :text="inviteLink" :size="180" />
-			</view>
-			<view class="code-title-row">
-				<view class="code-line" />
-				<text class="code-title">我的专属邀请码</text>
-				<view class="code-line" />
-			</view>
-			<text class="code" @click="copy(inviteCode, '邀请码')">{{ inviteCode }}</text>
-			<view class="actions">
-				<view class="action" @click="copy(inviteLink, '邀请链接')">
-					<view class="action-circle"><text class="action-icon">⧉</text></view>
-					<text class="action-label">复制链接</text>
+		<scroll-view class="poster-scroll" direction="vertical">
+			<view class="poster">
+				<image class="sheen" src="/static/images/invite/sheen.svg" mode="scaleToFill" />
+				<image class="envelope" src="/static/images/invite/envelope.svg" mode="scaleToFill" />
+				<image class="poster-logo" src="/static/images/invite/logo.png" mode="aspectFit" />
+				<text class="slogan">雅藏共赏，文脉共藏</text>
+				<view class="sub"><text class="sub-text">与好友一起解锁惊喜，共享好礼</text></view>
+				<view class="qr-box">
+					<image v-if="qrCode != '' && !qrFailed" class="qr" :src="qrCode" mode="aspectFit" @click="previewQr" @error="qrFailed = true" />
+					<!-- 接口图片不可用时，使用现有邀请链接生成。 -->
+					<qr-code v-else-if="inviteLink != ''" :text="inviteLink" :size="304" />
+					<text v-else class="qr-empty">暂无邀请码</text>
 				</view>
-				<view class="action-split" />
-				<view class="action" @click="share">
-					<view class="action-circle"><text class="action-icon">↗</text></view>
-					<text class="action-label">分享给好友</text>
+				<view class="code-title-row">
+					<view class="code-line" />
+					<text class="code-title">我的专属邀请码</text>
+					<view class="code-line" />
+				</view>
+				<text class="code" @click="copy(inviteCode, '邀请码')">{{ inviteCode != '' ? inviteCode : '—' }}</text>
+				<view class="actions">
+					<view class="action" @click="copy(inviteLink, '邀请链接')">
+						<view class="action-circle"><image class="action-link" src="/static/images/invite/link.svg" mode="aspectFit" /></view>
+						<text class="action-label">复制链接</text>
+					</view>
+					<view class="action-split" />
+					<view class="action" @click="share">
+						<view class="action-circle"><text class="action-icon">↗</text></view>
+						<text class="action-label">分享给好友</text>
+					</view>
 				</view>
 			</view>
-		</view>
+		</scroll-view>
 	</view>
 </template>
 
@@ -47,6 +53,7 @@
 	// 邀请码取用户编号（userCode），二维码取用户信息的 qrCode
 	const inviteCode = authState.user?.uid ?? ''
 	const qrCode = authState.user?.inviteQrCode ?? ''
+	const qrFailed = ref(false)
 	// 邀请链接：后端暂无单独字段，按登录接口返回的邀请链接格式拼接（h5 邀请页 + inviteCode），待后端确认
 	const inviteLink = inviteCode != '' ? `${SHARE_H5_URL}?inviteCode=${inviteCode}` : ''
 
@@ -91,27 +98,33 @@
 </script>
 
 <style lang="scss">
-	.page { flex: 1; background-image: linear-gradient(to bottom, $v2-dark-2, $v2-dark); padding-bottom: 60rpx; }
-	.nav { height: 88rpx; flex-direction: row; align-items: center; padding-right: 24rpx; }
-	.back { width: 96rpx; height: 88rpx; align-items: center; justify-content: center; }
+	.page { flex: 1; background-image: linear-gradient(to bottom, #2b1e17, #130e0b); }
+	.nav { height: 88rpx; flex-direction: row; align-items: center; justify-content: space-between; padding-right: 32rpx; }
+	.back { width: 104rpx; height: 88rpx; align-items: center; justify-content: center; }
 	.back-img { width: 30rpx; height: 42rpx; }
-	.nav-title { flex: 1; text-align: center; font-size: 32rpx; font-weight: 700; color: $color-white; }
-	.records { height: 52rpx; padding: 0 20rpx; border-radius: $radius-pill; background-color: $v2-gold-light; justify-content: center; }
-	.records-text { font-size: 22rpx; font-weight: 700; color: $v2-dark; }
-	.poster { margin: 40rpx 32rpx 0; padding: 56rpx 40rpx 48rpx; border-radius: 32rpx; border: 2rpx solid $v2-gold; background-image: linear-gradient(to bottom, $v2-dark-2, $v2-dark); align-items: center; }
-	.slogan { font-size: 44rpx; font-weight: 700; color: $v2-gold-light; letter-spacing: 4rpx; }
-	.sub { margin-top: 24rpx; height: 60rpx; padding: 0 32rpx; border-radius: 12rpx; background-image: linear-gradient(to right, $v2-gold-light, $v2-gold); justify-content: center; }
-	.sub-text { font-size: 26rpx; font-weight: 700; color: $v2-dark; }
-	.qr-box { margin-top: 40rpx; width: 300rpx; height: 300rpx; border-radius: $v2-radius-lg; background-color: $color-white; align-items: center; justify-content: center; }
-	.qr { width: 260rpx; height: 260rpx; }
-	.code-title-row { flex-direction: row; align-items: center; margin-top: 40rpx; }
-	.code-line { width: 80rpx; height: 1rpx; background-color: $v2-gold; }
-	.code-title { margin: 0 20rpx; font-size: 24rpx; color: $v2-gold-light; }
-	.code { margin-top: 16rpx; font-size: 56rpx; font-weight: 700; color: $v2-gold-light; letter-spacing: 6rpx; }
-	.actions { flex-direction: row; align-items: center; margin-top: 48rpx; }
-	.action { width: 220rpx; align-items: center; }
-	.action-split { width: 1rpx; height: 80rpx; background-color: $v2-gold; opacity: 0.4; }
-	.action-circle { width: 100rpx; height: 100rpx; border-radius: 50rpx; background-image: linear-gradient(to bottom, $v2-gold-light, $v2-gold); align-items: center; justify-content: center; }
-	.action-icon { font-size: 36rpx; color: $v2-dark; }
-	.action-label { margin-top: 12rpx; font-size: 24rpx; color: $v2-gold-light; }
+	.nav-title { position: absolute; left: 160rpx; right: 160rpx; text-align: center; font-size: 34rpx; font-weight: 500; color: $color-white; }
+	.records { height: 56rpx; padding: 0 24rpx; border-radius: 16rpx; background-image: linear-gradient(to right, #fae7c5, #deae70); justify-content: center; }
+	.records-text { font-size: 24rpx; font-weight: 500; color: #402619; }
+	.poster-scroll { flex: 1; }
+	.poster { position: relative; margin: 32rpx 40rpx 44rpx; padding: 56rpx 48rpx 56rpx; border-radius: 48rpx; border: 2rpx solid #907148; background-image: linear-gradient(to bottom, #493a2b, #1a1410); align-items: center; overflow: hidden; }
+	.sheen { position: absolute; top: -60rpx; left: 0; width: 670rpx; height: 420rpx; }
+	.envelope { position: absolute; bottom: 2rpx; left: 2rpx; width: 662rpx; height: 352rpx; }
+	.poster-logo { width: 52rpx; height: 40rpx; }
+	.slogan { margin-top: 32rpx; font-size: 56rpx; font-weight: 500; color: #e2bc7e; text-align: center; }
+	.sub { align-self: stretch; align-items: center; margin-top: 24rpx; height: 72rpx; border-radius: 16rpx; background-image: linear-gradient(to right, #fae7c5, #d7a66a); justify-content: center; box-shadow: 0 8rpx 24rpx rgba(212, 161, 96, 0.24); }
+	.sub-text { font-size: 30rpx; font-weight: 700; color: #402619; }
+	.qr-box { margin-top: 56rpx; width: 352rpx; height: 352rpx; border-radius: 28rpx; background-color: $color-white; align-items: center; justify-content: center; }
+	.qr { width: 304rpx; height: 304rpx; }
+	.qr-empty { font-size: 28rpx; color: $v2-text-3; }
+	.code-title-row { flex-direction: row; align-items: center; margin-top: 48rpx; }
+	.code-line { width: 108rpx; height: 2rpx; background-color: #937349; }
+	.code-title { margin: 0 28rpx; font-size: 28rpx; color: #e7cfaa; }
+	.code { margin-top: 16rpx; font-size: 80rpx; font-weight: 700; color: #e9c78e; letter-spacing: 8rpx; }
+	.actions { flex-direction: row; align-items: center; align-self: stretch; margin-top: 176rpx; }
+	.action { flex: 1; align-items: center; }
+	.action-split { width: 1rpx; height: 90rpx; background-color: #937349; opacity: 0.5; }
+	.action-circle { width: 116rpx; height: 116rpx; border-radius: 58rpx; background-image: linear-gradient(to bottom right, #f8e2be, #c99855); align-items: center; justify-content: center; }
+	.action-link { width: 48rpx; height: 48rpx; }
+	.action-icon { font-size: 44rpx; color: #402619; }
+	.action-label { margin-top: 20rpx; font-size: 24rpx; color: #e7cfaa; }
 </style>

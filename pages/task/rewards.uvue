@@ -3,36 +3,29 @@
 	     数据：api/task.uts getTasks，只列已领取奖励的任务；仅显示接口提供的积分数，藏品 / 卡券种类待接口补充
 	     入口：任务中心右上「奖励明细」 -->
 	<view class="page">
-		<page-nav title="奖励明细" />
-		<view v-if="list.length > 0" class="card">
-			<view v-for="t in list" :key="t.id" class="row">
-				<view class="icon"><text class="icon-text">{{ iconOf(t.name) }}</text></view>
+		<page-nav title="奖励明细" :neutral="true" />
+		<view class="card">
+			<view v-for="(t, i) in list" :key="t.id" :class="i + 1 < list.length ? 'row row-divider' : 'row'">
+				<view class="icon"><image class="icon-img" :src="taskIcon(t.name, t.link)" mode="aspectFit" /></view>
 				<view class="info">
 					<text class="name">{{ t.name }}</text>
-					<text class="sub">{{ t.desc }}{{ t.target > 0 ? ` · ${t.progress}/${t.target}` : '' }}</text>
+					<text v-if="t.desc != '' || t.target > 0" class="sub">{{ t.desc }}{{ t.desc != '' && t.target > 0 ? ' · ' : '' }}{{ t.target > 0 ? `${t.progress}/${t.target}` : '' }}</text>
 				</view>
-				<text v-if="t.reward > 0" class="reward">✦ {{ t.reward }} 积分</text>
+				<view v-if="t.reward > 0" class="reward"><image class="reward-glyph" src="/static/images/task/sparkle.svg" mode="aspectFit" /><text class="reward-text">{{ t.reward }} 积分</text></view>
 			</view>
+			<list-status v-if="status != 'noMore'" :status="status == 'unavailable' ? 'empty' : status" :empty-text="status == 'unavailable' ? '奖励明细暂不可用' : '还没有领取过任务奖励'" @retry="load" />
 		</view>
-		<list-status :status="status" empty-text="还没有领取过任务奖励" @retry="load" />
 	</view>
 </template>
 
 <script setup lang="uts">
 	import { TaskItem } from '@/types/index.uts'
 	import { getTasks } from '@/api/task.uts'
+	import { taskIcon } from '@/utils/task-icons.uts'
+	import { errorMessage } from '@/utils/validate.uts'
 
 	const list = ref<TaskItem[]>([])
 	const status = ref('loading')
-
-	// 按任务名选图标（设计稿为线性图标，暂用字符）
-	const iconOf = (n: string): string => {
-		if (n.indexOf('浏览') >= 0) return '⌕'
-		if (n.indexOf('发布') >= 0) return '◁'
-		if (n.indexOf('邀请') >= 0) return '⚇'
-		if (n.indexOf('分享') >= 0) return '↗'
-		return '✓'
-	}
 
 	// 加载已领取奖励的任务
 	async function load(): Promise<void> {
@@ -42,7 +35,7 @@
 			list.value = all.filter((t: TaskItem): boolean => t.status == 2)
 			status.value = list.value.length == 0 ? 'empty' : 'noMore'
 		} catch (e) {
-			status.value = 'error'
+			status.value = errorMessage(e).startsWith('接口不存在') ? 'unavailable' : 'error'
 		}
 	}
 
@@ -50,13 +43,16 @@
 </script>
 
 <style lang="scss">
-	.page { background-color: $v2-bg; min-height: 100%; }
-	.card { margin: 20rpx 24rpx 0; padding: 0 28rpx; border-radius: $v2-radius-lg; background-color: $v2-card; }
-	.row { flex-direction: row; align-items: center; height: 136rpx; }
-	.icon { width: 64rpx; height: 64rpx; border-radius: 14rpx; background-color: $v2-gold-bg; align-items: center; justify-content: center; }
-	.icon-text { font-size: 30rpx; color: $v3-wallet-text; }
-	.info { flex: 1; margin-left: 24rpx; }
-	.name { font-size: 28rpx; font-weight: 700; color: $v2-text; }
+	.page { background-color: $v4-home-bg; flex: 1; }
+	.card { margin: 20rpx 32rpx 0; padding: 16rpx 32rpx; border-radius: 32rpx; background-color: $v2-card; }
+	.row { flex-direction: row; align-items: center; min-height: 138rpx; padding: 22rpx 0; }
+	.row-divider { border-bottom: 1rpx solid #f3f4f6; }
+	.icon { width: 80rpx; height: 80rpx; border-radius: 24rpx; background-image: linear-gradient(to bottom right, #faf1e1, #efddbe); align-items: center; justify-content: center; }
+	.icon-img { width: 40rpx; height: 40rpx; }
+	.info { flex: 1; margin: 0 20rpx 0 24rpx; }
+	.name { font-size: 30rpx; font-weight: 500; color: #111827; }
 	.sub { margin-top: 6rpx; font-size: 20rpx; color: $v2-text-3; }
-	.reward { padding: 4rpx 14rpx; border-radius: $radius-pill; background-color: $v2-gold-bg; font-size: 20rpx; color: $v3-wallet-text; }
+	.reward { padding: 4rpx 12rpx; border-radius: $radius-pill; flex-direction: row; align-items: center; background-color: #f1e2ca; }
+	.reward-glyph { width: 24rpx; height: 24rpx; margin-right: 4rpx; }
+	.reward-text { font-size: 20rpx; color: #66382b; }
 </style>

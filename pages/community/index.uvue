@@ -3,44 +3,29 @@
 	     关注 / 点赞 / 发布需要登录 -->
 	<view class="page" :style="{ paddingTop: navHeight + 'px', paddingBottom: tabbarSpace + 'px' }">
 		<!-- 关注 Tab 提示条（v4 社区-07） -->
-		<view v-if="tab == 'follow'" class="follow-tip"><text class="follow-tip-text">✦ 这里是你关注作者的动态 · 去作者主页可关注更多</text></view>
+		<view v-if="tab == 'follow'" class="follow-tip">
+			<image class="follow-sparkle" src="/static/images/community/follow-sparkle.svg" mode="aspectFit" />
+			<text class="follow-tip-text">这里是你关注作者的动态 · 去作者主页可关注更多</text>
+		</view>
 		<!-- 热门 Tab：顶部热门活动（v4 社区-08） -->
 		<view v-if="tab == 'hot' && activities.length > 0" class="activity">
 			<text class="activity-title">热门活动</text>
 			<scroll-view class="activity-scroll" direction="horizontal" :show-scrollbar="false">
-				<view v-for="a in activities" :key="a.id" class="activity-card" @click="onActivity(a)">
-					<image class="activity-cover" :src="a.cover" mode="aspectFill" />
-					<view class="activity-info">
-						<text class="activity-name">{{ a.title }}</text>
-						<text class="activity-desc">{{ a.desc }}</text>
+				<view class="activity-track">
+					<view v-for="a in activities" :key="a.id" class="activity-card" @click="onActivity(a)">
+						<image v-if="a.cover != ''" class="activity-cover" :src="a.cover" mode="aspectFill" />
+						<view class="activity-info">
+							<text class="activity-name">{{ a.title }}</text>
+							<text v-if="a.desc != ''" class="activity-desc">{{ a.desc }}</text>
+						</view>
 					</view>
 				</view>
 			</scroll-view>
 		</view>
-		<view v-for="(p, i) in posts" :key="p.id">
-			<post-item
-				:item="p"
-				:show-time-in-head="i > 0"
-				@open="openDetail"
-				@user="openProfile"
-				@follow="onFollow"
-				@like="onLike"
-				@comment="openDetail"
-				@topic="openTopic"
-			/>
-			<!-- 热门活动：插在「全部」第 ACTIVITY_AFTER 条之后 -->
-			<view v-if="tab == 'all' && i == ACTIVITY_AFTER - 1 && activities.length > 0" class="activity">
-				<text class="activity-title">热门活动</text>
-				<scroll-view class="activity-scroll" direction="horizontal" :show-scrollbar="false">
-					<view v-for="a in activities" :key="a.id" class="activity-card" @click="onActivity(a)">
-						<image class="activity-cover" :src="a.cover" mode="aspectFill" />
-						<view class="activity-info">
-							<text class="activity-name">{{ a.title }}</text>
-							<text class="activity-desc">{{ a.desc }}</text>
-						</view>
-					</view>
-				</scroll-view>
-			</view>
+		<view v-if="tab == displayedTab">
+			<post-item v-for="p in posts" :key="p.id"
+				:item="p" :feed="true" @open="openDetail" @user="openProfile"
+				@follow="onFollow" @like="onLike" @comment="openDetail" @topic="openTopic" />
 		</view>
 
 		<list-status :status="listStatus" :empty-text="tab == 'follow' ? '关注的人还没有发布动态' : '暂无动态'" @retry="loadPosts(false)" />
@@ -49,14 +34,14 @@
 		<view class="nav" :style="{ paddingTop: statusBarHeight + 'px' }">
 			<view class="nav-bar">
 				<view class="nav-tabs">
-					<tab-switch v-model="tab" :tabs="tabs" @change="onTabChange" />
+					<tab-switch v-model="tab" :tabs="tabs" :gold-indicator="true" @change="onTabChange" />
 				</view>
-				<image class="icon-bell" src="/static/images/home/icon-search.png" mode="aspectFit" @click="toSearch" />
+				<image class="icon-bell" src="/static/images/community/c03-search.svg" mode="aspectFit" @click="toSearch" />
 			</view>
 		</view>
 
 		<!-- 发布 -->
-		<image class="publish" :style="{ bottom: publishBottom + 'px' }" src="/static/images/community/btn-publish.png" mode="aspectFill" @click="onPublish" />
+		<view class="publish" :style="{ bottom: publishBottom + 'px' }" @click="onPublish"><image class="publish-icon" src="/static/images/community/c03-plus.svg" mode="aspectFit" /></view>
 
 		<tab-bar current="community" />
 		<!-- 侧边栏（所有一级页面都有，docs/产品逻辑.md 第 6 节） -->
@@ -73,7 +58,6 @@
 	import { statusBarTop, rpx, tabbarSpaceOf } from '@/utils/device.uts'
 	import { authState, requireLogin } from '@/utils/auth.uts'
 
-	const ACTIVITY_AFTER = 2
 	const PAGE_SIZE = 6
 	const statusBarHeight = statusBarTop()
 	const navHeight = statusBarTop() + rpx(120)
@@ -93,6 +77,7 @@
 
 	// 帖子分页
 	const posts = ref<Post[]>([])
+	const displayedTab = ref('')
 	const listStatus = ref('more')
 	let page = 1
 	let reqId = 0
@@ -109,11 +94,13 @@
 		if (!reset && (s == 'loading' || s == 'noMore' || s == 'empty')) return
 		if (reset) page = 1
 		const id = ++reqId
+		const requestedTab = tab.value
 		listStatus.value = 'loading'
 		try {
-			const res: PageResult<Post> = await getPostList(tab.value, page, PAGE_SIZE)
+			const res: PageResult<Post> = await getPostList(requestedTab, page, PAGE_SIZE)
 			if (id != reqId) return
 			posts.value = reset ? res.list : posts.value.concat(res.list)
+			displayedTab.value = requestedTab
 			page++
 			if (posts.value.length == 0) listStatus.value = 'empty'
 			else listStatus.value = (posts.value.length >= res.total || res.list.length == 0) ? 'noMore' : 'more'
@@ -260,27 +247,30 @@
 </script>
 
 <style lang="scss">
-	.page { background-color: $v2-bg; }
+	.page { flex: 1; background-color: $v4-home-bg; }
 
 	.nav { position: fixed; top: 0; left: 0; right: 0; z-index: 90; background-color: $v2-card; }
 	.nav-bar { height: 104rpx; flex-direction: row; align-items: flex-end; margin: 0 32rpx; }
 	.nav-tabs { flex: 1; }
 	.back { width: 64rpx; height: 88rpx; justify-content: center; }
 	.back-img { width: 30rpx; height: 42rpx; }
-	.icon-bell { width: 40rpx; height: 40rpx; margin-bottom: 22rpx; }
+	.icon-bell { width: 44rpx; height: 44rpx; margin-bottom: 22rpx; }
 
 	/* 热门活动 */
-	.activity { padding: 32rpx 0 16rpx; margin-bottom: 16rpx; background-color: $v2-card; }
-	.activity-title { padding-left: 32rpx; font-size: 32rpx; font-weight: 700; color: $v2-text; }
-	.activity-scroll { margin-top: 14rpx; width: 100%; height: 510rpx; flex-direction: row; padding: 10rpx 20rpx 30rpx; }
-	.activity-card { width: 554rpx; height: 470rpx; margin-right: 32rpx; border-radius: $radius-lg; background-color: $color-bg; box-shadow: $shadow-card; }
-	.activity-cover { width: 554rpx; height: 316rpx; border-top-left-radius: $radius-lg; border-top-right-radius: $radius-lg; }
-	.activity-info { padding: 36rpx 32rpx 32rpx; }
-	.activity-name { font-size: $font-md; color: $color-title-dark; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-	.activity-desc { margin-top: 14rpx; font-size: 26rpx; color: $color-text-3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.activity { padding: 24rpx 0 16rpx; margin-bottom: 16rpx; background-color: $v2-card; }
+	.activity-title { padding-left: 32rpx; font-size: 32rpx; font-weight: 500; color: $v2-text; }
+	.activity-scroll { margin-top: 20rpx; width: 100%; height: 160rpx; }
+	.activity-track { flex-direction: row; padding-left: 32rpx; padding-right: 12rpx; }
+	.activity-card { width: 333rpx; height: 160rpx; margin-right: 20rpx; flex-shrink: 0; border-radius: 20rpx; background-color: $v2-dark; overflow: hidden; }
+	.activity-cover { position: absolute; left: 0; top: 0; width: 333rpx; height: 160rpx; }
+	.activity-info { flex: 1; justify-content: center; padding: 20rpx 24rpx; background-image: linear-gradient(to right, $v2-mask, $v4-transparent); }
+	.activity-name { font-size: 28rpx; color: $color-white; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.activity-desc { margin-top: 8rpx; font-size: 20rpx; color: $v2-gold-light; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 	/* 发布按钮 */
-	.publish { position: fixed; right: 22rpx; z-index: 95; width: 96rpx; height: 96rpx; border-radius: 48rpx; box-shadow: $shadow-float; }
-	.follow-tip { margin: 0 0 12rpx; padding: 16rpx 32rpx; background-color: $v3-wallet-bg; }
-	.follow-tip-text { font-size: 22rpx; color: $v3-wallet-text; }
+	.publish { position: fixed; right: 22rpx; z-index: 95; width: 104rpx; height: 104rpx; border-radius: 52rpx; background-color: $v3-black; justify-content: center; align-items: center; box-shadow: $shadow-float; }
+	.publish-icon { width: 48rpx; height: 48rpx; }
+	.follow-tip { margin: 0 0 16rpx; padding: 16rpx 32rpx; flex-direction: row; align-items: center; background-color: $v3-wallet-bg; }
+	.follow-sparkle { width: 28rpx; height: 28rpx; margin-right: 12rpx; }
+	.follow-tip-text { flex: 1; font-size: 24rpx; color: $v3-wallet-text; }
 </style>

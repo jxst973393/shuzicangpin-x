@@ -4,9 +4,9 @@
 	       全部 = 藏品订单 + 实物订单；待付款 = 藏品待付款 + 实物待付款；待发货 / 待收货 / 退款售后 = 实物订单；转赠 = 转出 + 接收记录
 	     参数 tab（all / unpaid / unshipped / unreceived / done / aftersale / transfer），兼容旧参数 status=0（待付款）；入口：「我的」我的订单各入口 -->
 	<view class="page">
-		<page-nav title="我的订单" />
+		<page-nav title="我的订单" :neutral="true" />
 		<view class="search">
-			<text class="search-icon">⌕</text>
+			<image class="search-icon" src="/static/images/search/v4-search.svg" mode="aspectFit" />
 			<input v-model="keyword" class="search-input" placeholder="搜索商品名称或订单号" placeholder-class="placeholder" confirm-type="search" @confirm="onSearch" />
 			<text v-if="keyword != ''" class="search-clear" @click="clearKeyword">✕</text>
 		</view>
@@ -33,7 +33,7 @@
 							<text class="name">{{ r.name }}</text>
 							<text v-if="r.price != ''" class="price">{{ r.price }}</text>
 						</view>
-						<view v-if="r.kind == 'transfer' && r.chip != ''" class="chip"><text class="chip-text">⌗ {{ r.chip }}</text></view>
+						<view v-if="r.kind == 'transfer' && r.chip != ''" class="chip"><image class="chip-icon" src="/static/images/market/h04-chain.svg" mode="aspectFit" /><text class="chip-text">{{ r.chip }}</text></view>
 						<view class="row row-gap">
 							<text class="sub">共{{ r.qty }}件</text>
 							<view :class="r.tag == '受赠' ? 'tag tag-green' : 'tag'"><text :class="r.tag == '受赠' ? 'tag-text tag-text-green' : 'tag-text'">{{ r.tag }}</text></view>
@@ -43,7 +43,7 @@
 				<view v-if="r.address != ''" class="addr" @click.stop="copy(r.address)">
 					<text class="addr-label">{{ r.addressLabel }}</text>
 					<text class="addr-value">{{ shorten(r.address) }}</text>
-					<text class="addr-copy">⧉</text>
+					<image class="addr-copy" src="/static/images/goods/icon-copy.svg" mode="aspectFit" />
 				</view>
 				<view v-if="r.actions.length > 0 || r.expiresAt > now" class="actions">
 					<text v-if="r.expiresAt > now" class="countdown">剩余 {{ formatCountdown(r.expiresAt - now) }}</text>
@@ -64,7 +64,7 @@
 	import { getOrders, orderStatusText } from '@/api/order.uts'
 	import { getShopOrders } from '@/api/shop.uts'
 	import { getTransferRecords } from '@/api/transfer.uts'
-	import { cancelOrder, payOrder, rebuyOrder } from '@/utils/order-actions.uts'
+	import { cancelOrder, payOrder, rebuyOrder, shopStatusForDisplay } from '@/utils/order-actions.uts'
 	import { parseTime, formatCountdown } from '@/utils/time.uts'
 	import { FEATURE_SHOP } from '@/config/env.uts'
 
@@ -143,7 +143,7 @@
 		const color = o.status == 'unpaid' ? 'red' : (o.status == 'done' || o.status == 'cancelled' ? 'grey' : 'gold')
 		return {
 			key: `s${o.id}`, kind: 'shop', id: o.id, source: o.kind == 'wenmai' ? '文脉兑换' : '花藏商城',
-			statusText: o.statusText, statusColor: color,
+			statusText: shopStatusForDisplay(o.status, o.statusText), statusColor: color,
 			name: o.name, image: o.image, price: o.total == '' ? '' : (o.kind == 'wenmai' ? `${o.total} 文脉` : `¥${o.total}`), chip: o.orderNo, qty: o.quantity, tag: o.kind == 'wenmai' ? '寄存' : '邮寄',
 			address: '', addressLabel: '', time: o.createTime, actions: actions, expiresAt: o.status == 'unpaid' ? o.expireTime : 0
 		} as OrderRow
@@ -234,6 +234,7 @@
 	const switchTab = (v: string) => {
 		if (tab.value == v) return
 		tab.value = v
+		rows.value = []
 		uni.pageScrollTo({ scrollTop: 0, duration: 0 })
 		load(true)
 	}
@@ -289,22 +290,22 @@
 <style lang="scss">
 	.page { flex: 1; background-color: $v4-home-bg; padding-bottom: 40rpx; }
 	.fill { flex: 1; }
-	.search { flex-direction: row; align-items: center; margin: 4rpx 24rpx 0; height: 72rpx; padding: 0 24rpx; border-radius: $radius-pill; background-color: $v2-card; }
-	.search-icon { font-size: 30rpx; color: $v2-text-3; }
-	.search-input { flex: 1; margin-left: 12rpx; height: 72rpx; font-size: 26rpx; color: $v2-text; }
+	.search { flex-direction: row; align-items: center; margin: 4rpx 32rpx 0; height: 72rpx; padding: 0 28rpx; border-radius: $radius-pill; background-color: $v2-card; }
+	.search-icon { width: 28rpx; height: 28rpx; }
+	.search-input { flex: 1; margin-left: 16rpx; height: 72rpx; font-size: 28rpx; color: $v2-text; }
 	.placeholder { color: $v2-text-3; }
 	.search-clear { font-size: 24rpx; color: $v2-text-3; padding-left: 12rpx; }
 	.search-next { padding: 28rpx; text-align: center; color: $v2-text-2; font-size: 24rpx; }
-	.tabs { width: 750rpx; height: 84rpx; margin-top: 8rpx; }
-	.tabs-track { flex-direction: row; padding: 0 16rpx; height: 84rpx; }
-	.tab { padding: 0 10rpx; align-items: center; justify-content: center; }
-	.tab-text { font-size: 26rpx; color: $v2-text-2; white-space: nowrap; }
-	.tab-text-on { font-size: 28rpx; font-weight: 700; color: $v2-text; }
-	.tab-line { margin-top: 6rpx; width: 32rpx; height: 6rpx; border-radius: 3rpx; }
+	.tabs { width: 750rpx; height: 52rpx; margin-top: 24rpx; }
+	.tabs-track { flex-direction: row; padding: 0 24rpx; height: 52rpx; }
+	.tab { padding: 0 8rpx; align-items: center; justify-content: center; }
+	.tab-text { font-size: 26rpx; line-height: 40rpx; color: $v2-text-2; white-space: nowrap; }
+	.tab-text-on { font-weight: 600; color: $v2-text; }
+	.tab-line { margin-top: 5rpx; width: 32rpx; height: 5rpx; border-radius: 3rpx; }
 	.tab-line-on { background-color: $v2-text; }
-	.list { padding: 8rpx 32rpx 0; }
-	.card { margin-bottom: 20rpx; padding: 28rpx 32rpx 32rpx; border-radius: $v2-radius-lg; background-color: $v2-card; }
-	.head { flex-direction: row; align-items: center; padding-bottom: 20rpx; border-bottom: 1rpx solid $v2-line; }
+	.list { padding: 24rpx 32rpx 0; }
+	.card { margin-bottom: 24rpx; padding: 32rpx; border-radius: 24rpx; background-color: $v2-card; }
+	.head { flex-direction: row; align-items: center; padding-bottom: 20rpx; border-bottom: 2rpx solid #f3f4f6; }
 	.src { font-size: 26rpx; font-weight: 500; color: $v2-text; }
 	.status { font-size: 24rpx; color: $v2-text-3; }
 	.status-grey { color: $v2-text-3; }
@@ -313,13 +314,14 @@
 	.status-green { color: $v3-down; }
 	.body { margin-top: 24rpx; flex-direction: row; }
 	.img { width: 160rpx; height: 160rpx; border-radius: 16rpx; background-color: $v2-line; }
-	.info { flex: 1; min-width: 0; margin-left: 24rpx; padding: 16rpx 0 10rpx; justify-content: space-between; }
+	.info { flex: 1; min-width: 0; margin-left: 24rpx; padding: 8rpx 0 0; justify-content: space-between; }
 	.row { flex-direction: row; justify-content: space-between; align-items: center; }
 	.row-gap { margin-top: 16rpx; }
-	.name { flex: 1; font-size: 28rpx; font-weight: 700; color: $v2-text; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.name { flex: 1; font-size: 28rpx; font-weight: 600; color: $v2-text; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 	.price { margin-left: 12rpx; font-size: 28rpx; font-weight: 700; color: $v2-text; white-space: nowrap; }
-	.chip { margin-top: 10rpx; flex-direction: row; }
-	.chip-text { padding: 2rpx 14rpx; border-radius: $radius-pill; border: 1rpx solid $v2-gold-light; background-color: $v2-gold-bg; font-size: 20rpx; color: $v3-wallet-text; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.chip { align-self: flex-start; max-width: 438rpx; margin-top: 8rpx; padding: 2rpx 10rpx; flex-direction: row; align-items: center; border-radius: $radius-pill; border: 1rpx solid $v2-gold-light; background-color: $v2-gold-bg; }
+	.chip-icon { width: 20rpx; height: 20rpx; margin-right: 4rpx; }
+	.chip-text { flex-shrink: 1; font-size: 20rpx; color: $v3-wallet-text; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 	.sub { font-size: 22rpx; color: $v2-text-3; }
 	.tag { padding: 2rpx 10rpx; border-radius: 6rpx; background-color: $v3-wallet-bg; }
 	.tag-green { background-color: $v3-down-bg; }
@@ -328,8 +330,8 @@
 	.addr { flex-direction: row; align-items: center; margin-top: 20rpx; padding: 14rpx 20rpx; border-radius: 12rpx; background-color: $v3-tile-bg; }
 	.addr-label { font-size: 22rpx; color: $v2-text-3; }
 	.addr-value { flex: 1; margin-left: 16rpx; font-size: 24rpx; color: $v2-text; }
-	.addr-copy { font-size: 24rpx; color: $v2-text-3; }
-	.actions { margin-top: 20rpx; flex-direction: row; align-items: center; }
+	.addr-copy { width: 24rpx; height: 24rpx; margin-left: 8rpx; }
+	.actions { margin-top: 24rpx; flex-direction: row; align-items: center; }
 	.countdown { font-size: 22rpx; color: $v3-up; }
 	.btn { margin-left: 16rpx; height: 56rpx; padding: 0 24rpx; border-radius: $radius-pill; background-color: $v3-black; justify-content: center; }
 	.btn-light { background-color: $v2-card; border: 1rpx solid $v2-line; }

@@ -9,31 +9,34 @@
 					<text class="title">批量购买</text>
 					<text class="sub">按最高可接受单价与数量匹配挂单</text>
 				</view>
-				<text class="close" @click="close">✕</text>
+				<view class="close" @click="close"><image class="close-icon" src="/static/images/market/h04-close.svg" mode="aspectFit" /></view>
 			</view>
 			<view class="info">
 				<image class="img" :src="image" mode="aspectFill" />
 				<view class="info-right">
 					<text class="name">{{ name }}</text>
+					<view v-if="totalSupply > 0" class="supply"><limit-tag :count="totalSupply" /></view>
 					<text v-if="floorPrice != ''" class="floor">当前地板价 ¥{{ floorPrice }}</text>
 				</view>
 			</view>
-			<view class="label-line"><text class="label">最高单价</text><text class="hint">输入可接受的最高单价</text></view>
-			<view class="box">
-				<text class="yen">¥</text>
-				<input class="input" type="digit" :value="price" placeholder="0.00" placeholder-class="placeholder" @input="onPrice" />
-				<text class="unit">/ 份</text>
-			</view>
-			<view class="label-line"><text class="label">下单数量</text><text v-if="maxNum > 0" class="hint">当前 {{ maxNum }} 件在售</text></view>
-			<view class="stepper">
-				<view class="step" @click="step(-1)"><text class="step-text">−</text></view>
-				<view class="step-box">
-					<input class="step-input" type="number" :value="num" @input="onNum" />
-					<text class="unit">份</text>
+			<view class="form-card">
+				<view class="label-line"><text class="label">最高单价</text><text class="hint">输入可接受的最高单价</text></view>
+				<view class="box">
+					<text class="yen">¥</text>
+					<input class="input" type="digit" :value="price" placeholder="0.00" placeholder-class="placeholder" @input="onPrice" />
+					<text class="unit">/ 份</text>
 				</view>
-				<view class="step" @click="step(1)"><text class="step-text">+</text></view>
+				<view class="label-line"><text class="label">下单数量</text><text v-if="maxNum > 0" class="hint">当前 {{ maxNum }} 件在售</text></view>
+				<view class="stepper">
+					<view class="step" @click="step(-1)"><text class="step-text">−</text></view>
+					<view class="step-box">
+						<input class="step-input" type="number" :value="num" @input="onNum" />
+						<text class="unit">份</text>
+					</view>
+					<view class="step" @click="step(1)"><text class="step-text">+</text></view>
+				</view>
+				<text class="note">ⓘ 实际订单与金额在下一步核对</text>
 			</view>
-			<text class="note">ⓘ 实际订单与金额在下一步核对</text>
 			<view class="btn" @click="submit"><text class="btn-text">下一步</text></view>
 		</view>
 	</view>
@@ -47,8 +50,9 @@
 		name: string
 		image?: string
 		floorPrice?: string
+		totalSupply?: number
 		maxNum?: number // 最多可下单数量（当前寄售数），0 表示不限
-	}>(), { image: '', floorPrice: '', maxNum: 0 })
+	}>(), { image: '', floorPrice: '', totalSupply: 0, maxNum: 0 })
 	const emit = defineEmits<{
 		(e: 'close'): void
 		(e: 'confirm', maxPrice: string, num: number): void
@@ -100,31 +104,34 @@
 
 <style lang="scss">
 	.mask { position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 300; background-color: $color-sheet-mask; justify-content: flex-end; }
-	.sheet { background-color: $v2-card; border-top-left-radius: $v2-radius-lg; border-top-right-radius: $v2-radius-lg; padding: 16rpx 32rpx 0; }
+	.sheet { background-color: $v4-home-bg; border-top-left-radius: 32rpx; border-top-right-radius: 32rpx; padding: 16rpx 32rpx 0; }
 	.grip { align-self: center; width: 72rpx; height: 8rpx; border-radius: 4rpx; background-color: $v2-line; margin-bottom: 16rpx; }
 	.head { flex-direction: row; justify-content: space-between; align-items: flex-start; }
 	.title { font-size: 32rpx; font-weight: 700; color: $v2-text; }
 	.sub { margin-top: 4rpx; font-size: 22rpx; color: $v2-text-3; }
-	.close { font-size: 30rpx; color: $v2-text-3; padding: 6rpx; }
-	.info { flex-direction: row; align-items: center; margin-top: 24rpx; padding: 20rpx; border-radius: $v2-radius-card; background-color: $v3-tile-bg; }
-	.img { width: 120rpx; height: 120rpx; border-radius: 12rpx; }
+	.close { padding: 6rpx; }
+	.close-icon { width: 44rpx; height: 44rpx; }
+	.info { flex-direction: row; align-items: center; margin-top: 24rpx; padding: 28rpx; border-radius: 24rpx; background-color: $v2-card; }
+	.img { width: 168rpx; height: 168rpx; border-radius: 20rpx; }
 	.info-right { flex: 1; margin-left: 20rpx; }
 	.name { font-size: 30rpx; font-weight: 700; color: $v2-text; }
+	.supply { margin-top: 12rpx; flex-direction: row; }
 	.floor { margin-top: 8rpx; font-size: 22rpx; color: $v2-text-2; }
-	.label-line { flex-direction: row; justify-content: space-between; align-items: center; margin-top: 28rpx; }
+	.form-card { margin-top: 24rpx; background-color: $v2-card; padding: 28rpx; border-radius: 24rpx; }
+	.label-line { flex-direction: row; justify-content: space-between; align-items: center; }
 	.label { font-size: 28rpx; font-weight: 700; color: $v2-text; }
 	.hint { font-size: 22rpx; color: $v2-text-3; }
-	.box { flex-direction: row; align-items: center; margin-top: 14rpx; height: 88rpx; padding: 0 24rpx; border-radius: $v2-radius-card; background-color: $v3-tile-bg; }
+	.box { flex-direction: row; align-items: center; margin-top: 20rpx; margin-bottom: 24rpx; height: 96rpx; padding: 0 24rpx; border-radius: $v2-radius-card; background-color: $v3-tile-bg; }
 	.yen { font-size: 28rpx; font-weight: 700; color: $v2-text; margin-right: 8rpx; }
 	.input { flex: 1; height: 88rpx; font-size: 30rpx; color: $v2-text; }
 	.unit { font-size: 22rpx; color: $v2-text-3; }
 	.placeholder { color: $v2-text-3; }
 	.stepper { flex-direction: row; align-items: center; margin-top: 14rpx; }
-	.step { width: 88rpx; height: 88rpx; border-radius: $v2-radius-card; background-color: $v3-tile-bg; align-items: center; justify-content: center; }
+	.step { width: 96rpx; height: 96rpx; border-radius: $v2-radius-card; background-color: $v3-tile-bg; align-items: center; justify-content: center; }
 	.step-text { font-size: 36rpx; color: $v2-text; }
-	.step-box { flex: 1; flex-direction: row; align-items: center; height: 88rpx; margin: 0 16rpx; padding: 0 24rpx; border-radius: $v2-radius-card; background-color: $v3-tile-bg; }
+	.step-box { flex: 1; flex-direction: row; align-items: center; height: 96rpx; margin: 0 20rpx; padding: 0 24rpx; border-radius: $v2-radius-card; background-color: $v3-tile-bg; }
 	.step-input { flex: 1; height: 88rpx; text-align: center; font-size: 30rpx; font-weight: 700; color: $v2-text; }
 	.note { margin-top: 16rpx; font-size: 22rpx; color: $v2-text-3; }
-	.btn { margin-top: 28rpx; height: 92rpx; border-radius: $radius-pill; background-color: $v3-black; align-items: center; justify-content: center; }
+	.btn { margin-top: 32rpx; height: 88rpx; border-radius: $radius-pill; background-color: $v3-black; align-items: center; justify-content: center; }
 	.btn-text { font-size: 30rpx; font-weight: 700; color: $color-white; }
 </style>

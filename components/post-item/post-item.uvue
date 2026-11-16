@@ -3,48 +3,59 @@
 	     profile = true（用户主页，v3 用户信息-动态）：作者名下方显示时间，右侧「···」（复制正文）代替关注按钮 -->
 	<view class="post" @click="emit('open', item)">
 		<view class="head">
-			<image class="avatar" :src="item.author.avatar" mode="aspectFill" @click.stop="emit('user', item.author)" />
+			<view :class="feed && !discussion ? 'avatar-wrap feed-avatar-wrap' : 'avatar-wrap'" @click.stop="emit('user', item.author)">
+				<image :class="feed && !discussion ? 'avatar feed-avatar' : 'avatar'" :src="item.author.avatar != '' ? item.author.avatar : '/static/images/common/avatar-default.png'" mode="aspectFill" />
+				<image v-if="feed && item.author.verified && !profile && !discussion" class="feed-verified" src="/static/images/community/c03-verified.svg" mode="aspectFit" />
+			</view>
 			<view class="author-col">
 				<view class="author">
 					<text class="name">{{ item.author.name }}</text>
 				</view>
-				<view v-if="item.author.verified && !profile" class="cert"><text class="cert-text">★ 个人认证</text></view>
+				<view v-if="item.author.verified && !profile && !discussion" :class="feed ? 'cert feed-cert' : 'cert'">
+					<image v-if="feed" class="cert-star" src="/static/images/community/author-star.svg" mode="aspectFit" />
+					<text class="cert-text">{{ feed ? '个人认证' : '★ 个人认证' }}</text>
+				</view>
 				<text v-if="profile" class="head-time">{{ item.timeText }}</text>
 			</view>
 			<text v-if="profile" class="more" @click.stop="onMore">···</text>
-			<view v-else-if="!item.isSelf" :class="item.author.followed ? 'follow follow-done' : 'follow'" @click.stop="emit('follow', item.author)">
+			<view v-else-if="!item.isSelf" :class="feed ? (item.author.followed ? 'follow follow-done feed-follow-done' : 'follow feed-follow') : (item.author.followed ? 'follow follow-done' : 'follow')" @click.stop="emit('follow', item.author)">
 				<text :class="item.author.followed ? 'follow-text follow-text-done' : 'follow-text'">{{ item.author.followed ? '已关注' : '+ 关注' }}</text>
 			</view>
 		</view>
 
-		<text v-if="item.title != ''" class="post-title">{{ item.title }}</text>
-		<text v-if="item.content != ''" class="content">{{ item.content }}</text>
+		<text v-if="item.title != '' && (!feed || item.content == '')" class="post-title">{{ item.title }}</text>
+		<text v-if="item.content != ''" :class="discussion ? 'content discussion-content' : (feed ? 'content feed-content' : 'content')">{{ feed && item.title != '' ? item.title + ' ｜ ' : '' }}{{ item.content }}</text>
 
-		<view v-if="item.images.length > 0" class="images">
-			<image v-for="(img, i) in item.images" :key="i" class="img" :src="img" mode="aspectFill" @click.stop="preview(i)" />
+		<view v-if="item.images.length > 0" :class="feed ? 'images feed-images' : 'images'">
+			<image v-for="(img, i) in item.images" :key="i" :class="feed ? (item.images.length == 1 ? 'img feed-single' : (item.images.length == 2 ? (i == 0 ? 'img feed-pair feed-gap' : 'img feed-pair') : (i % 3 == 2 ? 'img feed-img' : 'img feed-img feed-gap'))) : 'img'" :src="img" mode="aspectFill" @click.stop="preview(i)" />
 		</view>
 
 		<!-- 话题 + 时间（showTimeInHead 保留参数兼容，时间统一放在这一行右侧） -->
-		<view v-if="!profile" class="meta">
+		<view v-if="discussion && (item.topic != null || item.timeText != '')" class="discussion-meta">
+			<text v-if="item.topic != null" class="discussion-meta-text" @click.stop="emit('topic', item)"># {{ item.topic?.name }}</text>
 			<view class="fill" />
-			<text class="time">{{ item.timeText }}</text>
+			<text v-if="item.timeText != ''" class="discussion-meta-text">{{ item.timeText }}</text>
 		</view>
-		<view v-if="item.topic != null" class="topic-row">
-			<view class="topic" @click.stop="emit('topic', item)"><text class="topic-name"># {{ item.topic?.name }}</text></view>
+		<view v-else-if="!profile && item.timeText != ''" :class="feed ? 'meta feed-meta' : 'meta'">
+			<view class="fill" />
+			<text :class="feed ? 'time feed-time' : 'time'">{{ item.timeText }}</text>
+		</view>
+		<view v-if="item.topic != null && !discussion" class="topic-row">
+			<view :class="feed ? 'topic feed-topic' : 'topic'" @click.stop="emit('topic', item)"><text class="topic-name"># {{ item.topic?.name }}</text></view>
 		</view>
 
-		<view class="actions">
+		<view :class="discussion ? 'actions discussion-actions' : (feed ? 'actions feed-actions' : 'actions')">
 			<view class="action" @click.stop="emit('comment', item)">
-				<image class="action-icon" src="/static/images/community/icon-comment.png" mode="aspectFit" />
-				<text class="action-num">{{ item.commentCount }}</text>
+				<image :class="feed ? 'action-icon feed-action-icon' : 'action-icon'" :src="feed ? '/static/images/community/c03-comment.svg' : '/static/images/community/icon-comment.png'" mode="aspectFit" />
+				<text :class="feed ? 'action-num feed-action-num' : 'action-num'">{{ item.commentCount }}</text>
 			</view>
 			<view class="action" @click.stop="emit('like', item)">
-				<image class="action-icon" :src="item.liked ? '/static/images/community/icon-like-active.png' : '/static/images/community/icon-like.png'" mode="aspectFit" />
-				<text :class="item.liked ? 'action-num action-num-liked' : 'action-num'">{{ item.likeCount }}</text>
+				<image :class="feed ? 'action-icon feed-action-icon' : 'action-icon'" :src="item.liked ? '/static/images/community/icon-like-active.png' : (feed ? '/static/images/community/c03-like.svg' : '/static/images/community/icon-like.png')" mode="aspectFit" />
+				<text :class="feed ? (item.liked ? 'action-num feed-action-num feed-action-num-liked' : 'action-num feed-action-num') : (item.liked ? 'action-num action-num-liked' : 'action-num')">{{ item.likeCount }}</text>
 			</view>
 			<view class="action" @click.stop="onShare">
-				<image class="action-icon" src="/static/images/community/icon-share.png" mode="aspectFit" />
-				<text class="action-num">分享</text>
+				<image :class="feed ? 'action-icon feed-action-icon' : 'action-icon'" :src="feed ? '/static/images/community/c03-share.svg' : '/static/images/community/icon-share.png'" mode="aspectFit" />
+				<text :class="feed ? 'action-num feed-action-num' : 'action-num'">分享</text>
 			</view>
 		</view>
 	</view>
@@ -54,7 +65,7 @@
 	import { Post, Author } from '@/types/index.uts'
 
 	// showTimeInHead：设计稿第一条时间在话题行，其余在头部
-	const props = withDefaults(defineProps<{ item: Post, showTimeInHead?: boolean, profile?: boolean }>(), { showTimeInHead: false, profile: false })
+	const props = withDefaults(defineProps<{ item: Post, showTimeInHead?: boolean, profile?: boolean, feed?: boolean, discussion?: boolean }>(), { showTimeInHead: false, profile: false, feed: false, discussion: false })
 	const emit = defineEmits<{
 		(e: 'open', item: Post): void
 		(e: 'user', author: Author): void
@@ -96,6 +107,8 @@
 <style lang="scss">
 	.post { margin-bottom: 16rpx; padding: 32rpx 32rpx 0; background-color: $v2-card; }
 	.head { flex-direction: row; align-items: center; }
+	.avatar-wrap { width: 64rpx; height: 64rpx; }
+	.feed-avatar-wrap { width: 72rpx; height: 72rpx; }
 	.avatar { width: 64rpx; height: 64rpx; border-radius: 32rpx; background-color: $v2-line; }
 	.author-col { flex: 1; margin-left: 16rpx; }
 	.author { flex-direction: row; align-items: center; }
@@ -124,4 +137,27 @@
 	.cert-text { font-size: 18rpx; color: $color-white; }
 	.topic-row { margin-top: 12rpx; flex-direction: row; }
 	.topic { padding: 4rpx 16rpx; border-radius: $radius-pill; background-color: $v2-gold-bg; }
+	.feed-avatar { width: 72rpx; height: 72rpx; border-radius: 36rpx; }
+	.feed-verified { position: absolute; width: 37.33rpx; height: 37.33rpx; right: -8rpx; bottom: -9rpx; }
+	.feed-follow { background-color: $v2-card; border-color: $v2-line; }
+	.feed-follow-done { background-color: $v3-tile-bg; }
+	.feed-content { line-height: 40rpx; }
+	.discussion-content { line-height: 48rpx; }
+	.feed-images { flex-wrap: wrap; margin-top: 16rpx; }
+	.feed-single { width: 686rpx; height: 300rpx; margin: 0 0 12rpx; border-radius: 16rpx; }
+	.feed-img { width: 220rpx; height: 220rpx; margin: 0 0 12rpx; border-radius: 16rpx; }
+	.feed-pair { width: 337rpx; height: 220rpx; margin: 0 0 12rpx; border-radius: 16rpx; }
+	.feed-gap { margin-right: 12rpx; }
+	.feed-meta { margin-top: 8rpx; }
+	.feed-time { font-size: 20rpx; color: $v2-text-3; }
+	.feed-topic { padding: 6rpx 16rpx; }
+	.feed-actions { height: 72rpx; margin-top: 8rpx; border-top-width: 0; }
+	.feed-action-icon { width: 32rpx; height: 32rpx; }
+	.feed-action-num { font-size: 24rpx; color: $v2-text-2; }
+	.feed-action-num-liked { color: $v2-price; }
+	.feed-cert { flex-direction: row; align-items: center; background-image: linear-gradient(to right, #ff984c, #e64b2d); }
+	.cert-star { width: 32rpx; height: 32rpx; margin-right: 4rpx; }
+	.discussion-meta { flex-direction: row; align-items: center; padding: 10rpx 16rpx 0; }
+	.discussion-meta-text { font-size: 24rpx; color: $v2-text-3; }
+	.discussion-actions { height: 76rpx; margin-top: 16rpx; border-bottom: 1rpx solid $v2-line; }
 </style>

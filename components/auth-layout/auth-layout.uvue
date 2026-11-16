@@ -1,15 +1,18 @@
 <template>
 	<!-- 登录注册页框架（design/figma/v4 登录-01~05）：顶部浅金渐变 + 左上关闭 ✕ + 品牌（HC + 花开见华，万象永藏）+ 内容 + 底部操作 + 协议勾选 -->
 	<view class="page" :style="{ minHeight: windowHeight + 'px' }">
-		<view class="bg" />
-		<view v-if="showBack" class="back" :style="{ top: statusBarHeight + 'px' }" @click="back">
-			<text class="close">✕</text>
+		<view :class="designLogin ? 'bg bg-login' : 'bg'" />
+		<view v-if="showBack" :class="designLogin ? 'back back-login' : 'back'" :style="{ top: statusBarHeight + 'px' }" @click="back">
+			<image v-if="designLogin" class="close-icon" src="/static/images/login/l01-close.svg" mode="aspectFit" />
+			<text v-else class="close">✕</text>
 		</view>
 		<!-- 品牌：HC 字标（H 深色、C 金色，待设计方切图替换）+ 标语 -->
 		<view v-if="showBrand" class="brand" :style="{ paddingTop: (statusBarHeight + brandTop) + 'px' }">
-			<!-- HC 字标：从设计稿裁剪的临时图（static/images/login/temp-logo-hc.png），待设计方切图替换 -->
-			<image class="mark" src="/static/images/login/temp-logo-hc.png" mode="aspectFit" />
-			<text class="slogan">花开见华，万象永藏</text>
+			<view v-if="designLogin" class="mark-frame">
+				<image class="mark-login" src="/static/images/login/l01-brand.png" mode="aspectFit" />
+			</view>
+			<image v-else class="mark" src="/static/images/login/temp-logo-hc.png" mode="aspectFit" />
+			<text :class="designLogin ? 'slogan slogan-login' : 'slogan'">花开见华，万象永藏</text>
 		</view>
 
 		<view class="content">
@@ -19,14 +22,15 @@
 		<slot name="bottom"></slot>
 		<view v-if="!showAgreement" :style="{ height: footerBottom + 'px' }" />
 
-		<view v-if="showAgreement" class="agreement" :style="{ marginBottom: footerBottom + 'px' }" @click="emit('update:agreed', !agreed)">
-			<view :class="agreed ? 'check check-on' : 'check'">
+		<view v-if="showAgreement" class="agreement" :style="{ marginBottom: (designLogin ? loginFooterBottom : footerBottom) + 'px' }" @click="emit('update:agreed', !agreed)">
+			<image v-if="designLogin" class="check-icon" :src="agreed ? '/static/images/login/l01-checked.svg' : '/static/images/login/l01-unchecked.svg'" mode="aspectFit" />
+			<view v-else :class="agreed ? 'check check-on' : 'check'">
 				<text v-if="agreed" class="check-mark">✓</text>
 			</view>
-			<text class="agreement-text">登录即同意</text>
-			<text class="agreement-link" @click.stop="openAgreement('terms')">《服务协议》</text>
-			<text class="agreement-text">与</text>
-			<text class="agreement-link" @click.stop="openAgreement('privacy')">《隐私政策》</text>
+			<text :class="designLogin ? 'agreement-text agreement-login' : 'agreement-text'">登录即同意</text>
+			<text :class="designLogin ? 'agreement-link agreement-login' : 'agreement-link'" @click.stop="openAgreement('terms')">《服务协议》</text>
+			<text :class="designLogin ? 'agreement-text agreement-login' : 'agreement-text'">与</text>
+			<text :class="designLogin ? 'agreement-link agreement-login' : 'agreement-link'" @click.stop="openAgreement('privacy')">《隐私政策》</text>
 		</view>
 	</view>
 </template>
@@ -35,12 +39,13 @@
 	import { statusBarTop, SAFE_BOTTOM, rpx } from '@/utils/device.uts'
 
 	// showAgreement：是否显示底部协议勾选（找回密码页不需要）
-	withDefaults(defineProps<{ agreed: boolean, showBack?: boolean, showAgreement?: boolean, showBrand?: boolean }>(), { showBack: true, showAgreement: true, showBrand: true })
+	withDefaults(defineProps<{ agreed: boolean, showBack?: boolean, showAgreement?: boolean, showBrand?: boolean, designLogin?: boolean }>(), { showBack: true, showAgreement: true, showBrand: true, designLogin: false })
 	const emit = defineEmits<{ (e: 'update:agreed', v: boolean): void }>()
 
 	const windowHeight = uni.getWindowInfo().windowHeight
 	const statusBarHeight = statusBarTop()
 	const footerBottom = SAFE_BOTTOM + rpx(60)
+	const loginFooterBottom = SAFE_BOTTOM + rpx(24)
 	// 品牌距状态栏
 	const brandTop = rpx(180)
 
@@ -59,16 +64,24 @@
 <style lang="scss">
 	.page { background-color: $v2-card; }
 	.bg { position: absolute; left: 0; top: 0; right: 0; height: 800rpx; background-image: linear-gradient(to bottom, $v4-login-top, $v2-card); }
+	.bg-login { height: 720rpx; background-image: linear-gradient(to bottom, #FDECD3, $v2-card); }
 	.back { position: absolute; left: 0; z-index: 10; width: 96rpx; height: 88rpx; align-items: center; justify-content: center; }
 	.close { font-size: 34rpx; color: $v2-text; }
+	.back-login { width: 108rpx; height: 108rpx; }
+	.close-icon { width: 44rpx; height: 44rpx; }
 	.brand { align-items: center; }
 	.mark { width: 248rpx; height: 124rpx; }
+	.mark-frame { position: relative; width: 240rpx; height: 144rpx; border-radius: 40rpx; overflow: hidden; }
+	.mark-login { position: absolute; left: 0; top: -48rpx; width: 240rpx; height: 240rpx; }
 	.slogan { margin-top: 16rpx; font-size: 22rpx; color: $v2-text-3; }
+	.slogan-login { margin-top: 28rpx; font-size: 24rpx; line-height: 34rpx; color: #999999; }
 	.content { flex: 1; }
 	.agreement { margin-top: 40rpx; flex-direction: row; align-items: center; justify-content: center; }
 	.check { width: 26rpx; height: 26rpx; border-radius: 4rpx; border: 1rpx solid $v2-text-3; margin-right: 10rpx; align-items: center; justify-content: center; }
 	.check-on { background-color: $v3-black; border-color: $v3-black; }
 	.check-mark { font-size: 16rpx; color: $color-white; }
+	.check-icon { width: 28rpx; height: 28rpx; margin-right: 12rpx; }
 	.agreement-text { white-space: nowrap; font-size: 22rpx; color: $v2-text-3; }
 	.agreement-link { white-space: nowrap; font-size: 22rpx; color: $v2-gold; }
+	.agreement-login { font-size: 24rpx; line-height: 34rpx; }
 </style>

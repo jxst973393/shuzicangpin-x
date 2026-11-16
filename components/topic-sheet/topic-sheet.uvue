@@ -1,5 +1,5 @@
 <template>
-	<!-- 话题选择弹窗（design/figma/v4 社区-05，前版 design/话题选择.png）：标题 + 说明、搜索框、#图标 + 话题名 + 浏览量 + 单选，点击选中。emit('select', 话题) -->
+	<!-- C05 选择话题：搜索话题、查看统计，点击单选并返回。 -->
 	<view v-if="show" class="mask" @click="close">
 		<view class="sheet" :style="{ paddingBottom: bottomPad + 'px' }" @click.stop="noop">
 			<view class="head">
@@ -7,22 +7,27 @@
 					<text class="title">选择话题</text>
 					<text class="sub">选中后返回发布页，已填写内容会保留</text>
 				</view>
-				<text class="close" @click="close">✕</text>
+				<view class="close" aria-label="关闭" @click="close">
+					<image class="close-icon" src="/static/images/community/c05-close.svg" mode="aspectFit" />
+				</view>
 			</view>
 			<view class="search">
-				<text class="search-icon">⌕</text>
+				<image class="search-icon" src="/static/images/community/c05-search.svg" mode="aspectFit" />
 				<input v-model="keyword" class="search-input" placeholder="搜索话题" placeholder-class="placeholder" />
 			</view>
 			<scroll-view class="list" direction="vertical">
 				<view v-for="t in shown" :key="t.id" class="row" @click="pick(t)">
-					<view class="hash"><text class="hash-text">#</text></view>
-					<view class="info">
-						<text class="name">#{{ t.name }}</text>
-						<text class="views">{{ t.views != '' ? `${t.views} 浏览` : '' }}</text>
+					<view :class="picked == t.id ? 'hash hash-on' : 'hash'">
+						<text :class="picked == t.id ? 'hash-text hash-text-on' : 'hash-text'">#</text>
 					</view>
-					<view :class="picked == t.id ? 'radio radio-on' : 'radio'"><text v-if="picked == t.id" class="radio-mark">✓</text></view>
+					<view class="info">
+						<text :class="picked == t.id ? 'name name-on' : 'name'">#{{ t.name }}</text>
+						<text v-if="t.views != ''" class="views">{{ t.views }}{{ t.views.includes('内容') || t.views.includes('关注') || t.views.includes('浏览') ? '' : ' 浏览' }}</text>
+					</view>
+					<image class="radio" :src="picked == t.id ? '/static/images/community/c05-radio-on.svg' : '/static/images/community/c05-radio-off.svg'" mode="aspectFit" />
 				</view>
 				<text v-if="status != ''" class="state" @click="load">{{ status }}</text>
+				<text v-else-if="shown.length == 0" class="state">没有匹配的话题</text>
 			</scroll-view>
 		</view>
 	</view>
@@ -33,7 +38,7 @@
 	import { getTopics } from '@/api/topic.uts'
 	import { SAFE_BOTTOM, rpx } from '@/utils/device.uts'
 
-	const props = defineProps<{ show: boolean }>()
+	const props = withDefaults(defineProps<{ show: boolean, selectedId?: string }>(), { selectedId: '' })
 	// 搜索关键词、当前选中（选中后立即返回）
 	const keyword = ref('')
 	const picked = ref('')
@@ -75,29 +80,36 @@
 	}
 
 	// 首次打开时加载
-	watch((): boolean => props.show, (v: boolean) => { if (v && topics.value.length == 0) load() })
+	watch((): boolean => props.show, (v: boolean) => {
+		if (!v) return
+		keyword.value = ''
+		picked.value = props.selectedId
+		if (topics.value.length == 0) load()
+	})
 </script>
 
 <style lang="scss">
-	.mask { position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 300; background-color: $color-sheet-mask; justify-content: flex-end; }
-	.sheet { height: 900rpx; padding: 28rpx 32rpx 0; border-top-left-radius: $v2-radius-lg; border-top-right-radius: $v2-radius-lg; background-color: $v2-card; }
-	.head { flex-direction: row; justify-content: space-between; }
-	.title { font-size: 32rpx; font-weight: 700; color: $v2-text; }
-	.sub { margin-top: 4rpx; font-size: 22rpx; color: $v2-text-3; }
-	.close { font-size: 30rpx; color: $v2-text-3; padding: 6rpx; }
-	.search { flex-direction: row; align-items: center; margin-top: 20rpx; height: 68rpx; padding: 0 24rpx; border-radius: $radius-pill; background-color: $v3-tile-bg; }
-	.search-icon { font-size: 28rpx; color: $v2-text-3; }
-	.search-input { flex: 1; margin-left: 10rpx; height: 68rpx; font-size: 26rpx; color: $v2-text; }
-	.placeholder { color: $v2-text-3; }
-	.list { flex: 1; margin-top: 12rpx; }
-	.row { flex-direction: row; align-items: center; padding: 20rpx 0; border-bottom: 1rpx solid $v2-line; }
-	.hash { width: 64rpx; height: 64rpx; border-radius: 12rpx; background-color: $v2-gold-bg; align-items: center; justify-content: center; }
-	.hash-text { font-size: 30rpx; font-weight: 700; color: $v2-gold; }
-	.info { flex: 1; margin-left: 18rpx; }
-	.name { font-size: 28rpx; font-weight: 700; color: $v2-text; }
-	.views { margin-top: 4rpx; font-size: 20rpx; color: $v2-text-3; }
-	.radio { width: 36rpx; height: 36rpx; border-radius: 18rpx; border: 2rpx solid $v2-line; align-items: center; justify-content: center; }
-	.radio-on { background-color: $v3-black; border-color: $v3-black; }
-	.radio-mark { font-size: 20rpx; color: $color-white; }
+	.mask { position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 300; background-color: rgba(0, 0, 0, 0.55); justify-content: flex-end; }
+	.sheet { height: 800rpx; padding: 32rpx 32rpx 0; border-top-left-radius: 32rpx; border-top-right-radius: 32rpx; background-color: $v2-card; }
+	.head { flex-direction: row; align-items: center; justify-content: space-between; }
+	.title { font-size: 32rpx; font-weight: 500; line-height: 44rpx; color: $v2-text; }
+	.sub { margin-top: 4rpx; font-size: 24rpx; line-height: 34rpx; color: $v2-text-3; }
+	.close { width: 44rpx; height: 60rpx; align-items: center; justify-content: center; }
+	.close-icon { width: 44rpx; height: 44rpx; }
+	.search { flex-direction: row; align-items: center; margin-top: 24rpx; height: 72rpx; padding: 0 24rpx; border-radius: $radius-pill; background-color: $v3-tile-bg; }
+	.search-icon { width: 32rpx; height: 32rpx; }
+	.search-input { flex: 1; margin-left: 16rpx; height: 72rpx; font-size: 24rpx; color: $v2-text; }
+	.placeholder { color: #9ca3af; }
+	.list { flex: 1; margin-top: 8rpx; }
+	.row { flex-direction: row; align-items: center; padding: 24rpx 0; margin-bottom: 8rpx; }
+	.hash { width: 72rpx; height: 72rpx; border-radius: 16rpx; background-color: $v3-tile-bg; align-items: center; justify-content: center; }
+	.hash-on { background-color: $v3-wallet-bg; }
+	.hash-text { font-size: 32rpx; font-weight: 500; color: $v2-text-2; }
+	.hash-text-on { color: $v4-serial-text; }
+	.info { flex: 1; margin-left: 24rpx; }
+	.name { font-size: 28rpx; line-height: 40rpx; color: $v2-text; }
+	.name-on { font-weight: 500; }
+	.views { margin-top: 4rpx; font-size: 20rpx; line-height: 28rpx; color: $v2-text-3; }
+	.radio { width: 40rpx; height: 40rpx; }
 	.state { padding: 40rpx 0; text-align: center; font-size: 24rpx; color: $v2-text-3; }
 </style>

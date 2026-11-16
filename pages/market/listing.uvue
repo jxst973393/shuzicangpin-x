@@ -1,30 +1,45 @@
 <template>
 	<!-- 挂售详情（design/figma/v4 订单与售后-04：浅金头部 寄售中 / 已出售 + 说明、挂售信息、底部提示 + 描边取消挂售；前版 design/挂售详情.png）：藏品图 + 名称 / 编号，挂售价格 / 挂售时间 / 售出时间；寄售中可「取消挂售」
 	     后端没有单条详情接口，字段由「我的交易」页通过参数传入：id name serial image price listTime sellTime -->
-	<view class="page">
+	<view class="page" :style="{ paddingBottom: (bottomPad + rpx(116)) + 'px' }">
+		<view class="glow" />
 		<page-nav title="挂售详情" :warm="true" />
 		<view class="status-head">
 			<text class="status-title">{{ sold ? '已出售' : '寄售中' }}</text>
-			<text class="status-sub">{{ sold ? '藏品已售出，款项将进入收款钱包' : '已在藏品集市挂售，买家下单后将自动成交' }}</text>
+			<text class="status-sub">{{ sold ? '款项状态以收款钱包为准' : '已在藏品集市挂售，成交状态以订单为准' }}</text>
 		</view>
-		<view class="card">
-			<image class="img" :src="image" mode="aspectFill" />
-			<view class="info">
-				<text class="name">{{ name }}</text>
-				<text class="sub">编号：{{ serial }}</text>
-				<text class="sub">共1件</text>
+		<view class="block">
+			<view class="card-head">
+				<view class="seller" @click="openProfile">
+					<image v-if="sellerName != ''" class="seller-avatar" :src="sellerAvatar" mode="aspectFill" />
+					<text class="card-label">{{ sellerName != '' ? sellerName : '藏品集市' }}</text>
+					<image v-if="sellerName != ''" class="seller-arrow" src="/static/images/market/h05-chevron.svg" mode="aspectFit" />
+				</view>
+				<text :class="sold ? 'card-status card-status-sold' : 'card-status'">{{ sold ? '已出售' : '寄售中' }}</text>
+			</view>
+			<view class="card">
+				<image v-if="image != ''" class="img" :src="image" mode="aspectFill" />
+				<view class="info">
+					<view class="goods-row">
+						<text class="name">{{ name }}</text>
+						<text v-if="price != ''" class="price">¥{{ price }}</text>
+					</view>
+					<view v-if="serial != ''" class="serial"><image class="chain" src="/static/images/market/h04-chain.svg" mode="aspectFit" /><text class="serial-text">{{ serial }}</text></view>
+					<view class="goods-row goods-meta"><text class="sub">共1件</text><text class="tag">寄售</text></view>
+				</view>
 			</view>
 		</view>
 		<view class="block">
 			<text class="block-title">挂售信息</text>
-			<view class="row"><text class="label">挂售价格</text><text class="price">¥{{ price }}</text></view>
-			<view class="row"><text class="label">挂售时间</text><text class="value">{{ listTime != '' ? listTime : '--' }}</text></view>
-			<view v-if="sold" class="row"><text class="label">售出时间</text><text class="value">{{ sellTime }}</text></view>
+			<view v-if="price != ''" class="row"><text class="label">挂售价格</text><text class="price">¥{{ price }}</text></view>
+			<view v-if="listTime != ''" class="row"><text class="label">挂售时间</text><text class="value">{{ listTime }}</text></view>
+			<view v-if="sold && sellTime != ''" class="row"><text class="label">售出时间</text><text class="value">{{ sellTime }}</text></view>
 		</view>
 		<text v-if="!sold" class="tip">取消挂售后，藏品将退回你的藏品库，可重新定价上架。</text>
 		<view v-if="!sold" class="bottom" :style="{ paddingBottom: bottomPad + 'px' }">
-			<view class="btn" @click="onCancel"><text class="btn-text">取消挂售</text></view>
+			<view class="btn" @click="showCancel = true"><text class="btn-text">取消挂售</text></view>
 		</view>
+		<cancel-listing-dialog :show="showCancel" :item-label="itemLabel" :busy="canceling" @close="showCancel = false" @confirm="onCancel" />
 	</view>
 </template>
 
@@ -32,6 +47,7 @@
 	import { cancelConsign } from '@/api/market.uts'
 	import { errorMessage } from '@/utils/validate.uts'
 	import { SAFE_BOTTOM, rpx } from '@/utils/device.uts'
+	import { authState } from '@/utils/auth.uts'
 
 	const bottomPad = SAFE_BOTTOM + rpx(20)
 	let itemId = ''
@@ -41,26 +57,32 @@
 	const price = ref('')
 	const listTime = ref('')
 	const sellTime = ref('')
-	// 有售出时间即为已出售
-	const sold = computed((): boolean => sellTime.value != '')
+	const listingStatus = ref('')
+	const sold = computed((): boolean => listingStatus.value == 'sold' || sellTime.value != '')
+	const sellerName = computed((): string => authState.user?.nickname ?? '')
+	const sellerAvatar = computed((): string => {
+		const avatar = authState.user?.avatar ?? ''
+		return avatar != '' ? avatar : '/static/images/common/avatar-default.png'
+	})
+	const openProfile = () => { if (sellerName.value != '') uni.navigateTo({ url: '/pages/user/home' }) }
+	const itemLabel = computed((): string => `${name.value != '' ? name.value : '这件藏品'}${serial.value != '' ? ' ' + serial.value : ''}`)
+	const showCancel = ref(false)
+	const canceling = ref(false)
 
 	// 取消挂售：确认后调用接口，通知列表刷新并返回
 	const onCancel = () => {
-		uni.showModal({
-			title: '取消挂售',
-			content: '确定取消该藏品的挂售吗？',
-			success: (res) => {
-				if (!res.confirm) return
-				cancelConsign(itemId).then(() => {
-					uni.showToast({ title: '已取消挂售', icon: 'none' })
-					uni.$emit('market:listingChanged', null)
-					uni.$emit('collection:changed', null)
-					setTimeout(() => { uni.navigateBack({}) }, 600)
-				}).catch((e) => {
-					const msg = errorMessage(e)
-					uni.showToast({ title: msg != '' ? msg : '取消失败', icon: 'none' })
-				})
-			}
+		if (canceling.value || sold.value || itemId == '') return
+		canceling.value = true
+		cancelConsign(itemId).then(() => {
+			showCancel.value = false
+			uni.showToast({ title: '已取消挂售', icon: 'none' })
+			uni.$emit('market:listingChanged', null)
+			uni.$emit('collection:changed', null)
+			setTimeout(() => { uni.navigateBack({}) }, 600)
+		}).catch((e) => {
+			canceling.value = false
+			const msg = errorMessage(e)
+			uni.showToast({ title: msg != '' ? msg : '取消失败', icon: 'none' })
 		})
 	}
 
@@ -73,27 +95,42 @@
 		price.value = options['price'] ?? ''
 		listTime.value = decodeURIComponent(options['listTime'] ?? '')
 		sellTime.value = decodeURIComponent(options['sellTime'] ?? '')
+		listingStatus.value = options['status'] ?? ''
 	})
 </script>
 
 <style lang="scss">
-	.page { flex: 1; background-image: linear-gradient(to bottom, $v3-wallet-bg, $v2-bg); }
-	.status-head { padding: 16rpx 32rpx 8rpx; }
-	.status-title { font-size: 44rpx; font-weight: 700; color: $v2-text; }
-	.status-sub { margin-top: 10rpx; font-size: 24rpx; color: $v2-text-2; }
-	.block-title { font-size: 30rpx; font-weight: 700; color: $v2-text; margin-bottom: 8rpx; }
-	.tip { margin: 20rpx 24rpx 0; padding: 18rpx 24rpx; border-radius: $v2-radius-card; background-color: $v3-wallet-bg; font-size: 22rpx; color: $v3-wallet-text; }
-	.card { flex-direction: row; margin: 60rpx 18rpx 0; }
-	.img { width: 200rpx; height: 200rpx; border-radius: $v2-radius-card; }
-	.info { flex: 1; margin-left: 16rpx; padding-top: 6rpx; }
-	.name { font-size: $font-md; font-weight: 700; color: $v2-text; }
-	.sub { margin-top: 12rpx; font-size: $font-sm; color: $v2-text-3; }
-	.block { margin: 40rpx 18rpx 0; padding: 10rpx 20rpx; background-color: $v2-card; border-radius: $v2-radius-lg; }
-	.row { flex-direction: row; align-items: center; justify-content: space-between; height: 56rpx; }
-	.label { font-size: $font-sm; color: $v2-text-3; }
-	.value { font-size: $font-sm; color: $v2-text-3; }
-	.price { font-size: $font-base; font-weight: 700; color: $v2-text; }
-	.bottom { position: fixed; left: 0; right: 0; bottom: 0; padding: 0 30rpx; }
-	.btn { height: 90rpx; border-radius: $radius-pill; background-color: $v2-card; border: 1rpx solid $v2-line; align-items: center; justify-content: center; }
-	.btn-text { font-size: $font-md; color: $v2-text; font-weight: 500; }
+	.page { flex: 1; background-color: $v4-home-bg; }
+	.glow { position: absolute; left: 0; right: 0; top: 0; height: 600rpx; background-image: linear-gradient(to bottom, #FDECD3, $v4-home-bg); }
+	.status-head { padding: 24rpx 40rpx 16rpx; }
+	.status-title { font-size: 40rpx; line-height: 56rpx; font-weight: 500; color: $v3-navy; }
+	.status-sub { margin-top: 8rpx; font-size: 24rpx; line-height: 34rpx; color: $v2-text-2; }
+	.block { margin: 24rpx 32rpx 0; padding: 32rpx; background-color: $v2-card; border-radius: 24rpx; }
+	.block-title { margin-bottom: 16rpx; font-size: 32rpx; line-height: 44rpx; font-weight: 500; color: $v3-navy; }
+	.card-head { flex-direction: row; align-items: center; justify-content: space-between; padding-bottom: 24rpx; border-bottom: 2rpx solid #F3F4F6; }
+	.card-label { font-size: 28rpx; font-weight: 500; color: $v3-navy; }
+	.seller { flex: 1; flex-direction: row; align-items: center; }
+	.seller-avatar { width: 36rpx; height: 36rpx; margin-right: 12rpx; border-radius: 18rpx; }
+	.seller-arrow { width: 24rpx; height: 24rpx; margin-left: 8rpx; }
+	.card-status { font-size: 24rpx; color: $v2-gold; }
+	.card-status-sold { color: $v2-text-3; }
+	.card { flex-direction: row; align-items: center; padding-top: 24rpx; }
+	.img { width: 160rpx; height: 160rpx; margin-right: 24rpx; border-radius: 16rpx; }
+	.info { flex: 1; }
+	.goods-row { flex-direction: row; align-items: center; justify-content: space-between; }
+	.goods-meta { margin-top: 8rpx; }
+	.name { flex: 1; margin-right: 16rpx; font-size: 28rpx; font-weight: 500; color: $v3-navy; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.sub { font-size: 24rpx; color: $v2-text-3; }
+	.serial { align-self: flex-start; margin-top: 8rpx; height: 36rpx; padding: 0 8rpx; flex-direction: row; align-items: center; border-radius: $radius-pill; border: 1.5rpx solid $v4-serial-border; background-color: $v4-serial-bg; }
+	.chain { width: 24rpx; height: 24rpx; margin-right: 4rpx; }
+	.serial-text { font-size: 20rpx; color: $v4-serial-text; }
+	.tag { padding: 4rpx 10rpx; border-radius: 6rpx; border: 1rpx solid #F3AD57; font-size: 20rpx; color: #A75C18; }
+	.row { flex-direction: row; align-items: center; justify-content: space-between; min-height: 64rpx; }
+	.label { font-size: 24rpx; color: $v2-text-2; }
+	.value { font-size: 26rpx; color: $v3-navy; }
+	.price { font-size: 32rpx; font-weight: 600; color: $v3-navy; }
+	.tip { margin: 24rpx 32rpx 0; padding: 20rpx 24rpx; border-radius: 16rpx; background-color: $v3-wallet-bg; font-size: 24rpx; line-height: 34rpx; color: $v4-serial-text; }
+	.bottom { position: fixed; left: 0; right: 0; bottom: 0; padding: 20rpx 32rpx 0; background-color: $v2-card; border-top: 2rpx solid #F3F4F6; }
+	.btn { height: 88rpx; border-radius: $radius-pill; background-color: $v2-card; border: 2rpx solid #E5E7EB; align-items: center; justify-content: center; }
+	.btn-text { font-size: 32rpx; color: $v3-navy; font-weight: 500; }
 </style>

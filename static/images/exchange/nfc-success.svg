@@ -1,0 +1,11 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="200" height="200" viewBox="0 0 200 200" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="NFC Illustration">
+<path id="Vector" d="M196 100C196 153.019 153.019 196 100 196C46.9807 196 4 153.019 4 100C4 46.9807 46.9807 4 100 4C153.019 4 196 46.9807 196 100Z" stroke-width="2" stroke="#B38947" stroke-opacity="0.15"/>
+<path id="Vector_2" d="M174 100C174 140.869 140.869 174 100 174C59.1309 174 26 140.869 26 100C26 59.1309 59.1309 26 100 26C140.869 26 174 59.1309 174 100Z" stroke-width="2" stroke="#B38947" stroke-opacity="0.3"/>
+<path id="Vector_3" d="M100 152C128.719 152 152 128.719 152 100C152 71.2812 128.719 48 100 48C71.2812 48 48 71.2812 48 100C48 128.719 71.2812 152 100 152Z" fill="#F1E2CA"/>
+<path id="Vector_4" d="M89 68H111C114.866 68 118 71.134 118 75V125C118 128.866 114.866 132 111 132H89C85.134 132 82 128.866 82 125V75C82 71.134 85.134 68 89 68Z" stroke-width="3" stroke="#66382B"/>
+<path id="Vector_5" d="M95 124H105" stroke-width="3" stroke-linecap="round" stroke="#66382B"/>
+<path id="Vector_6" d="M148 76C156.837 76 164 68.8366 164 60C164 51.1634 156.837 44 148 44C139.163 44 132 51.1634 132 60C132 68.8366 139.163 76 148 76Z" fill="#059669"/>
+<path id="Vector_7" d="M141 60L146 65L155 55" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" stroke="white"/>
+</g>
+</svg>

@@ -9,7 +9,7 @@
 		<view v-for="o in list" :key="o.id" class="card" @click="toDetail(o)">
 			<view class="head">
 				<text class="time">{{ o.createTime }}</text>
-				<text class="status">{{ o.statusText }}</text>
+			<text class="status">{{ shopStatusForDisplay(o.status, o.statusText) }}</text>
 			</view>
 			<view class="goods">
 				<image class="img" :src="o.image" mode="aspectFill" />
@@ -33,6 +33,7 @@
 <script setup lang="uts">
 	import { ShopOrder, TabOption, PageResult } from '@/types/index.uts'
 	import { getShopOrders, confirmReceive } from '@/api/shop.uts'
+	import { shopStatusForDisplay } from '@/utils/order-actions.uts'
 	import { errorMessage } from '@/utils/validate.uts'
 
 	const PAGE_SIZE = 20

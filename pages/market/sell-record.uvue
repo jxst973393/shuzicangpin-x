@@ -16,28 +16,31 @@
 		</view>
 
 		<view class="card goods">
-			<image class="goods-img" :src="image" mode="aspectFill" />
-			<view class="goods-info">
+			<image v-if="image != ''" class="goods-img" :src="image" mode="aspectFill" />
+			<view :class="image != '' ? 'goods-info goods-info-padded' : 'goods-info'">
 				<text class="goods-name">{{ name }}</text>
-				<view v-if="serial != ''" class="serial"><text class="serial-text">⌗ {{ serial }}</text></view>
+				<view v-if="serial != ''" class="serial">
+					<image class="serial-icon" src="/static/images/market/h04-chain.svg" mode="aspectFit" />
+					<text class="serial-text">{{ serial }}</text>
+				</view>
 			</view>
 		</view>
 
 		<view class="card">
-			<view class="row"><text class="label">求购金额</text><text class="value value-strong">{{ amount }}</text></view>
+			<view v-if="amount != ''" class="row"><text class="label">求购金额</text><text class="value value-strong">{{ amount }}</text></view>
 			<view class="row"><text class="label">数量</text><text class="value">{{ qty }}</text></view>
 			<view class="row"><text class="label">结算费用</text><text class="value">按适用规则核对</text></view>
-			<view class="row"><text class="label">收款账户</text><text class="value">{{ account != '' ? account : '—' }}</text></view>
+			<view v-if="account != ''" class="row"><text class="label">收款账户</text><text class="value">{{ account }}</text></view>
 		</view>
 
 		<view class="card">
 			<text class="card-title">处理进度</text>
-			<view class="row"><text class="label">提交出售</text><text class="value">{{ time }}</text></view>
+			<view v-if="time != ''" class="row"><text class="label">提交出售</text><text class="value">{{ time }}</text></view>
 			<view class="row"><text class="label">当前状态</text><text class="value value-gold">{{ state }}</text></view>
 		</view>
 
 		<view class="fill" />
-		<view class="btns">
+		<view class="btns" :style="{ paddingBottom: bottomPad + 'px' }">
 			<view class="btn btn-light" @click="back"><text class="btn-text btn-text-dark">返回求购列表</text></view>
 			<view class="btn btn-dark" @click="toMine"><text class="btn-text">我的记录</text></view>
 		</view>
@@ -45,6 +48,9 @@
 </template>
 
 <script setup lang="uts">
+	import { SAFE_BOTTOM, rpx } from '@/utils/device.uts'
+
+	const bottomPad = SAFE_BOTTOM + rpx(16)
 	const name = ref('')
 	const image = ref('')
 	const serial = ref('')
@@ -64,13 +70,6 @@
 		return decodeURIComponent(options[key] ?? '')
 	}
 
-	// 当前时间 yyyy-MM-dd HH:mm（没传 time 时用）
-	function nowText(): string {
-		const d = new Date()
-		const p = (n: number): string => n < 10 ? `0${n}` : `${n}`
-		return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`
-	}
-
 	onLoad((options: OnLoadOptions) => {
 		name.value = param(options, 'name')
 		image.value = param(options, 'image')
@@ -78,7 +77,7 @@
 		amount.value = param(options, 'amount')
 		if (param(options, 'qty') != '') qty.value = param(options, 'qty')
 		account.value = param(options, 'account')
-		time.value = param(options, 'time') != '' ? param(options, 'time') : nowText()
+		time.value = param(options, 'time')
 		if (param(options, 'state') != '') state.value = param(options, 'state')
 	})
 </script>
@@ -88,24 +87,26 @@
 	.fill { flex: 1; }
 	.head { padding: 32rpx 40rpx 24rpx; }
 	.head-line { flex-direction: row; align-items: center; }
-	.title { font-size: 40rpx; font-weight: 700; color: $v2-text; }
+	.title { font-size: 40rpx; font-weight: 500; color: $v2-text; }
 	.tag { margin-left: 16rpx; padding: 2rpx 12rpx; border-radius: 6rpx; border: 1rpx solid $v2-gold; font-size: 20rpx; color: $v2-gold; }
 	.desc { margin-top: 12rpx; font-size: 24rpx; color: $v2-text-2; }
-	.card { margin: 24rpx 32rpx 0; padding: 28rpx 32rpx; border-radius: $v2-radius-lg; background-color: $v2-card; }
+	.card { margin: 24rpx 32rpx 0; padding: 26rpx 32rpx; border-radius: $v2-radius-lg; background-color: $v2-card; }
 	.goods { flex-direction: row; align-items: center; }
-	.goods-img { width: 112rpx; height: 112rpx; border-radius: 12rpx; background-color: $v2-line; }
-	.goods-info { flex: 1; margin-left: 24rpx; }
-	.goods-name { font-size: 28rpx; font-weight: 700; color: $v2-text; }
-	.serial { margin-top: 10rpx; flex-direction: row; }
-	.serial-text { padding: 2rpx 14rpx; border-radius: $radius-pill; border: 1rpx solid $v2-gold-light; background-color: $v2-gold-bg; font-size: 20rpx; color: $v3-wallet-text; }
-	.card-title { font-size: 30rpx; font-weight: 700; color: $v2-text; margin-bottom: 8rpx; }
+	.goods-img { width: 112rpx; height: 112rpx; border-radius: 16rpx; background-color: $v2-line; }
+	.goods-info { flex: 1; }
+	.goods-info-padded { margin-left: 24rpx; }
+	.goods-name { font-size: 28rpx; font-weight: 500; color: $v2-text; }
+	.serial { align-self: flex-start; margin-top: 8rpx; padding: 2rpx 8rpx; flex-direction: row; align-items: center; border-radius: $radius-pill; border: 1rpx solid $v4-serial-border; background-color: $v4-serial-bg; }
+	.serial-icon { height: 24rpx; width: 24rpx; margin-right: 4rpx; }
+	.serial-text { font-size: 20rpx; color: $v4-serial-text; }
+	.card-title { font-size: 32rpx; font-weight: 500; color: $v2-text; margin-bottom: 8rpx; }
 	.row { flex-direction: row; align-items: center; justify-content: space-between; height: 58rpx; }
 	.label { font-size: 24rpx; color: $v2-text-2; }
 	.value { font-size: 24rpx; color: $v2-text; }
 	.value-strong { font-size: 30rpx; font-weight: 700; }
 	.value-gold { color: $v2-gold; }
-	.btns { flex-direction: row; padding: 24rpx 32rpx 60rpx; background-color: $v2-card; border-top: 1rpx solid $v2-line; }
-	.btn { flex: 1; height: 92rpx; border-radius: $radius-pill; align-items: center; justify-content: center; }
+	.btns { flex-direction: row; padding: 20rpx 32rpx 0; background-color: $v2-card; border-top: 1rpx solid $v2-line; }
+	.btn { flex: 1; height: 88rpx; border-radius: $radius-pill; align-items: center; justify-content: center; }
 	.btn-light { margin-right: 24rpx; background-color: $v2-card; border: 1rpx solid $v2-line; }
 	.btn-dark { background-color: $v3-black; }
 	.btn-text { font-size: 30rpx; font-weight: 700; color: $color-white; }

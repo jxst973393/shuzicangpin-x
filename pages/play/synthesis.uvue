@@ -91,7 +91,7 @@
 </script>
 
 <style lang="scss">
-	.page { background-color: $v2-bg; min-height: 100%; padding-bottom: 40rpx; }
+	.page { background-color: $v2-bg; flex: 1; padding-bottom: 40rpx; }
 	.state { padding: 120rpx 0; align-items: center; }
 	.state-text { font-size: $font-sm; color: $v2-text-3; }
 	.cover { width: 750rpx; height: 420rpx; background-color: $v3-tile-bg; }

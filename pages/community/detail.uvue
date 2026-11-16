@@ -1,11 +1,14 @@
 <template>
-	<!-- 帖子详情（design/figma/v4 社区-01 / 10~12：标题「xx 的动态」、全部回复 N、底部输入栏；前版 design/帖子详情.png）：帖子（复用 post-item）+ 全部回复 + 底部评论输入
+	<!-- 帖子详情（Figma C01 / C02）：帖子正文、全部回复、底部评论输入与分享海报
 	     参数 id：帖子 ID；入口：社区列表点帖子 / 评论按钮 -->
 	<view class="page" :style="{ paddingBottom: (inputBarHeight + bottomPad) + 'px' }">
-		<page-nav :title="navTitle">
+		<page-nav :title="postV.isSelf ? '我的动态' : (postV.author.name != '' ? `${postV.author.name} 的动态` : '详情')" :neutral="true">
 			<template v-slot:right>
 				<text v-if="post != null" :class="postV.favorited ? 'nav-icon nav-icon-on' : 'nav-icon'" @click="onFavorite">{{ postV.favorited ? '★' : '☆' }}</text>
-				<text v-if="post != null" class="nav-icon" @click="onMore">···</text>
+				<text v-if="post != null && postV.isSelf" class="nav-icon" @click="onMore">···</text>
+				<view v-else-if="post != null" class="nav-share" @click="onMore">
+					<image class="nav-share-icon" src="/static/images/community/c01-share.svg" mode="aspectFit" />
+				</view>
 			</template>
 		</page-nav>
 
@@ -14,37 +17,49 @@
 		</view>
 
 		<view v-else>
-			<post-item :item="postV" :show-time-in-head="true" @user="openProfile" @follow="onFollow" @like="onLike" @comment="focusComment" />
+			<post-item :item="postV" :show-time-in-head="true" :feed="true" @user="openProfile" @follow="onFollow" @like="onLike" @comment="focusComment" />
 
 			<!-- 全部回复 -->
 			<view class="comments-head">
 				<text class="comments-title">全部回复 {{ postV.commentCount }}</text>
-				<view class="fill" />
 			</view>
-			<view v-for="c in comments" :key="c.id" :class="c.rootId != c.id ? 'comment comment-reply' : 'comment'">
-				<image class="c-avatar" :src="c.avatar" mode="aspectFill" @click="openUser(c.userId)" />
-				<view class="c-body">
-					<text class="c-name">{{ c.nickname }}</text>
+			<view v-for="c in comments" :key="c.id" :class="isReply(c) ? 'comment comment-reply' : 'comment'">
+				<view v-if="!isReply(c)" class="c-avatar-wrap" @click="openUser(c.userId)">
+					<image v-if="c.avatar != ''" class="c-avatar" :src="c.avatar" mode="aspectFill" />
+				</view>
+				<view :class="isReply(c) ? 'c-body c-body-reply' : 'c-body'">
+					<text class="c-name" @click="openUser(c.userId)">{{ c.nickname }}</text>
 					<text class="c-content">{{ c.replyTo != '' ? `回复 ${c.replyTo}：${c.content}` : c.content }}</text>
 					<view class="c-meta">
 						<text class="c-time">{{ c.timeText }}</text>
-						<text class="c-action" @click="startReply(c)">回复Ta</text>
+						<text class="c-action" @click="startReply(c)">回复</text>
 						<text v-if="isMine(c)" class="c-action" @click="onDeleteComment(c)">删除</text>
+						<view class="fill" />
+						<view class="c-like" @click="onLikeComment(c)">
+							<image class="c-like-icon" :src="c.liked ? '/static/images/community/icon-like-active.png' : '/static/images/community/c01-reply-like.svg'" mode="aspectFit" />
+							<text :class="c.liked ? 'c-like-num c-like-num-on' : 'c-like-num'">{{ c.likeCount }}</text>
+						</view>
 					</view>
 				</view>
-				<view class="c-like" @click="onLikeComment(c)">
-					<image class="c-like-icon" :src="c.liked ? '/static/images/community/icon-like-active.png' : '/static/images/community/icon-like.png'" mode="aspectFit" />
-					<text :class="c.liked ? 'c-like-num c-like-num-on' : 'c-like-num'">{{ c.likeCount }}</text>
-				</view>
 			</view>
-			<list-status :status="commentStatus" empty-text="还没有评论，快来抢沙发" @retry="loadComments(false)" />
+			<view v-if="commentStatus == 'empty'" class="comments-empty">
+				<image class="comments-empty-icon" src="/static/images/community/author-empty.svg" mode="aspectFit" />
+				<text class="comments-empty-text">还没有回复，快来说说你的想法</text>
+			</view>
+			<list-status v-else :status="commentStatus" @retry="loadComments(false)" />
 		</view>
 
 		<!-- 底部栏（v4 社区-01）：「说说你的想法…」+ 点赞数 + 评论数；点输入框打开评论弹层 -->
 		<view v-if="post != null" class="input-bar" :style="{ paddingBottom: bottomPad + 'px' }">
 			<view class="fake-input" @click="focusComment(postV)"><text class="fake-input-text">说说你的想法…</text></view>
-			<view class="bar-act" @click="onLike(postV)"><text :class="postV.liked ? 'bar-icon bar-icon-on' : 'bar-icon'">{{ postV.liked ? '♥' : '♡' }}</text><text class="bar-num">{{ postV.likeCount }}</text></view>
-			<view class="bar-act" @click="focusComment(postV)"><text class="bar-icon">▢</text><text class="bar-num">{{ postV.commentCount }}</text></view>
+			<view class="bar-act" @click="onLike(postV)">
+				<image class="bar-icon" :src="postV.liked ? '/static/images/community/icon-like-active.png' : '/static/images/community/c01-like.svg'" mode="aspectFit" />
+				<text class="bar-num">{{ postV.likeCount }}</text>
+			</view>
+			<view class="bar-act" @click="focusComment(postV)">
+				<image class="bar-icon" src="/static/images/community/c01-comment.svg" mode="aspectFit" />
+				<text class="bar-num">{{ postV.commentCount }}</text>
+			</view>
 		</view>
 
 		<!-- 评论动态 / 回复 xx 弹层（v4 社区-16 / 17） -->
@@ -52,9 +67,14 @@
 			<view class="sheet" :style="{ paddingBottom: bottomPad + 'px' }" @click.stop="noopSheet">
 				<view class="sheet-head">
 					<text class="sheet-title">{{ replyTarget != null ? `回复 ${replyName}` : '评论动态' }}</text>
-					<text class="sheet-close" @click="closeSheet">✕</text>
+					<view class="sheet-close" aria-label="关闭" @click="closeSheet">
+						<image class="sheet-close-icon" src="/static/images/community/c05-close.svg" mode="aspectFit" />
+					</view>
 				</view>
-				<view class="quote"><text class="quote-text">{{ replyTarget != null ? `${replyName}：${replyContent}` : `评论 ${postV.author.name} 的动态` }}</text></view>
+				<view class="quote">
+					<view class="quote-mark" />
+					<text class="quote-text">{{ replyTarget != null ? `${replyName}：${replyContent}` : `评论 ${postV.author.name} 的动态` }}</text>
+				</view>
 				<view class="area">
 					<textarea v-model="draft" class="textarea" :focus="inputFocus" maxlength="200" placeholder="说说你的想法…" placeholder-class="placeholder" @blur="inputFocus = false" />
 					<text class="count">{{ draft.length }}/200</text>
@@ -65,7 +85,7 @@
 				</view>
 			</view>
 		</view>
-		<share-poster :show="showPoster" :image="posterImage" :title="posterTitle" :desc="`${post?.author.name ?? ''} 在花藏发布`" :allow-moment="false" @close="showPoster = false" />
+		<share-poster :show="showPoster" :image="posterImage" :title="posterTitle" :desc="`${post?.author.name ?? ''} 在花藏发布`" :author-avatar="postV.author.avatar" :community="true" :allow-moment="false" @close="showPoster = false" />
 	</view>
 </template>
 
@@ -83,12 +103,6 @@
 
 	let postId = ''
 	const post = ref<Post | null>(null)
-	// 标题：自己的帖子「我的动态」，别人的「xx 的动态」
-	const navTitle = computed((): string => {
-		const p = post.value
-		if (p == null) return '详情'
-		return p.isSelf ? '我的动态' : `${p.author.name} 的动态`
-	})
 	// 模板用的非空数据（模板里禁止 post! 强制解包，iOS 会闪退；只在 post 不为空的 v-if 里使用）
 	const postV = computed((): Post => post.value ?? ({ id: '', author: { id: '', name: '', avatar: '', verified: false, followed: false } as Author, title: '', content: '', images: [] as string[], topic: null, timeText: '', commentCount: 0, likeCount: 0, liked: false, favoriteCount: 0, favorited: false, hot: false, isSelf: false } as Post))
 	// 帖子加载状态（list-status 用）：loading | error
@@ -111,6 +125,7 @@
 	// 被回复人昵称、内容（模板不强制解包）
 	const replyName = computed((): string => replyTarget.value?.nickname ?? '')
 	const replyContent = computed((): string => replyTarget.value?.content ?? '')
+	const isReply = (c: PostComment): boolean => c.rootId != c.id || c.replyTo != ''
 	// 关闭弹层（草稿保留）
 	const closeSheet = () => {
 		showSheet.value = false
@@ -330,55 +345,57 @@
 </script>
 
 <style lang="scss">
-	.page { background-color: $color-bg; }
+	.page { flex: 1; background-color: $v2-card; }
 	.state { padding-top: 120rpx; }
 	.nav-icon { font-size: $font-xl; color: $color-text; padding: 0 14rpx; }
 	.nav-icon-on { color: $color-primary; }
-	.comments-head { flex-direction: row; align-items: flex-start; padding: 30rpx 20rpx 10rpx; }
-	.comments-title { font-size: $font-md; font-weight: 700; color: $color-text; }
-	.comments-count { margin-left: 6rpx; font-size: $font-sm; color: $color-text-3; }
-	.comment { flex-direction: row; padding: 20rpx 20rpx 20rpx 20rpx; }
-	.comment-reply { padding-left: 96rpx; }
-	.c-avatar { width: 60rpx; height: 60rpx; border-radius: 30rpx; }
+	.nav-share { width: 64rpx; height: 72rpx; align-items: center; justify-content: center; }
+	.nav-share-icon { width: 48rpx; height: 48rpx; }
+	.comments-head { flex-direction: row; align-items: center; padding: 28rpx 32rpx 12rpx; border-top: 16rpx solid $v3-tile-bg; }
+	.comments-title { font-size: 32rpx; font-weight: 500; color: $v2-text; }
+	.comments-empty { align-items: center; padding: 64rpx 32rpx; }
+	.comments-empty-icon { width: 64rpx; height: 64rpx; }
+	.comments-empty-text { margin-top: 16rpx; font-size: 24rpx; color: $v2-text-3; }
+	.comment { flex-direction: row; padding: 12rpx 32rpx; }
+	.comment-reply { padding-left: 112rpx; }
+	.c-avatar-wrap { width: 64rpx; height: 64rpx; border-radius: 32rpx; overflow: hidden; background-color: $v3-tile-bg; }
+	.c-avatar { width: 64rpx; height: 64rpx; border-radius: 32rpx; }
 	.c-body { flex: 1; margin-left: 16rpx; }
-	.c-name { font-size: $font-base; font-weight: 700; color: $color-text; }
-	.c-content { margin-top: 8rpx; font-size: $font-base; line-height: 40rpx; color: $color-text-2; }
+	.c-body-reply { margin-left: 0; padding: 12rpx 20rpx; border-radius: 16rpx; background-color: $v3-tile-bg; }
+	.c-name { font-size: 24rpx; font-weight: 500; color: $v2-text-2; }
+	.c-content { margin-top: 6rpx; font-size: 28rpx; line-height: 40rpx; color: $v2-text; }
 	.c-meta { margin-top: 8rpx; flex-direction: row; align-items: center; }
-	.c-time { font-size: 22rpx; color: $color-text-4; }
-	.c-action { margin-left: 20rpx; font-size: 22rpx; color: $color-text-3; }
-	.c-like { flex-direction: row; align-items: center; padding-left: 16rpx; align-self: center; }
-	.c-like-icon { width: 34rpx; height: 34rpx; }
-	.c-like-num { margin-left: 6rpx; font-size: $font-sm; color: $color-text-4; }
+	.c-time { font-size: 20rpx; color: $v2-text-3; }
+	.c-action { margin-left: 20rpx; padding: 8rpx 0; font-size: 20rpx; color: $v2-text-2; }
+	.c-like { flex-direction: row; align-items: center; padding: 8rpx 0 8rpx 16rpx; }
+	.c-like-icon { width: 26rpx; height: 26rpx; }
+	.c-like-num { margin-left: 10rpx; font-size: 20rpx; color: $v2-text-3; }
 	.c-like-num-on { color: $color-primary; }
 	.input-bar { position: fixed; left: 0; right: 0; bottom: 0; flex-direction: row; align-items: center; padding: 16rpx 32rpx 0; background-color: $v2-card; border-top: 1rpx solid $v2-line; }
-	.input { flex: 1; height: 76rpx; padding: 0 26rpx; border-radius: $radius-pill; background-color: $color-bg-block; font-size: $font-base; }
-	.cancel-reply { margin-left: 14rpx; font-size: $font-sm; color: $color-text-3; }
-	.send { margin-left: 14rpx; height: 64rpx; padding: 0 26rpx; border-radius: $radius-pill; background-color: $color-primary; justify-content: center; }
-	.send-disabled { background-color: $color-disabled; }
-	.send-text { font-size: $font-base; color: $color-white; }
 	.fill { flex: 1; }
-	.fake-input { flex: 1; height: 68rpx; padding: 0 24rpx; border-radius: $radius-pill; background-color: $v3-tile-bg; justify-content: center; }
+	.fake-input { flex: 1; height: 72rpx; padding: 0 28rpx; border-radius: $radius-pill; background-color: $v3-tile-bg; justify-content: center; }
 	.fake-input-text { font-size: 24rpx; color: $v2-text-3; }
 	.bar-act { flex-direction: row; align-items: center; margin-left: 28rpx; }
-	.bar-icon { font-size: 32rpx; color: $v2-text; }
-	.bar-icon-on { color: $v3-up; }
-	.bar-num { margin-left: 6rpx; font-size: 24rpx; color: $v2-text; }
-	.mask { position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 300; background-color: $color-sheet-mask; justify-content: flex-end; }
-	.sheet { padding: 28rpx 32rpx 0; border-top-left-radius: $v2-radius-lg; border-top-right-radius: $v2-radius-lg; background-color: $v2-card; }
+	.bar-icon { width: 40rpx; height: 40rpx; }
+	.bar-num { margin-left: 8rpx; font-size: 24rpx; color: $v2-text-2; }
+	.mask { position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 300; background-color: rgba(0, 0, 0, 0.55); justify-content: flex-end; }
+	.sheet { padding: 32rpx 32rpx 0; border-top-left-radius: 32rpx; border-top-right-radius: 32rpx; background-color: $v2-card; }
 	.sheet-head { flex-direction: row; justify-content: space-between; align-items: center; }
-	.sheet-title { font-size: 30rpx; font-weight: 700; color: $v2-text; }
-	.sheet-close { font-size: 30rpx; color: $v2-text-3; padding: 6rpx; }
-	.quote { margin-top: 20rpx; padding: 14rpx 20rpx; border-left: 4rpx solid $v2-gold; border-radius: 8rpx; background-color: $v3-tile-bg; }
-	.quote-text { font-size: 22rpx; color: $v2-text-2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-	.area { margin-top: 20rpx; padding: 20rpx; border-radius: $v2-radius-card; background-color: $v3-tile-bg; }
-	.textarea { width: 100%; height: 180rpx; font-size: 26rpx; color: $v2-text; }
+	.sheet-title { font-size: 32rpx; font-weight: 500; line-height: 44rpx; color: $v2-text; }
+	.sheet-close { width: 44rpx; height: 44rpx; align-items: center; justify-content: center; }
+	.sheet-close-icon { width: 44rpx; height: 44rpx; }
+	.quote { flex-direction: row; align-items: center; margin-top: 24rpx; padding: 16rpx 20rpx; border-radius: 16rpx; background-color: $v3-tile-bg; }
+	.quote-mark { width: 6rpx; height: 36rpx; margin-right: 16rpx; border-radius: 4rpx; background-color: #cba066; }
+	.quote-text { flex: 1; font-size: 24rpx; line-height: 34rpx; color: $v2-text-2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.area { margin-top: 24rpx; padding: 20rpx 24rpx; border-radius: 20rpx; background-color: $v3-tile-bg; }
+	.textarea { width: 100%; height: 146rpx; font-size: 28rpx; line-height: 40rpx; color: $v2-text; }
 	.placeholder { color: $v2-text-3; }
-	.count { text-align: right; font-size: 20rpx; color: $v2-text-3; }
-	.sheet-btns { flex-direction: row; margin-top: 28rpx; }
-	.sbtn { flex: 1; height: 84rpx; border-radius: $radius-pill; align-items: center; justify-content: center; }
-	.sbtn-light { margin-right: 20rpx; background-color: $v2-card; border: 1rpx solid $v2-line; }
+	.count { text-align: right; font-size: 24rpx; line-height: 34rpx; color: #9ca3af; }
+	.sheet-btns { flex-direction: row; margin-top: 48rpx; }
+	.sbtn { flex: 1; height: 88rpx; border-radius: $radius-pill; align-items: center; justify-content: center; }
+	.sbtn-light { margin-right: 24rpx; background-color: $v2-card; border: 1rpx solid #e5e7eb; }
 	.sbtn-dark { background-color: $v3-black; }
 	.sbtn-off { opacity: 0.4; }
-	.sbtn-text { font-size: 28rpx; font-weight: 700; color: $color-white; }
+	.sbtn-text { font-size: 32rpx; font-weight: 500; color: $color-white; }
 	.sbtn-text-dark { color: $v2-text; }
 </style>

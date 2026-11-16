@@ -2,11 +2,18 @@
 	<!-- 物流详情 / 代发货（design/figma/v4 订单与售后-16 物流跟踪样式：快递卡 + 黑点时间线；前版 design/转赠-(1).png）：发货预计 + 收货地址、藏品卡（状态、取消订单 / 联系商家）、
 	     快递公司 + 单号（复制、拨打）、途径点时间线。数据见 api/exchange.uts（MOCK_EXCHANGE 切换）
 	     参数 orderId；入口：兑换实物提交成功 -->
-	<view class="page">
-		<page-nav :title="info?.statusText == '待发货' ? '代发货' : '物流详情'" />
+	<view :class="tracking ? 'page page-tracking' : 'page'">
+		<view v-if="tracking" class="tracking-head" :style="{ paddingTop: statusBarHeight + 'px' }">
+			<view class="grip" />
+			<view class="tracking-head-row">
+				<view class="tracking-head-info"><text class="tracking-title">物流跟踪</text><text class="tracking-sub">本笔订单对应运单</text></view>
+				<view class="tracking-close" @click="back"><image class="tracking-close-icon" src="/static/images/market/h04-close.svg" mode="aspectFit" /></view>
+			</view>
+		</view>
+		<page-nav v-else :title="info?.statusText == '待发货' ? '代发货' : '物流详情'" />
 		<view v-if="info == null" class="state" @click="load"><text class="state-text">{{ loadError ? '加载失败，点击重试' : '加载中…' }}</text></view>
 		<view v-else>
-			<view class="card">
+			<view v-if="!tracking" class="card">
 				<view class="line">
 					<view class="dot" />
 					<text class="line-title">{{ infoV.estimate }}</text>
@@ -19,7 +26,7 @@
 				<text class="line-sub">{{ infoV.receiverName }} {{ infoV.receiverPhone }}</text>
 			</view>
 
-			<view class="card">
+			<view v-if="!tracking" class="card">
 				<view class="head">
 					<text class="creator">{{ infoV.creatorName }}</text>
 					<text class="status">{{ infoV.statusText }}</text>
@@ -41,7 +48,15 @@
 				</view>
 			</view>
 
-			<view v-if="infoV.trackingNo != ''" class="card express">
+			<view v-if="tracking && (infoV.trackingNo != '' || infoV.company != '')" class="tracking-express">
+				<view class="tracking-icon"><image class="tracking-icon-img" src="/static/images/order/detail-truck.svg" mode="aspectFit" /></view>
+				<view class="express-info">
+					<text v-if="infoV.company != ''" class="tracking-company">{{ infoV.company }}</text>
+					<view v-if="infoV.trackingNo != ''" class="tracking-number" @click="copyNo"><text class="tracking-number-text">{{ infoV.trackingNo }}</text><image class="tracking-copy" src="/static/images/mine/u02-copy.svg" mode="aspectFit" /></view>
+				</view>
+				<text v-if="infoV.companyPhone != ''" class="phone" @click="call">联系快递</text>
+			</view>
+			<view v-else-if="!tracking && infoV.trackingNo != ''" class="card express">
 				<view class="express-info">
 					<text class="express-company">{{ infoV.company }}</text>
 					<text class="express-no">#{{ infoV.trackingNo }}</text>
@@ -52,11 +67,19 @@
 				</view>
 			</view>
 
-			<view class="card">
-				<text class="trace-title">途径点</text>
-				<view v-for="(t, i) in infoV.traces" :key="i" class="trace">
-					<view :class="i == 0 ? 'trace-dot trace-dot-on' : 'trace-dot'" />
-					<view class="trace-body">
+			<view :class="tracking ? 'tracking-trace' : 'card'">
+				<text v-if="!tracking" class="trace-title">途径点</text>
+				<view v-for="(t, i) in infoV.traces" :key="i" :class="tracking ? 'trace trace-tracking' : 'trace'">
+					<view v-if="tracking" class="tracking-marker">
+						<view :class="i == 0 ? 'tracking-dot tracking-dot-on' : 'tracking-dot'" />
+						<view v-if="i + 1 < infoV.traces.length" class="tracking-line" />
+					</view>
+					<view v-else :class="i == 0 ? 'trace-dot trace-dot-on' : 'trace-dot'" />
+					<view v-if="tracking" class="tracking-event">
+						<view class="tracking-event-head"><text v-if="t.status != ''" :class="i == 0 ? 'tracking-status tracking-status-on' : 'tracking-status'">{{ t.status }}</text><text class="tracking-time">{{ t.time }}</text></view>
+						<text v-if="t.desc != ''" :class="i == 0 ? 'tracking-desc tracking-desc-on' : 'tracking-desc'">{{ t.desc }}</text>
+					</view>
+					<view v-else class="trace-body">
 						<text :class="i == 0 ? 'trace-desc trace-on' : 'trace-desc'">{{ t.status != '' ? `${t.status}  ` : '' }}{{ t.desc }}</text>
 						<text :class="i == 0 ? 'trace-time trace-on' : 'trace-time'">{{ t.time }}</text>
 					</view>
@@ -72,8 +95,12 @@
 	import { getLogistics, cancelExchange } from '@/api/exchange.uts'
 	import { openService } from '@/utils/drawer.uts'
 	import { errorMessage } from '@/utils/validate.uts'
+	import { statusBarTop } from '@/utils/device.uts'
 
 	let orderId = ''
+	const tracking = ref(false)
+	const statusBarHeight = statusBarTop()
+	const back = () => { uni.navigateBack({}) }
 	const info = ref<LogisticsInfo | null>(null)
 	// 模板用的非空数据（模板里禁止 info! 强制解包，iOS 会闪退；只在 info 不为空的 v-if 里使用）
 	const infoV = computed((): LogisticsInfo => info.value ?? ({ orderId: '', statusText: '', estimate: '', receiverName: '', receiverPhone: '', address: '', creatorName: '', name: '', image: '', displaySerial: '', price: '', company: '', trackingNo: '', companyPhone: '', traces: [] as LogisticsTrace[], canCancel: false } as LogisticsInfo))
@@ -126,6 +153,7 @@
 	// 参数 orderId
 	onLoad((options: OnLoadOptions) => {
 		orderId = options['orderId'] ?? ''
+		tracking.value = options['tracking'] == '1'
 		load()
 	})
 </script>
@@ -168,4 +196,33 @@
 	.trace-desc { font-size: 26rpx; color: $v2-text-2; }
 	.trace-time { margin-top: 6rpx; font-size: $font-sm; color: $v2-text-3; }
 	.trace-on { color: $v2-text; font-weight: 700; }
+	.page-tracking { background-color: $v2-card; }
+	.tracking-head { margin: 0 32rpx; }
+	.grip { align-self: center; width: 72rpx; height: 8rpx; border-radius: 4rpx; background-color: #E5E7EB; }
+	.tracking-head-row { margin-top: 32rpx; flex-direction: row; align-items: center; }
+	.tracking-head-info { flex: 1; }
+	.tracking-title { font-size: 32rpx; line-height: 44rpx; font-weight: 500; color: $v3-navy; }
+	.tracking-sub { margin-top: 4rpx; font-size: 24rpx; line-height: 34rpx; color: $v2-text-3; }
+	.tracking-close { padding: 12rpx 0 12rpx 16rpx; }
+	.tracking-close-icon { width: 44rpx; height: 44rpx; }
+	.tracking-express { flex-direction: row; align-items: center; margin: 32rpx 32rpx 0; padding: 24rpx; border-radius: 16rpx; background-color: #F5F6F7; }
+	.tracking-icon { width: 64rpx; height: 64rpx; margin-right: 24rpx; border-radius: 32rpx; background-color: $v3-wallet-bg; align-items: center; justify-content: center; }
+	.tracking-icon-img { width: 36rpx; height: 36rpx; }
+	.tracking-company { font-size: 28rpx; font-weight: 500; color: $v3-navy; }
+	.tracking-number { flex-direction: row; align-items: center; margin-top: 4rpx; }
+	.tracking-number-text { font-size: 26rpx; color: $v2-text-2; }
+	.tracking-copy { width: 28rpx; height: 28rpx; margin-left: 8rpx; }
+	.tracking-trace { margin: 32rpx 32rpx 0; }
+	.trace-tracking { padding-bottom: 0; }
+	.tracking-marker { width: 32rpx; align-items: center; align-self: stretch; }
+	.tracking-dot { width: 16rpx; height: 16rpx; margin-top: 6rpx; border-radius: 8rpx; background-color: #E5E7EB; }
+	.tracking-dot-on { width: 32rpx; height: 32rpx; border-radius: 16rpx; margin-top: 0; border: 5rpx solid $v3-wallet-bg; background-color: $v3-black; }
+	.tracking-line { width: 2rpx; flex: 1; background-color: #E5E7EB; }
+	.tracking-event { flex: 1; margin-left: 24rpx; padding-bottom: 30rpx; }
+	.tracking-event-head { flex-direction: row; align-items: center; flex-wrap: wrap; }
+	.tracking-status { margin-right: 16rpx; font-size: 28rpx; color: $v2-text-2; }
+	.tracking-status-on { font-weight: 500; color: $v3-navy; }
+	.tracking-time { font-size: 26rpx; color: $v2-text-3; }
+	.tracking-desc { margin-top: 4rpx; font-size: 24rpx; line-height: 34rpx; color: $v2-text-3; }
+	.tracking-desc-on { color: $v3-navy; }
 </style>

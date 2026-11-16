@@ -5,15 +5,19 @@
 	     二维码：SHARE_H5_URL（config/env.uts）+ 当前用户邀请码，utils/qrcode.uts 本地生成
 	     使用：<share-poster :show="x" :image="..." :title="..." desc="..." @close="x = false" /> -->
 	<view v-if="show" class="mask" @click="close">
-		<view class="poster-wrap" @click.stop="noop">
-			<view ref="posterRef" class="poster">
-				<image class="poster-img" :src="image" mode="aspectFill" />
-				<view class="poster-body">
-					<text class="poster-title">{{ title }}</text>
-					<text class="poster-desc">{{ desc }}</text>
-					<view class="brand">
+		<view class="poster-wrap">
+			<view ref="posterRef" :class="community ? 'poster poster-community' : 'poster'" @click.stop="noop">
+				<image v-if="!community || image != ''" :class="community ? 'poster-img poster-img-community' : 'poster-img'" :src="image" mode="aspectFill" />
+				<view :class="community ? 'poster-body poster-body-community' : 'poster-body'">
+					<text :class="community ? 'poster-title poster-title-community' : 'poster-title'">{{ title }}</text>
+					<view v-if="community" class="poster-byline">
+						<image v-if="authorAvatar != ''" class="poster-avatar" :src="authorAvatar" mode="aspectFill" />
+						<text class="poster-desc-community">{{ desc }}</text>
+					</view>
+					<text v-else class="poster-desc">{{ desc }}</text>
+					<view :class="community ? 'brand brand-community' : 'brand'">
 						<view class="brand-info">
-							<text class="brand-name">花藏</text>
+							<text :class="community ? 'brand-name-community' : 'brand-name'">花藏</text>
 							<text class="brand-tip">长按识别 · 打开花藏 APP 查看</text>
 						</view>
 						<qr-code :text="qrText" :size="120" />
@@ -22,27 +26,35 @@
 			</view>
 		</view>
 
-		<view class="bottom" :style="{ paddingBottom: bottomPad + 'px' }" @click.stop="noop">
-			<text class="sheet-title">分享这份藏品与文化故事</text>
+		<view :class="community ? 'bottom-community' : 'bottom'" :style="{ paddingBottom: bottomPad + 'px' }" @click.stop="noop">
+			<text :class="community ? 'sheet-title-community' : 'sheet-title'">{{ community ? '分享动态' : '分享这份藏品与文化故事' }}</text>
 			<view class="ops">
 				<view class="op" @click="save">
-					<view class="op-circle"><text class="op-circle-text">⤓</text></view>
-					<text class="op-text">保存海报</text>
+					<view class="op-circle">
+						<image v-if="community" class="op-symbol" src="/static/images/community/c02-save.svg" mode="aspectFit" />
+						<image v-else class="op-symbol" src="/static/images/share/m01-save.svg" mode="aspectFit" />
+					</view>
+					<text :class="community ? 'op-text-community' : 'op-text'">保存海报</text>
 				</view>
 				<view v-if="allowMoment" class="op" @click="toMoment">
-					<image class="op-icon" src="/static/images/share/icon-publish.png" mode="aspectFit" />
+					<image v-if="community" class="op-icon" src="/static/images/share/icon-publish.png" mode="aspectFit" />
+					<view v-else class="op-circle op-moment"><image class="op-symbol" src="/static/images/share/m01-moment.svg" mode="aspectFit" /></view>
 					<text class="op-text">分享至动态</text>
 				</view>
-				<view class="op" @click="shareImage">
-					<image class="op-icon" src="/static/images/share/icon-wechat.png" mode="aspectFit" />
+				<view v-if="community" class="op" @click="shareImage">
+					<view class="op-circle"><image class="op-symbol" src="/static/images/community/icon-share.png" mode="aspectFit" /></view>
+					<text class="op-text-community">系统分享</text>
+				</view>
+				<view v-else class="op" @click="shareImage">
+					<view class="op-circle op-wechat"><image class="op-symbol" src="/static/images/share/m01-wechat.svg" mode="aspectFit" /></view>
 					<text class="op-text">微信好友</text>
 				</view>
-				<view class="op" @click="shareImage">
-					<image class="op-icon" src="/static/images/share/icon-qq.png" mode="aspectFit" />
+				<view v-if="!community" class="op" @click="shareImage">
+					<view class="op-circle"><image class="op-symbol" src="/static/images/share/m01-qq.svg" mode="aspectFit" /></view>
 					<text class="op-text">QQ好友</text>
 				</view>
 			</view>
-			<view class="cancel" @click="close"><text class="cancel-text">取消</text></view>
+			<view :class="community ? 'cancel cancel-community' : 'cancel'" @click="close"><text :class="community ? 'cancel-text cancel-text-community' : 'cancel-text'">取消</text></view>
 		</view>
 	</view>
 </template>
@@ -58,7 +70,9 @@
 		title: string
 		desc?: string
 		allowMoment?: boolean // 是否显示「分享至动态」
-	}>(), { desc: '发现一款超赞的数字藏品，快来看看', allowMoment: true })
+		community?: boolean // 社区动态海报样式
+		authorAvatar?: string
+	}>(), { desc: '发现一款超赞的数字藏品，快来看看', allowMoment: true, community: false, authorAvatar: '' })
 	const emit = defineEmits<{
 		(e: 'close'): void
 	}>()
@@ -121,26 +135,42 @@
 
 <style lang="scss">
 	.mask { position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 400; background-color: $color-sheet-mask; align-items: center; justify-content: center; }
-	.poster-wrap { width: 600rpx; margin-top: -160rpx; }
-	.poster { width: 600rpx; border-radius: $radius-lg; overflow: hidden; background-color: $color-bg; }
-	.poster-img { width: 600rpx; height: 590rpx; }
-	.poster-body { padding: 20rpx 24rpx 20rpx; }
-	.poster-title { font-size: $font-md; color: $color-text; }
-	.poster-desc { margin-top: 6rpx; font-size: $font-sm; color: $color-text-3; }
-	.brand { margin-top: 16rpx; flex-direction: row; align-items: center; padding: 10rpx 10rpx 10rpx 20rpx; border-radius: $radius-md; background-color: $color-bg-block; }
+	.poster-wrap { flex: 1; align-self: stretch; align-items: center; justify-content: center; }
+	.poster { width: 590rpx; border-radius: 32rpx; overflow: hidden; background-color: $v2-card; }
+	.poster-img { width: 590rpx; height: 560rpx; border-top-left-radius: 32rpx; border-top-right-radius: 32rpx; }
+	.poster-body { padding: 28rpx 0 0; }
+	.poster-title { padding: 0 32rpx; font-size: 32rpx; line-height: 44rpx; color: #111827; font-weight: 500; }
+	.poster-desc { padding: 8rpx 32rpx 28rpx; font-size: 24rpx; line-height: 34rpx; color: #666666; }
+	.brand { flex-direction: row; align-items: center; padding: 30rpx 32rpx; background-color: #f5f6f7; }
 	.brand-info { flex: 1; }
-	.brand-name { font-size: 40rpx; font-weight: 700; color: $color-primary; }
+	.brand-name { font-family: 'Songti SC'; font-size: 36rpx; font-weight: 700; color: #111827; }
+	.brand-name-community { font-size: 40rpx; font-weight: 700; color: $color-primary; }
 	.brand-tip { margin-top: 6rpx; font-size: 20rpx; color: $color-text-3; }
 	.save { position: absolute; right: 20rpx; top: 20rpx; width: 70rpx; height: 70rpx; border-radius: $radius-md; background-color: $color-mask; align-items: center; justify-content: center; }
 	.save-text { font-size: $font-xl; color: $color-white; }
-	.bottom { position: absolute; left: 0; right: 0; bottom: 0; padding: 0 30rpx; }
+	.bottom { align-self: stretch; padding: 36rpx 32rpx 0; border-top-left-radius: 32rpx; border-top-right-radius: 32rpx; background-color: $v2-card; }
 	.ops { flex-direction: row; justify-content: center; margin-bottom: 30rpx; }
 	.op { width: 150rpx; align-items: center; }
 	.op-icon { width: 92rpx; height: 92rpx; border-radius: 46rpx; }
-	.op-text { margin-top: 8rpx; font-size: 22rpx; color: $color-white; }
-	.cancel { height: 96rpx; border-radius: $radius-pill; background-color: $color-mask; align-items: center; justify-content: center; }
-	.cancel-text { font-size: $font-md; color: $color-white; }
-	.sheet-title { padding: 28rpx 32rpx 0; font-size: 26rpx; font-weight: 700; color: $v2-text; }
+	.op-text { margin-top: 12rpx; font-size: 24rpx; color: #666666; }
+	.cancel { height: 88rpx; border-radius: $radius-pill; border: 1rpx solid #e5e7eb; align-items: center; justify-content: center; }
+	.cancel-text { font-size: 32rpx; font-weight: 500; color: #111827; }
+	.sheet-title { margin-bottom: 32rpx; font-size: 28rpx; font-weight: 500; color: #111827; }
 	.op-circle { width: 92rpx; height: 92rpx; border-radius: 46rpx; background-color: $v3-tile-bg; align-items: center; justify-content: center; }
-	.op-circle-text { font-size: 34rpx; color: $v2-text; }
+	.op-moment { background-color: #f1e2ca; }
+	.op-wechat { background-color: #ecfdf5; }
+	.poster-community { width: 590rpx; border-radius: 32rpx; background-color: $v2-card; }
+	.poster-img-community { width: 590rpx; height: 520rpx; }
+	.poster-body-community { padding: 24rpx 0 0; }
+	.poster-title-community { margin: 0 32rpx; padding: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.poster-byline { flex-direction: row; align-items: center; padding: 12rpx 32rpx 24rpx; }
+	.poster-avatar { width: 36rpx; height: 36rpx; margin-right: 12rpx; border-radius: 18rpx; }
+	.poster-desc-community { flex: 1; font-size: 24rpx; color: $v2-text-2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.brand-community { padding: 26rpx 32rpx; border-radius: 0; background-color: $v3-tile-bg; }
+	.bottom-community { align-self: stretch; padding: 36rpx 32rpx 0; border-top-left-radius: 32rpx; border-top-right-radius: 32rpx; background-color: $v2-card; }
+	.sheet-title-community { margin-bottom: 32rpx; font-size: 28rpx; font-weight: 500; color: $v2-text; }
+	.op-symbol { width: 40rpx; height: 40rpx; }
+	.op-text-community { margin-top: 16rpx; font-size: 24rpx; color: $v2-text-2; }
+	.cancel-community { height: 88rpx; border: 1rpx solid $v2-line; background-color: $v2-card; }
+	.cancel-text-community { font-size: 32rpx; font-weight: 500; color: $v2-text; }
 </style>

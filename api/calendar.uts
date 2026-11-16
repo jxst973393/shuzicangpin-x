@@ -33,7 +33,7 @@ function todayStart(): number {
 	return d.getTime() - (((d.getHours() * 60 + d.getMinutes()) * 60 + d.getSeconds()) * 1000 + d.getMilliseconds())
 }
 
-// 首发藏品 → 日历条目（本期限量 / 流通量后端暂无字段：本期限量取总量，流通取 0）
+// 首发藏品 → 日历条目（仅有总发行量，本期配额未知）
 function launchToSale(it: LaunchItem, reminders: string[]): SaleItem {
 	return {
 		id: it.id,
@@ -42,7 +42,7 @@ function launchToSale(it: LaunchItem, reminders: string[]): SaleItem {
 		saleTime: it.buyTime,
 		limitTotal: it.totalSupply,
 		circulation: 0,
-		periodLimit: it.totalSupply,
+		periodLimit: -1,
 		price: it.price,
 		priceType: 'cash',
 		status: it.buyTime > Date.now() ? 'upcoming' : 'onsale',
@@ -85,7 +85,7 @@ function toSale(x: any): SaleItem {
 		saleTime: parseTime(jStr(o, 'startTime')),
 		limitTotal: jNum(o, 'totalSupply'),
 		circulation: jNum(o, 'circulatingCount'),
-		periodLimit: jNumAny(o, ['phaseStock', 'totalSupply'], 0),
+		periodLimit: jNum(o, 'phaseStock', -1),
 		price: jStr(o, 'price'),
 		priceType: 'cash',
 		status: stateOf(jNum(o, 'state', 1)),
@@ -146,6 +146,23 @@ async function monthDates(year: number, month: number): Promise<string[]> {
 		if (d.length >= 10 && !dates.includes(d.substring(0, 10))) dates.push(d.substring(0, 10))
 	})
 	return dates
+}
+
+// 月历标记及单日发售列表复用已有接口。
+export async function getSaleMonthDates(year: number, month: number): Promise<string[]> {
+	if (MOCK_MALL) {
+		const prefix = `${year}-${pad2(month)}-`
+		return getMockSales().map((s: SaleItem): string => dateKey(new Date(s.saleTime))).filter((key: string): boolean => key.startsWith(prefix))
+	}
+	return await monthDates(year, month)
+}
+
+export async function getSalesForDay(date: string): Promise<SaleItem[]> {
+	const list = MOCK_MALL
+		? getMockSales().filter((s: SaleItem): boolean => dateKey(new Date(s.saleTime)) == date)
+		: collectSales(await get(`/api/saleCalendar/day?date=${encodeURIComponent(date)}`, null))
+	list.sort((a: SaleItem, b: SaleItem): number => a.saleTime - b.saleTime)
+	return list
 }
 
 // 日历接口：本月 + 下月中今天及以后有发售的日期，逐日取场次（最多 15 天，避免请求过多）

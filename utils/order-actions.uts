@@ -8,6 +8,12 @@ import { toast, errorMessage } from '@/utils/validate.uts'
 import { asObj, jStrAny } from '@/utils/json.uts'
 import { openMarketDetail } from '@/utils/market.uts'
 
+// 仅用于实物订单文案，未知状态不沿用旧转换器的完成提示。
+export function shopStatusForDisplay(status: string, label: string): string {
+	const known = ['unpaid', 'unshipped', 'unreceived', 'done', 'cancelled', 'aftersale']
+	return known.includes(status) ? label : '状态待确认'
+}
+
 // 取消订单：二次确认 → 调接口 → 成功回调（页面刷新列表 / 详情）
 export function cancelOrder(order: CollectionOrder, onDone: () => void) {
 	if (!ORDER_ACTION_CONFIRMED) { toast('取消订单功能待后端确认参数后开放'); return }

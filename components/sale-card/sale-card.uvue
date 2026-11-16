@@ -17,7 +17,7 @@
 				<limit-tag label="流通" :count="item.circulation" :plain="true" />
 			</view>
 			<!-- 「本期 限量售卖N份」箭头条：渐变矩形 + 旋转方块做箭头尖 -->
-			<view class="ribbon">
+			<view v-if="item.periodLimit >= 0" class="ribbon">
 				<text class="ribbon-text">本期发售 {{ item.periodLimit }} 份</text>
 			</view>
 			<view class="bottom">

@@ -1,62 +1,89 @@
 <template>
-	<!-- 购物车结算确认（design/figma/v4 商城-23 实物订单确认；同时含数字与实物商品时为商城-22 核对所选商品）
-	     23：收货地址、商品卡（名称 / 实物商品 · 规格）、配送方式 / 商品单价 / 购买数量 / 优惠券、钱包余额、协议、底部 支付总额 + 确认支付
-	     22：浅金提示「数字与实物商品交付方式不同…」、按 数字商品 · 默认寄存 / 实物商品 · 需选择地址 分组（单价 × 数量 = 小计）、底部 商品合计
-	     提交实物订单后进入收银台或订单详情，待付款订单通过现有支付接口校验交易密码
-	     数据：重新读取购物车中已勾选的商品；入口：购物车「结算」 -->
+	<!-- 购物车结算确认：实物、数字和混合订单沿用现有数据及提交路径。 -->
 	<view class="page">
-		<page-nav :title="mixed ? '核对所选商品' : (digital.length > 0 ? '数字商品确认' : '实物订单确认')" :warm="true" />
+		<page-nav :title="mixed ? '核对所选商品' : (digital.length > 0 ? '订单确认' : '实物订单确认')" :neutral="true" />
 		<scroll-view class="scroll" direction="vertical">
-			<view v-if="digital.length > 0" class="warn"><text class="warn-text">{{ mixed ? '实物商品可单独下单，数字商品暂不支持购物车结算' : '数字商品暂不支持购物车结算' }}</text></view>
+			<list-status v-if="cartState != 'done'" :status="cartState" empty-text="没有已选商品，请返回购物车选择" @retry="load" />
+			<view v-if="digital.length > 0" class="warn">
+				<image class="warn-icon" src="/static/images/goods/cart-confirm-info.svg" mode="aspectFit" />
+				<text class="warn-text">{{ mixed ? '实物商品可单独下单，数字商品暂不支持购物车结算' : '数字商品暂不支持购物车结算' }}</text>
+			</view>
 
-			<view v-if="physical.length > 0" class="card addr" @click="toAddress">
-				<text class="addr-icon">⌖</text>
-				<text :class="addrLabel != '' ? 'addr-text' : 'addr-text addr-empty'">{{ addrLabel != '' ? addrLabel : '请选择收货地址' }}</text>
-				<text class="arrow">›</text>
+			<view v-if="physical.length > 0 && !mixed" class="card addr" @click="toAddress">
+				<image class="addr-icon" src="/static/images/goods/checkout-location.svg" mode="aspectFit" />
+				<view class="addr-info">
+					<text class="addr-title">{{ addrContact != '' ? addrContact : '收货地址' }}</text>
+					<text :class="addrLabel != '' ? 'addr-text' : 'addr-text addr-empty'">{{ addrLabel != '' ? addrLabel : '请选择收货地址' }}</text>
+				</view>
+				<image class="arrow" src="/static/images/goods/checkout-chevron.svg" mode="aspectFit" />
 			</view>
 
 			<!-- 分组（混合时）/ 单组 -->
 			<view v-for="grp in groups" :key="grp.key" class="card">
 				<view v-if="mixed" class="grp-head">
-					<text class="grp-tag">{{ grp.key == 'digital' ? '数字' : '实物' }}</text>
-					<text class="grp-title">{{ grp.key == 'digital' ? '数字商品 · 默认寄存' : '实物商品 · 需选择地址' }}</text>
+					<text :class="grp.key == 'digital' ? 'grp-tag grp-tag-digital' : 'grp-tag'">{{ grp.key == 'digital' ? '数字' : '实物' }}</text>
+					<text class="grp-title">{{ grp.key == 'digital' ? '数字商品 · 默认寄存' : (addrLabel != '' ? '实物商品 · 快递寄送' : '实物商品 · 需选择地址') }}</text>
 				</view>
 				<view v-for="c in grp.items" :key="c.id" class="goods">
 					<image class="goods-img" :src="c.image" mode="aspectFill" />
 					<view class="goods-info">
 						<text class="goods-name">{{ c.name }}</text>
-						<text class="goods-sub">{{ mixed ? `${c.quantity} × ¥${c.price} = ¥${lineTotal(c)}` : `${grp.key == 'digital' ? '数字商品' : '实物商品'} · ${c.spec != '' ? c.spec : '标准款'}` }}</text>
+						<text v-if="grp.key == 'physical'" class="goods-sub">实物商品{{ c.spec != '' ? ` · ${c.spec}` : '' }}</text>
+						<text v-if="mixed || grp.items.length > 1" class="goods-sub">{{ c.quantity }} × ¥{{ c.price }} = ¥{{ lineTotal(c) }}</text>
 					</view>
 				</view>
 				<view v-if="mixed" class="sub-line">
 					<text class="sub-total">小计 ¥{{ groupTotal(grp.items) }}</text>
 					<view class="fill" />
 				</view>
-				<view v-else>
-					<view class="row"><text class="label">配送方式</text><text class="value">{{ grp.key == 'digital' ? '数字寄存' : '快递寄送' }}</text></view>
-					<view class="row"><text class="label">商品单价</text><text class="value">¥{{ grp.items.length > 0 ? grp.items[0].price : '' }}</text></view>
-					<view class="row"><text class="label">购买数量</text><text class="value">{{ totalQty }} {{ grp.key == 'digital' ? '份' : '件' }}</text></view>
-					<view class="row" @click="chooseCoupon"><text class="label">优惠券</text><text class="value value-gray">{{ couponLabel }} ›</text></view>
+				<view v-if="!mixed || grp.key == 'physical'" class="checkout-details">
+					<template v-if="!mixed">
+						<view class="row"><text class="label">配送方式</text><text class="value">{{ grp.key == 'digital' ? '数字寄存' : '快递寄送' }}</text></view>
+						<view v-if="grp.items.length == 1" class="row"><text class="label">商品单价</text><text class="value">¥{{ grp.items[0].price }}</text></view>
+						<view class="row"><text class="label">购买数量</text><text class="value">{{ totalQty }} {{ grp.key == 'digital' ? '份' : '件' }}</text></view>
+					</template>
+					<view v-if="grp.key == 'physical'" class="row" @click="chooseCoupon">
+						<text class="label">优惠券</text>
+						<view class="coupon-value"><text class="value value-gray">{{ couponLabel }}</text><image class="arrow" src="/static/images/goods/checkout-chevron.svg" mode="aspectFit" /></view>
+					</view>
 				</view>
 			</view>
 
-			<view v-if="physical.length > 0" class="pay pay-on">
-				<view class="pay-icon"><text class="pay-icon-text">▭</text></view>
-				<view class="pay-info"><text class="pay-name">钱包余额</text><text class="pay-sub">可用 ¥{{ balance }}</text></view>
-				<view class="radio-on"><text class="radio-mark">✓</text></view>
+			<view v-if="mixed && physical.length > 0" class="card addr" @click="toAddress">
+				<image class="addr-icon" src="/static/images/goods/checkout-location.svg" mode="aspectFit" />
+				<view class="addr-info">
+					<text class="addr-title">{{ addrContact != '' ? addrContact : '收货地址' }}</text>
+					<text :class="addrLabel != '' ? 'addr-text' : 'addr-text addr-empty'">{{ addrLabel != '' ? addrLabel : '请选择收货地址' }}</text>
+				</view>
+				<image class="arrow" src="/static/images/goods/checkout-chevron.svg" mode="aspectFit" />
+			</view>
+			<view v-if="physical.length > 0" class="card">
+				<view class="pay">
+					<view class="pay-icon"><image class="pay-wallet" src="/static/images/market/h04-wallet.svg" mode="aspectFit" /></view>
+					<view class="pay-info"><text class="pay-name">钱包余额</text><text v-if="balance != ''" class="pay-sub">可用 ¥{{ balance }}</text></view>
+				</view>
 			</view>
 			<view v-if="physical.length > 0" class="agree" @click="agreed = !agreed">
-				<view :class="agreed ? 'check check-on' : 'check'"><text v-if="agreed" class="radio-mark">✓</text></view>
+				<view class="check-slot">
+					<image v-if="agreed" class="check-icon" src="/static/images/goods/checkout-checked.svg" mode="aspectFit" />
+					<view v-else class="check-off" />
+				</view>
 				<text class="agree-text">我已阅读并同意</text>
 				<text class="agree-link" @click.stop="openTerms('terms')">《服务条款》</text>
 				<text class="agree-text">和</text>
-				<text class="agree-link" @click.stop="openTerms('purchase')">《购买须知》</text>
+				<text class="agree-link" @click.stop="openTerms('buy')">《购买须知》</text>
 			</view>
 		</scroll-view>
 
-		<view class="bottom">
-			<text class="total-label">{{ mixed ? '商品合计' : '支付总额' }}</text>
-			<text :class="mixed ? 'total total-dark' : 'total'">¥{{ totalText }}</text>
+		<view v-if="cartState == 'done'" :class="mixed ? 'bottom bottom-mixed' : 'bottom'">
+			<view class="summary">
+				<view class="total-row">
+					<text class="total-label">{{ mixed ? '实物小计' : '商品小计' }}</text>
+					<text :class="mixed || digital.length > 0 ? 'total total-dark' : 'total'">¥{{ mixed ? physicalTotal : totalText }}</text>
+				</view>
+				<text v-if="mixed" class="summary-all">所选商品合计 ¥{{ totalText }}</text>
+				<text v-if="physical.length > 0" class="summary-all">应付金额和支付方式以订单为准</text>
+			</view>
 			<view class="fill" />
 			<view v-if="physical.length > 0" class="btn" @click="submit"><text class="btn-text">{{ mixed ? '提交实物订单' : '提交订单' }}</text></view>
 		</view>
@@ -75,11 +102,13 @@
 	type CartGroup = { key: string, items: CartItem[] }
 
 	const items = ref<CartItem[]>([])
+	const cartState = ref('loading')
 	const addrLabel = ref('')
+	const addrContact = ref('')
 	let address: Address | null = null
 	const agreed = ref(false)
 	const couponId = ref('')
-	const couponLabel = ref('暂无可用优惠券')
+	const couponLabel = ref('选择优惠券')
 	let submitting = false
 
 	// 数字商品（规格 3D）/ 实物商品
@@ -102,22 +131,35 @@
 		return t.toFixed(2)
 	}
 	const totalText = computed((): string => groupTotal(items.value))
+	const physicalTotal = computed((): string => groupTotal(physical.value))
+	watch(physicalTotal, () => {
+		couponId.value = ''
+		couponLabel.value = '选择优惠券'
+	})
 	const totalQty = computed((): number => {
 		let n = 0
 		items.value.forEach((c: CartItem) => { n += c.quantity })
 		return n
 	})
-	const balance = computed((): string => authState.user?.assets.balance ?? '0.00')
+	const balance = computed((): string => authState.user?.assets.balance ?? '')
 
 	// 选地址
 	const toAddress = () => { uni.navigateTo({ url: '/pages/address/index?select=1' }) }
+	const setAddress = (a: Address) => {
+		address = a
+		addrLabel.value = addressText(a)
+		const phone = a.phone.length == 11 ? `${a.phone.substring(0, 3)} **** ${a.phone.substring(7)}` : a.phone
+		addrContact.value = `${a.name} ${phone}`.trim()
+	}
 	// 协议
 	const openTerms = (t: string) => { uni.navigateTo({ url: `/pages/common/agreement?type=${t}` }) }
 	// 选优惠券
 	const chooseCoupon = () => {
-		pickCoupon(totalText.value).then((id: string) => {
-			couponId.value = id
-			couponLabel.value = id != '' ? '已选择优惠券' : '暂无可用优惠券'
+		const amount = physicalTotal.value
+		pickCoupon(amount).then((selection) => {
+			if (selection == null || physicalTotal.value != amount) return
+			couponId.value = selection.id
+			couponLabel.value = selection.label
 		})
 	}
 
@@ -139,74 +181,82 @@
 
 	// 读取已勾选商品与默认地址
 	async function load(): Promise<void> {
+		cartState.value = 'loading'
 		try {
 			const list = await getCart()
 			items.value = list.filter((c: CartItem): boolean => c.checked)
+			cartState.value = items.value.length > 0 ? 'done' : 'empty'
 		} catch (e) {
-			uni.showToast({ title: '购物车加载失败', icon: 'none' })
+			cartState.value = 'error'
 		}
 		try {
 			const addrs = await getAddresses()
 			const def = addrs.find((x: Address): boolean => x.isDefault) ?? (addrs.length > 0 ? addrs[0] : null)
-			if (def != null && address == null) { address = def; addrLabel.value = addressText(def) }
+			if (def != null && address == null) setAddress(def)
 		} catch (e) {}
 	}
 
 	onLoad((_) => {
 		load()
 		uni.$on('address:selected', (x: any | null) => {
-			const o = x as Address
-			address = o
-			addrLabel.value = addressText(o)
+			if (x != null) setAddress(x as Address)
 		})
 	})
 	onUnload(() => { uni.$off('address:selected', null) })
 </script>
 
 <style lang="scss">
-	.page { flex: 1; background-image: linear-gradient(to bottom, $v3-wallet-bg, $v2-bg); }
+	.page { flex: 1; background-color: $v4-home-bg; }
 	.scroll { flex: 1; }
 	.fill { flex: 1; }
-	.warn { margin: 20rpx 24rpx 0; padding: 18rpx 24rpx; border-radius: 12rpx; background-color: $v2-gold-bg; }
-	.warn-text { font-size: 22rpx; color: $v3-wallet-text; }
-	.card { margin: 20rpx 24rpx 0; padding: 24rpx 28rpx; border-radius: $v2-radius-lg; background-color: $v2-card; }
-	.addr { flex-direction: row; align-items: center; padding: 32rpx 28rpx; }
-	.addr-icon { font-size: 30rpx; color: $v2-gold; }
-	.addr-text { flex: 1; margin-left: 16rpx; font-size: 26rpx; color: $v2-text; }
+	.warn { flex-direction: row; align-items: center; margin: 12rpx 32rpx 0; padding: 18rpx 24rpx; border-radius: 16rpx; background-color: $v3-wallet-bg; }
+	.warn-icon { width: 28rpx; height: 28rpx; margin-right: 12rpx; flex-shrink: 0; }
+	.warn-text { flex: 1; font-size: 24rpx; line-height: 34rpx; color: $v3-wallet-text; }
+	.card { margin: 24rpx 32rpx 0; padding: 28rpx; border-radius: 24rpx; background-color: $v2-card; }
+	.addr { flex-direction: row; align-items: center; }
+	.addr-icon { width: 36rpx; height: 36rpx; margin-right: 24rpx; flex-shrink: 0; }
+	.addr-info { flex: 1; margin-right: 12rpx; }
+	.addr-title { font-size: 28rpx; font-weight: 500; line-height: 40rpx; color: $v2-text; }
+	.addr-text { font-size: 24rpx; line-height: 34rpx; color: $v2-text-2; }
 	.addr-empty { color: $v2-text-3; }
-	.arrow { font-size: 30rpx; color: $v2-text-3; }
-	.grp-head { flex-direction: row; align-items: center; margin-bottom: 16rpx; }
-	.grp-tag { padding: 0 8rpx; border-radius: 4rpx; background-color: $v2-gold-bg; font-size: 18rpx; color: $v3-wallet-text; }
-	.grp-title { margin-left: 10rpx; font-size: 22rpx; color: $v2-text-2; }
-	.goods { flex-direction: row; align-items: center; margin-bottom: 16rpx; }
-	.goods-img { width: 100rpx; height: 100rpx; border-radius: 12rpx; background-color: $v2-line; }
-	.goods-info { flex: 1; margin-left: 20rpx; }
-	.goods-name { font-size: 26rpx; font-weight: 700; color: $v2-text; }
-	.goods-sub { margin-top: 6rpx; font-size: 20rpx; color: $v2-text-3; }
-	.sub-line { flex-direction: row; align-items: center; }
-	.sub-total { font-size: 28rpx; font-weight: 700; color: $v2-text; }
-	.row { flex-direction: row; align-items: center; justify-content: space-between; height: 56rpx; }
-	.label { font-size: 22rpx; color: $v2-text-2; }
-	.value { font-size: 22rpx; color: $v2-text; }
-	.value-gray { color: $v2-text-3; }
-	.pay { margin: 20rpx 24rpx 0; flex-direction: row; align-items: center; padding: 24rpx; border-radius: $v2-radius-lg; background-color: $v2-card; }
-	.pay-on { border: 2rpx solid $v2-text; }
-	.pay-icon { width: 56rpx; height: 56rpx; border-radius: 12rpx; background-color: $v2-gold-bg; align-items: center; justify-content: center; }
-	.pay-icon-text { font-size: 26rpx; color: $v3-wallet-text; }
-	.pay-info { flex: 1; margin-left: 20rpx; }
-	.pay-name { font-size: 26rpx; font-weight: 700; color: $v2-text; }
-	.pay-sub { margin-top: 4rpx; font-size: 20rpx; color: $v2-text-3; }
-	.radio-on { width: 34rpx; height: 34rpx; border-radius: 17rpx; background-color: $v2-text; align-items: center; justify-content: center; }
-	.radio-mark { font-size: 18rpx; color: $color-white; }
-	.agree { margin: 24rpx 28rpx 0; flex-direction: row; align-items: center; flex-wrap: wrap; }
-	.check { width: 28rpx; height: 28rpx; border-radius: 6rpx; border: 1rpx solid $v2-text-3; align-items: center; justify-content: center; margin-right: 12rpx; }
-	.check-on { background-color: $v2-text; border-color: $v2-text; }
-	.agree-text { font-size: 22rpx; color: $v2-text-2; }
-	.agree-link { font-size: 22rpx; color: $v2-gold; }
-	.bottom { flex-direction: row; align-items: center; padding: 20rpx 32rpx 60rpx; background-color: $v2-card; border-top: 1rpx solid $v2-line; }
-	.total-label { font-size: 22rpx; color: $v2-text-2; }
-	.total { margin-left: 10rpx; font-size: 34rpx; font-weight: 700; color: $v2-price; }
+	.arrow { width: 28rpx; height: 28rpx; flex-shrink: 0; }
+	.grp-head { flex-direction: row; align-items: center; margin-bottom: 24rpx; }
+	.grp-tag { padding: 4rpx 12rpx; border-radius: 8rpx; background-color: $v3-wallet-bg; font-size: 20rpx; color: $v3-wallet-text; }
+	.grp-tag-digital { background-color: $v3-tile-bg; color: $v2-text-2; }
+	.grp-title { margin-left: 12rpx; font-size: 24rpx; color: $v2-text-2; }
+	.goods { flex-direction: row; align-items: center; margin-bottom: 20rpx; }
+	.goods-img { width: 128rpx; height: 128rpx; border-radius: 16rpx; background-color: $v2-line; }
+	.goods-info { flex: 1; margin-left: 24rpx; }
+	.goods-name { font-size: 28rpx; line-height: 40rpx; font-weight: 500; color: $v2-text; }
+	.goods-sub { margin-top: 6rpx; font-size: 24rpx; line-height: 34rpx; color: $v2-text-3; }
+	.sub-line { flex-direction: row; align-items: center; min-height: 56rpx; padding-top: 20rpx; border-top: 1rpx solid #f3f4f6; }
+	.sub-total { font-size: 32rpx; font-weight: 600; color: $v2-text; }
+	.checkout-details { border-top: 1rpx solid #f3f4f6; padding-top: 8rpx; }
+	.row { flex-direction: row; align-items: center; justify-content: space-between; min-height: 56rpx; }
+	.label { font-size: 24rpx; color: $v2-text-2; }
+	.value { font-size: 26rpx; color: $v2-text; }
+	.value-gray { font-size: 24rpx; color: $v2-text-3; }
+	.coupon-value { flex-direction: row; align-items: center; }
+	.pay { flex-direction: row; align-items: center; padding: 20rpx 24rpx; border: 2rpx solid $v3-black; border-radius: 16rpx; }
+	.pay-icon { width: 64rpx; height: 64rpx; border-radius: 16rpx; background-color: $v3-wallet-bg; align-items: center; justify-content: center; }
+	.pay-wallet { width: 36rpx; height: 36rpx; }
+	.pay-info { flex: 1; margin-left: 24rpx; }
+	.pay-name { font-size: 28rpx; font-weight: 500; line-height: 40rpx; color: $v2-text; }
+	.pay-sub { margin-top: 4rpx; font-size: 24rpx; color: $v2-text-3; }
+	.agree { margin: 24rpx 32rpx; flex-direction: row; align-items: center; flex-wrap: wrap; }
+	.check-slot { width: 32rpx; height: 32rpx; align-items: center; justify-content: center; margin-right: 12rpx; }
+	.check-icon { width: 32rpx; height: 32rpx; }
+	.check-off { width: 22rpx; height: 22rpx; border-radius: 4rpx; border: 2rpx solid $v2-text-3; }
+	.agree-text { font-size: 24rpx; color: $v2-text-2; }
+	.agree-link { font-size: 24rpx; color: $v2-gold; }
+	.bottom { min-height: 152rpx; flex-direction: row; align-items: center; padding: 20rpx 32rpx 60rpx; background-color: $v2-card; border-top: 1rpx solid #f3f4f6; }
+	.bottom-mixed { padding-top: 16rpx; }
+	.summary { flex-shrink: 1; margin-right: 12rpx; }
+	.total-row { flex-direction: row; align-items: center; }
+	.summary-all { margin-top: 4rpx; font-size: 22rpx; color: $v2-text-3; }
+	.total-label { font-size: 24rpx; color: $v2-text-2; }
+	.total { margin-left: 8rpx; font-size: 36rpx; font-weight: 600; color: #e04545; }
 	.total-dark { color: $v2-text; }
-	.btn { height: 84rpx; padding: 0 40rpx; border-radius: $radius-pill; background-color: $v3-black; justify-content: center; }
-	.btn-text { font-size: 28rpx; font-weight: 700; color: $color-white; }
+	.btn { height: 88rpx; padding: 0 48rpx; border-radius: $radius-pill; background-color: $v3-black; align-items: center; justify-content: center; }
+	.btn-text { font-size: 32rpx; font-weight: 500; color: $color-white; white-space: nowrap; }
 </style>

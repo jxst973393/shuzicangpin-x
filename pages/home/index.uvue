@@ -37,14 +37,14 @@
 			</view>
 
 			<!-- 发售日历（v4 H17 优化版-1）：标题行 + 横向时间轴（时间点 + 虚线）+ 场次卡，可左右滑动 -->
-			<view class="sec-head" @click="toCalendar">
+			<view class="sec-head">
 				<image class="box-icon" src="/static/images/home/icon-calendar.png" mode="aspectFit" />
 				<text class="box-title">发售日历</text>
-				<text class="box-more">更多 ›</text>
+				<text class="box-more" @click="toCalendar">更多 ›</text>
 			</view>
 			<scroll-view v-if="calendarAll.length > 0" class="cal-scroll" direction="horizontal" :show-scrollbar="false">
 				<view class="cal-track">
-					<view v-for="c in calendarAll" :key="c.id" class="cal-item" @click="toCalendar">
+					<view v-for="c in calendarAll" :key="c.id" class="cal-item" @click="toCalendarItem(c)">
 						<view class="cal-time-row">
 							<view class="cal-dot" />
 							<text class="cal-time">{{ calendarTime(c) }}</text>
@@ -214,9 +214,15 @@
 	// 全局搜索
 	const toSearch = () => { uni.navigateTo({ url: '/pages/search/index' }) }
 
-	// 发售日历：「查看更多」和日历条目都进入发售日历页
+	// 发售日历的「更多」进入完整列表。
 	const toCalendar = () => {
 		uni.navigateTo({ url: '/pages/calendar/index' })
+	}
+
+	// 发售卡片使用场次对应的真实藏品 ID 打开详情。
+	const toCalendarItem = (item: CalendarItem) => {
+		if (item.id == '') return
+		uni.navigateTo({ url: `/pages/collection/detail?id=${encodeURIComponent(item.id)}` })
 	}
 
 	// 头图下方文字卡片：有最新公告进入该公告详情，否则进公告列表

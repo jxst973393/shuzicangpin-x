@@ -19,14 +19,16 @@
 			<view v-if="user != null">
 				<!-- 用户卡（深色）：头像、昵称、等级、花藏号、进入主页；底部会员中心 + 成长值进度 -->
 				<view class="ucard">
-					<image class="ucard-texture" src="/static/images/mine/temp-profile-texture.png" mode="aspectFill" />
-					<view class="ucard-texture-fade" />
+					<image class="ucard-texture" src="/static/images/mine/p02-profile-texture.png" mode="aspectFill" />
 					<view class="ucard-row">
-						<image class="avatar" :src="h.avatar" mode="aspectFill" @click="go('/pages/user/home')" />
+						<view class="ucard-avatar" @click="go('/pages/user/home')">
+							<image class="avatar" :src="h.avatar" mode="aspectFill" />
+							<image v-if="h.verified" class="ucard-verified" src="/static/images/mine/p02-verified.svg" mode="aspectFit" />
+						</view>
 						<view class="user-info">
 							<view class="user-row">
 								<text class="nickname" @click="go('/pages/user/home')">{{ h.nickname }}</text>
-								<view class="level" @click="go('/pages/member/index')"><text class="level-text">V LV.{{ h.level }}</text></view>
+								<view v-if="h.level > 0" class="level" @click="go('/pages/member/index')"><text class="level-text">V LV.{{ h.level }}</text></view>
 							</view>
 							<view class="meta-row" @click="copy(h.uid, '花藏号')"><text class="meta">花藏号 {{ h.uid }}</text><text class="meta-copy">⧉</text></view>
 						</view>
@@ -43,7 +45,7 @@
 
 				<!-- 资产卡：区块链地址、资产预估 + 收益率、藏品 / 文脉 / 卡券、我的钱包 -->
 				<view class="card">
-					<view class="chain" @click="copy(h.wallet, '区块链地址')">
+					<view v-if="h.wallet != ''" class="chain" @click="copy(h.wallet, '区块链地址')">
 						<view class="chain-bar" />
 						<text class="chain-text">区块链地址：{{ shortAddress }}</text>
 						<view class="fill" />
@@ -68,7 +70,7 @@
 							</view>
 						</view>
 						<view class="wallet" @click="go('/pages/wallet/index')">
-							<image class="wallet-icon" src="/static/images/mine/temp-wallet.png" mode="aspectFit" />
+						<view class="wallet-icon-wrap"><image class="wallet-icon" src="/static/images/mine/p02-wallet.svg" mode="aspectFit" /></view>
 							<text class="wallet-label">我的钱包</text>
 						</view>
 					</view>
@@ -119,25 +121,29 @@
 			<!-- 动态 -->
 			<view v-show="tab == 'moments'">
 				<view class="compose" @click="go('/pages/community/publish')">
-					<image class="compose-avatar" :src="h.avatar" mode="aspectFill" />
 					<view class="compose-input">
-						<image class="compose-icon" src="/static/images/mine/icon-edit.png" mode="aspectFit" />
-						<text class="compose-text">发表下你对中国文博的知识</text>
+						<image class="compose-icon" src="/static/images/mine/p02-plus.svg" mode="aspectFit" />
+						<text class="compose-text">发表你的文博动态…</text>
 					</view>
 				</view>
 				<view class="timeline">
-					<view v-for="(m, i) in moments" :key="m.id" class="moment">
-						<view v-if="isFirstOfDay(i)" class="date">
-							<text class="date-month">{{ monthOf(m) }}</text>
-							<text class="date-day">{{ dayOf(m) }}</text>
-						</view>
+					<view v-for="m in moments" :key="m.id" class="moment">
 						<view class="moment-head">
-							<text class="moment-time">{{ timeOf(m) }}</text>
+							<image class="moment-avatar" :src="h.avatar" mode="aspectFill" />
+							<view class="moment-author">
+								<text class="moment-name">{{ h.nickname }}</text>
+								<view v-if="h.verified" class="moment-cert"><text class="moment-cert-text">★ 个人认证</text></view>
+							</view>
 							<text class="moment-delete" @click="onDelete(m)">删除</text>
 						</view>
-						<text class="moment-content">{{ briefOf(m) }}</text>
-						<view class="moment-images">
-							<image v-for="(img, j) in m.images" :key="j" class="moment-img" :src="img" mode="aspectFill" @click="preview(m.images, j)" />
+						<text class="moment-content">{{ m.title != '' ? m.title + (m.content != '' ? ' ｜ ' : '') : '' }}{{ briefOf(m) }}</text>
+						<view v-if="m.images.length > 0" class="moment-images">
+							<image v-for="(img, j) in m.images" :key="j" :class="m.images.length == 1 ? 'moment-img moment-img-single' : (m.images.length == 2 ? 'moment-img moment-img-pair' : 'moment-img')" :src="img" mode="aspectFill" @click="preview(m.images, j)" />
+						</view>
+						<text class="moment-time">{{ m.timeText != '' ? m.timeText : m.createTime }}</text>
+						<view class="moment-stats">
+							<view class="moment-stat"><image class="moment-stat-icon" src="/static/images/community/c01-comment.svg" mode="aspectFit" /><text class="moment-stat-text">{{ m.commentCount }}</text></view>
+							<view class="moment-stat"><image class="moment-stat-icon" src="/static/images/community/c01-like.svg" mode="aspectFit" /><text class="moment-stat-text">{{ m.likeCount }}</text></view>
 						</view>
 					</view>
 				</view>
@@ -148,20 +154,20 @@
 			<view v-show="tab == 'collections'">
 				<view class="search-row">
 					<view class="search">
-						<image class="search-icon" src="/static/images/home/icon-search.png" mode="aspectFit" />
+						<image class="search-icon" src="/static/images/mine/p04-search.svg" mode="aspectFit" />
 						<view class="search-divider" />
 						<input v-model="keyword" class="search-input" placeholder="藏品名称" confirm-type="search" @confirm="searchCollections" />
 						<text v-if="keyword != ''" class="search-clear" @click="clearKeyword">×</text>
 						<view class="search-btn" @click="loadCollections(true)"><text class="search-btn-text">搜索</text></view>
 					</view>
 					<view class="filter-wrap" @click="onFilter">
-						<image class="filter" src="/static/images/mine/icon-filter.png" mode="aspectFit" />
+						<image class="filter" src="/static/images/mine/p04-filter.svg" mode="aspectFit" />
 						<text class="filter-text">筛选</text>
 					</view>
 				</view>
 				<view class="grid">
-					<!-- 藏品卡片（v3 个人中心）：封面 + 名称 + 编号（多份显示持有份数），一行 4 个 -->
-					<view v-for="(c, i) in collections" :key="c.id" :class="i % 4 == 3 ? 'grid-item grid-item-last' : 'grid-item'" @click="openCollection(c)">
+					<!-- 藏品卡片：一行 3 个，有单份编号时展示链上编号。 -->
+					<view v-for="(c, i) in collections" :key="c.id" :class="i % 3 == 2 ? 'grid-item grid-item-last' : 'grid-item'" @click="openCollection(c)">
 						<view class="grid-cover-box">
 							<image class="grid-cover" :src="c.cover" mode="aspectFill" />
 							<!-- 持有数量角标 -->
@@ -169,7 +175,11 @@
 						</view>
 						<view class="grid-info">
 							<text class="grid-name">{{ c.name }}</text>
-							<text class="grid-count">{{ c.count <= 1 && c.serialNo != '' ? c.serialNo : `持有 ${c.count} 份` }}</text>
+							<view v-if="c.count <= 1 && c.serialNo != ''" class="grid-chain">
+								<image class="grid-chain-icon" src="/static/images/mine/p04-chain.svg" mode="aspectFit" />
+								<text class="grid-chain-text">{{ c.serialNo }}</text>
+							</view>
+							<text v-else class="grid-count">持有 {{ c.count }} 份</text>
 						</view>
 					</view>
 				</view>
@@ -196,7 +206,7 @@
 		<tab-bar current="mine" />
 
 		<!-- 侧边栏：层级最高，盖住导航和底部 TabBar -->
-		<side-drawer :show="showDrawer" :logged-in="loggedIn" task-tip="200积分未领取" @close="showDrawer = false" @select="onDrawerSelect" />
+		<side-drawer :show="showDrawer" :logged-in="loggedIn" :task-tip="taskOngoing > 0 ? `${taskOngoing} 项进行中` : ''" @close="showDrawer = false" @select="onDrawerSelect" />
 	</view>
 </template>
 
@@ -243,8 +253,8 @@
 	const showAssets = ref(readShowAssets())
 
 	const tabs: TabOption[] = [
-		{ label: '我的动态', value: 'moments' },
-		{ label: '藏品库', value: 'collections' }
+		{ label: '动态', value: 'moments' },
+		{ label: '藏品展示', value: 'collections' }
 	]
 	const tab = ref('moments')
 	const keyword = ref('')
@@ -448,21 +458,6 @@
 	const BRIEF_MAX = 84
 	// 动态正文摘要（超过 BRIEF_MAX 字截断并加省略号）
 	const briefOf = (m: Moment): string => m.content.length > BRIEF_MAX ? `${m.content.substring(0, BRIEF_MAX)}……` : m.content
-
-	// 动态时间：有具体时间显示「12:00」，否则显示后端的相对时间（如「1小时前」）
-	const timeOf = (m: Moment): string => m.createTime.length >= 16 ? m.createTime.substring(11, 16) : m.timeText
-
-	// 动态日期的「月」，用于时间轴日期气泡
-	const monthOf = (m: Moment): string => `${parseInt(m.createTime.substring(5, 7))}`
-	// 动态日期的「日」，用于时间轴日期气泡
-	const dayOf = (m: Moment): string => `${parseInt(m.createTime.substring(8, 10))}`
-	// 是否为当天第一条动态（同一天只在第一条显示日期气泡）
-	function isFirstOfDay(i: number): boolean {
-		const list = moments.value
-		if (list[i].createTime == '') return false
-		if (i == 0) return true
-		return list[i].createTime.substring(0, 10) != list[i - 1].createTime.substring(0, 10)
-	}
 
 	// 调用删除接口，成功后从列表移除
 	async function doDelete(m: Moment): Promise<void> {
@@ -742,9 +737,10 @@
 	.stat-value { white-space: nowrap; font-size: 32rpx; color: $v2-text; font-weight: 700; }
 	.stat-unit { margin-left: 4rpx; margin-bottom: 4rpx; font-size: 20rpx; color: $v2-text-2; }
 	.stat-label { white-space: nowrap; margin-top: 8rpx; font-size: 22rpx; color: $v2-text-2; }
-	.wallet { width: 150rpx; height: 150rpx; border-radius: $v2-radius-lg; background-color: $v2-gold-bg; align-items: center; justify-content: center; }
-	.wallet-icon { width: 44rpx; height: 44rpx; }
-	.wallet-label { margin-top: 4rpx; font-size: 22rpx; color: $v2-text-2; }
+	.wallet { width: 168rpx; height: 166rpx; border-radius: 24rpx; background-image: linear-gradient(to bottom, #fff7e9, #ead2aa); align-items: center; justify-content: center; }
+	.wallet-icon-wrap { width: 72rpx; height: 72rpx; border-radius: 36rpx; background-color: $v2-card; align-items: center; justify-content: center; }
+	.wallet-icon { width: 36rpx; height: 36rpx; }
+	.wallet-label { margin-top: 8rpx; font-size: 22rpx; color: $v2-text-2; }
 	.wallet-addr-row { flex-direction: row; align-items: center; margin-top: 2rpx; }
 	.wallet-addr { font-size: 18rpx; color: $v2-text; white-space: nowrap; }
 
@@ -764,32 +760,39 @@
 	.func-label { margin-top: 14rpx; font-size: 24rpx; color: $v2-text-2; white-space: nowrap; }
 
 	/* 面板 */
-	.panel { background-color: $v2-card; border-top-left-radius: $v2-radius-lg; border-top-right-radius: $v2-radius-lg; min-height: 800rpx; }
-	.panel-tabs { background-color: $v2-card; border-top-left-radius: $radius-xl; border-top-right-radius: $radius-xl; padding: 0 140rpx; }
+	.panel { margin: 0 24rpx; background-color: $v2-card; border-radius: $v2-radius-lg; min-height: 800rpx; }
+	.panel-tabs { background-color: $v2-card; border-top-left-radius: $radius-xl; border-top-right-radius: $radius-xl; padding: 0 36rpx; }
 	.panel-tabs-fixed { position: fixed; left: 0; right: 0; z-index: 80; border-top-left-radius: 0; border-top-right-radius: 0; }
 
 	/* 动态 */
-	.compose { flex-direction: row; align-items: center; padding: 16rpx 18rpx 0; }
-	.compose-avatar { width: 44rpx; height: 44rpx; border-radius: 22rpx; }
-	.compose-input { flex: 1; margin-left: 14rpx; height: 84rpx; border-radius: $radius-lg; background-color: $color-mine-bg; flex-direction: row; align-items: center; padding: 0 26rpx; }
-	.compose-icon { width: 36rpx; height: 36rpx; }
-	.compose-text { flex: 1; white-space: nowrap; overflow: hidden; margin-left: 16rpx; font-size: $font-base; color: $color-text-2; }
-	.timeline { margin-left: 36rpx; border-left: 1rpx solid $color-border; padding-right: 22rpx; overflow: visible; }
-	.moment { padding: 40rpx 0 0 38rpx; overflow: visible; }
-	.date { position: absolute; left: -20rpx; top: 110rpx; width: 38rpx; height: 74rpx; border: 1rpx solid $color-border; border-radius: $radius-pill; background-color: $color-bg; align-items: center; justify-content: center; }
-	.date-month { font-size: $font-xs; color: $color-text-2; line-height: 24rpx; }
-	.date-day { font-size: $font-sm; color: $color-text; font-weight: 700; line-height: 30rpx; }
+	.compose { flex-direction: row; align-items: center; padding: 16rpx 24rpx 0; }
+	.compose-input { flex: 1; height: 72rpx; border-radius: $radius-pill; background-color: $v3-tile-bg; flex-direction: row; align-items: center; padding: 0 24rpx; }
+	.compose-icon { width: 32rpx; height: 32rpx; }
+	.compose-text { flex: 1; white-space: nowrap; overflow: hidden; margin-left: 12rpx; font-size: 24rpx; color: $v2-text-3; }
+	.timeline { padding: 0 24rpx; }
+	.moment { padding: 28rpx 0 18rpx; border-bottom: 1rpx solid $v2-line; }
 	.moment-head { flex-direction: row; align-items: center; justify-content: space-between; }
-	.moment-time { font-size: $font-lg; font-weight: 700; color: $color-text; }
+	.moment-avatar { width: 68rpx; height: 68rpx; border-radius: 34rpx; background-color: $v3-tile-bg; }
+	.moment-author { flex: 1; margin-left: 12rpx; }
+	.moment-name { font-size: 28rpx; font-weight: 500; color: $v2-text; }
+	.moment-cert { align-self: flex-start; margin-top: 4rpx; padding: 2rpx 12rpx; border-radius: 8rpx; background-color: $v3-up; }
+	.moment-cert-text { font-size: 20rpx; color: $color-white; }
+	.moment-time { margin-top: 12rpx; font-size: 20rpx; color: $v2-text-3; text-align: right; }
 	.moment-delete { white-space: nowrap; font-size: $font-sm; color: $color-text-3; padding: 8rpx 0 8rpx 20rpx; }
 	.moment-content { margin-top: 10rpx; font-size: $font-base; line-height: 40rpx; color: $color-text-2; max-height: 160rpx; overflow: hidden; text-overflow: ellipsis; }
-	.moment-images { flex-direction: row; justify-content: space-between; margin-top: 20rpx; }
-	.moment-img { width: 308rpx; height: 294rpx; border-radius: $radius-md; }
+	.moment-images { flex-direction: row; flex-wrap: wrap; justify-content: space-between; margin-top: 16rpx; }
+	.moment-img { width: 32%; height: 208rpx; margin-bottom: 10rpx; border-radius: 14rpx; }
+	.moment-img-pair { width: 49%; height: 220rpx; }
+	.moment-img-single { width: 100%; height: 320rpx; }
+	.moment-stats { flex-direction: row; justify-content: space-around; margin-top: 12rpx; }
+	.moment-stat { flex-direction: row; align-items: center; padding: 8rpx 12rpx; }
+	.moment-stat-icon { width: 40rpx; height: 40rpx; }
+	.moment-stat-text { margin-left: 8rpx; font-size: 24rpx; color: $v2-text-3; }
 
 	/* 藏品展示 */
 	.search-row { flex-direction: row; align-items: center; padding: 20rpx 26rpx 0 26rpx; }
 	.search { flex: 1; height: 76rpx; background-color: $v3-tile-bg; border-radius: $radius-pill; flex-direction: row; align-items: center; padding: 0 6rpx 0 24rpx; }
-	.search-icon { width: 36rpx; height: 36rpx; }
+	.search-icon { width: 32rpx; height: 32rpx; }
 	.search-divider { width: 16rpx; }
 	.search-btn { height: 64rpx; padding: 0 32rpx; border-radius: $radius-pill; background-color: $v3-black; justify-content: center; }
 	.search-btn-text { font-size: 26rpx; color: $color-white; }
@@ -799,22 +802,24 @@
 	.search-clear { font-size: $font-lg; color: $color-text-4; padding-left: 16rpx; }
 	.filter { width: 34rpx; height: 34rpx; }
 	.grid { flex-direction: row; flex-wrap: wrap; padding: 28rpx 24rpx 0; }
-	.grid-item { width: 156rpx; margin: 0 20rpx 24rpx 0; }
-	.grid-cover-box { width: 156rpx; height: 156rpx; border-radius: $v2-radius-card; background-color: $v2-line; overflow: hidden; }
-	.grid-cover { width: 156rpx; height: 156rpx; }
+	.grid-item { width: 32%; margin-right: 2%; margin-bottom: 24rpx; }
+	.grid-cover-box { width: 100%; height: 188rpx; border-radius: $v2-radius-card; background-color: $v2-line; overflow: hidden; }
+	.grid-cover { width: 100%; height: 188rpx; }
 	.grid-badge { position: absolute; right: 8rpx; top: 8rpx; height: 34rpx; padding: 0 12rpx; border-radius: $radius-pill; background-color: $color-badge-dark; justify-content: center; }
 	.grid-badge-text { font-size: $font-xs; color: $color-bg; font-weight: 700; }
 	.grid-info { padding-top: 10rpx; }
 	.grid-name { font-size: 26rpx; color: $v2-text; line-height: 36rpx; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-	.grid-meta { flex-direction: row; align-items: center; margin-top: 8rpx; }
-	.grid-dot { width: 10rpx; height: 10rpx; border-radius: 5rpx; background-color: $color-primary; margin-right: 8rpx; }
+	.grid-chain { flex-direction: row; align-items: center; margin-top: 4rpx; padding: 2rpx 8rpx; border-radius: $radius-pill; border: 1rpx solid $v4-serial-border; background-color: $v4-serial-bg; }
+	.grid-chain-icon { width: 24rpx; height: 24rpx; margin-right: 4rpx; }
+	.grid-chain-text { flex: 1; font-size: 20rpx; color: $v4-serial-text; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 	.grid-count { font-size: 22rpx; color: $v2-text-3; line-height: 30rpx; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 	.grid-item-last { margin-right: 0; }
 	/* v4 用户卡 */
 	.ucard { margin: 16rpx 24rpx 0; padding: 28rpx 28rpx 0; border-radius: $v2-radius-lg; overflow: hidden; background-image: linear-gradient(to right, $v2-dark-2, $v2-dark); }
-	.ucard-texture { position: absolute; top: 0; right: 0; bottom: 0; width: 420rpx; }
-	.ucard-texture-fade { position: absolute; top: 0; right: 0; bottom: 0; width: 420rpx; background-image: linear-gradient(to right, $v2-dark-2, $v4-transparent); }
+	.ucard-texture { position: absolute; top: 0; right: 0; left: 0; bottom: 0; width: 100%; height: 100%; opacity: 0.12; }
 	.ucard-row { flex-direction: row; align-items: center; }
+	.ucard-avatar { width: 112rpx; height: 112rpx; }
+	.ucard-verified { position: absolute; right: -6rpx; bottom: -6rpx; width: 52rpx; height: 52rpx; }
 	.home-link { font-size: 24rpx; color: $v2-white-80; }
 	.ucard-member { margin-top: 24rpx; padding: 18rpx 0 22rpx; border-top: 1rpx solid $v2-dark-2; }
 	.ucard-member-line { flex-direction: row; align-items: center; }

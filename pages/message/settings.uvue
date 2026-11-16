@@ -2,31 +2,44 @@
 	<!-- 消息通知（design/figma/v4 我的-14）：系统消息通知（跳系统设置）、订阅发售日历、订阅活动上新
 	     订阅开关见 api/message.uts（MOCK_MESSAGE 时存本机）；入口：消息页右上角、设置「消息通知」 -->
 	<view class="page">
-		<page-nav title="消息通知" />
+		<page-nav title="消息通知" neutral />
 		<view class="card">
-			<setting-cell title="系统消息通知" value="去设置" :last="true" @select="openSystem" />
+			<setting-cell compact title="系统消息通知" value="去设置" :last="true" @select="openSystem" />
 		</view>
 		<text class="section">订阅提醒</text>
-		<view class="card">
-			<setting-cell title="订阅发售日历" desc="开售前 10 分钟提醒" :is-switch="true" :checked="sub.calendar" @change="onCalendar" />
-			<setting-cell title="订阅活动上新" :is-switch="true" :checked="sub.activity" :last="true" @change="onActivity" />
+		<view v-if="loadState == 'done'" class="card">
+			<setting-cell compact title="订阅发售日历" desc="开售前 10 分钟提醒" :is-switch="true" :checked="sub.calendar" @change="onCalendar" />
+			<setting-cell compact title="订阅活动上新" :is-switch="true" :checked="sub.activity" :last="true" @change="onActivity" />
 		</view>
-		<text class="note">ⓘ 关闭系统通知后，订阅提醒将无法送达</text>
+		<view v-else-if="loadState == 'unavailable'" class="card">
+			<text class="unavailable">订阅设置暂不可用</text>
+		</view>
+		<list-status v-else :status="loadState" @retry="load" />
+		<view class="note">
+			<image class="note-icon" src="/static/images/collection/transfer-info.svg" mode="aspectFit" />
+			<text class="note-text">关闭系统通知后，订阅提醒将无法送达</text>
+		</view>
 	</view>
 </template>
 
 <script setup lang="uts">
 	import { getSubscribe, setSubscribe, SubscribeSetting } from '@/api/message.uts'
+	import { errorMessage } from '@/utils/validate.uts'
 
 	const sub = reactive<SubscribeSetting>({ calendar: false, activity: false } as SubscribeSetting)
+	const loadState = ref('loading')
 
 	// 加载订阅设置
 	async function load(): Promise<void> {
+		loadState.value = 'loading'
 		try {
 			const s = await getSubscribe()
 			sub.calendar = s.calendar
 			sub.activity = s.activity
-		} catch (e) {}
+			loadState.value = 'done'
+		} catch (e) {
+			loadState.value = errorMessage(e).startsWith('接口不存在') ? 'unavailable' : 'error'
+		}
 	}
 
 	// 保存（失败回滚并提示）
@@ -56,8 +69,11 @@
 </script>
 
 <style lang="scss">
-	.page { flex: 1; background-color: $v2-bg; }
-	.card { margin: 20rpx 24rpx 0; background-color: $v2-card; border-radius: $v2-radius-lg; overflow: hidden; }
-	.section { margin: 28rpx 40rpx 0; font-size: 22rpx; color: $v2-text-3; }
-	.note { margin: 24rpx 40rpx 0; font-size: 22rpx; color: $v2-text-3; }
+	.page { flex: 1; background-color: $v4-home-bg; }
+	.card { margin: 24rpx 32rpx 0; background-color: $v2-card; border-radius: 24rpx; overflow: hidden; }
+	.section { margin: 22rpx 40rpx 0; font-size: 24rpx; color: $v2-text-3; }
+	.unavailable { padding: 32rpx; font-size: 26rpx; color: $v2-text-2; }
+	.note { margin: 24rpx 40rpx 0; flex-direction: row; align-items: center; }
+	.note-icon { width: 28rpx; height: 28rpx; margin-right: 12rpx; }
+	.note-text { flex: 1; font-size: 24rpx; color: $v2-text-3; }
 </style>

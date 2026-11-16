@@ -3,7 +3,7 @@
 	<view :class="center ? 'tabs tabs-center' : 'tabs'">
 		<view v-for="t in tabs" :key="t.value" :class="center ? 'tab tab-center' : 'tab'" @click="select(t)">
 			<text :class="textClass(t)">{{ t.label }}</text>
-			<view v-if="modelValue == t.value" class="line" />
+			<view v-if="modelValue == t.value" :class="goldIndicator ? 'line line-gold' : 'line'" />
 		</view>
 	</view>
 </template>
@@ -11,7 +11,7 @@
 <script setup lang="uts">
 	import { TabOption } from '@/types/index.uts'
 
-	const props = withDefaults(defineProps<{ tabs: TabOption[], modelValue: string, center?: boolean }>(), { center: false })
+	const props = withDefaults(defineProps<{ tabs: TabOption[], modelValue: string, center?: boolean, goldIndicator?: boolean }>(), { center: false, goldIndicator: false })
 	const emit = defineEmits<{
 		(e: 'update:modelValue', v: string): void
 		(e: 'change', v: string): void
@@ -42,4 +42,5 @@
 	.text-center { font-size: 30rpx; color: $v2-text-3; }
 	.text-center-active { font-size: 30rpx; color: $v2-text; font-weight: 700; }
 	.line { position: absolute; left: 50%; bottom: 6rpx; width: 40rpx; height: 6rpx; margin-left: -20rpx; background-color: $v2-text; border-radius: 2rpx; }
+	.line-gold { width: 32rpx; margin-left: -16rpx; background-color: $v2-gold; }
 </style>

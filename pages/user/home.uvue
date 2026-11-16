@@ -5,35 +5,61 @@
 	<view class="page">
 		<!-- 头部（design/figma/v4 我的-15 / 16、21~23）：深色底；顶部「点亮 N 件」胶囊；大头像 + 昵称 + LV + 认证标签、花藏号；简介；粉丝 / 关注 + 编辑资料（本人）/ 私信 + 关注（他人） -->
 		<view class="header" :style="{ paddingTop: statusBarHeight + 'px' }">
+			<view class="author-art">
+				<image class="author-texture" src="/static/images/community/author-header.png" mode="aspectFill" />
+				<view class="author-tint" />
+				<image class="author-arc author-arc-one" src="/static/images/community/author-arc-1.svg" mode="aspectFit" />
+				<image class="author-arc author-arc-two" src="/static/images/community/author-arc-2.svg" mode="aspectFit" />
+				<image class="author-arc author-arc-three" src="/static/images/community/author-arc-3.svg" mode="aspectFit" />
+			</view>
 			<view class="nav-bar">
-				<view class="back" @click="back"><image class="back-img" src="/static/images/common/icon-back-white.png" mode="aspectFit" /></view>
+				<view class="back" @click="back">
+					<image class="author-back" src="/static/images/community/author-back.svg" mode="aspectFit" />
+				</view>
 				<view class="fill" />
-				<view v-if="isSelf && litCount > 0" class="lit"><text class="lit-text">✦ 点亮 {{ litCount }} 件</text></view>
+				<view v-if="isSelf && litCount > 0" class="lit author-achievement">
+					<image class="author-sparkle" src="/static/images/community/author-sparkle.svg" mode="aspectFit" />
+					<text class="lit-text author-achievement-text">持有 {{ litCount }} 件</text>
+				</view>
 				<!-- 他人主页（v4 社区-14 / 19）：「发行 N 个系列 · 共 X 份」 -->
-				<view v-if="!isSelf && works.length > 0" class="lit"><text class="lit-text">✦ 发行 {{ works.length }} 个系列 · 共 {{ formatCount(worksTotal) }}份</text></view>
+				<view v-if="!isSelf && works.length > 0" class="lit author-achievement">
+					<image class="author-sparkle" src="/static/images/community/author-sparkle.svg" mode="aspectFit" />
+					<text class="lit-text author-achievement-text">发行 {{ works.length }} 个系列 · 共 {{ formatCount(worksTotal) }}份</text>
+				</view>
 				<view class="fill" />
 				<!-- 右上：分享主页 / 更多（侧边栏菜单，v3 用户信息-抽屉） -->
-				<view class="nav-btn" @click="shareProfile"><text class="nav-more">⇪</text></view>
-				<view class="nav-btn" @click="showDrawer = true"><text class="nav-more">···</text></view>
+				<view class="nav-btn" aria-label="分享主页" @click="shareProfile">
+					<image class="author-nav-icon" src="/static/images/community/author-share.svg" mode="aspectFit" />
+				</view>
+				<view class="nav-btn" aria-label="更多" @click="showDrawer = true">
+					<image class="author-nav-icon" src="/static/images/community/author-more.svg" mode="aspectFit" />
+				</view>
 			</view>
 			<view v-if="user != null" class="profile">
 				<view class="profile-row">
-					<image class="avatar" :src="h.avatar" mode="aspectFill" />
+					<view class="author-avatar-wrap">
+						<image class="author-ring" src="/static/images/community/author-ring.svg" mode="aspectFit" />
+						<image class="author-avatar" :src="h.avatar != '' ? h.avatar : '/static/images/common/avatar-default.png'" mode="aspectFill" />
+						<image v-if="h.verified" class="author-verified" src="/static/images/community/author-verified.svg" mode="aspectFit" />
+					</view>
 					<view class="profile-info">
 						<view class="name-line">
-							<text class="nickname">{{ h.nickname }}</text>
-							<view class="lv"><text class="lv-text">V LV.{{ h.level }}</text></view>
+							<text class="nickname author-name">{{ h.nickname }}</text>
+							<view v-if="h.level > 0" class="lv"><text class="lv-text">V LV.{{ h.level }}</text></view>
 							<view class="fill" />
 							<!-- 藏馆入口：本人进入自己的藏馆 -->
 							<text v-if="isSelf" class="hall-link" @click="toHall">藏馆 ›</text>
 						</view>
-						<view v-if="h.verified" class="cert"><text class="cert-text">★ 个人认证</text></view>
+						<view v-if="h.verified" class="cert author-cert">
+							<image class="author-star" src="/static/images/community/author-star.svg" mode="aspectFit" />
+							<text class="cert-text">个人认证</text>
+						</view>
 						<text v-if="isSelf && h.uid != ''" class="meta" @click="copy(h.uid, '花藏号')">花藏号：{{ h.uid }}</text>
 						<text v-if="isSelf && h.wallet != ''" class="meta" @click="copy(h.wallet, '钱包地址')">钱包地址：{{ shorten(h.wallet) }}</text>
 					</view>
 				</view>
 				<text v-if="h.bio != ''" class="bio">{{ h.bio }}</text>
-				<view class="counts">
+				<view :class="isSelf ? 'counts' : 'counts author-counts'">
 					<view class="count" @click="toFollows('followers')">
 						<text class="count-value">{{ formatCount(h.followerCount) }}</text>
 						<text class="count-label">粉丝</text>
@@ -46,8 +72,8 @@
 					<!-- 本人：收藏 + 编辑资料；他人：店铺资质 + 关注 / 已关注 -->
 					<view v-if="isSelf" class="act act-outline act-gap" @click="toFavorites"><text class="act-text">收藏</text></view>
 					<view v-if="isSelf" class="act act-outline" @click="toEdit"><text class="act-text">编辑资料</text></view>
-					<view v-if="!isSelf" class="act act-outline act-gap" @click="toChat"><text class="act-text">私信</text></view>
-					<view v-if="!isSelf" :class="h.followed ? 'act act-outline' : 'act act-gold'" @click="onFollow"><text :class="h.followed ? 'act-text' : 'act-text act-text-gold'">{{ h.followed ? '已关注' : '+ 关注' }}</text></view>
+					<view v-if="!isSelf" class="act act-outline act-gap author-chat" @click="toChat"><text class="act-text">私信</text></view>
+					<view v-if="!isSelf" :class="h.followed ? 'act act-outline author-chat' : 'act act-gold author-follow'" @click="onFollow"><text :class="h.followed ? 'act-text' : 'act-text act-text-gold'">{{ h.followed ? '已关注' : '+ 关注' }}</text></view>
 				</view>
 				<view v-if="isSelf" class="foot">
 					<text v-if="h.ipLocation != ''" class="ip">IP属地：{{ h.ipLocation }}</text>
@@ -55,43 +81,51 @@
 					<text v-if="!isSelf" class="ip" @click="showQualification">店铺资质 ›</text>
 				</view>
 			</view>
+			<view v-else class="profile-state">
+				<text class="profile-state-text">{{ profileError ? '资料加载失败' : '正在加载资料…' }}</text>
+				<view v-if="profileError" class="act act-outline author-chat" @click="loadUser"><text class="act-text">重试</text></view>
+			</view>
 		</view>
 
 		<!-- 内容区 -->
-		<view class="panel">
+		<view class="panel author-panel">
 			<view class="tabs">
 				<tab-switch v-model="tab" :tabs="tabs" :center="true" />
 			</view>
 
 			<!-- 动态：本人走「我的帖子」接口；他人走 getUserPosts（后端待补，MOCK_PENDING 时为空） -->
 			<view v-if="tab == 'posts'">
-				<post-item v-for="(p, i) in posts" :key="p.id" :item="p" :show-time-in-head="true" :profile="isSelf" @open="openPost" @like="onLike" @comment="openPost" />
-				<list-status :status="listStatus" :empty-text="isSelf ? '还没有发布过动态' : 'TA 还没有发布动态'" @retry="loadPosts(false)" />
+				<post-item v-for="p in posts" :key="p.id" :item="p" :show-time-in-head="true" :profile="isSelf" :feed="true" @open="openPost" @like="onLike" @comment="openPost" />
+				<view v-if="!isSelf && listStatus == 'empty'" class="author-empty">
+					<image class="author-empty-icon" src="/static/images/community/author-empty.svg" mode="aspectFit" />
+					<text class="author-empty-text">TA 还没有发布动态</text>
+				</view>
+				<list-status v-else :status="listStatus" empty-text="还没有发布过动态" @retry="loadPosts(false)" />
 				<!-- 他人没有动态时，下方列出作者作品（v4 社区-19） -->
 				<view v-if="!isSelf && listStatus == 'empty'" class="works">
 					<view v-for="w in works" :key="w.id" class="work" @click="openWork(w)">
 						<image class="work-img" :src="w.image" mode="aspectFill" />
 						<view class="work-info">
 							<text class="work-name">{{ w.name }}</text>
-							<text class="work-sub">作者作品  ·  限量 {{ w.total }} 份</text>
+							<text class="work-sub">作者作品{{ w.total > 0 ? ` · 限量 ${w.total} 份` : '' }}</text>
 						</view>
-						<text class="work-arrow">›</text>
+						<image class="work-arrow" src="/static/images/community/author-chevron.svg" mode="aspectFit" />
 					</view>
 				</view>
 			</view>
 			<!-- 作品（他人主页，v4 社区-14 / 19） -->
 			<view v-else-if="tab == 'works'">
-				<view class="works">
-					<view v-for="w in works" :key="w.id" class="work" @click="openWork(w)">
-						<image class="work-img" :src="w.image" mode="aspectFill" />
-						<view class="work-info">
-							<text class="work-name">{{ w.name }}</text>
-							<text class="work-sub">作者作品  ·  限量 {{ w.total }} 份</text>
+				<view class="grid">
+					<view v-for="w in works" :key="w.id" class="consign" @click="openWork(w)">
+						<view class="release-img-wrap">
+							<image class="consign-img" :src="w.image" mode="aspectFill" />
+							<view v-if="w.total > 0" class="release-limit"><limit-tag :count="w.total" /></view>
 						</view>
-						<text class="work-arrow">›</text>
+						<text class="consign-name">{{ w.name }}</text>
+						<text v-if="h.nickname != ''" class="release-maker">作者 · {{ h.nickname }}</text>
 					</view>
 				</view>
-				<list-status :status="worksStatus" empty-text="TA 还没有发布作品" @retry="loadWorks" />
+				<list-status :status="worksStatus" empty-text="暂无可展示的发售藏品" @retry="loadWorks" />
 			</view>
 			<!-- 商城：认证商户的在售商品（api/shop.uts getUserShopGoods，后端暂无接口，MOCK_SHOP 假数据） -->
 			<view v-else-if="tab == 'shop'">
@@ -101,7 +135,7 @@
 						<text class="consign-name">{{ g.name }}</text>
 						<view class="consign-line">
 							<text class="consign-sub">{{ g.tag }}</text>
-							<text class="consign-price">¥{{ g.price }}</text>
+							<text v-if="g.price != ''" class="consign-price">¥{{ g.price }}</text>
 						</view>
 					</view>
 				</view>
@@ -109,11 +143,14 @@
 			</view>
 			<!-- 藏品：寄售中的数字凭证；本人走「我的挂售 - 寄售中」，他人走 getUserConsignments（后端待补） -->
 			<view v-else-if="tab == 'collections'">
-				<view class="grid grid-4">
-					<view v-for="c in consigns" :key="c.id" class="cell" @click="openConsign(c)">
-						<image class="cell-img" :src="c.image" mode="aspectFill" />
-						<text class="cell-name">{{ c.name }}</text>
-						<text class="cell-sub">{{ c.price != '' ? '¥' + c.price : c.serial }}</text>
+				<view class="grid">
+					<view v-for="c in consigns" :key="c.id" class="consign" @click="openConsign(c)">
+						<image class="consign-img" :src="c.image" mode="aspectFill" />
+						<text class="consign-name">{{ c.name }}</text>
+						<view class="consign-line">
+							<text class="consign-sub">{{ c.serial }}</text>
+							<text v-if="c.price != ''" class="consign-price">¥{{ c.price }}</text>
+						</view>
 					</view>
 				</view>
 				<list-status :status="consignStatus" empty-text="暂无寄售藏品" @retry="loadConsigns" />
@@ -139,6 +176,8 @@
 	import { togglePostLike } from '@/utils/post-actions.uts'
 	import { statusBarTop } from '@/utils/device.uts'
 	import { handleDrawerSelect } from '@/utils/drawer.uts'
+	import { getOwnedCollectionCount } from '@/utils/user-stats.uts'
+	import { FEATURE_SHOP } from '@/config/env.uts'
 
 	const PAGE_SIZE = 10
 	const statusBarHeight = statusBarTop()
@@ -148,20 +187,25 @@
 	const isSelf = ref(true)
 	// 主页用户信息：本人先显示登录时缓存的信息，再刷新为接口最新数据
 	const user = ref<UserInfo | null>(null)
+	const profileError = ref(false)
 	// 关注操作进行中，防止重复点击
 	let following = false
 
 	// 本人：商城 / 动态 / 发售藏品；他人（v4 社区-14 / 19）：动态 / 作品
 	const SELF_TABS: TabOption[] = [
-		{ label: '商城', value: 'shop' },
 		{ label: '动态', value: 'posts' },
-		{ label: '发售藏品', value: 'collections' }
+		{ label: '发售藏品', value: 'collections' },
+		{ label: '商城', value: 'shop' }
 	]
 	const OTHER_TABS: TabOption[] = [
+		{ label: '商城', value: 'shop' },
 		{ label: '动态', value: 'posts' },
-		{ label: '作品', value: 'works' }
+		{ label: '发售藏品', value: 'works' }
 	]
-	const tabs = computed((): TabOption[] => isSelf.value ? SELF_TABS : OTHER_TABS)
+	const tabs = computed((): TabOption[] => {
+		const list = isSelf.value ? SELF_TABS : OTHER_TABS
+		return FEATURE_SHOP ? list : list.filter((t: TabOption): boolean => t.value != 'shop')
+	})
 
 	// 他人作品（系列）列表与总份数
 	const works = ref<CreatorWork[]>([])
@@ -187,8 +231,12 @@
 	let page = 1
 	let reqId = 0
 
-	// 顶部「点亮 N 件」：本人取持有藏品数（他人接口无此字段时不显示）
-	const litCount = computed((): number => user.value?.assets.collectionCount ?? 0)
+	// 顶部徽章与「我的」使用同一个持有统计口径。
+	const heldCount = ref<number | null>(null)
+	const litCount = computed((): number => heldCount.value ?? user.value?.assets.collectionCount ?? 0)
+	async function loadHeldCount(): Promise<void> {
+		try { heldCount.value = await getOwnedCollectionCount() } catch (e) {}
+	}
 
 	// 头部显示用的非空数据（避免模板里强制解包 user!，iOS 会闪退）
 	type HeadView = { avatar: string, nickname: string, level: number, verified: boolean, uid: string, wallet: string, bio: string, ipLocation: string, followerCount: number, followCount: number, followed: boolean }
@@ -320,9 +368,12 @@
 
 	// 刷新主页用户信息（本人：我的信息；他人：其他用户信息），失败时保留已显示的信息
 	async function loadUser(): Promise<void> {
+		profileError.value = false
 		try {
 			user.value = isSelf.value ? await getUserInfo() : await getOtherUserInfo(userId)
-		} catch (e) {}
+		} catch (e) {
+			profileError.value = user.value == null
+		}
 	}
 
 	// 关注 / 粉丝列表（接口只有「我的」，仅本人可进）
@@ -384,7 +435,8 @@
 		await loadUser()
 		await loadPosts(true)
 		if (consignLoaded) await loadConsigns()
-		if (!isSelf.value) await loadWorks()
+		if (isSelf.value) await loadHeldCount()
+		else await loadWorks()
 		uni.stopPullDownRefresh()
 	}
 
@@ -411,7 +463,8 @@
 		if (isSelf.value) user.value = me
 		loadPosts(true)
 		loadUser()
-		if (!isSelf.value) loadWorks()
+		if (isSelf.value) loadHeldCount()
+		else loadWorks()
 	})
 	// 从编辑资料返回时刷新昵称、头像
 	onShow(() => { if (isSelf.value && authState.user != null) user.value = authState.user })
@@ -421,38 +474,58 @@
 
 <style lang="scss">
 	.nav-btn { width: 64rpx; height: 64rpx; align-items: center; justify-content: center; }
-	.nav-icon { width: 36rpx; height: 36rpx; }
-	.nav-more { font-size: 32rpx; font-weight: 700; color: $color-white; }
-	.page { background-color: $v2-card; }
+	.page { flex: 1; background-color: $v4-home-bg; }
 	.fill { flex: 1; }
 
 	/* 头部 */
 	.header { padding-bottom: 56rpx; background-image: linear-gradient(to bottom, $v2-dark-2, $v2-dark); }
 	.nav-bar { height: 88rpx; flex-direction: row; align-items: center; }
 	.back { width: 96rpx; height: 88rpx; align-items: center; justify-content: center; }
-	.back-img { width: 30rpx; height: 42rpx; }
 	.profile { padding: 24rpx 32rpx 0; }
+	.profile-state { min-height: 208rpx; padding: 24rpx 32rpx; align-items: center; justify-content: center; }
+	.profile-state-text { margin-bottom: 20rpx; font-size: 28rpx; color: $v2-white-80; }
+	.author-art { position: absolute; left: 0; right: 0; top: 0; bottom: 0; overflow: hidden; }
+	.author-texture { position: absolute; left: 0; right: 0; top: 0; bottom: 0; width: 750rpx; height: 100%; }
+	.author-tint { position: absolute; left: 0; right: 0; top: 0; bottom: 0; background-image: linear-gradient(to bottom, rgba(30, 23, 20, 0.55), rgba(30, 23, 20, 0.82), rgba(18, 14, 12, 0.96)); }
+	.author-arc { position: absolute; }
+	.author-arc-one { left: 300rpx; top: -240rpx; width: 760rpx; height: 760rpx; }
+	.author-arc-two { left: -280rpx; top: 240rpx; width: 640rpx; height: 640rpx; }
+	.author-arc-three { left: 440rpx; top: 340rpx; width: 520rpx; height: 520rpx; }
+	.author-back { width: 48rpx; height: 48rpx; }
+	.author-nav-icon { width: 44rpx; height: 44rpx; }
+	.author-achievement { height: 56rpx; padding: 0 20rpx; flex-direction: row; align-items: center; background-color: rgba(241, 226, 202, 0.88); }
+	.author-sparkle { width: 28rpx; height: 28rpx; margin-right: 12rpx; }
+	.author-achievement-text { font-size: 26rpx; font-weight: 500; }
+	.author-avatar-wrap { width: 164rpx; height: 164rpx; }
+	.author-ring { position: absolute; left: 0; top: 0; width: 164rpx; height: 164rpx; }
+	.author-avatar { position: absolute; left: 6rpx; top: 6rpx; width: 152rpx; height: 152rpx; border-radius: 76rpx; }
+	.author-verified { position: absolute; right: -12rpx; bottom: -12rpx; width: 69.33rpx; height: 69.33rpx; }
 	.profile-row { flex-direction: row; align-items: center; }
-	.avatar { width: 150rpx; height: 150rpx; border-radius: 75rpx; border: 4rpx solid $v2-gold-light; }
 	.profile-info { flex: 1; margin-left: 28rpx; }
 	.name-line { flex-direction: row; align-items: center; }
 	.nickname { font-size: 40rpx; font-weight: 700; color: $color-white; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 300rpx; }
+	.author-name { font-size: 48rpx; line-height: 64rpx; }
 	.lv { margin-left: 10rpx; height: 32rpx; padding: 0 10rpx; border-radius: $radius-pill; background-color: $v2-gold-light; justify-content: center; }
 	.lv-text { font-size: 18rpx; font-weight: 700; font-style: italic; color: $v2-dark; }
 	.cert { margin-top: 8rpx; align-self: flex-start; padding: 2rpx 12rpx; border-radius: 6rpx; background-color: $v3-up; }
 	.cert-text { font-size: 20rpx; color: $color-white; }
+	.author-cert { flex-direction: row; align-items: center; background-image: linear-gradient(to right, #fd9b54, #e63b23); }
+	.author-star { width: 32rpx; height: 32rpx; margin-right: 6rpx; }
 	.lit { height: 52rpx; padding: 0 22rpx; border-radius: $radius-pill; background-color: $v2-gold-bg; justify-content: center; }
 	.lit-text { font-size: 22rpx; color: $v3-member-text; }
 	.hall-link { font-size: 24rpx; color: $v2-white-80; }
 	.meta { margin-top: 8rpx; font-size: 22rpx; color: $v2-white-80; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 	.bio { margin-top: 24rpx; font-size: 26rpx; line-height: 42rpx; color: $v2-white-80; }
 	.counts { margin-top: 36rpx; flex-direction: row; align-items: center; }
+	.author-counts { margin-top: 24rpx; }
 	.count { margin-right: 64rpx; }
 	.count-value { font-size: 36rpx; font-weight: 700; color: $color-white; }
 	.count-label { margin-top: 4rpx; font-size: 22rpx; color: $v2-white-80; }
 	.act { height: 64rpx; padding: 0 32rpx; border-radius: $radius-pill; background-color: $v3-black; justify-content: center; }
 	.act-outline { background-color: $v2-dark-2; border: 1rpx solid $v2-white-80; }
 	.act-gold { background-color: $v2-gold-light; }
+	.author-chat { height: 68rpx; background-color: rgba(255, 255, 255, 0.12); border-color: rgba(255, 255, 255, 0.5); }
+	.author-follow { height: 68rpx; background-image: linear-gradient(to right, #fae7c3, #ddb375); }
 	.act-text-gold { color: $v2-dark; font-weight: 700; }
 	.act-gap { margin-right: 16rpx; }
 	.act-text { font-size: 28rpx; color: $color-white; white-space: nowrap; }
@@ -462,24 +535,26 @@
 
 	/* 内容 */
 	.panel { margin-top: -32rpx; background-color: $v2-card; min-height: 800rpx; border-top-left-radius: $v2-radius-lg; border-top-right-radius: $v2-radius-lg; }
+	.author-panel { margin-top: -44rpx; border-top-left-radius: 40rpx; border-top-right-radius: 40rpx; background-color: $v4-home-bg; overflow: hidden; }
 	.tabs { padding: 0 30rpx; border-bottom: 1rpx solid $v2-line; }
+	.author-empty { align-items: center; padding: 56rpx 32rpx 40rpx; }
+	.author-empty-icon { width: 64rpx; height: 64rpx; }
+	.author-empty-text { margin-top: 20rpx; font-size: 24rpx; color: $v2-text-3; }
 	.grid { flex-direction: row; flex-wrap: wrap; justify-content: space-between; padding: 24rpx 32rpx 0; }
-	.grid-4 { justify-content: flex-start; }
 	.consign { width: 335rpx; margin-bottom: 24rpx; border-radius: $v2-radius-card; overflow: hidden; background-color: $v2-card; box-shadow: $v2-shadow-card; }
 	.consign-img { width: 335rpx; height: 300rpx; }
 	.consign-name { margin: 12rpx 16rpx 0; font-size: 26rpx; color: $v2-text; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 	.consign-line { flex-direction: row; align-items: center; justify-content: space-between; padding: 8rpx 16rpx 16rpx; }
 	.consign-sub { font-size: 20rpx; color: $v2-text-3; }
 	.consign-price { font-size: 28rpx; color: $v2-price; font-weight: 500; }
+	.release-img-wrap { position: relative; }
+	.release-limit { position: absolute; top: 16rpx; left: 16rpx; }
+	.release-maker { margin: 8rpx 16rpx 20rpx; font-size: 22rpx; color: $v2-text-3; }
 	.works { padding: 24rpx 32rpx 0; }
-	.work { flex-direction: row; align-items: center; margin-bottom: 20rpx; padding: 24rpx; border-radius: $v2-radius-card; background-color: $v2-card; box-shadow: $v2-shadow-card; }
-	.work-img { width: 112rpx; height: 112rpx; border-radius: 12rpx; background-color: $v2-line; }
+	.work { flex-direction: row; align-items: center; margin-bottom: 24rpx; padding: 24rpx; border-radius: $v2-radius-lg; background-color: $v2-card; box-shadow: $v2-shadow-card; }
+	.work-img { width: 112rpx; height: 112rpx; border-radius: 16rpx; background-color: $v2-line; }
 	.work-info { flex: 1; margin-left: 24rpx; }
-	.work-name { font-size: 30rpx; font-weight: 700; color: $v2-text; }
-	.work-sub { margin-top: 8rpx; font-size: 24rpx; color: $v2-text-3; }
-	.work-arrow { font-size: 36rpx; color: $v2-text-3; }
-	.cell { width: 158rpx; margin-right: 12rpx; margin-bottom: 24rpx; }
-	.cell-img { width: 158rpx; height: 158rpx; border-radius: $v2-radius-card; }
-	.cell-name { margin-top: 10rpx; font-size: 24rpx; font-weight: 500; color: $v2-text; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-	.cell-sub { margin-top: 2rpx; font-size: 20rpx; color: $v2-text-3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.work-name { font-size: 28rpx; font-weight: 500; color: $v2-text; }
+	.work-sub { margin-top: 4rpx; font-size: 24rpx; color: $v2-text-3; }
+	.work-arrow { width: 28rpx; height: 28rpx; }
 </style>

@@ -6,11 +6,12 @@
 	     托管接口后端暂无（见缺失接口清单）：资料先保存在本机，接口开通后提交；寄回地址待平台下发
 	     参数 id（藏品编号 ID）、name、serial、image；入口：选择权益卡牌「实物寄回托管」 -->
 	<view class="page">
-		<page-nav title="寄回托管订单" :warm="true" />
+		<view class="glow" />
+		<page-nav title="寄回托管订单" :transparent="true" />
 		<scroll-view class="scroll" direction="vertical">
 			<view class="head">
 				<view class="head-line">
-					<text class="head-title">填写寄回资料</text>
+					<text class="head-title">待补充寄回资料</text>
 					<text class="head-tag">待提交</text>
 				</view>
 				<text class="head-desc">资料可暂存本机，寄回服务开放后可提交</text>
@@ -24,53 +25,54 @@
 			</view>
 
 			<view class="card goods">
-				<image class="goods-img" :src="image" mode="aspectFill" />
+				<image v-if="image != ''" class="goods-img" :src="image" mode="aspectFill" />
 				<view class="goods-info">
 					<text class="goods-name">{{ name }} · 实物</text>
 					<view class="goods-line">
-						<view v-if="serial != ''" class="serial"><text class="serial-text">⌗ {{ serial }}</text></view>
+						<view v-if="serial != ''" class="serial"><image class="serial-icon" src="/static/images/market/h04-chain.svg" mode="aspectFit" /><text class="serial-text">{{ serial }}</text></view>
 						<text class="goods-sub">· 托管至集市文保仓</text>
 					</view>
 				</view>
 			</view>
 
-			<view class="card">
+			<view class="card form-card">
 				<view class="row" @click="toNfc">
 					<text class="row-label">实物标签</text>
 					<view class="fill" />
 					<text :class="nfcOk ? 'tag-ok' : 'row-todo'">{{ nfcOk ? 'NFC 已匹配' : '待验真' }}</text>
-					<text class="arrow">›</text>
+					<image class="arrow" src="/static/images/market/h14-arrow.svg" mode="aspectFit" />
 				</view>
 				<view class="row" @click="addPhoto">
 					<text class="row-label">实物图片</text>
 					<view class="fill" />
 					<image v-for="(p, i) in photos" :key="i" class="thumb" :src="p" mode="aspectFill" />
-					<view class="cam"><text class="cam-text">◎</text></view>
-					<text class="arrow">›</text>
+					<view class="cam"><image class="cam-icon" src="/static/images/exchange/custody-camera.svg" mode="aspectFit" /></view>
+					<image class="arrow" src="/static/images/market/h14-arrow.svg" mode="aspectFit" />
 				</view>
 				<view class="row" @click="editDesc">
 					<text class="row-label">品相描述</text>
 					<view class="fill" />
 					<text :class="desc != '' ? 'row-value' : 'row-todo'">{{ desc != '' ? desc : '待填写' }}</text>
-					<text class="arrow">›</text>
+					<image class="arrow" src="/static/images/market/h14-arrow.svg" mode="aspectFit" />
 				</view>
 				<view class="row row-last" @click="editWaybill">
 					<text class="row-label">寄回运单</text>
 					<view class="fill" />
 					<text :class="waybill != '' ? 'row-value' : 'row-todo'">{{ waybill != '' ? waybill : '待登记' }}</text>
-					<text class="arrow">›</text>
+					<image class="arrow" src="/static/images/market/h14-arrow.svg" mode="aspectFit" />
 				</view>
 			</view>
 
 			<view class="card">
 				<view class="addr-line">
-					<text class="addr-title">▭ 寄回地址 · 集市文保仓</text>
+					<image class="addr-icon" src="/static/images/exchange/custody-truck.svg" mode="aspectFit" />
+					<text class="addr-title">寄回地址 · 集市文保仓</text>
 					<view class="fill" />
 				</view>
 				<text class="addr-text">{{ RETURN_ADDRESS }}</text>
 			</view>
 		</scroll-view>
-		<view class="bottom">
+		<view class="bottom" :style="{ paddingBottom: bottomPad + 'px' }">
 			<view class="btn btn-light" @click="toMine"><text class="btn-text btn-text-dark">回我的</text></view>
 			<view class="btn btn-dark" @click="save"><text class="btn-text">保存草稿</text></view>
 		</view>
@@ -78,6 +80,9 @@
 </template>
 
 <script setup lang="uts">
+	import { SAFE_BOTTOM, rpx } from '@/utils/device.uts'
+
+	const bottomPad = SAFE_BOTTOM + rpx(20)
 	const STEPS = ['NFC 验真', '填写资料', '寄出藏品', '验收入库']
 	// 寄回地址：后端下发前显示待通知
 	const RETURN_ADDRESS = '寄回地址待平台通知'
@@ -149,50 +154,53 @@
 </script>
 
 <style lang="scss">
-	.page { flex: 1; background-image: linear-gradient(to bottom, $v3-wallet-bg, $v2-bg); }
+	.page { flex: 1; background-color: $v4-home-bg; }
+	.glow { position: absolute; top: 0; left: 0; right: 0; height: 600rpx; background-image: linear-gradient(to bottom, #FDECD3, $v4-home-bg); }
 	.scroll { flex: 1; }
 	.fill { flex: 1; }
-	.head { padding: 24rpx 40rpx 8rpx; }
+	.head { padding: 12rpx 40rpx 0; }
 	.head-line { flex-direction: row; align-items: center; }
-	.head-title { font-size: 38rpx; font-weight: 700; color: $v2-text; }
-	.head-tag { margin-left: 14rpx; padding: 2rpx 10rpx; border-radius: 6rpx; border: 1rpx solid $v2-gold; font-size: 20rpx; color: $v2-gold; }
-	.head-desc { margin-top: 10rpx; font-size: 22rpx; color: $v2-text-2; }
-	.card { margin: 20rpx 32rpx 0; padding: 24rpx 28rpx; border-radius: $v2-radius-lg; background-color: $v2-card; }
+	.head-title { font-size: 40rpx; line-height: 56rpx; font-weight: 500; color: $v3-navy; }
+	.head-tag { margin-left: 16rpx; padding: 4rpx 12rpx; border-radius: 6rpx; border: 1rpx solid #F3AD57; background-color: #FFFAF1; font-size: 20rpx; color: #A75C18; }
+	.head-desc { margin-top: 8rpx; font-size: 24rpx; line-height: 34rpx; color: $v2-text-2; }
+	.card { margin: 24rpx 32rpx 0; padding: 28rpx; border-radius: 24rpx; background-color: $v2-card; }
 	.steps { flex-direction: row; }
 	.step { flex: 1; align-items: center; }
-	.dot { width: 40rpx; height: 40rpx; border-radius: 20rpx; background-color: $v3-tile-bg; align-items: center; justify-content: center; }
+	.dot { width: 44rpx; height: 44rpx; border-radius: 22rpx; background-color: #F2F2F2; align-items: center; justify-content: center; }
 	.dot-done { background-color: $v3-black; }
-	.dot-now { background-color: $v2-gold; }
+	.dot-now { background-color: #CBA066; }
 	.dot-text { font-size: 20rpx; color: $v2-text-3; }
 	.dot-text-on { color: $color-white; }
-	.step-name { margin-top: 10rpx; font-size: 20rpx; color: $v2-text-3; }
-	.step-name-on { color: $v2-text; font-weight: 700; }
+	.step-name { margin-top: 12rpx; font-size: 20rpx; line-height: 28rpx; color: $v2-text-3; }
+	.step-name-on { color: $v3-navy; font-weight: 500; }
 	.goods { flex-direction: row; align-items: center; }
-	.goods-img { width: 112rpx; height: 112rpx; border-radius: 12rpx; background-color: $v2-line; }
-	.goods-info { flex: 1; margin-left: 24rpx; }
-	.goods-name { font-size: 28rpx; font-weight: 700; color: $v2-text; }
-	.goods-line { margin-top: 8rpx; flex-direction: row; align-items: center; }
-	.serial { flex-direction: row; }
-	.serial-text { padding: 2rpx 14rpx; border-radius: $radius-pill; border: 1rpx solid $v2-gold-light; background-color: $v2-gold-bg; font-size: 20rpx; color: $v3-wallet-text; }
-	.goods-sub { margin-left: 10rpx; font-size: 20rpx; color: $v2-text-3; }
-	.row { flex-direction: row; align-items: center; height: 96rpx; border-bottom: 1rpx solid $v2-line; }
+	.goods-img { width: 112rpx; height: 112rpx; margin-right: 24rpx; border-radius: 16rpx; background-color: $v2-line; }
+	.goods-info { flex: 1; }
+	.goods-name { font-size: 28rpx; font-weight: 500; color: $v3-navy; }
+	.goods-line { margin-top: 8rpx; flex-direction: row; flex-wrap: wrap; align-items: center; }
+	.serial { height: 36rpx; padding: 0 8rpx; flex-direction: row; align-items: center; border-radius: $radius-pill; border: 1.5rpx solid $v4-serial-border; background-color: $v4-serial-bg; }
+	.serial-icon { width: 24rpx; height: 24rpx; margin-right: 4rpx; }
+	.serial-text { font-size: 20rpx; color: $v4-serial-text; }
+	.goods-sub { margin-left: 12rpx; font-size: 24rpx; color: $v2-text-3; }
+	.form-card { padding-top: 0; padding-bottom: 0; }
+	.row { flex-direction: row; align-items: center; height: 104rpx; border-bottom: 2rpx solid #F3F4F6; }
 	.row-last { border-bottom-width: 0; }
-	.row-label { font-size: 26rpx; color: $v2-text; }
-	.row-value { font-size: 22rpx; color: $v2-text-2; max-width: 360rpx; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-	.row-todo { font-size: 22rpx; color: $v4-err-red; }
-	.tag-ok { padding: 2rpx 12rpx; border-radius: 6rpx; background-color: $v4-ok-bg; font-size: 20rpx; color: $v4-ok-text; }
-	.arrow { margin-left: 12rpx; font-size: 28rpx; color: $v2-text-3; }
-	.thumb { width: 60rpx; height: 60rpx; border-radius: 8rpx; margin-right: 10rpx; background-color: $v2-line; }
-	.cam { width: 60rpx; height: 60rpx; border-radius: 8rpx; background-color: $v3-tile-bg; align-items: center; justify-content: center; }
-	.cam-text { font-size: 24rpx; color: $v2-text-3; }
+	.row-label { font-size: 28rpx; color: $v3-navy; }
+	.row-value { font-size: 24rpx; color: $v2-text-2; max-width: 320rpx; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.row-todo { font-size: 24rpx; color: $v4-err-red; }
+	.tag-ok { padding: 6rpx 12rpx; border-radius: 8rpx; background-color: $v4-ok-bg; font-size: 20rpx; color: $v4-ok-text; }
+	.arrow { margin-left: 16rpx; width: 28rpx; height: 28rpx; }
+	.thumb { width: 64rpx; height: 64rpx; border-radius: 8rpx; margin-right: 12rpx; background-color: $v2-line; }
+	.cam { width: 64rpx; height: 64rpx; border-radius: 8rpx; background-color: #F5F6F7; align-items: center; justify-content: center; }
+	.cam-icon { width: 32rpx; height: 32rpx; }
 	.addr-line { flex-direction: row; align-items: center; }
-	.addr-title { font-size: 26rpx; font-weight: 700; color: $v2-text; }
-	.copy { font-size: 22rpx; color: $v2-gold; }
-	.addr-text { margin-top: 10rpx; font-size: 22rpx; color: $v2-text-2; }
-	.bottom { flex-direction: row; padding: 20rpx 32rpx 60rpx; background-color: $v2-card; border-top: 1rpx solid $v2-line; }
+	.addr-icon { width: 32rpx; height: 32rpx; margin-right: 12rpx; }
+	.addr-title { font-size: 28rpx; font-weight: 500; color: $v3-navy; }
+	.addr-text { margin-top: 12rpx; font-size: 24rpx; line-height: 34rpx; color: $v2-text-2; }
+	.bottom { flex-direction: row; padding: 20rpx 32rpx 0; background-color: $v2-card; border-top: 2rpx solid #F3F4F6; }
 	.btn { flex: 1; height: 88rpx; border-radius: $radius-pill; align-items: center; justify-content: center; }
-	.btn-light { margin-right: 24rpx; background-color: $v2-card; border: 1rpx solid $v2-line; }
+	.btn-light { margin-right: 24rpx; background-color: $v2-card; border: 2rpx solid #E5E7EB; }
 	.btn-dark { background-color: $v3-black; }
-	.btn-text { font-size: 30rpx; font-weight: 700; color: $color-white; }
-	.btn-text-dark { color: $v2-text; }
+	.btn-text { font-size: 32rpx; font-weight: 500; color: $color-white; }
+	.btn-text-dark { color: $v3-navy; }
 </style>

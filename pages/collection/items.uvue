@@ -7,7 +7,7 @@
 			<view v-for="it in items" :key="it.id" class="item" @click="openItem(it)">
 				<view class="item-info">
 					<text class="item-name">{{ it.itemName != '' ? it.itemName : name }}</text>
-					<text class="item-sub">{{ it.displaySerial }} · {{ obtainText(it.obtainType) }}</text>
+					<text v-if="it.displaySerial != '' || it.obtainType > 0" class="item-sub">{{ itemSubtitle(it) }}</text>
 					<text v-if="it.holdTime != ''" class="item-sub">获得时间 {{ it.holdTime.substring(0, 16) }}</text>
 				</view>
 				<text :class="it.status == 1 ? 'status' : 'status status-other'">{{ statusText(it.status) }}</text>
@@ -33,7 +33,11 @@
 	// 持仓状态文字（持有中 / 寄售中 …）
 	const statusText = (s: number): string => itemStatusText(s)
 	// 获取方式文字（首发购买 / 转赠获得 …）
-	const obtainText = (t: number): string => obtainTypeText(t)
+	const itemSubtitle = (it: OwnedItem): string => {
+		const obtain = obtainTypeText(it.obtainType)
+		if (it.displaySerial == '') return obtain
+		return obtain == '' ? it.displaySerial : `${it.displaySerial} · ${obtain}`
+	}
 
 	// 进入某一份藏品的详情
 	const openItem = (it: OwnedItem) => {

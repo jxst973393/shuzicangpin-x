@@ -32,7 +32,7 @@
 						<text class="zone-title">文脉专区</text>
 						<text class="zone-sub">积分兑换</text>
 						<view class="fill" />
-						<text class="zone-arrow">›</text>
+						<image class="zone-arrow" src="/static/images/mall/m02-chevron.svg" mode="aspectFit" />
 					</view>
 					<view v-if="wenmaiThumbs.length > 0" class="zone-thumbs">
 						<view v-for="t in wenmaiThumbs" :key="t.id" class="thumb">
@@ -40,13 +40,14 @@
 							<text class="thumb-name">{{ t.name }}</text>
 						</view>
 					</view>
+					<text v-else-if="wenmaiPreviewState != 'loading'" class="zone-state">{{ wenmaiPreviewState == 'error' ? '专区商品暂不可用' : '暂无兑换商品' }}</text>
 				</view>
 				<view class="zone" @click="toArt">
 					<view class="zone-head">
 						<text class="zone-title">品牌专区</text>
 						<text class="zone-sub">实体藏品</text>
 						<view class="fill" />
-						<text class="zone-arrow">›</text>
+						<image class="zone-arrow" src="/static/images/mall/m02-chevron.svg" mode="aspectFit" />
 					</view>
 					<view v-if="artThumbs.length > 0" class="zone-thumbs">
 						<view v-for="t in artThumbs" :key="t.id" class="thumb">
@@ -60,7 +61,10 @@
 			<!-- 花藏精选：首发藏品横向滑动卡片 -->
 			<view v-if="featuredShown.length > 0" class="section-head">
 				<text class="section-title">花藏精选</text>
-				<text class="section-more" @click="toAllGoods">更多 ›</text>
+				<view class="section-action" @click="toAllGoods">
+					<text class="section-more">更多</text>
+					<image class="section-arrow" src="/static/images/mall/m02-chevron.svg" mode="aspectFit" />
+				</view>
 			</view>
 			<scroll-view v-if="featuredShown.length > 0" class="featured" direction="horizontal" :show-scrollbar="false">
 				<view class="featured-track">
@@ -69,8 +73,9 @@
 						<view class="featured-body">
 							<text class="featured-name">{{ g.name }}</text>
 							<view class="featured-row">
-								<text :class="g.type == 'physical' ? 'type-tag type-tag-gold' : 'type-tag'">{{ g.type == 'physical' ? '实体藏品' : '数字藏品' }}</text>
-								<text class="featured-price">¥{{ g.price }}</text>
+								<text v-if="g.type != ''" :class="g.type == 'physical' ? 'type-tag type-tag-gold' : 'type-tag'">{{ g.type == 'physical' ? '实体藏品' : (g.type == 'digital' ? '数字藏品' : (g.type == 'heirloom' ? '传家宝' : g.type)) }}</text>
+								<view v-else />
+								<price-text v-if="g.price != ''" :price="g.price" :price-type="g.priceType" />
 							</view>
 						</view>
 					</view>
@@ -78,9 +83,14 @@
 			</scroll-view>
 
 			<!-- 花藏推荐：分类（滚动经过后由下方固定副本接替，模拟吸顶） -->
-			<view class="section-head">
+			<view class="section-head section-head-recommend">
 				<text class="section-title section-title-sm">花藏推荐</text>
-				<text class="section-more" @click="toAllGoods">更多 ›</text>
+				<view class="section-action" @click="toAllGoods">
+					<text class="section-more">更多</text>
+					<view class="recommend-arrow-slot">
+						<image class="recommend-arrow" src="/static/images/mall/m02-more-arrow.svg" mode="aspectFit" />
+					</view>
+				</view>
 			</view>
 			<view ref="tabsRef" class="tabs">
 				<tab-switch v-model="category" :tabs="categories" @change="onCategoryChange" />
@@ -108,10 +118,10 @@
 			<view class="nav-bar">
 				<text class="nav-title">花藏</text>
 				<view class="nav-btn" @click="onCart">
-					<image class="icon-cart" src="/static/images/mall/icon-cart.png" mode="aspectFit" />
+					<image class="icon-cart" src="/static/images/mall/m02-cart.svg" mode="aspectFit" />
 					<view v-if="cartCount > 0" class="badge"><text class="badge-text">{{ cartCount > 99 ? '99+' : `${cartCount}` }}</text></view>
 				</view>
-				<image class="icon-search" src="/static/images/mall/icon-search.png" mode="aspectFit" @click="toSearch" />
+				<image class="icon-search" src="/static/images/mall/m02-search.svg" mode="aspectFit" @click="toSearch" />
 			</view>
 		</view>
 
@@ -152,6 +162,7 @@
 	// 轮播、花藏精选数据（单独存放，加载完成后才创建 swiper）
 	const banners = ref<Banner[]>([])
 	const bannersReady = ref(false)
+	const wenmaiPreviewState = ref(MOCK_MALL ? 'ready' : 'loading')
 	// 购物车角标数量（0 时不显示）
 	const cartCount = computed((): number => mall.value?.cartCount ?? 0)
 
@@ -241,9 +252,6 @@
 		if (tabsTop > 0) uni.pageScrollTo({ scrollTop: tabsTop - navHeight.value, duration: 300 })
 	}
 
-	// 实体藏品：实物商品详情（实物商品列表无接口，暂进入示例商品）
-	const toPhysical = () => { openShop('/pages/goods/detail?id=1&kind=physical') }
-
 	// 购物车需要登录
 	const onCart = () => {
 		openShop('/pages/cart/index', true)
@@ -279,10 +287,19 @@
 			const m = mall.value
 			if (m != null && (v.length > 0 || !mockContent)) { m.featured = v; measureTabs() }
 		}).catch((e) => { console.log('[商城] 精选加载失败', errorMessage(e)) })
-		if (!MOCK_MALL) loadMallWenmai().then((v: WenmaiZoneItem[]) => {
-			const m = mall.value
-			if (m != null && (v.length > 0 || !mockContent)) { m.wenmaiZone = v; measureTabs() }
-		}).catch((e) => { console.log('[商城] 文脉专区加载失败', errorMessage(e)) })
+		if (!MOCK_MALL) {
+			wenmaiPreviewState.value = 'loading'
+			loadMallWenmai().then((v: WenmaiZoneItem[]) => {
+				const m = mall.value
+				if (m != null && (v.length > 0 || !mockContent)) m.wenmaiZone = v
+				wenmaiPreviewState.value = 'ready'
+				measureTabs()
+			}).catch((e) => {
+				wenmaiPreviewState.value = 'error'
+				measureTabs()
+				console.log('[商城] 文脉专区加载失败', errorMessage(e))
+			})
+		}
 		if (!MOCK_MALL) loadMallArt().then((v: ArtZoneItem[]) => {
 			const m = mall.value
 			if (m != null && (v.length > 0 || !mockContent)) { m.artZone = v; measureTabs() }
@@ -312,6 +329,7 @@
 
 	// 切换分类：已吸顶时回到分类栏位置，避免停留在列表中间
 	const onCategoryChange = (_: string) => {
+		goods.value = []
 		if (tabsFixed.value && tabsTop > 0) {
 			uni.pageScrollTo({ scrollTop: tabsTop - navHeight.value, duration: 0 })
 		}
@@ -345,66 +363,71 @@
 </script>
 
 <style lang="scss">
-	.page { background-color: $v2-bg; }
+	$m02-page-bg: #fafaf9;
+	.page { background-color: $m02-page-bg; }
 	.state { padding-top: 100rpx; }
 
 	/* 导航 */
-	.nav { position: fixed; top: 0; left: 0; right: 0; z-index: 90; background-color: $v2-bg; }
+	.nav { position: fixed; top: 0; left: 0; right: 0; z-index: 90; background-color: $m02-page-bg; }
 	.nav-bar { height: 100rpx; flex-direction: row; align-items: center; padding: 0 32rpx; }
-	.icon-menu { width: 36rpx; height: 38rpx; margin-right: 20rpx; }
-	.nav-title { flex: 1; white-space: nowrap; font-size: 44rpx; font-weight: 700; color: $v2-text; }
-	.nav-btn { width: 44rpx; height: 44rpx; margin-right: 36rpx; overflow: visible; }
+	.nav-title { flex: 1; white-space: nowrap; font-size: 40rpx; font-weight: 500; color: $v2-text; }
+	.nav-btn { width: 44rpx; height: 44rpx; margin-right: 32rpx; overflow: visible; }
 	.icon-cart { width: 44rpx; height: 44rpx; }
 	.badge { position: absolute; top: -14rpx; left: 22rpx; min-width: 32rpx; height: 32rpx; padding: 0 8rpx; border-radius: $radius-pill; background-color: $v2-price; align-items: center; justify-content: center; }
 	.badge-text { white-space: nowrap; font-size: 20rpx; color: $color-white; }
-	.icon-search { width: 40rpx; height: 40rpx; }
+	.icon-search { width: 44rpx; height: 44rpx; }
 
 	/* 轮播：圆角卡片，文字叠在左侧 */
-	.banner { margin: 8rpx 32rpx 0; height: 296rpx; border-radius: $v2-radius-lg; overflow: hidden; }
+	.banner { margin: 8rpx 32rpx 0; height: 296rpx; border-radius: 32rpx; overflow: hidden; }
 	.banner-swiper { width: 686rpx; height: 296rpx; }
 	.banner-item { width: 686rpx; height: 296rpx; }
 	.banner-img { position: absolute; left: 0; top: 0; width: 686rpx; height: 296rpx; }
-	.banner-text { position: absolute; left: 40rpx; top: 96rpx; width: 360rpx; }
-	.banner-title { font-size: 36rpx; font-weight: 700; color: $color-white; line-height: 50rpx; }
+	.banner-text { position: absolute; left: 40rpx; top: 104rpx; width: 420rpx; }
+	.banner-title { font-size: 32rpx; font-weight: 700; color: $color-white; line-height: 44rpx; }
 	.banner-sub { margin-top: 8rpx; font-size: 24rpx; color: $v2-white-80; }
-	.indicator { position: absolute; left: 0; right: 0; bottom: 20rpx; flex-direction: row; justify-content: center; }
-	.indicator-dot { width: 10rpx; height: 10rpx; margin: 0 5rpx; border-radius: 5rpx; background-color: $v2-white-80; }
-	.indicator-dot-active { width: 28rpx; background-color: $color-white; }
+	.indicator { position: absolute; left: 0; right: 0; bottom: 24rpx; flex-direction: row; justify-content: center; }
+	.indicator-dot { width: 12rpx; height: 12rpx; margin: 0 6rpx; border-radius: 6rpx; background-color: rgba(255, 255, 255, 0.4); }
+	.indicator-dot-active { width: 32rpx; background-color: $color-white; }
 
 	/* 专区 */
 	.fill { flex: 1; }
 	.zones { flex-direction: row; justify-content: space-between; padding: 32rpx 32rpx 0; }
-	.zone { width: 332rpx; padding: 24rpx 20rpx; border-radius: $v2-radius-lg; background-color: $v2-card; }
+	.zone { width: 332rpx; padding: 24rpx; border-radius: 24rpx; background-color: $v2-card; }
 	.zone-head { flex-direction: row; align-items: center; }
-	.zone-title { font-size: 28rpx; font-weight: 700; color: $v2-text; white-space: nowrap; }
-	.zone-sub { margin-left: 10rpx; font-size: 20rpx; color: $v2-text-3; white-space: nowrap; }
-	.zone-arrow { font-size: 28rpx; color: $v2-text-3; }
+	.zone-title { font-size: 28rpx; font-weight: 500; color: $v2-text; white-space: nowrap; }
+	.zone-sub { margin-left: 12rpx; font-size: 20rpx; color: $v2-text-3; white-space: nowrap; }
+	.zone-state { margin-top: 24rpx; font-size: 22rpx; color: $v2-text-3; line-height: 32rpx; }
+	.zone-arrow { width: 24rpx; height: 24rpx; flex-shrink: 0; }
 	.zone-thumbs { flex-direction: row; justify-content: space-between; margin-top: 20rpx; }
-	.thumb { width: 136rpx; }
-	.thumb-img { width: 136rpx; height: 136rpx; border-radius: 12rpx; background-color: $v2-line; }
-	.thumb-name { margin-top: 10rpx; font-size: 20rpx; color: $v2-text-2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.thumb { width: 134rpx; }
+	.thumb-img { width: 134rpx; height: 132rpx; border-radius: 16rpx; background-color: $v2-line; }
+	.thumb-name { margin-top: 8rpx; font-size: 20rpx; color: $v2-text-2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 	/* 分区标题 */
-	.section-head { flex-direction: row; align-items: center; padding: 40rpx 32rpx 20rpx; }
-	.section-title { flex: 1; font-size: 34rpx; font-weight: 700; color: $v2-text; }
-	.section-title-sm { font-size: 30rpx; }
-	.section-more { font-size: 22rpx; color: $v2-text-3; }
+	.section-head { flex-direction: row; align-items: center; padding: 32rpx 32rpx; }
+	.section-title { flex: 1; font-size: 32rpx; font-weight: 500; color: $v2-text; }
+	.section-head-recommend { padding: 16rpx 36rpx 0; height: 80rpx; }
+	.section-title-sm { font-size: 28rpx; }
+	.section-action { flex-direction: row; align-items: center; }
+	.section-more { font-size: 24rpx; color: $v2-text-3; }
+	.section-arrow { width: 24rpx; height: 24rpx; }
+	.recommend-arrow-slot { width: 28rpx; height: 24rpx; align-items: center; justify-content: center; }
+	.recommend-arrow { width: 9rpx; height: 16rpx; }
 
 	/* 花藏精选 */
-	.featured { width: 750rpx; height: 400rpx; }
+	.featured { width: 100%; height: 386rpx; }
 	.featured-track { flex-direction: row; padding: 0 32rpx; }
-	.featured-card { width: 296rpx; margin-right: 20rpx; border-radius: $v2-radius-lg; background-color: $v2-card; overflow: hidden; box-shadow: $v2-shadow-card; }
+	.featured-card { width: 296rpx; margin-right: 20rpx; border-radius: 24rpx; background-color: $v2-card; overflow: hidden; box-shadow: $v2-shadow-card; }
 	.featured-img { width: 296rpx; height: 264rpx; background-color: $v2-line; }
-	.featured-body { padding: 16rpx 18rpx 18rpx; }
-	.featured-name { font-size: 26rpx; font-weight: 700; color: $v2-text; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.featured-body { padding: 16rpx 20rpx 20rpx; }
+	.featured-name { font-size: 24rpx; font-weight: 500; color: $v2-text; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 	.featured-row { flex-direction: row; align-items: center; justify-content: space-between; margin-top: 12rpx; }
-	.type-tag { padding: 2rpx 10rpx; border-radius: 6rpx; font-size: 20rpx; color: $v2-text-2; background-color: $v2-line; }
+	.type-tag { max-width: 142rpx; padding: 2rpx 10rpx; border-radius: 8rpx; font-size: 20rpx; color: $v2-text-2; background-color: $v2-line; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 	.type-tag-gold { color: $v2-gold; background-color: $v2-gold-bg; }
-	.featured-price { font-size: 26rpx; font-weight: 700; color: $v2-text; }
 
 	/* 分类 + 两列商品 */
-	.tabs { background-color: $v2-bg; padding: 0 32rpx; }
+	.tabs { margin: 0 32rpx; background-color: $m02-page-bg; border-bottom: 1rpx solid $v2-line; }
 	.tabs-fixed { position: fixed; left: 0; right: 0; z-index: 80; }
-	.waterfall { overflow: visible; flex-direction: row; justify-content: space-between; padding: 20rpx 32rpx 0; }
+	.waterfall { overflow: visible; flex-direction: row; justify-content: space-between; padding: 24rpx 32rpx 0; }
 	.column { width: 332rpx; overflow: visible; }
 </style>

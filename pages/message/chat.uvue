@@ -3,23 +3,24 @@
 	     接口见 api/message.uts（后端暂无，MOCK_MESSAGE 时内存模拟；接口不存在时提示「私信暂未开放」）
 	     参数 userId、name、avatar（可选）；入口：他人主页「私信」 -->
 	<view class="page">
-		<page-nav :title="name != '' ? name : '私信'" />
-		<scroll-view class="list" direction="vertical" :scroll-into-view="bottomId" :style="{ bottom: (bottomPad + rpx(116)) + 'px', top: navHeight + 'px' }">
+		<page-nav :title="name != '' ? name : '私信'" :neutral="true" />
+		<scroll-view class="list" direction="vertical" :scroll-into-view="bottomId" :style="{ bottom: (bottomPad + rpx(98)) + 'px', top: (navHeight + rpx(12)) + 'px' }">
 			<text v-if="status == 'loading'" class="state">加载中…</text>
-			<text v-else-if="status == 'error'" class="state" @click="load">{{ errorText }}</text>
+			<text v-else-if="status == 'unavailable'" class="state">私信暂未开放</text>
+			<text v-else-if="status == 'error'" class="state" @click="load">加载失败，点击重试</text>
 			<text v-else-if="list.length == 0" class="state">还没有聊天记录，打个招呼吧</text>
-			<text v-if="list.length > 0" class="day">{{ list[0].time }}</text>
+			<text v-if="list.length > 0 && list[0].time != ''" class="day">{{ list[0].time }}</text>
 			<view v-for="m in list" :key="m.id" :class="m.fromMe ? 'row row-me' : 'row'">
-				<image v-if="!m.fromMe" class="avatar" :src="otherAvatar" mode="aspectFill" />
+				<image v-if="!m.fromMe" class="avatar avatar-them" :src="otherAvatar" mode="aspectFill" />
 				<view :class="m.fromMe ? 'bubble bubble-me' : 'bubble'">
 					<text :class="m.fromMe ? 'bubble-text bubble-text-me' : 'bubble-text'">{{ m.content }}</text>
 				</view>
-				<image v-if="m.fromMe" class="avatar" :src="myAvatar" mode="aspectFill" />
+				<image v-if="m.fromMe" class="avatar avatar-me" :src="myAvatar" mode="aspectFill" />
 			</view>
 			<view id="chat-bottom" class="anchor" />
 		</scroll-view>
 
-		<view class="bar" :style="{ paddingBottom: bottomPad + 'px' }">
+		<view v-if="status != 'unavailable'" class="bar" :style="{ paddingBottom: bottomPad + 'px' }">
 			<view class="bar-row">
 				<input v-model="text" class="input" placeholder="说点什么…" placeholder-class="placeholder" confirm-type="send" maxlength="500" @confirm="send" />
 				<view :class="text.trim() != '' && !sending ? 'send' : 'send send-off'" @click="send"><text class="send-text">发送</text></view>
@@ -40,16 +41,18 @@
 	let userId = ''
 	const name = ref('')
 	const list = ref<ChatMessage[]>([])
-	// 加载状态：loading | done | error
+	// 加载状态：loading | done | error | unavailable
 	const status = ref('loading')
-	const errorText = ref('加载失败，点击重试')
 	const text = ref('')
 	const sending = ref(false)
 	// 滚动到底部的锚点 ID（数据变化后重新设置触发滚动）
 	const bottomId = ref('')
 	// 头像：对方取参数（没有用默认头像），自己取登录信息
 	const otherAvatar = ref('/static/images/common/avatar-default.png')
-	const myAvatar = computed((): string => authState.user?.avatar ?? '/static/images/common/avatar-default.png')
+	const myAvatar = computed((): string => {
+		const avatar = authState.user?.avatar ?? ''
+		return avatar != '' ? avatar : '/static/images/common/avatar-default.png'
+	})
 
 	// 滚动到最新一条
 	function scrollToBottom() {
@@ -66,16 +69,14 @@
 			status.value = 'done'
 			scrollToBottom()
 		} catch (e) {
-			const msg = errorMessage(e)
-			errorText.value = msg.startsWith('接口不存在') ? '私信暂未开放' : '加载失败，点击重试'
-			status.value = 'error'
+			status.value = errorMessage(e).startsWith('接口不存在') ? 'unavailable' : 'error'
 		}
 	}
 
 	// 发送成功后重新读取会话，消息 ID 和时间都以接口返回为准。
 	async function send(): Promise<void> {
 		const content = text.value.trim()
-		if (content == '' || sending.value) return
+		if (content == '' || sending.value || status.value == 'unavailable') return
 		sending.value = true
 		try {
 			await sendChatMessage(userId, content)
@@ -100,24 +101,25 @@
 </script>
 
 <style lang="scss">
-	.page { flex: 1; background-color: $v2-bg; }
+	.page { flex: 1; background-color: $v4-home-bg; }
 	.list { position: fixed; left: 0; right: 0; padding: 0 32rpx; }
 	.state { padding: 80rpx 0; text-align: center; font-size: 26rpx; color: $v2-text-3; }
-	.day { margin-top: 24rpx; text-align: center; font-size: 20rpx; color: $v2-text-3; }
-	.row { margin-top: 28rpx; flex-direction: row; align-items: flex-start; }
+	.day { margin-top: 24rpx; text-align: center; font-size: 20rpx; line-height: 28rpx; color: #98A2B3; }
+	.row { margin-top: 32rpx; flex-direction: row; align-items: flex-start; }
 	.row-me { justify-content: flex-end; }
-	.avatar { width: 64rpx; height: 64rpx; border-radius: 32rpx; margin: 0 16rpx; background-color: $v2-line; }
-	.bubble { max-width: 520rpx; padding: 20rpx 24rpx; border-radius: $v2-radius-lg; background-color: $v2-card; }
-	.bubble-me { background-color: $v3-black; }
-	.bubble-text { font-size: 28rpx; line-height: 42rpx; color: $v2-text; }
+	.avatar { width: 72rpx; height: 72rpx; border-radius: 36rpx; background-color: $v2-line; }
+	.avatar-them { margin-right: 16rpx; }
+	.avatar-me { margin-left: 16rpx; }
+	.bubble { max-width: 508rpx; padding: 18rpx 24rpx; border-radius: 28rpx; border-top-left-radius: 8rpx; background-color: $v2-card; }
+	.bubble-me { border-top-left-radius: 28rpx; border-top-right-radius: 8rpx; background-color: $v3-black; }
+	.bubble-text { font-size: 28rpx; line-height: 40rpx; color: $v3-navy; }
 	.bubble-text-me { color: $color-white; }
-	.time { margin-top: 8rpx; font-size: 20rpx; color: $v2-text-3; }
-	.anchor { height: 30rpx; }
-	.bar { position: fixed; left: 0; right: 0; bottom: 0; padding: 16rpx 32rpx 0; background-color: $v2-card; border-top: 1rpx solid $v2-line; }
+	.anchor { height: 48rpx; }
+	.bar { position: fixed; left: 0; right: 0; bottom: 0; padding: 16rpx 32rpx 0; background-color: $v2-card; border-top: 2rpx solid #F3F4F6; }
 	.bar-row { flex-direction: row; align-items: center; }
-	.input { flex: 1; height: 76rpx; padding: 0 28rpx; border-radius: $radius-pill; background-color: $v3-tile-bg; font-size: 28rpx; color: $v2-text; }
-	.placeholder { color: $v2-text-3; }
-	.send { margin-left: 16rpx; height: 76rpx; padding: 0 32rpx; border-radius: $radius-pill; background-color: $v3-black; justify-content: center; }
+	.input { flex: 1; height: 80rpx; padding: 0 28rpx; border-radius: $radius-pill; background-color: #F5F6F7; font-size: 28rpx; color: $v3-navy; }
+	.placeholder { color: #98A2B3; }
+	.send { margin-left: 20rpx; height: 56rpx; padding: 0 24rpx; border-radius: $radius-pill; background-color: $v3-black; justify-content: center; }
 	.send-off { opacity: 0.4; }
-	.send-text { font-size: 28rpx; color: $color-white; }
+	.send-text { font-size: 24rpx; color: $color-white; }
 </style>

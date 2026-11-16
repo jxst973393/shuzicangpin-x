@@ -41,6 +41,13 @@ function pageOf(key: string): string {
 	return ''
 }
 
+export function finishLogout(onLogout: () => void) {
+	logout().then(() => {
+		onLogout()
+		uni.showToast({ title: '已退出登录', icon: 'none' })
+	})
+}
+
 /**
  * 处理侧边栏菜单选择
  * onLogout：退出成功后的页面回调（如「我的」页清空数据），不需要时传空函数
@@ -52,10 +59,7 @@ export function handleDrawerSelect(key: string, onLogout: () => void) {
 			content: '确定退出当前账号吗？',
 			success: (res) => {
 				if (!res.confirm) return
-				logout().then(() => {
-					onLogout()
-					uni.showToast({ title: '已退出登录', icon: 'none' })
-				})
+				finishLogout(onLogout)
 			}
 		})
 		return

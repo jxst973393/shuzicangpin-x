@@ -2,18 +2,23 @@
 	<!-- 售后类型（design/figma/v4 订单与售后-01，前版 design/售后.png）：「请选择售后类型」+ 三张卡（圆形图标 + 标题 + 说明 + 箭头）+ 底部提示
 	     参数 orderId；入口：订单详情「申请售后」 -->
 	<view class="page">
-		<page-nav title="售后类型" />
+		<page-nav title="售后类型" :neutral="true" />
+		<aftersale-order-summary :order-id="orderId" />
 		<text class="sec-title">请选择售后类型</text>
-		<text class="sec-sub">按你的实际情况选择，提交后商家将在 48 小时内处理</text>
+		<text class="sec-sub">按本笔订单的实际情况选择售后类型</text>
 		<view v-for="t in types" :key="t.value" class="card" @click="choose(t.value)">
-			<view class="icon"><text class="icon-text">{{ t.icon }}</text></view>
+			<view class="icon">
+				<image v-if="t.value == 'return'" class="icon-glyph" src="/static/images/aftersale/truck.svg" mode="aspectFit" />
+				<image v-else-if="t.value == 'exchange'" class="icon-glyph" src="/static/images/aftersale/store.svg" mode="aspectFit" />
+				<image v-else class="icon-glyph" src="/static/images/aftersale/wallet.svg" mode="aspectFit" />
+			</view>
 			<view class="main">
 				<text class="title">{{ t.title }}</text>
 				<text class="desc">{{ t.descs[0] }}</text>
 			</view>
-			<text class="arrow">›</text>
+			<image class="arrow" src="/static/images/market/h14-arrow.svg" mode="aspectFit" />
 		</view>
-		<text class="note">ⓘ 具体售后资格以本笔订单状态为准</text>
+		<view class="note"><image class="note-icon" src="/static/images/collection/transfer-info.svg" mode="aspectFit" /><text class="note-text">具体售后资格以本笔订单状态为准</text></view>
 	</view>
 </template>
 
@@ -22,30 +27,32 @@
 	type AftersaleType = { value: string, icon: string, title: string, descs: string[] }
 
 	const types: AftersaleType[] = [
-		{ value: 'return', icon: '¥', title: '退款退货', descs: ['已收到货，可申请退货退款', '未收货/已拒收/于商家协商一致，可申请退款'] },
+		{ value: 'return', icon: '¥', title: '退货退款', descs: ['已收到货，可申请退货退款', '未收货/已拒收/于商家协商一致，可申请退款'] },
 		{ value: 'exchange', icon: '⇄', title: '换货', descs: ['已收到货，需要更换收到的藏品'] },
 		{ value: 'refund', icon: '¥', title: '退款（无需退货）', descs: ['未收到货，或与商家协商一致无需退货'] }
 	]
-	let orderId = ''
+	const orderId = ref('')
 
 	// 进入申请页
 	const choose = (t: string) => {
-		uni.navigateTo({ url: `/pages/aftersale/apply?orderId=${orderId}&type=${t}` })
+		uni.navigateTo({ url: `/pages/aftersale/apply?orderId=${orderId.value}&type=${t}` })
 	}
 
-	onLoad((options: OnLoadOptions) => { orderId = options['orderId'] ?? '' })
+	onLoad((options: OnLoadOptions) => { orderId.value = options['orderId'] ?? '' })
 </script>
 
 <style lang="scss">
-	.page { flex: 1; background-color: $v2-bg; padding-bottom: 40rpx; }
-	.sec-title { margin: 24rpx 32rpx 0; font-size: 32rpx; font-weight: 700; color: $v2-text; }
-	.sec-sub { margin: 8rpx 32rpx 8rpx; font-size: 22rpx; color: $v2-text-3; }
-	.card { flex-direction: row; align-items: center; margin: 16rpx 24rpx 0; padding: 28rpx; border-radius: $v2-radius-lg; background-color: $v2-card; }
-	.icon { width: 72rpx; height: 72rpx; border-radius: 36rpx; background-color: $v2-gold-bg; align-items: center; justify-content: center; }
-	.icon-text { font-size: 30rpx; color: $v2-gold; }
-	.main { flex: 1; margin-left: 20rpx; }
-	.title { font-size: 28rpx; font-weight: 700; color: $v2-text; }
-	.desc { margin-top: 6rpx; font-size: 22rpx; color: $v2-text-3; }
-	.arrow { font-size: 30rpx; color: $v2-text-3; }
-	.note { margin: 24rpx 32rpx 0; font-size: 22rpx; color: $v2-text-3; }
+	.page { flex: 1; background-color: $v4-home-bg; padding-bottom: 48rpx; }
+	.sec-title { margin: 24rpx 40rpx 0; font-size: 32rpx; line-height: 44rpx; font-weight: 500; color: $v3-navy; }
+	.sec-sub { margin: 6rpx 40rpx 0; font-size: 24rpx; color: $v2-text-3; }
+	.card { flex-direction: row; align-items: center; margin: 24rpx 32rpx 0; padding: 32rpx; border-radius: 24rpx; background-color: $v2-card; }
+	.icon { width: 80rpx; height: 80rpx; border-radius: 40rpx; background-color: $v3-wallet-bg; align-items: center; justify-content: center; }
+	.icon-glyph { width: 40rpx; height: 40rpx; }
+	.main { flex: 1; margin-left: 24rpx; }
+	.title { font-size: 28rpx; line-height: 40rpx; font-weight: 500; color: $v3-navy; }
+	.desc { margin-top: 4rpx; font-size: 24rpx; line-height: 34rpx; color: $v2-text-2; }
+	.arrow { width: 28rpx; height: 28rpx; margin-left: 12rpx; }
+	.note { margin: 24rpx 40rpx 0; flex-direction: row; align-items: center; }
+	.note-icon { width: 28rpx; height: 28rpx; margin-right: 12rpx; }
+	.note-text { font-size: 24rpx; color: $v2-text-3; }
 </style>

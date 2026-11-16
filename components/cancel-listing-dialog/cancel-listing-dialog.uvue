@@ -1,0 +1,33 @@
+<template>
+	<view v-if="show" class="mask" @click="close">
+		<view class="dialog" @click.stop="noop">
+			<text class="title">取消这件藏品的寄售？</text>
+			<text class="description">{{ itemLabel }}将从市场下架，并退回你的藏品库。</text>
+			<view class="actions">
+				<view class="button button-keep" @click="close"><text class="keep-text">再想想</text></view>
+				<view class="button button-cancel" @click="confirm"><text class="cancel-text">{{ busy ? '取消中…' : '确认取消' }}</text></view>
+			</view>
+		</view>
+	</view>
+</template>
+
+<script setup lang="uts">
+	const props = withDefaults(defineProps<{ show: boolean, itemLabel: string, busy?: boolean }>(), { busy: false })
+	const emit = defineEmits<{ (e: 'close'): void, (e: 'confirm'): void }>()
+	const close = () => { if (!props.busy) emit('close') }
+	const confirm = () => { if (!props.busy) emit('confirm') }
+	const noop = () => {}
+</script>
+
+<style lang="scss">
+	.mask { position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 300; background-color: rgba(0, 0, 0, 0.35); align-items: center; justify-content: center; }
+	.dialog { width: 590rpx; padding: 48rpx 40rpx 40rpx; border-radius: 32rpx; background-color: $v2-card; align-items: center; }
+	.title { font-size: 32rpx; font-weight: 500; line-height: 44rpx; color: $v2-text; }
+	.description { margin-top: 16rpx; font-size: 24rpx; line-height: 34rpx; color: $v2-text-2; text-align: center; }
+	.actions { flex-direction: row; align-self: stretch; margin-top: 40rpx; }
+	.button { flex: 1; height: 88rpx; border-radius: $radius-pill; align-items: center; justify-content: center; }
+	.button-keep { margin-right: 24rpx; border: 1rpx solid #e5e7eb; }
+	.button-cancel { background-color: $v3-consign-red; }
+	.keep-text { font-size: 32rpx; font-weight: 500; color: $v2-text; }
+	.cancel-text { font-size: 32rpx; font-weight: 500; color: $color-white; }
+</style>

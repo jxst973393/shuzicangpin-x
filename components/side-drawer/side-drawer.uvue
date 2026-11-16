@@ -5,30 +5,34 @@
 	<view v-if="show" class="drawer">
 		<view class="panel" :style="{ paddingTop: panelTop + 'px', paddingBottom: panelBottom + 'px' }">
 			<view class="user">
-				<image class="avatar" :src="avatar" mode="aspectFill" @click="onUser" />
+				<view class="avatar-wrap" @click="onUser">
+					<image class="avatar" :src="avatar" mode="aspectFill" />
+					<image v-if="loggedIn && verified" class="verified" src="/static/images/drawer/v4-verified.svg" mode="aspectFit" />
+				</view>
 				<view class="user-info" @click="onUser">
 					<view class="user-line">
 						<text class="nickname">{{ loggedIn ? nickname : '登录 / 注册' }}</text>
-						<view v-if="loggedIn" class="lv"><text class="lv-text">V LV.{{ level }}</text></view>
+						<view v-if="loggedIn && level > 0" class="lv"><text class="lv-text">V LV.{{ level }}</text></view>
 					</view>
 					<text v-if="loggedIn && uid != ''" class="uid">花藏号 {{ uid }}</text>
 				</view>
-				<text class="close" @click="emit('close')">✕</text>
+				<view class="close" aria-label="关闭" @click="emit('close')">
+					<image class="close-icon" src="/static/images/drawer/v4-close.svg" mode="aspectFit" />
+				</view>
 			</view>
 			<scroll-view class="list" direction="vertical" :show-scrollbar="false">
 				<view v-for="(group, gi) in groups" :key="gi" class="group">
-					<view v-for="item in group" :key="item.key" class="item" @click="onSelect(item)">
-						<image class="icon" :src="`/static/images/drawer/icon-${item.key}.png`" mode="aspectFit" />
+					<view v-for="(item, i) in group" :key="item.key" :class="i + 1 == group.length ? 'item item-last' : 'item'" @click="onSelect(item)">
+						<image class="icon" :src="iconPath(item.key)" mode="aspectFit" />
 						<text class="label">{{ item.label }}</text>
-						<text v-if="item.tip != ''" class="tip">{{ item.tip }}</text>
+						<text v-if="item.tip != ''" :class="item.key == 'task' || item.key == 'coupon' ? 'tip tip-gold' : 'tip'">{{ item.tip }}</text>
 						<text class="arrow">›</text>
 					</view>
 				</view>
 			</scroll-view>
 			<view v-if="loggedIn" class="logout" @click="onSelect(LOGOUT)">
-				<image class="icon" src="/static/images/drawer/icon-logout.png" mode="aspectFit" />
+				<image class="icon" src="/static/images/drawer/v4-logout.svg" mode="aspectFit" />
 				<text class="label label-danger">退出账号</text>
-				<text class="arrow">›</text>
 			</view>
 		</view>
 		<view class="mask" @click="emit('close')" />
@@ -45,9 +49,8 @@
 	const props = withDefaults(defineProps<{
 		show: boolean
 		loggedIn: boolean
-		rankTip?: string // 榜单右侧说明
 		taskTip?: string // 每日任务右侧说明（如未领取积分），后续由接口提供
-	}>(), { rankTip: '每周更新', taskTip: '' })
+	}>(), { taskTip: '' })
 	const emit = defineEmits<{
 		(e: 'close'): void
 		(e: 'select', key: string): void
@@ -64,6 +67,11 @@
 	const nickname = computed((): string => authState.user?.nickname ?? '')
 	const level = computed((): number => authState.user?.level ?? 0)
 	const uid = computed((): string => authState.user?.uid ?? '')
+	const verified = computed((): boolean => authState.user?.verified ?? false)
+	const iconPath = (key: string): string => {
+		if (key == 'play' || key == 'dna' || key == 'group') return `/static/images/drawer/icon-${key}.png`
+		return `/static/images/drawer/v4-${key}.svg`
+	}
 	// 优惠券右侧提示：可用张数（我的页统计后写在用户信息里）
 	const couponTip = computed((): string => {
 		const n = authState.user?.assets.couponCount ?? 0
@@ -81,20 +89,22 @@
 	const groups = computed((): DrawerItem[][] => {
 		const list: DrawerItem[][] = [
 			[
-				{ key: 'rank', label: '榜单', tip: props.rankTip },
-				{ key: 'task', label: '每日任务', tip: props.taskTip },
+				{ key: 'rank', label: '榜单', tip: '' },
+				{ key: 'task', label: '每日任务', tip: props.taskTip }
+			],
+			[
 				{ key: 'invite', label: '邀请好友', tip: '得文脉积分' },
-				{ key: 'service', label: '客服中心', tip: '在线' },
+				{ key: 'service', label: '客服中心', tip: '' },
 				{ key: 'address', label: '收货地址', tip: '' },
 				{ key: 'coupon', label: '优惠券', tip: couponTip.value }
+			],
+			[
+				{ key: 'settings', label: '设置', tip: '' }
 			],
 			[
 				{ key: 'play', label: '合成活动', tip: '' },
 				{ key: 'dna', label: '藏品帮DNA', tip: '' },
 				{ key: 'group', label: '我的社群', tip: '' }
-			],
-			[
-				{ key: 'settings', label: '设置', tip: '' }
 			]
 		]
 		return list
@@ -109,24 +119,29 @@
 
 <style lang="scss">
 	.drawer { position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 200; flex-direction: row; }
-	.panel { width: $drawer-width; height: 100%; background-color: $v2-bg; padding-left: 24rpx; padding-right: 24rpx; }
+	.panel { width: $drawer-width; height: 100%; background-color: $v4-home-bg; border-top-right-radius: 32rpx; border-bottom-right-radius: 32rpx; padding-left: 28rpx; padding-right: 28rpx; }
 	.mask { flex: 1; height: 100%; background-color: $color-drawer-mask; }
-	.user { flex-direction: row; align-items: center; height: 140rpx; padding: 0 8rpx; }
+	.user { flex-direction: row; align-items: center; height: 124rpx; }
+	.avatar-wrap { width: 88rpx; height: 88rpx; }
 	.avatar { width: 88rpx; height: 88rpx; border-radius: 44rpx; background-color: $v2-line; }
+	.verified { position: absolute; width: 32rpx; height: 32rpx; right: -3rpx; bottom: -3rpx; }
 	.user-info { flex: 1; margin-left: 20rpx; }
 	.user-line { flex-direction: row; align-items: center; }
 	.nickname { font-size: 30rpx; font-weight: 700; color: $v2-text; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 220rpx; }
 	.lv { margin-left: 10rpx; height: 32rpx; padding: 0 10rpx; border-radius: $radius-pill; background-color: $v2-gold-light; justify-content: center; }
 	.lv-text { font-size: 18rpx; font-weight: 700; color: $v2-dark; font-style: italic; }
 	.uid { margin-top: 6rpx; font-size: 22rpx; color: $v2-text-3; }
-	.close { font-size: 30rpx; color: $v2-text-3; padding: 8rpx; }
+	.close { width: 44rpx; height: 64rpx; align-items: center; justify-content: center; }
+	.close-icon { width: 44rpx; height: 44rpx; }
 	.list { flex: 1; }
-	.group { margin-top: 16rpx; padding: 0 20rpx; border-radius: $v2-radius-lg; background-color: $v2-card; }
-	.item { flex-direction: row; align-items: center; height: 96rpx; border-bottom: 1rpx solid $v2-line; }
+	.group { margin-top: 20rpx; padding: 0 24rpx; border-radius: $v2-radius-lg; background-color: $v2-card; }
+	.item { flex-direction: row; align-items: center; height: 92rpx; border-bottom: 1rpx solid $v2-line; }
+	.item-last { border-bottom-width: 0; }
 	.icon { width: 36rpx; height: 36rpx; }
 	.label { flex: 1; margin-left: 20rpx; font-size: 28rpx; color: $v2-text; white-space: nowrap; }
 	.tip { font-size: 20rpx; color: $v2-text-3; white-space: nowrap; margin-right: 10rpx; }
+	.tip-gold { color: $v2-gold; }
 	.arrow { font-size: 30rpx; color: $v2-text-3; }
 	.label-danger { color: $v3-up; }
-	.logout { flex-direction: row; align-items: center; height: 96rpx; margin-top: 20rpx; padding: 0 20rpx; border-radius: $v2-radius-lg; background-color: $v2-card; }
+	.logout { flex-direction: row; align-items: center; height: 92rpx; margin-top: 20rpx; padding: 0 24rpx; border-radius: $v2-radius-lg; background-color: $v2-card; }
 </style>

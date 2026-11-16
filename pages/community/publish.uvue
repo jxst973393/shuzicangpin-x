@@ -1,19 +1,22 @@
 <template>
-	<!-- 发布帖子（design/figma/v3 发布动态.png）：标题、正文、图片（最多 9 张，可删除）、确认
+	<!-- C06 发布帖子：标题、正文、图片（最多 9 张，可删除）、确认
 	     入口：社区右下角发布按钮；发布成功后通知社区列表刷新 -->
 	<view class="page" :style="{ paddingBottom: (bottomPad + 120) + 'px' }">
-		<page-nav title="发表" />
+		<page-nav title="发表" :white="true" />
 		<view class="body">
-			<input v-model="title" class="title-input" placeholder="标题" maxlength="30" />
-			<textarea v-model="content" class="content-input" placeholder="说出你想说的话" maxlength="2000" :auto-height="true" />
+			<input v-model="title" :class="title != '' ? 'title-input title-filled' : 'title-input'" placeholder="标题" maxlength="30" />
+			<textarea v-model="content" class="content-input" placeholder="说出你想说的话" placeholder-class="content-placeholder" maxlength="2000" :auto-height="true" />
 
 			<view class="images">
 				<view v-for="(img, i) in images" :key="img" :class="(i % 3) == 2 ? 'img-wrap img-wrap-last' : 'img-wrap'">
 					<image class="img" :src="img" mode="aspectFill" @click="preview(i)" />
-					<view class="img-del" @click="removeImage(i)"><text class="img-del-text">×</text></view>
+					<view class="img-del" aria-label="删除图片" @click="removeImage(i)">
+						<image class="img-del-icon" src="/static/images/community/c06-delete.svg" mode="aspectFit" />
+					</view>
 				</view>
-				<view v-if="images.length < MAX_IMAGES" class="img-add" @click="chooseImages">
-					<text class="img-add-text">+</text>
+				<view v-if="images.length < MAX_IMAGES" :class="images.length > 0 ? 'img-add img-add-count' : 'img-add'" aria-label="添加图片" @click="chooseImages">
+					<image :class="images.length > 0 ? 'img-add-icon img-add-icon-small' : 'img-add-icon'" src="/static/images/community/c06-add.svg" mode="aspectFit" />
+					<text v-if="images.length > 0" class="img-count">{{ images.length }} / {{ MAX_IMAGES }}</text>
 				</view>
 			</view>
 
@@ -21,7 +24,8 @@
 		<!-- 未发布离开确认（v4 社区-21） -->
 		<view v-if="showLeave" class="lmask" @click="showLeave = false">
 			<view class="lsheet" :style="{ paddingBottom: bottomPad + 'px' }" @click.stop="noopLeave">
-				<view class="licon"><text class="licon-text">i</text></view>
+				<view class="lgrip" />
+				<view class="licon"><image class="licon-img" src="/static/images/community/publish-leave-info.svg" mode="aspectFit" /></view>
 				<text class="ltitle">当前内容尚未发布</text>
 				<text class="ldesc">继续编辑会保留已填写的标题、正文和图片；放弃后内容将不会保存。</text>
 				<view class="lbtn lbtn-dark" @click="showLeave = false"><text class="lbtn-text">继续编辑</text></view>
@@ -136,32 +140,38 @@
 </script>
 
 <style lang="scss">
-	.page { background-color: $v2-card; }
+	.page { flex: 1; background-color: $v2-card; }
 	.body { padding: 0 32rpx; }
-	.title-input { height: 88rpx; font-size: 34rpx; font-weight: 500; color: $v2-text; }
-	.content-input { width: 100%; min-height: 200rpx; padding: 16rpx 0; font-size: 28rpx; line-height: 44rpx; color: $v2-text; border-bottom: 1rpx solid $v2-line; }
-	.images { margin-top: 28rpx; flex-direction: row; flex-wrap: wrap; }
-	.img-wrap { width: 208rpx; height: 208rpx; margin: 0 31rpx 31rpx 0; }
+	.title-input { height: 72rpx; font-size: 38rpx; color: $v2-text; }
+	.title-filled { height: 92rpx; border-bottom: 1rpx solid $v2-line; font-size: 40rpx; font-weight: 500; }
+	.content-input { width: 100%; min-height: 80rpx; padding: 12rpx 0; font-size: 30rpx; line-height: 42rpx; color: $v2-text; border-bottom: 1rpx solid $v2-line; }
+	.content-placeholder { color: #9ca3af; }
+	.images { margin-top: 16rpx; flex-direction: row; flex-wrap: wrap; }
+	.img-wrap { width: 208rpx; height: 212rpx; margin: 0 31rpx 28rpx 0; }
 	.img-wrap-last { margin-right: 0; }
-	.img { width: 208rpx; height: 208rpx; border-radius: $v2-radius-card; }
-	.img-del { position: absolute; top: 12rpx; right: 12rpx; width: 44rpx; height: 44rpx; border-radius: 10rpx; background-color: $v3-stage-pill; align-items: center; justify-content: center; }
-	.img-del-text { font-size: 30rpx; color: $color-white; }
-	.img-add { width: 208rpx; height: 208rpx; border-radius: $v2-radius-lg; border: 2rpx solid $v2-line; align-items: center; justify-content: center; }
-	.img-add-text { font-size: 72rpx; font-weight: 200; color: $v2-text-3; }
-	.bottom { position: fixed; left: 0; right: 0; bottom: 0; padding: 24rpx 32rpx 0; background-color: $v2-card; border-top: 1rpx solid $v2-line; }
+	.img { width: 208rpx; height: 212rpx; border-radius: 28rpx; background-color: $v3-tile-bg; }
+	.img-del { position: absolute; top: 16rpx; right: 16rpx; width: 48rpx; height: 48rpx; border-radius: 12rpx; background-color: $v3-stage-pill; align-items: center; justify-content: center; }
+	.img-del-icon { width: 28rpx; height: 28rpx; }
+	.img-add { width: 208rpx; height: 212rpx; margin-bottom: 28rpx; border-radius: 32rpx; border: 2rpx solid #e5e7eb; align-items: center; justify-content: center; }
+	.img-add-count { border-radius: 20rpx; border-style: dashed; background-color: $v3-tile-bg; }
+	.img-add-icon { width: 64rpx; height: 64rpx; }
+	.img-add-icon-small { width: 46rpx; height: 46rpx; }
+	.img-count { margin-top: 4rpx; font-size: 20rpx; color: $v2-text-3; }
+	.bottom { position: fixed; left: 0; right: 0; bottom: 0; padding: 32rpx 32rpx 0; background-color: $v2-card; border-top: 1rpx solid $v2-line; }
 	.btn { height: 96rpx; border-radius: $radius-pill; background-color: $v3-black; align-items: center; justify-content: center; }
 	.btn-disabled { background-color: $v3-chip-bg; }
 	.btn-text { font-size: 32rpx; color: $color-white; }
 	.btn-text-disabled { color: $v2-text-3; }
-	.lmask { position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 300; background-color: $color-sheet-mask; justify-content: flex-end; }
-	.lsheet { padding: 40rpx 32rpx 0; border-top-left-radius: $v2-radius-lg; border-top-right-radius: $v2-radius-lg; background-color: $v2-card; align-items: center; }
-	.licon { width: 80rpx; height: 80rpx; border-radius: 40rpx; background-color: $v2-gold-bg; align-items: center; justify-content: center; }
-	.licon-text { font-size: 36rpx; font-weight: 700; color: $v2-gold; }
-	.ltitle { margin-top: 20rpx; font-size: 32rpx; font-weight: 700; color: $v2-text; }
-	.ldesc { margin-top: 12rpx; font-size: 24rpx; line-height: 38rpx; color: $v2-text-2; text-align: center; }
+	.lmask { position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 300; background-color: rgba(0, 0, 0, 0.55); justify-content: flex-end; }
+	.lsheet { padding: 16rpx 40rpx 0; border-top-left-radius: 32rpx; border-top-right-radius: 32rpx; background-color: $v2-card; align-items: center; }
+	.lgrip { width: 72rpx; height: 8rpx; margin-bottom: 56rpx; border-radius: 4rpx; background-color: #e5e7eb; }
+	.licon { width: 104rpx; height: 104rpx; border-radius: 52rpx; background-color: $v3-wallet-bg; align-items: center; justify-content: center; }
+	.licon-img { width: 52rpx; height: 52rpx; }
+	.ltitle { margin-top: 20rpx; font-size: 32rpx; font-weight: 500; color: $v2-text; }
+	.ldesc { margin-top: 20rpx; font-size: 24rpx; line-height: 34rpx; color: $v2-text-2; text-align: center; }
 	.lbtn { align-self: stretch; height: 88rpx; margin-top: 20rpx; border-radius: $radius-pill; align-items: center; justify-content: center; }
-	.lbtn-dark { margin-top: 36rpx; background-color: $v3-black; }
-	.lbtn-light { background-color: $v3-tile-bg; }
-	.lbtn-text { font-size: 30rpx; font-weight: 700; color: $color-white; }
+	.lbtn-dark { margin-top: 64rpx; background-color: $v3-black; }
+	.lbtn-light { background-color: #f5f5f4; }
+	.lbtn-text { font-size: 32rpx; font-weight: 500; color: $color-white; }
 	.lbtn-text-dark { color: $v2-text; }
 </style>

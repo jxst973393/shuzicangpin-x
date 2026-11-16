@@ -1,15 +1,15 @@
 <template>
-	<!-- 公告 / 文章正文（无设计稿，沿用列表页风格）：标题、作者、发布时间、封面、正文；公告列表和首页文章都进入这里 -->
-	<view class="page">
-		<page-nav :title="kind == 'article' ? '文章详情' : '公告详情'" />
+	<!-- 公告正文沿用 H01 的白色卡片风格；首页文章使用原来的版式。 -->
+	<view :class="kind == 'article' ? 'page' : 'page page-notice'">
+		<page-nav :title="kind == 'article' ? '文章详情' : '公告详情'" :neutral="kind != 'article'" />
 
-		<view v-if="detail != null" class="body">
+		<view v-if="detail != null" :class="kind == 'article' ? 'body' : 'body body-notice'">
 			<text class="title">{{ detailV.title }}</text>
-			<view class="meta">
-				<text class="author">{{ detailV.author }}</text>
-				<text class="time">发布时间 {{ detailV.publishTime }}</text>
+			<view v-if="kind == 'article' || detailV.author != '' || detailV.publishTime != ''" :class="kind == 'article' ? 'meta' : 'meta meta-notice'">
+				<text v-if="kind == 'article' || detailV.author != ''" class="author">{{ detailV.author }}</text>
+				<text v-if="kind == 'article' || detailV.publishTime != ''" class="time">发布时间 {{ detailV.publishTime }}</text>
 			</view>
-			<image v-if="detailV.cover != ''" class="cover" :src="detailV.cover" mode="aspectFill" @click="previewCover" />
+			<image v-if="detailV.cover != ''" :class="kind == 'article' ? 'cover' : 'cover cover-notice'" :src="detailV.cover" mode="aspectFill" @click="previewCover" />
 			<!-- 正文：公告接口返回 HTML 用 rich-text 渲染；纯文本（mock 文章）按 \n 换行显示 -->
 			<rich-text v-if="detailV.content.includes('<')" class="content-html" :nodes="detailV.content"></rich-text>
 			<text v-else class="content">{{ detailV.content }}</text>
@@ -58,12 +58,16 @@
 
 <style lang="scss">
 	.page { background-color: $v2-card; padding-bottom: 80rpx; }
+	.page-notice { flex: 1; background-color: $v4-home-bg; }
 	.body { padding: 20rpx 34rpx 0; }
+	.body-notice { margin: 24rpx 32rpx 0; padding: 32rpx; border-radius: $v2-radius-lg; background-color: $v2-card; box-shadow: $v2-shadow-card; }
 	.title { font-size: $font-xl - 4rpx; font-weight: 700; color: $v2-text; line-height: 56rpx; }
 	.meta { margin-top: 20rpx; flex-direction: row; align-items: center; }
+	.meta-notice { justify-content: space-between; padding-top: 20rpx; border-top: 1rpx solid $v2-line; }
 	.author { font-size: $font-base; color: $v2-text-3; }
 	.time { margin-left: 24rpx; font-size: $font-sm; color: $v2-text-3; white-space: nowrap; }
 	.cover { margin-top: 32rpx; width: 682rpx; height: 400rpx; border-radius: $v2-radius-card; }
+	.cover-notice { width: 622rpx; }
 	.content-html { margin-top: 32rpx; width: 100%; }
 	.content { margin-top: 32rpx; font-size: $font-md - 2rpx; line-height: 52rpx; color: $v2-text-2; }
 </style>

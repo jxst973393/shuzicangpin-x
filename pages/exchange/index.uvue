@@ -8,6 +8,7 @@
 		<image class="cover" :src="infoV.images.length > 0 ? infoV.images[0] : ''" mode="aspectFill" />
 		<view class="mask" />
 		<view class="sheet" :style="{ paddingBottom: bottomPad + 'px' }">
+			<view class="sheet-grabber" />
 			<view v-if="info == null" class="state" @click="load"><text class="state-text">{{ loadError ? '加载失败，点击重试' : '加载中…' }}</text></view>
 			<view v-else>
 				<view class="head">
@@ -15,26 +16,29 @@
 						<text class="title">权益兑换实物</text>
 						<text class="sub">使用藏品权益兑换实物，仅需支付快递费</text>
 					</view>
-					<text class="close" @click="back">✕</text>
+					<view class="close" @click="back"><image class="close-icon" src="/static/images/exchange/close.svg" mode="aspectFit" /></view>
 				</view>
 				<view class="address" @click="chooseAddress">
-					<text class="address-icon">⌖</text>
-					<text :class="addressText != '' ? 'address-text' : 'address-text address-empty'">{{ addressText != '' ? addressText : '请选择收货地址' }}</text>
-					<text class="arrow">›</text>
+					<image class="address-icon" src="/static/images/exchange/location.svg" mode="aspectFit" />
+					<view class="address-copy">
+						<text v-if="addressContact != ''" class="address-contact">{{ addressContact }}</text>
+						<text :class="addressText != '' ? 'address-text' : 'address-text address-empty'">{{ addressText != '' ? addressText : '请选择收货地址' }}</text>
+					</view>
+					<image class="arrow" src="/static/images/exchange/chevron.svg" mode="aspectFit" />
 				</view>
 				<view class="card">
 					<view class="goods">
 						<image class="goods-img" :src="infoV.images.length > 0 ? infoV.images[0] : ''" mode="aspectFill" />
 						<view class="goods-info">
 							<text class="goods-name">{{ infoV.name }} · 实物权益</text>
-							<view v-if="serial != ''" class="serial"><text class="serial-text">⌗ {{ serial }}</text></view>
+							<view v-if="serial != ''" class="serial"><image class="chain-icon" src="/static/images/exchange/chain.svg" mode="aspectFit" /><text class="serial-text">{{ serial }}</text></view>
 						</view>
 					</view>
 					<view class="row"><text class="label">商品价格</text><text class="value">¥0.00（权益抵扣）</text></view>
 					<view class="row"><text class="label">获取方式</text><text class="value">藏品权益兑换</text></view>
 					<view class="row"><text class="label">快递费</text><text class="value-red">¥{{ infoV.freight }}</text></view>
 				</view>
-				<view class="warn"><text class="warn-text">ⓘ 兑换后该编号的实物权益将被使用，数字藏品仍保留在藏品库</text></view>
+				<view v-if="infoV.tip != ''" class="warn"><image class="warn-icon" src="/static/images/exchange/info.svg" mode="aspectFit" /><text class="warn-text">{{ infoV.tip }}</text></view>
 				<view class="agree" @click="agreed = !agreed">
 					<view :class="agreed ? 'check check-on' : 'check'"><text v-if="agreed" class="check-mark">✓</text></view>
 					<text class="agree-text">我已阅读并同意</text>
@@ -43,21 +47,20 @@
 				<view class="btn" @click="submit"><text class="btn-text">支付邮费 · ¥{{ infoV.freight }}</text></view>
 			</view>
 		</view>
-		<pay-password :show="showPwd" title="权益操作验证" :goods-name="`实物兑换权益卡  ${serial}`" goods-qty="" qty-label="" :amount="`¥${infoV.freight}`" amount-label="本次邮费" confirm-text="确认兑换" @close="showPwd = false" @confirm="onPwd" />
+		<pay-password :show="showPwd" title="权益操作验证" goods-name="实物兑换权益卡" :goods-qty="serial" qty-label="藏品编号" :amount="`¥${infoV.freight}`" amount-label="本次邮费" confirm-text="确认兑换" @close="showPwd = false" @confirm="onPwd" />
 	</view>
 </template>
 
 <script setup lang="uts">
 	import { ExchangeInfo, Address } from '@/types/index.uts'
 	import { getExchangeInfo, createExchange } from '@/api/exchange.uts'
-	import { getAddresses, addressText } from '@/api/shop.uts'
+	import { getAddresses, addressText as formatAddress } from '@/api/shop.uts'
 	import { asObj, jStrAny } from '@/utils/json.uts'
 	import { handleShopOrderResult } from '@/utils/shop.uts'
 	import { requireRealName } from '@/utils/auth.uts'
 	import { errorMessage } from '@/utils/validate.uts'
-	import { statusBarTop, SAFE_BOTTOM, rpx } from '@/utils/device.uts'
+	import { SAFE_BOTTOM, rpx } from '@/utils/device.uts'
 
-	const statusBarHeight = statusBarTop()
 	const bottomPad = SAFE_BOTTOM + rpx(16)
 	let itemId = ''
 	// 藏品编号（选择权益卡牌页带过来）
@@ -69,11 +72,19 @@
 	const spec = ref('')
 	const agreed = ref(false)
 	const addressText = ref('')
+	const addressContact = ref('')
 	let addressId = ''
 	let submitting = false
 
 	// 返回
 	const back = () => { uni.navigateBack({}) }
+
+	function showAddress(a: Address) {
+		addressId = a.id
+		addressText.value = formatAddress(a)
+		const phone = a.phone.length == 11 ? a.phone.slice(0, 3) + ' **** ' + a.phone.slice(7) : a.phone
+		addressContact.value = `${a.name}  ${phone}`.trim()
+	}
 
 	// 加载兑换信息 + 默认地址
 	async function load(): Promise<void> {
@@ -90,7 +101,7 @@
 		try {
 			const list = await getAddresses()
 			const def = list.find((a: Address): boolean => a.isDefault) ?? (list.length > 0 ? list[0] : null)
-			if (def != null) { addressId = def.id; addressText.value = `${addressText(def)}` }
+			if (def != null) showAddress(def)
 		} catch (e) {}
 	}
 
@@ -126,7 +137,8 @@
 			const o = data as any | null
 			if ((typeof o == 'string' && (o as string).startsWith('http')) || jStrAny(asObj(o), ['payUrl', 'url', 'cashierUrl']) != '') { handleShopOrderResult(data, true); return }
 			const i = infoV.value
-			const q = `kind=rights&name=${encodeURIComponent(i.name)}&image=${encodeURIComponent(i.images.length > 0 ? i.images[0] : '')}&serial=${encodeURIComponent(serial.value)}&amount=${encodeURIComponent('¥' + i.freight)}&delivery=${encodeURIComponent(addressText.value)}`
+			const orderNo = typeof o == 'string' ? o as string : jStrAny(asObj(o), ['orderNo', 'orderId', 'id'])
+			const q = `kind=rights&name=${encodeURIComponent(i.name)}&image=${encodeURIComponent(i.images.length > 0 ? i.images[0] : '')}&serial=${encodeURIComponent(serial.value)}&amount=${encodeURIComponent('¥' + i.freight)}&delivery=${encodeURIComponent(addressText.value)}&orderNo=${encodeURIComponent(orderNo)}`
 			uni.redirectTo({ url: `/pages/order/result?${q}` })
 		}).catch((e) => {
 			uni.hideLoading()
@@ -142,9 +154,7 @@
 		serial.value = decodeURIComponent(options['serial'] ?? '')
 		load()
 		uni.$on('address:selected', (a: any | null) => {
-			const o = a as Address
-			addressId = o.id
-			addressText.value = `${addressText(o)}`
+			showAddress(a as Address)
 		})
 	})
 	onUnload(() => { uni.$off('address:selected', null) })
@@ -154,38 +164,44 @@
 	.page { flex: 1; background-color: $v4-viewer-bg; }
 	.cover { position: absolute; left: 0; top: 0; width: 750rpx; height: 600rpx; }
 	.mask { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background-color: $v2-mask; }
-	.sheet { position: absolute; left: 0; right: 0; bottom: 0; padding: 36rpx 28rpx 0; border-top-left-radius: $v2-radius-lg; border-top-right-radius: $v2-radius-lg; background-color: $v2-bg; }
+	.sheet { position: absolute; left: 0; right: 0; bottom: 0; padding: 16rpx 32rpx 0; border-top-left-radius: 32rpx; border-top-right-radius: 32rpx; background-color: #f8f8f7; }
+	.sheet-grabber { width: 72rpx; height: 8rpx; border-radius: 4rpx; align-self: center; margin-bottom: 24rpx; background-color: #e5e7eb; }
 	.state { padding: 120rpx 0; align-items: center; }
 	.state-text { font-size: 26rpx; color: $v2-text-3; }
-	.head { flex-direction: row; align-items: flex-start; }
+	.head { flex-direction: row; align-items: center; }
 	.head-info { flex: 1; }
-	.title { font-size: 32rpx; font-weight: 700; color: $v2-text; }
+	.title { font-size: 32rpx; font-weight: 500; color: #111827; }
 	.sub { margin-top: 8rpx; font-size: 22rpx; color: $v2-text-3; }
-	.close { font-size: 34rpx; color: $v2-text-2; padding: 0 8rpx; }
-	.address { margin-top: 24rpx; flex-direction: row; align-items: center; padding: 28rpx 24rpx; border-radius: $v2-radius-lg; background-color: $v2-card; }
-	.address-icon { font-size: 30rpx; color: $v2-gold; }
-	.address-text { flex: 1; margin-left: 16rpx; font-size: 26rpx; color: $v2-text; }
+	.close { width: 44rpx; height: 44rpx; align-items: center; justify-content: center; }
+	.close-icon { width: 32rpx; height: 32rpx; }
+	.address { margin-top: 24rpx; flex-direction: row; align-items: center; padding: 28rpx; border-radius: 24rpx; background-color: $v2-card; }
+	.address-icon { width: 36rpx; height: 36rpx; }
+	.address-copy { flex: 1; margin: 0 20rpx; }
+	.address-contact { font-size: 28rpx; font-weight: 500; color: #111827; margin-bottom: 4rpx; }
+	.address-text { font-size: 24rpx; color: #6b6b6b; }
 	.address-empty { color: $v2-text-3; }
-	.arrow { font-size: 32rpx; color: $v2-text-3; }
-	.card { margin-top: 20rpx; padding: 24rpx; border-radius: $v2-radius-lg; background-color: $v2-card; }
-	.goods { flex-direction: row; align-items: center; margin-bottom: 16rpx; }
-	.goods-img { width: 100rpx; height: 100rpx; border-radius: 12rpx; background-color: $v2-line; }
-	.goods-info { flex: 1; margin-left: 20rpx; }
-	.goods-name { font-size: 28rpx; font-weight: 700; color: $v2-text; }
-	.serial { margin-top: 8rpx; flex-direction: row; }
-	.serial-text { padding: 2rpx 14rpx; border-radius: $radius-pill; border: 1rpx solid $v2-gold-light; background-color: $v2-gold-bg; font-size: 20rpx; color: $v3-wallet-text; }
-	.row { flex-direction: row; align-items: center; justify-content: space-between; height: 54rpx; }
+	.arrow { width: 24rpx; height: 24rpx; }
+	.card { margin-top: 24rpx; padding: 28rpx; border-radius: 24rpx; background-color: $v2-card; }
+	.goods { flex-direction: row; align-items: center; margin-bottom: 12rpx; padding-bottom: 20rpx; border-bottom: 1rpx solid #f1f1ef; }
+	.goods-img { width: 112rpx; height: 112rpx; border-radius: 16rpx; background-color: $v2-line; }
+	.goods-info { flex: 1; margin-left: 24rpx; }
+	.goods-name { font-size: 28rpx; font-weight: 500; color: #111827; }
+	.serial { margin-top: 8rpx; align-self: flex-start; flex-direction: row; align-items: center; padding: 0 8rpx; height: 36rpx; border-radius: 18rpx; border: 1rpx solid #b38947; background-color: #fffdf9; }
+	.chain-icon { width: 24rpx; height: 24rpx; margin-right: 4rpx; }
+	.serial-text { font-size: 22rpx; color: #66382b; }
+	.row { flex-direction: row; align-items: center; justify-content: space-between; height: 56rpx; }
 	.label { font-size: 24rpx; color: $v2-text-2; }
 	.value { font-size: 24rpx; color: $v2-text; }
 	.value-red { font-size: 28rpx; font-weight: 700; color: $v2-price; }
-	.warn { margin-top: 20rpx; padding: 20rpx 24rpx; border-radius: 16rpx; background-color: $v2-gold-bg; }
-	.warn-text { font-size: 22rpx; line-height: 36rpx; color: $v3-wallet-text; }
+	.warn { margin-top: 24rpx; padding: 20rpx 24rpx; border-radius: 16rpx; background-color: #f1e2ca; flex-direction: row; align-items: center; }
+	.warn-icon { width: 24rpx; height: 24rpx; margin-right: 16rpx; }
+	.warn-text { flex: 1; font-size: 24rpx; line-height: 34rpx; color: #66382b; }
 	.agree { margin-top: 24rpx; flex-direction: row; align-items: center; }
-	.check { width: 28rpx; height: 28rpx; border-radius: 6rpx; border: 1rpx solid $v2-text-3; align-items: center; justify-content: center; margin-right: 12rpx; }
+	.check { width: 24rpx; height: 24rpx; border-radius: 6rpx; border: 1rpx solid $v2-text-3; align-items: center; justify-content: center; margin-right: 12rpx; }
 	.check-on { background-color: $v2-text; border-color: $v2-text; }
 	.check-mark { font-size: 18rpx; color: $color-white; }
 	.agree-text { font-size: 22rpx; color: $v2-text-2; }
 	.agree-link { font-size: 22rpx; color: $v2-gold; }
 	.btn { margin-top: 24rpx; height: 88rpx; border-radius: $radius-pill; background-color: $v3-black; align-items: center; justify-content: center; }
-	.btn-text { font-size: 30rpx; font-weight: 700; color: $color-white; }
+	.btn-text { font-size: 32rpx; font-weight: 500; color: $color-white; }
 </style>

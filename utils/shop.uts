@@ -49,12 +49,13 @@ function openPay(url: string, redirect: boolean) {
 
 /**
  * 下单前选择优惠券：按订单金额查可用券（GET /api/coupon/usable），弹出选择列表
- * 返回选中的用户券 ID；没有可用券、取消或查询失败时返回空字符串（不用券下单）
+ * 取消或查询失败返回 null，保留原选择。
  */
-export function pickCoupon(orderAmount: string): Promise<string> {
-	return new Promise<string>((resolve, _) => {
+export type CouponSelection = { id: string, label: string }
+export function pickCoupon(orderAmount: string): Promise<CouponSelection | null> {
+	return new Promise<CouponSelection | null>((resolve, _) => {
 		getUsableCoupons(orderAmount).then((list: Coupon[]) => {
-			if (list.length == 0) { resolve(''); return }
+			if (list.length == 0) { resolve({ id: '', label: '暂无可用优惠券' } as CouponSelection); return }
 			// 系统列表最多 6 项：前 5 张券 + 「不使用优惠券」
 			const shown = list.slice(0, 5)
 			const names = shown.map((c: Coupon): string => {
@@ -65,12 +66,18 @@ export function pickCoupon(orderAmount: string): Promise<string> {
 			uni.showActionSheet({
 				title: '选择优惠券',
 				itemList: names,
-				success: (res) => { resolve(res.tapIndex < shown.length ? shown[res.tapIndex].id : '') },
-				fail: (_) => { resolve('') }
+				success: (res) => {
+					const index = res.tapIndex
+					if (index >= 0 && index < shown.length) resolve({ id: shown[index].id, label: '已选择优惠券' } as CouponSelection)
+					else if (index == shown.length) resolve({ id: '', label: '不使用优惠券' } as CouponSelection)
+					else resolve(null)
+				},
+				fail: (_) => { resolve(null) }
 			})
 		}).catch((e) => {
 			console.log('[优惠券] 可用券查询失败', e)
-			resolve('')
+			uni.showToast({ title: '优惠券查询失败，请重试', icon: 'none' })
+			resolve(null)
 		})
 	})
 }

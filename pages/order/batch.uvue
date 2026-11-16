@@ -1,32 +1,45 @@
 <template>
 	<!-- v4 订单与售后-03：状态、商品汇总和金额来自藏品订单接口。 -->
 	<view class="page">
+		<view class="glow" />
 		<page-nav title="批量购买" :warm="true" />
 		<list-status v-if="loadStatus != 'done'" :status="loadStatus" @retry="load" />
 		<view v-else>
 			<view class="head">
-				<text class="head-title">{{ statusText }}</text>
-				<text v-if="orderStatus == ORDER_DONE" class="head-desc">本次批量购买 {{ quantity }} 件，均已存入藏品库</text>
+				<view class="head-line">
+					<text class="head-title">{{ statusText }}</text>
+					<text v-if="orderStatus == ORDER_DONE" class="head-tag">数字寄存</text>
+				</view>
+				<text v-if="orderStatus == ORDER_DONE" class="head-desc">本次批量购买 {{ quantity }} 件</text>
 				<text v-if="orderStatus == ORDER_UNPAID" class="action" @click="toOrder">查看待付款订单 ›</text>
 				<text v-if="orderStatus == ORDER_UNPAID || statusText == '状态待确认'" class="action" @click="load">刷新订单状态</text>
 			</view>
 			<view class="card">
+				<view class="product-head"><text class="card-title">藏品</text><text v-if="orderStatus == ORDER_DONE" class="product-status">寄存 · 交易完成</text></view>
 				<view class="item" @click="toItem">
 					<image v-if="image != ''" class="item-img" :src="image" mode="aspectFill" />
 					<view class="item-info"><text class="item-name">{{ name }}</text></view>
-					<text class="value">共 {{ quantity }} 件</text>
+					<image class="item-arrow" src="/static/images/order/detail-light-arrow.svg" mode="aspectFit" />
 				</view>
 			</view>
 			<view class="card">
-				<view class="row"><text class="label">商品总价</text><text class="value">{{ total != '' ? '¥' + total : '—' }}</text></view>
-				<view v-if="orderStatus == ORDER_DONE && total != ''" class="row"><text class="label label-strong">实付款</text><text class="value value-strong">¥{{ total }}</text></view>
+				<view v-if="unitPrice != ''" class="row"><text class="label">单价</text><text class="value">¥{{ unitPrice }}</text></view>
+				<view v-if="quantity > 0" class="row"><text class="label">数量</text><text class="value">{{ quantity }} 份</text></view>
+				<view v-if="total != ''" class="row"><text class="label label-strong">{{ orderStatus == ORDER_DONE ? '实付款' : (orderStatus == ORDER_UNPAID ? '需付款' : '订单金额') }}</text><text :class="orderStatus == ORDER_UNPAID ? 'value value-strong value-unpaid' : 'value value-strong'">¥{{ total }}</text></view>
 			</view>
 			<view class="card">
 				<text class="card-title">订单信息</text>
-				<view class="row"><text class="label">订单编号</text><view class="fill" /><text class="value">{{ orderNo != '' ? orderNo : '—' }}</text><text v-if="orderNo != ''" class="copy" @click="copyNo">复制</text></view>
+				<view v-if="orderNo != ''" class="row"><text class="label">订单编号</text><view class="fill" /><text class="value">{{ orderNo }}</text><text class="copy" @click="copyNo">复制</text></view>
+				<view class="row"><text class="label">订单来源</text><text class="value">二级批量购买</text></view>
+				<view class="row"><text class="label">交付方式</text><text class="value">数字寄存</text></view>
+				<view v-if="account != ''" class="row"><text class="label">当前账户</text><text class="value">{{ account }}</text></view>
 				<view v-if="createTime != ''" class="row"><text class="label">下单时间</text><text class="value">{{ createTime }}</text></view>
 				<view v-if="payTime != ''" class="row"><text class="label">付款时间</text><text class="value">{{ payTime }}</text></view>
 			</view>
+		</view>
+		<view v-if="loadStatus == 'done' && orderStatus == ORDER_DONE" class="bottom" :style="{ paddingBottom: bottomPad + 'px' }">
+			<view class="btn btn-outline" @click="toOrders"><text class="btn-text btn-text-outline">我的订单</text></view>
+			<view class="btn btn-main" @click="toOwned"><text class="btn-text">我的藏品</text></view>
 		</view>
 	</view>
 </template>
@@ -35,12 +48,15 @@
 	import { openMarketCashier, showMarketPurchaseResult } from '@/utils/order-actions.uts'
 	import { CollectionOrder } from '@/types/index.uts'
 	import { getOrderDetail, getOrders, orderStatusText, ORDER_DONE, ORDER_UNPAID } from '@/api/order.uts'
+	import { authState } from '@/utils/auth.uts'
+	import { SAFE_BOTTOM, rpx } from '@/utils/device.uts'
 
 	const name = ref('')
 	const image = ref('')
 	const orderNo = ref('')
 	const orderStatus = ref(-1)
 	const quantity = ref(0)
+	const unitPrice = ref('')
 	const total = ref('')
 	const createTime = ref('')
 	const payTime = ref('')
@@ -51,6 +67,8 @@
 	let loading = false
 	let marketResult = false
 	let cashier = ''
+	const bottomPad = SAFE_BOTTOM + rpx(20)
+	const account = computed((): string => authState.user?.nickname ?? '')
 
 	// 已完成订单沿用批量购买稿的标题，未知状态保留刷新入口。
 	const statusText = computed((): string => orderStatus.value == ORDER_DONE ? '交易完成' : orderStatusText(orderStatus.value))
@@ -60,6 +78,11 @@
 	const toOrder = () => { uni.navigateTo({ url: `/pages/order/detail?id=${encodeURIComponent(orderId)}` }) }
 	// 查看藏品市场详情。
 	const toItem = () => { if (collectionId != '') uni.navigateTo({ url: `/pages/market/detail?id=${collectionId}` }) }
+	const toOrders = () => { uni.redirectTo({ url: '/pages/order/list' }) }
+	const toOwned = () => {
+		if (collectionId == '') { uni.switchTab({ url: '/pages/mine/index' }); return }
+		uni.navigateTo({ url: `/pages/collection/items?collectionId=${encodeURIComponent(collectionId)}&name=${encodeURIComponent(name.value)}` })
+	}
 
 	// 有主键时查详情，只有订单号时在订单列表中精确匹配。
 	async function load(): Promise<void> {
@@ -75,7 +98,7 @@
 				const page = await getOrders('', requestedNo, 1, 20)
 				order = page.list.find((o: CollectionOrder): boolean => o.orderNo == requestedNo) ?? null
 			}
-			if (order == null || order.id == '') {
+			if (order == null || order.id == '' || order.orderType != 2) {
 				loadStatus.value = 'error'
 				return
 			}
@@ -83,6 +106,7 @@
 			orderNo.value = order.orderNo
 			orderStatus.value = order.status
 			quantity.value = order.quantity
+			unitPrice.value = order.unitPrice
 			total.value = order.totalAmount
 			name.value = order.collectionName
 			image.value = order.collectionImage
@@ -114,22 +138,35 @@
 </script>
 
 <style lang="scss">
-	.page { background-image: linear-gradient(to bottom, $v3-wallet-bg, $v2-bg); min-height: 100%; padding-bottom: 60rpx; }
+	.page { flex: 1; padding-bottom: 200rpx; background-color: $v4-home-bg; }
+	.glow { position: absolute; left: 0; right: 0; top: 0; height: 600rpx; background-image: linear-gradient(to bottom, #FDECD3, $v4-home-bg); }
 	.fill { flex: 1; }
-	.head { padding: 24rpx 40rpx 8rpx; }
-	.head-title { font-size: 38rpx; font-weight: 700; color: $v2-text; }
-	.head-desc { margin-top: 10rpx; font-size: 22rpx; color: $v2-text-2; }
-	.action { margin-top: 18rpx; font-size: 26rpx; color: $v3-wallet-text; }
-	.card { margin: 20rpx 28rpx 0; padding: 24rpx 28rpx; border-radius: $v2-radius-lg; background-color: $v2-card; }
-	.card-title { font-size: 30rpx; font-weight: 700; color: $v2-text; margin-bottom: 8rpx; }
-	.item { flex-direction: row; align-items: center; padding: 20rpx 0; border-bottom: 1rpx solid $v2-line; }
-	.item-img { width: 84rpx; height: 84rpx; border-radius: 10rpx; background-color: $v2-line; }
-	.item-info { flex: 1; margin-left: 20rpx; }
-	.item-name { font-size: 26rpx; font-weight: 700; color: $v2-text; }
-	.row { flex-direction: row; align-items: center; justify-content: space-between; height: 64rpx; }
+	.head { padding: 24rpx 40rpx 16rpx; }
+	.head-line { flex-direction: row; align-items: center; }
+	.head-title { font-size: 40rpx; line-height: 56rpx; font-weight: 500; color: $v3-navy; }
+	.head-tag { margin-left: 16rpx; padding: 4rpx 12rpx; border-radius: 8rpx; background-color: $v4-ok-bg; color: $v4-ok-text; font-size: 20rpx; }
+	.head-desc { margin-top: 8rpx; font-size: 24rpx; line-height: 34rpx; color: $v2-text-2; }
+	.action { margin-top: 18rpx; font-size: 26rpx; color: $v2-gold; }
+	.card { margin: 24rpx 32rpx 0; padding: 32rpx; border-radius: 24rpx; background-color: $v2-card; }
+	.card-title { font-size: 32rpx; line-height: 44rpx; font-weight: 500; color: $v3-navy; }
+	.product-head { flex-direction: row; align-items: center; justify-content: space-between; padding-bottom: 20rpx; border-bottom: 2rpx solid #F3F4F6; }
+	.product-status { font-size: 24rpx; color: $v2-text-3; }
+	.item { flex-direction: row; align-items: center; padding-top: 24rpx; }
+	.item-img { width: 112rpx; height: 112rpx; margin-right: 24rpx; border-radius: 16rpx; background-color: $v2-line; }
+	.item-info { flex: 1; }
+	.item-name { font-size: 28rpx; font-weight: 500; color: $v3-navy; }
+	.item-arrow { width: 28rpx; height: 28rpx; margin-left: 16rpx; }
+	.row { flex-direction: row; align-items: center; justify-content: space-between; min-height: 58rpx; }
 	.label { font-size: 24rpx; color: $v2-text-2; }
-	.label-strong { color: $v2-text; font-weight: 700; }
-	.value { font-size: 24rpx; color: $v2-text; }
-	.value-strong { font-size: 30rpx; font-weight: 700; }
-	.copy { margin-left: 16rpx; font-size: 22rpx; color: $v2-gold; }
+	.label-strong { font-size: 28rpx; color: $v3-navy; font-weight: 500; }
+	.value { font-size: 26rpx; color: $v3-navy; }
+	.value-strong { font-size: 32rpx; font-weight: 600; }
+	.value-unpaid { color: #E04545; }
+	.copy { margin-left: 24rpx; font-size: 24rpx; color: $v2-gold; }
+	.bottom { position: fixed; left: 0; right: 0; bottom: 0; flex-direction: row; padding: 20rpx 32rpx 0; background-color: $v2-card; border-top: 2rpx solid #F3F4F6; }
+	.btn { flex: 1; height: 88rpx; border-radius: $radius-pill; align-items: center; justify-content: center; }
+	.btn-outline { margin-right: 24rpx; border: 2rpx solid #E5E7EB; background-color: $v2-card; }
+	.btn-main { background-color: $v3-black; }
+	.btn-text { font-size: 32rpx; font-weight: 500; color: $color-white; }
+	.btn-text-outline { color: $v3-navy; }
 </style>

@@ -2,16 +2,16 @@
 	<!-- 实物商品列表（设计稿暂无，样式参照商城列表）：搜索框 + 分类 Tab（横向滚动）+ 两列商品卡
 	     数据：分类 GET /api/product/category/list、列表 GET /api/product/page（api/shop.uts）
 	     参数 title 导航标题（默认「原创艺术」）；入口：商城「原创艺术」；点商品进实物商品详情 -->
-	<view class="page">
-		<page-nav :title="title" />
-		<view class="search-row">
-			<view class="search">
-				<image class="search-icon" src="/static/images/home/icon-search.png" mode="aspectFit" />
+	<view :class="fromBrand ? 'page page-brand' : 'page'">
+		<page-nav :title="title" :warm="fromBrand" />
+		<view :class="fromBrand ? 'search-row brand-search-row' : 'search-row'">
+			<view :class="fromBrand ? 'search brand-search' : 'search'">
+				<image class="search-icon" :src="fromBrand ? '/static/images/brand/search.svg' : '/static/images/home/icon-search.png'" mode="aspectFit" />
 				<input class="search-input" :value="keyword" placeholder="搜索商品名称" placeholder-class="placeholder" confirm-type="search" @input="onKeyword" @confirm="onSearch" />
 				<text v-if="keyword != ''" class="search-clear" @click="clearKeyword">×</text>
 			</view>
 		</view>
-		<scroll-view v-if="tabs.length > 1" class="tabs" direction="horizontal" :show-scrollbar="false">
+		<scroll-view v-if="tabs.length > 1" :class="fromBrand ? 'tabs brand-tabs' : 'tabs'" direction="horizontal" :show-scrollbar="false">
 			<tab-switch :tabs="tabs" v-model="categoryId" @change="onTab" />
 		</scroll-view>
 
@@ -38,6 +38,7 @@
 
 	const PAGE_SIZE = 20
 	const title = ref('原创艺术')
+	const fromBrand = ref(false)
 	const tabs = ref<TabOption[]>([])
 	const categoryId = ref('')
 	const keyword = ref('')
@@ -94,6 +95,7 @@
 		if (t != '') title.value = decodeURIComponent(t)
 		// categoryId：品牌专区「进店」直接定位到该分类
 		categoryId.value = options['categoryId'] ?? ''
+		fromBrand.value = categoryId.value != ''
 		loadCategories()
 		load(true)
 	})
@@ -105,14 +107,18 @@
 </script>
 
 <style lang="scss">
-	.page { background-color: $v2-bg; min-height: 100%; }
+	.page { background-color: $v2-bg; flex: 1; }
+	.page-brand { background-image: linear-gradient(to bottom, $v3-wallet-bg, #fafaf9); }
 	.search-row { padding: 16rpx 26rpx; background-color: $v2-card; }
 	.search { height: 68rpx; border-radius: $radius-pill; background-color: $v3-tile-bg; flex-direction: row; align-items: center; padding: 0 24rpx; }
+	.brand-search-row { padding: 12rpx 32rpx; background-color: transparent; }
+	.brand-search { height: 76rpx; background-color: $v2-card; padding: 0 28rpx; }
 	.search-icon { width: 32rpx; height: 32rpx; }
 	.search-input { flex: 1; margin-left: 16rpx; font-size: $font-base; color: $v2-text; }
 	.placeholder { color: $v2-text-3; }
 	.search-clear { font-size: $font-lg; color: $v2-text-3; padding-left: 16rpx; }
 	.tabs { width: 750rpx; height: 88rpx; padding: 0 26rpx; background-color: $v2-card; }
+	.brand-tabs { padding: 0 32rpx; background-color: transparent; }
 	.grid { flex-direction: row; flex-wrap: wrap; padding: 20rpx 20rpx 0; }
 	.card { width: 345rpx; margin-bottom: 20rpx; border-radius: $v2-radius-lg; background-color: $v2-card; overflow: hidden; }
 	.card-right { margin-left: 20rpx; }

@@ -1,6 +1,6 @@
 <template>
 	<!-- 本机号码一键登录（design/figma/v4 登录-01，前版 design/登录.png）；不可用时自动转到账号登录 -->
-	<auth-layout v-model:agreed="agreed">
+	<auth-layout v-model:agreed="agreed" :design-login="true">
 		<view v-if="info != null" class="main">
 			<text class="phone">{{ infoV.maskedPhone }}</text>
 			<text class="operator">认证服务由{{ infoV.operator }}提供</text>
@@ -78,12 +78,12 @@
 </script>
 
 <style lang="scss">
-	.main { align-items: center; padding-top: 96rpx; }
-	.phone { font-size: 44rpx; font-weight: 700; color: $v2-text; }
-	.operator { margin-top: 14rpx; font-size: 22rpx; color: $v2-text-3; }
-	.btn { margin-top: 56rpx; width: 622rpx; height: 88rpx; border-radius: $radius-pill; background-color: $v3-black; align-items: center; justify-content: center; }
+	.main { align-items: center; padding: 112rpx 64rpx 0; }
+	.phone { font-size: 56rpx; line-height: 68rpx; font-weight: 600; color: $v3-navy; }
+	.operator { margin-top: 12rpx; font-size: 24rpx; line-height: 34rpx; color: #999999; }
+	.btn { margin-top: 64rpx; width: 100%; height: 88rpx; border-radius: $radius-pill; background-color: $v3-black; align-items: center; justify-content: center; }
 	.btn-disabled { background-color: $v2-text-3; }
-	.btn-text { font-size: 30rpx; color: $color-white; font-weight: 700; }
-	.other { margin-top: 32rpx; padding: 10rpx 20rpx; font-size: 26rpx; color: $v2-text; }
+	.btn-text { font-size: 32rpx; color: $color-white; font-weight: 500; }
+	.other { margin-top: 22rpx; padding: 10rpx 20rpx; font-size: 28rpx; color: $v2-text-2; }
 	.loading-text { margin-top: 160rpx; font-size: $font-base; color: $v2-text-3; }
 </style>

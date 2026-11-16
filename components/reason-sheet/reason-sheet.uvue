@@ -3,18 +3,19 @@
 	     emit('confirm', 原因文字) -->
 	<view v-if="show" class="mask" @click="close">
 		<view class="sheet" :style="{ paddingBottom: bottomPad + 'px' }" @click.stop="noop">
+			<view class="grip" />
 			<view class="head">
 				<view class="head-text">
 					<text class="title">选择退货原因</text>
 					<text class="sub">你的真实反馈，将帮助我们更好处理售后</text>
 				</view>
-				<text class="close" @click="close">✕</text>
+				<view class="close" @click="close"><image class="close-icon" src="/static/images/market/h04-close.svg" mode="aspectFit" /></view>
 			</view>
 			<view v-for="g in groups" :key="g.title" class="group">
 				<text class="group-title">{{ g.title }}</text>
 				<view v-for="r in g.reasons" :key="r" class="reason" @click="picked = r">
-					<text class="reason-text">{{ r }}</text>
-					<view :class="picked == r ? 'radio radio-on' : 'radio'"><text v-if="picked == r" class="radio-mark">✓</text></view>
+					<text :class="picked == r ? 'reason-text reason-selected' : 'reason-text'">{{ r }}</text>
+					<image class="radio" :src="picked == r ? '/static/images/market/h04-radio.svg' : '/static/images/market/h14-unselected.svg'" mode="aspectFit" />
 				</view>
 			</view>
 			<view :class="picked != '' ? 'btn' : 'btn btn-off'" @click="submit"><text class="btn-text">{{ picked != '' ? '确认原因' : '请选择原因' }}</text></view>
@@ -52,20 +53,21 @@
 
 <style lang="scss">
 	.mask { position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 300; background-color: $color-sheet-mask; justify-content: flex-end; }
-	.sheet { background-color: $v2-bg; border-top-left-radius: $v2-radius-lg; border-top-right-radius: $v2-radius-lg; padding: 32rpx 24rpx 0; }
-	.head { flex-direction: row; padding: 0 8rpx; }
+	.sheet { background-color: $v4-home-bg; border-top-left-radius: 32rpx; border-top-right-radius: 32rpx; padding: 16rpx 32rpx 0; }
+	.grip { align-self: center; width: 72rpx; height: 8rpx; border-radius: 4rpx; background-color: #E5E7EB; }
+	.head { flex-direction: row; align-items: center; margin-top: 24rpx; }
 	.head-text { flex: 1; }
-	.title { font-size: 32rpx; font-weight: 700; color: $v2-text; }
-	.sub { margin-top: 8rpx; font-size: 22rpx; color: $v2-text-3; }
-	.close { font-size: 30rpx; color: $v2-text-3; padding: 6rpx; }
-	.group { margin-top: 20rpx; padding: 16rpx 24rpx 4rpx; border-radius: $v2-radius-lg; background-color: $v2-card; }
-	.group-title { font-size: 22rpx; color: $v2-text-3; margin-bottom: 4rpx; }
-	.reason { flex-direction: row; align-items: center; height: 76rpx; border-bottom: 1rpx solid $v2-line; }
-	.reason-text { flex: 1; font-size: 28rpx; color: $v2-text; }
-	.radio { width: 36rpx; height: 36rpx; border-radius: 18rpx; border: 2rpx solid $v2-line; align-items: center; justify-content: center; }
-	.radio-on { background-color: $v3-black; border-color: $v3-black; }
-	.radio-mark { font-size: 20rpx; color: $color-white; }
-	.btn { margin-top: 32rpx; height: 92rpx; border-radius: $radius-pill; background-color: $v3-black; align-items: center; justify-content: center; }
-	.btn-off { background-color: $v2-text-3; }
-	.btn-text { font-size: 30rpx; font-weight: 700; color: $color-white; }
+	.title { font-size: 32rpx; font-weight: 500; color: $v3-navy; }
+	.sub { margin-top: 6rpx; font-size: 24rpx; color: $v2-text-3; }
+	.close { padding-left: 16rpx; }
+	.close-icon { width: 44rpx; height: 44rpx; }
+	.group { margin-top: 24rpx; padding: 24rpx 32rpx 8rpx; border-radius: 24rpx; background-color: $v2-card; }
+	.group-title { font-size: 24rpx; color: $v2-text-2; margin-bottom: 4rpx; }
+	.reason { flex-direction: row; align-items: center; min-height: 92rpx; }
+	.reason-text { flex: 1; font-size: 28rpx; color: $v3-navy; }
+	.reason-selected { font-weight: 500; }
+	.radio { width: 40rpx; height: 40rpx; }
+	.btn { margin-top: 40rpx; height: 88rpx; border-radius: $radius-pill; background-color: $v3-black; align-items: center; justify-content: center; }
+	.btn-off { background-color: $v4-login-btn-off; }
+	.btn-text { font-size: 32rpx; font-weight: 500; color: $color-white; }
 </style>

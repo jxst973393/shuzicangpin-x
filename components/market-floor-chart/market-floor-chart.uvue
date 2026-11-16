@@ -1,0 +1,174 @@
+<template>
+<view class="chart">
+				<view class="chart-sum">
+					<text class="chart-sum-text">区间最高　<text class="chart-sum-val">{{ priceText(trend.maxPrice) }}</text></text>
+					<text class="chart-sum-text">区间均价　<text class="chart-sum-val">{{ priceText(trend.avgPrice) }}</text></text>
+				</view>
+				<!-- 折线图：左侧刻度 + 虚线网格 + 浅绿填充（逐列细条，上端贴折线）+ 折线（旋转细条）+ 数据点 + 最新价气泡 -->
+				<view v-if="points.length > 0">
+					<view class="plot-row">
+						<view class="ylabels">
+							<text v-for="(y, i) in yTicks" :key="i" class="ylabel" :style="{ top: (i * PLOT_H / 2) + 'rpx' }">{{ y }}</text>
+						</view>
+						<view class="plot">
+							<view class="grid-line grid-line-0" />
+							<view class="grid-line grid-line-1" />
+							<view class="grid-line grid-line-2" />
+							<view v-for="(c, i) in fillCols" :key="'f' + i" class="fill-col" :style="{ left: c.x + 'rpx', top: c.y + 'rpx', height: (PLOT_H - c.y) + 'rpx' }" />
+							<view v-for="(s, i) in segments" :key="'s' + i" class="seg" :style="{ left: s.x + 'rpx', top: s.y + 'rpx', width: s.len + 'rpx', transform: `rotate(${s.deg}deg)` }" />
+							<view v-for="(d, i) in dots" :key="'d' + i" :class="i == dots.length - 1 ? 'dot dot-last' : 'dot'" :style="{ left: (d.x - (i == dots.length - 1 ? 9 : 7)) + 'rpx', top: (d.y - (i == dots.length - 1 ? 9 : 7)) + 'rpx' }" />
+							<view class="tip" :style="{ left: tipLeft + 'rpx', top: tipTop + 'rpx' }">
+								<text class="tip-price">¥{{ lastPriceText }}</text>
+								<text class="tip-sub">最新地板价</text>
+							</view>
+						</view>
+					</view>
+					<view class="xlabels">
+						<text v-for="(l, i) in xLabels" :key="i" :class="i == xLabels.length - 1 ? 'xlabel xlabel-last' : 'xlabel'" :style="{ left: Math.max(0, Math.min(PLOT_W - 32, l.x - 16)) + 'rpx' }">{{ l.label }}</text>
+					</view>
+				</view>
+				<text v-else class="chart-empty">{{ trendLoading ? '加载中…' : '暂无走势数据' }}</text>
+			</view>
+</template>
+
+<script setup lang="uts">
+	import { FloorTrend, FloorPoint } from '@/types/index.uts'
+	const props = withDefaults(defineProps<{ trend: FloorTrend, trendLoading?: boolean, showTime?: boolean }>(), { trendLoading: false, showTime: false })
+	const PLOT_W = 510
+	const PLOT_H = 220
+	const points = computed((): FloorPoint[] => props.trend.points.filter((p: FloorPoint): boolean => p.price > 0))
+	const priceText = (price: string): string => price != '' ? `¥${price}` : '—'
+
+	type ChartPos = { x: number, y: number }
+	type ChartSeg = { x: number, y: number, len: number, deg: number }
+
+	// 纵轴范围：最高 / 最低价上下各留 10% 余量；全部相同时上下各 ±10
+	const yRange = computed((): number[] => {
+		const ps = points.value
+		let lo = 0
+		let hi = 0
+		ps.forEach((p: FloorPoint, i: number) => { if (i == 0 || p.price < lo) lo = p.price; if (i == 0 || p.price > hi) hi = p.price })
+		const pad = hi > lo ? (hi - lo) * 0.1 : 10
+		return [Math.max(0, lo - pad), hi + pad]
+	})
+	// 三个刻度；价格波动较小时保留分，避免上下刻度显示成同一个价格。
+	const yTicks = computed((): string[] => {
+		const r = yRange.value
+		const digits = r[1] - r[0] < 2 ? 2 : 0
+		return [r[1].toFixed(digits), ((r[0] + r[1]) / 2).toFixed(digits), r[0].toFixed(digits)]
+	})
+	// 各点坐标（rpx）：横向均分，纵向按价格映射
+	const dots = computed((): ChartPos[] => {
+		const ps = points.value
+		const r = yRange.value
+		const n = ps.length
+		return ps.map((p: FloorPoint, i: number): ChartPos => {
+			const x = n > 1 ? i * PLOT_W / (n - 1) : PLOT_W / 2
+			const y = PLOT_H - (p.price - r[0]) / (r[1] - r[0]) * PLOT_H
+			return { x: x, y: y } as ChartPos
+		})
+	})
+	// 折线的每一段：一根细条，放在两点中点并按斜率旋转
+	const segments = computed((): ChartSeg[] => {
+		const d = dots.value
+		const list: ChartSeg[] = []
+		for (let i = 0; i + 1 < d.length; i++) {
+			const dx = d[i + 1].x - d[i].x
+			const dy = d[i + 1].y - d[i].y
+			// 按中点定位、绕中心旋转（iOS 上 transform-origin 不生效，用中点定位与原点无关）
+			const len = Math.sqrt(dx * dx + dy * dy)
+			const mx = (d[i].x + d[i + 1].x) / 2
+			const my = (d[i].y + d[i + 1].y) / 2
+			list.push({ x: mx - len / 2, y: my - 2, len: len, deg: Math.atan2(dy, dx) * 180 / Math.PI } as ChartSeg)
+		}
+		return list
+	})
+	// 每个横轴标签与实际样本的点位对齐，避免抽取后偏移。
+	type ChartLabel = { x: number, label: string }
+	const compactLabel = (label: string): string => {
+		// 接口按区间可能返回日期或日期时间，图上只显示与区间有关的一段。
+		if (label.length >= 10 && label.substring(4, 5) == '-' && label.substring(7, 8) == '-') {
+			if (props.showTime && label.length >= 16 && label.substring(13, 14) == ':') return label.substring(11, 16)
+			return label.substring(5, 10)
+		}
+		return label
+	}
+	const xLabels = computed((): ChartLabel[] => {
+		const ps = points.value
+		const positions = dots.value
+		const candidates: ChartLabel[] = []
+		for (let i = 0; i < ps.length; i++) {
+			const label = compactLabel(ps[i].label)
+			if (label == '') continue
+			const last = candidates.length - 1
+			if (last >= 0 && candidates[last].label == label) continue
+			candidates.push({ x: positions[i].x, label: label } as ChartLabel)
+		}
+		const count = Math.min(candidates.length, 7)
+		const list: ChartLabel[] = []
+		for (let i = 0; i < count; i++) {
+			const index = count > 1 ? Math.round(i * (candidates.length - 1) / (count - 1)) : 0
+			const candidate = candidates[index]
+			// 同一天有多次采样时，把单独显示的日期放在横轴中间。
+			const x = count == 1 ? PLOT_W / 2 : candidate.x
+			list.push({ x: x, label: candidate.label } as ChartLabel)
+		}
+		return list
+	})
+	type FillCol = { x: number, y: number }
+	// 折线下方填充：每 8rpx 一列，顶部取折线在该横坐标的插值高度
+	const fillCols = computed((): FillCol[] => {
+		const d = dots.value
+		const list: FillCol[] = []
+		if (d.length < 2) return list
+		let k = 0
+		for (let x = 0; x <= PLOT_W - 8; x += 8) {
+			const cx = x + 4
+			while (k + 1 < d.length - 1 && d[k + 1].x < cx) k++
+			const t = (cx - d[k].x) / (d[k + 1].x - d[k].x)
+			list.push({ x: x, y: d[k].y + (d[k + 1].y - d[k].y) * t } as FillCol)
+		}
+		return list
+	})
+	// 最新价气泡：放在最后一个点左上方，不超出绘图区
+	const lastPriceText = computed((): string => {
+		const ps = points.value
+		return ps.length > 0 ? ps[ps.length - 1].price.toFixed(2) : ''
+	})
+	const tipLeft = computed((): number => {
+		const d = dots.value
+		return d.length > 0 ? Math.max(0, Math.min(PLOT_W - 120, d[d.length - 1].x - 120)) : 0
+	})
+	const tipTop = computed((): number => {
+		const d = dots.value
+		return d.length > 0 ? Math.max(0, d[d.length - 1].y - 80) : 0
+	})
+
+</script>
+
+<style lang="scss">
+	.chart { margin-top: 24rpx; padding: 24rpx; border-radius: 16rpx; background-color: $v3-tile-bg; }
+	.chart-sum { flex-direction: row; justify-content: space-between; }
+	.chart-sum-text { font-size: 22rpx; color: $v2-text-2; }
+	.chart-sum-val { font-size: 22rpx; color: $v2-text; }
+	.plot-row { flex-direction: row; margin-top: 32rpx; }
+	.ylabels { width: 56rpx; height: 240rpx; }
+	.ylabel { position: absolute; left: 0; font-size: 18rpx; color: $v2-text-3; line-height: 20rpx; }
+	.plot { width: 510rpx; height: 220rpx; margin-top: 10rpx; overflow: visible; }
+	.grid-line { position: absolute; left: 0; width: 510rpx; height: 0; border-top: 1rpx dashed $v2-line; }
+	.grid-line-0 { top: 0; }
+	.grid-line-1 { top: 110rpx; }
+	.grid-line-2 { top: 220rpx; }
+	.fill-col { position: absolute; width: 8rpx; background-image: linear-gradient(to bottom, $v4-chart-fill, $v4-chart-fill-end); }
+	.seg { position: absolute; height: 4rpx; border-radius: 2rpx; background-color: $v3-down; }
+	.dot { position: absolute; width: 14rpx; height: 14rpx; border-radius: 7rpx; background-color: $v2-card; border: 3rpx solid $v3-down; }
+	.dot-last { width: 18rpx; height: 18rpx; border-radius: 9rpx; }
+	.tip { position: absolute; width: 120rpx; padding: 6rpx 10rpx; border-radius: 8rpx; background-color: $v2-dark; }
+	.tip-price { font-size: 20rpx; color: $color-white; font-weight: 700; }
+	.tip-sub { font-size: 16rpx; color: $color-white-60; }
+	.xlabels { width: 550rpx; height: 26rpx; margin-top: 10rpx; margin-left: 36rpx; overflow: visible; }
+	.xlabel { position: absolute; top: 0; width: 72rpx; font-size: 18rpx; line-height: 24rpx; color: $v2-text-2; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.xlabel-last { color: $v2-text; font-weight: 700; }
+	.chart-empty { padding: 80rpx 0; font-size: $font-sm; color: $v2-text-3; text-align: center; }
+
+</style>

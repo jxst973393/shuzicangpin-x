@@ -2,7 +2,8 @@
 	<!-- 售后进度（design/figma/v4 订单与售后-18 换货、22 退货退款、26 退款）：浅金渐变头部「xx 申请已提交」+ 等待处理标签；
 	     步骤条（提交申请 → 商家处理 → 寄回藏品 → 退款到账 / 换新发出；仅退款没有寄回步骤）；申请信息；底部提示；返回订单 / 查看申请资料
 	     后端暂无售后进度接口：申请提交成功后带参数进入，显示本次提交的信息；参数 type（refund / return / exchange）、qty、amount、reason、orderId -->
-	<view class="page" :style="{ paddingBottom: (bottomPad + 120) + 'px' }">
+	<view class="page" :style="{ paddingBottom: (bottomPad + rpx(116)) + 'px' }">
+		<view class="glow" />
 		<page-nav title="售后进度" :warm="true" />
 		<view class="head">
 			<view class="head-line">
@@ -23,6 +24,16 @@
 			</view>
 		</view>
 
+		<view v-if="original != null" class="card">
+			<text class="card-title">原订单商品</text>
+			<view class="order-goods">
+				<image v-if="originalImage != ''" class="order-cover" :src="originalImage" mode="aspectFill" />
+				<view class="order-info">
+					<text v-if="originalName != ''" class="row-value">{{ originalName }}</text>
+					<text v-if="originalNumber != ''" class="order-number">{{ originalNumber }}</text>
+				</view>
+			</view>
+		</view>
 		<view class="card">
 			<text class="card-title">申请信息</text>
 			<view class="row"><text class="row-label">申请类型</text><text class="row-value">{{ typeName }}</text></view>
@@ -39,6 +50,8 @@
 </template>
 
 <script setup lang="uts">
+	import { ShopOrder } from '@/types/index.uts'
+	import { getShopOrder } from '@/api/shop.uts'
 	import { SAFE_BOTTOM, rpx } from '@/utils/device.uts'
 
 	const bottomPad = SAFE_BOTTOM + rpx(16)
@@ -46,6 +59,10 @@
 	const qty = ref('1')
 	const amount = ref('')
 	const reason = ref('')
+	const original = ref<ShopOrder | null>(null)
+	const originalName = computed((): string => original.value?.name ?? '')
+	const originalImage = computed((): string => original.value?.image ?? '')
+	const originalNumber = computed((): string => original.value?.orderNo ?? '')
 	let orderId = ''
 	// 当前仅能确认申请已提交。
 	const current = 0
@@ -64,24 +81,38 @@
 		else uni.navigateBack({})
 	}
 	const toShopOrders = () => { uni.redirectTo({ url: '/pages/order/list?tab=aftersale' }) }
+	// 原订单卡片只展示订单查询的返回值。
+	async function loadOriginal(): Promise<void> {
+		if (orderId == '') return
+		try {
+			const detail = await getShopOrder(orderId)
+			if (detail.id == orderId || detail.orderNo == orderId) original.value = detail
+		} catch (e) {}
+	}
 	onLoad((options: OnLoadOptions) => {
 		type.value = options['type'] ?? 'refund'
 		qty.value = options['qty'] ?? '1'
 		amount.value = options['amount'] ?? ''
 		reason.value = decodeURIComponent(options['reason'] ?? '')
-		orderId = options['orderId'] ?? ''
+		orderId = decodeURIComponent(options['orderId'] ?? '')
+		loadOriginal()
 	})
 </script>
 
 <style lang="scss">
-	.page { flex: 1; background-image: linear-gradient(to bottom, $v3-wallet-bg, $v2-bg); }
-	.head { padding: 16rpx 32rpx 8rpx; }
+	.page { flex: 1; background-color: $v4-home-bg; }
+	.glow { position: absolute; top: 0; left: 0; right: 0; height: 600rpx; background-image: linear-gradient(to bottom, #FDECD3, $v4-home-bg); }
+	.head { padding: 24rpx 40rpx 16rpx; }
 	.head-line { flex-direction: row; align-items: center; }
-	.head-title { font-size: 40rpx; font-weight: 700; color: $v2-text; }
-	.badge { margin-left: 12rpx; padding: 2rpx 12rpx; border-radius: 6rpx; border: 1rpx solid $v2-gold; }
-	.badge-text { font-size: 20rpx; color: $v2-gold; }
-	.head-sub { margin-top: 10rpx; font-size: 24rpx; color: $v2-text-2; }
-	.card { margin: 20rpx 24rpx 0; padding: 28rpx; border-radius: $v2-radius-lg; background-color: $v2-card; }
+	.head-title { font-size: 40rpx; line-height: 56rpx; font-weight: 500; color: $v3-navy; }
+	.badge { margin-left: 16rpx; padding: 4rpx 12rpx; border-radius: 6rpx; border: 1rpx solid #F3AD57; background-color: #FFFAF1; }
+	.badge-text { font-size: 20rpx; color: #A75C18; }
+	.head-sub { margin-top: 8rpx; font-size: 24rpx; line-height: 34rpx; color: $v2-text-2; }
+	.order-goods { flex-direction: row; align-items: center; margin-top: 16rpx; }
+	.order-cover { width: 160rpx; height: 160rpx; margin-right: 24rpx; border-radius: 16rpx; }
+	.order-info { flex: 1; }
+	.order-number { margin-top: 8rpx; font-size: 24rpx; color: $v2-text-3; }
+	.card { margin: 24rpx 32rpx 0; padding: 32rpx; border-radius: 24rpx; background-color: $v2-card; }
 	.steps { flex-direction: row; padding: 32rpx 12rpx; }
 	.step { flex: 1; align-items: center; }
 	.step-top { flex-direction: row; align-items: center; align-self: stretch; }
@@ -95,14 +126,14 @@
 	.step-num-on { color: $color-white; }
 	.step-label { margin-top: 12rpx; font-size: 20rpx; color: $v2-text-3; }
 	.step-label-on { color: $v2-text; font-weight: 700; }
-	.card-title { font-size: 30rpx; font-weight: 700; color: $v2-text; margin-bottom: 8rpx; }
+	.card-title { font-size: 32rpx; line-height: 44rpx; font-weight: 500; color: $v3-navy; margin-bottom: 8rpx; }
 	.row { flex-direction: row; justify-content: space-between; align-items: center; height: 60rpx; }
 	.row-label { font-size: 24rpx; color: $v2-text-2; }
-	.row-value { font-size: 24rpx; color: $v2-text; }
-	.bottom { position: fixed; left: 0; right: 0; bottom: 0; flex-direction: row; padding: 20rpx 24rpx 0; background-color: $v2-card; border-top: 1rpx solid $v2-line; }
+	.row-value { font-size: 26rpx; color: $v3-navy; }
+	.bottom { position: fixed; left: 0; right: 0; bottom: 0; flex-direction: row; padding: 20rpx 32rpx 0; background-color: $v2-card; border-top: 2rpx solid #F3F4F6; }
 	.btn { flex: 1; height: 88rpx; border-radius: $radius-pill; align-items: center; justify-content: center; }
-	.btn-light { margin-right: 20rpx; background-color: $v2-card; border: 1rpx solid $v2-line; }
+	.btn-light { margin-right: 24rpx; background-color: $v2-card; border: 2rpx solid #E5E7EB; }
 	.btn-dark { background-color: $v3-black; }
-	.btn-text { font-size: 30rpx; font-weight: 700; color: $color-white; }
-	.btn-text-dark { color: $v2-text; }
+	.btn-text { font-size: 32rpx; font-weight: 500; color: $color-white; }
+	.btn-text-dark { color: $v3-navy; }
 </style>

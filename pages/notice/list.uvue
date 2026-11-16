@@ -1,21 +1,19 @@
 <template>
-	<!-- 公告列表（design/figma/v4 首页与发售-01，标题「公告详情」）：白色圆角卡片：类型标签 + 标题 + 右侧封面、底部「● 发布方 · 认证发行方」+ 日期
-	     公告接口暂无类型与摘要字段，标签统一显示「平台公告」；点击进入公告正文；入口：首页头图文字卡片 -->
+	<!-- H01 公告列表：公告标题和封面、发布方和日期。点击卡片阅读正文。 -->
 	<view class="page">
-		<page-nav title="公告详情" />
+		<page-nav title="公告详情" :neutral="true" />
 		<view v-for="n in notices" :key="n.id" class="card" @click="onOpen(n)">
 			<view class="main">
 				<view class="info">
-					<view class="tag-row"><text class="tag">平台公告</text></view>
+					<view class="tag-row"><text class="tag">公告</text></view>
 					<text class="title">{{ n.title }}</text>
 				</view>
 				<image v-if="n.cover != ''" class="cover" :src="n.cover" mode="aspectFill" />
 			</view>
-			<view class="foot">
-				<view class="dot" />
-				<text class="author">{{ n.author != '' ? n.author : '花藏官方' }} · 认证发行方</text>
+			<view v-if="n.author != '' || n.publishTime != ''" class="foot">
+				<text v-if="n.author != ''" class="author">{{ n.author }}</text>
 				<view class="fill" />
-				<text class="date">{{ n.publishTime }}</text>
+				<text v-if="n.publishTime != ''" class="date">{{ n.publishTime.substring(0, 10) }}</text>
 			</view>
 		</view>
 		<list-status :status="listStatus" empty-text="暂无公告" @retry="loadNotices(false)" />
@@ -70,17 +68,16 @@
 </script>
 
 <style lang="scss">
-	.page { background-color: $v2-bg; padding-bottom: 60rpx; }
+	.page { flex: 1; background-color: $v4-home-bg; padding-bottom: 48rpx; }
 	.fill { flex: 1; }
-	.card { margin: 20rpx 24rpx 0; padding: 28rpx; border-radius: $v2-radius-lg; background-color: $v2-card; }
+	.card { margin: 24rpx 32rpx 0; padding: 32rpx; border-radius: $v2-radius-lg; background-color: $v2-card; box-shadow: $v2-shadow-card; }
 	.main { flex-direction: row; }
 	.info { flex: 1; }
 	.tag-row { flex-direction: row; }
-	.tag { padding: 2rpx 10rpx; border-radius: 4rpx; background-color: $v2-gold-bg; font-size: 18rpx; color: $v3-wallet-text; }
-	.title { margin-top: 12rpx; font-size: 28rpx; font-weight: 700; line-height: 40rpx; color: $v2-text; }
-	.cover { margin-left: 20rpx; width: 112rpx; height: 112rpx; border-radius: 12rpx; background-color: $v2-line; }
-	.foot { margin-top: 20rpx; flex-direction: row; align-items: center; }
-	.dot { width: 12rpx; height: 12rpx; border-radius: 6rpx; background-color: $v2-gold-light; margin-right: 10rpx; }
-	.author { font-size: 20rpx; color: $v2-text-3; }
-	.date { font-size: 20rpx; color: $v2-text-3; }
+	.tag { padding: 6rpx 12rpx; border-radius: 8rpx; background-color: $v2-gold-bg; font-size: 20rpx; line-height: 28rpx; color: $v3-wallet-text; }
+	.title { margin-top: 12rpx; font-size: 28rpx; font-weight: 500; line-height: 40rpx; color: $v2-text; }
+	.cover { margin-left: 24rpx; width: 144rpx; height: 144rpx; border-radius: 16rpx; background-color: $v2-line; }
+	.foot { margin-top: 20rpx; padding-top: 20rpx; border-top: 1rpx solid $v2-line; flex-direction: row; align-items: center; }
+	.author { font-size: 24rpx; line-height: 34rpx; color: $v2-text-2; }
+	.date { font-size: 28rpx; line-height: 40rpx; color: $v2-text-3; }
 </style>

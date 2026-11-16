@@ -1,16 +1,17 @@
 <template>
 	<!-- 设置行（design/设置.png、账号安全.png、隐私信息.png、通用设置.png 共用）：
 	     左侧图标（可选）+ 标题；右侧 说明文字 + 箭头，或开关（isSwitch）；last 为分组最后一行时不画分割线 -->
-	<view :class="last ? 'cell' : 'cell cell-line'" @click="onTap">
+	<view :class="['cell', last ? '' : 'cell-line', compact ? (desc != '' ? 'cell-compact cell-detail' : 'cell-compact') : '']" @click="onTap">
 		<image v-if="icon != ''" class="icon" :src="icon" mode="aspectFit" />
 		<view class="title-box">
-			<text :class="danger ? 'title title-danger' : 'title'">{{ title }}</text>
-			<text v-if="desc != ''" class="desc">{{ desc }}</text>
+			<text :class="['title', danger ? 'title-danger' : '', compact ? 'title-compact' : '']">{{ title }}</text>
+			<text v-if="desc != ''" :class="compact ? 'desc desc-compact' : 'desc'">{{ desc }}</text>
 		</view>
 		<text v-if="!isSwitch && value != ''" class="value">{{ value }}</text>
-		<text v-if="!isSwitch" class="arrow">›</text>
+		<image v-if="!isSwitch && compact" class="arrow-icon" src="/static/images/goods/icon-chevron.svg" mode="aspectFit" />
+		<text v-else-if="!isSwitch" class="arrow">›</text>
 		<!-- 开关颜色只能写在属性里（无法用 scss 变量），与 $v3-black 保持一致（v4 设计稿黑色开关） -->
-		<switch v-if="isSwitch" class="switch" :checked="checked" color="#000000" @change="onSwitch" />
+		<switch v-if="isSwitch" :class="compact ? 'switch switch-compact' : 'switch'" :checked="checked" :disabled="disabled" color="#000000" @change="onSwitch" />
 	</view>
 </template>
 
@@ -22,9 +23,11 @@
 		icon?: string // 左侧图标路径
 		isSwitch?: boolean // 是否为开关行
 		checked?: boolean // 开关状态
+		disabled?: boolean // 保存中禁用开关
 		danger?: boolean // 危险操作（如账号注销）标题标红
 		last?: boolean
-	}>(), { desc: '', value: '', icon: '', isSwitch: false, checked: false, danger: false, last: false })
+		compact?: boolean
+	}>(), { desc: '', value: '', icon: '', isSwitch: false, checked: false, disabled: false, danger: false, last: false, compact: false })
 	const emit = defineEmits<{
 		(e: 'select'): void
 		(e: 'change', v: boolean): void
@@ -49,4 +52,10 @@
 	.arrow { font-size: 30rpx; color: $v2-text-3; }
 	.switch { transform: scale(0.8); }
 	.desc { margin-top: 4rpx; font-size: 20rpx; color: $v2-text-3; }
+	.cell-compact { min-height: 102rpx; padding: 0 32rpx; }
+	.cell-detail { min-height: 128rpx; }
+	.title-compact { color: #111827; }
+	.desc-compact { font-size: 24rpx; color: #999999; }
+	.arrow-icon { width: 24rpx; height: 24rpx; }
+	.switch-compact { transform: scale(0.85); }
 </style>

@@ -8,18 +8,18 @@
 		<view class="nav" :style="{ paddingTop: statusBarHeight + 'px' }">
 			<text class="nav-title">NFC 验真</text>
 			<view class="fill" />
-			<text class="close" @click="back">✕</text>
+			<view class="close" @click="back"><image class="close-icon" src="/static/images/market/h04-close.svg" mode="aspectFit" /></view>
 		</view>
-		<view class="ring-outer">
+		<image v-if="state == 'ok'" class="nfc-illustration" src="/static/images/exchange/nfc-success.svg" mode="aspectFit" />
+		<view v-else class="ring-outer">
 			<view class="ring-inner">
 				<view class="phone-bg"><view class="phone"><view class="phone-bar" /></view></view>
 			</view>
-			<view v-if="state == 'ok'" class="ok"><text class="ok-mark">✓</text></view>
 		</view>
 		<text class="title">{{ state == 'ok' ? '标签识别成功' : (state == 'fail' ? '验真未完成' : '请将手机靠近藏品标签') }}</text>
 		<view class="match">
 			<text class="match-text">{{ state == 'ok' ? '已匹配藏品' : '待匹配藏品' }} {{ name }}</text>
-			<view v-if="serial != ''" class="serial"><text class="serial-text">⌗ {{ serial }}</text></view>
+			<view v-if="serial != ''" class="serial"><image class="serial-icon" src="/static/images/market/h04-chain.svg" mode="aspectFit" /><text class="serial-text">{{ serial }}</text></view>
 		</view>
 		<text class="sub">{{ state == 'ok' ? '可继续登记寄回资料' : hint }}</text>
 		<view class="pills">
@@ -28,7 +28,7 @@
 			<text :class="state == 'fail' ? 'pill pill-on' : 'pill'" @click="retry">未识别 · 重试</text>
 		</view>
 		<view class="fill" />
-		<view class="btns">
+		<view class="btns" :style="{ paddingBottom: bottomPad + 'px' }">
 			<view class="btn btn-light" @click="back"><text class="btn-text btn-text-dark">返回</text></view>
 			<view :class="state == 'ok' ? 'btn btn-dark' : 'btn btn-off'" @click="next"><text class="btn-text">继续寄回托管</text></view>
 		</view>
@@ -39,9 +39,10 @@
 	import { verifyCode } from '@/api/verify.uts'
 	import { MOCK_VERIFY } from '@/config/env.uts'
 	import { isNfcAvailable, startNfcRead, stopNfcRead, NfcReadResult } from '@/uni_modules/hc-nfc'
-	import { statusBarTop } from '@/utils/device.uts'
+	import { statusBarTop, SAFE_BOTTOM, rpx } from '@/utils/device.uts'
 
 	const statusBarHeight = statusBarTop()
+	const bottomPad = SAFE_BOTTOM + rpx(28)
 	let itemId = ''
 	const name = ref('')
 	const serial = ref('')
@@ -116,30 +117,31 @@
 	.page { flex: 1; background-color: $v2-card; align-items: center; }
 	.fill { flex: 1; }
 	.nav { align-self: stretch; flex-direction: row; align-items: center; height: 88rpx; padding: 0 32rpx; box-sizing: content-box; }
-	.nav-title { font-size: 30rpx; font-weight: 700; color: $v2-text; }
-	.close { font-size: 34rpx; color: $v2-text-2; }
-	.ring-outer { margin-top: 60rpx; width: 380rpx; height: 380rpx; border-radius: 190rpx; border: 2rpx solid $v2-gold-bg; align-items: center; justify-content: center; }
-	.ring-inner { width: 300rpx; height: 300rpx; border-radius: 150rpx; border: 3rpx solid $v2-gold-light; align-items: center; justify-content: center; }
-	.phone-bg { width: 210rpx; height: 210rpx; border-radius: 105rpx; background-color: $v2-gold-bg; align-items: center; justify-content: center; }
-	.phone { width: 72rpx; height: 120rpx; border-radius: 14rpx; border: 5rpx solid $v3-wallet-text; justify-content: flex-end; align-items: center; padding-bottom: 12rpx; }
-	.phone-bar { width: 22rpx; height: 5rpx; border-radius: 3rpx; background-color: $v3-wallet-text; }
-	.ok { position: absolute; right: 70rpx; top: 60rpx; width: 64rpx; height: 64rpx; border-radius: 32rpx; background-color: $v4-ok-text; border: 5rpx solid $color-white; align-items: center; justify-content: center; }
-	.ok-mark { font-size: 30rpx; font-weight: 700; color: $color-white; }
-	.title { margin-top: 48rpx; font-size: 38rpx; font-weight: 700; color: $v2-text; }
-	.match { margin-top: 20rpx; flex-direction: row; align-items: center; }
-	.match-text { font-size: 22rpx; color: $v2-text-2; }
-	.serial { margin-left: 10rpx; flex-direction: row; }
-	.serial-text { padding: 2rpx 14rpx; border-radius: $radius-pill; border: 1rpx solid $v2-gold-light; background-color: $v2-gold-bg; font-size: 20rpx; color: $v3-wallet-text; }
-	.sub { margin-top: 20rpx; font-size: 22rpx; color: $v2-text-2; }
-	.pills { margin-top: 20rpx; flex-direction: row; }
-	.pill { margin: 0 6rpx; padding: 4rpx 12rpx; border-radius: 6rpx; background-color: $v3-tile-bg; font-size: 18rpx; color: $v2-text-3; }
-	.pill-on { color: $v2-text; }
+	.nav-title { font-size: 32rpx; font-weight: 500; color: $v3-navy; }
+	.close { padding: 12rpx 0 12rpx 16rpx; }
+	.close-icon { width: 44rpx; height: 44rpx; }
+	.nfc-illustration { width: 400rpx; height: 400rpx; margin-top: 20rpx; }
+	.ring-outer { margin-top: 24rpx; width: 388rpx; height: 388rpx; border-radius: 194rpx; border: 4rpx solid #F3EBDD; align-items: center; justify-content: center; }
+	.ring-inner { width: 300rpx; height: 300rpx; border-radius: 150rpx; border: 4rpx solid #E9D7BE; align-items: center; justify-content: center; }
+	.phone-bg { width: 208rpx; height: 208rpx; border-radius: 104rpx; background-color: $v3-wallet-bg; align-items: center; justify-content: center; }
+	.phone { width: 76rpx; height: 132rpx; border-radius: 16rpx; border: 6rpx solid $v4-serial-text; justify-content: flex-end; align-items: center; padding-bottom: 10rpx; }
+	.phone-bar { width: 24rpx; height: 6rpx; border-radius: 3rpx; background-color: $v4-serial-text; }
+	.title { margin: 32rpx 32rpx 0; font-size: 40rpx; line-height: 56rpx; font-weight: 500; color: $v3-navy; text-align: center; }
+	.match { margin: 24rpx 32rpx 0; flex-direction: row; flex-wrap: wrap; justify-content: center; align-items: center; }
+	.match-text { font-size: 24rpx; color: $v2-text-2; }
+	.serial { height: 36rpx; margin-left: 20rpx; padding: 0 8rpx; flex-direction: row; align-items: center; border-radius: $radius-pill; border: 1.5rpx solid $v4-serial-border; background-color: $v4-serial-bg; }
+	.serial-icon { width: 24rpx; height: 24rpx; margin-right: 4rpx; }
+	.serial-text { font-size: 20rpx; color: $v4-serial-text; }
+	.sub { margin: 24rpx 32rpx 0; font-size: 24rpx; line-height: 34rpx; color: $v2-text-2; text-align: center; }
+	.pills { margin-top: 24rpx; flex-direction: row; }
+	.pill { margin: 0 8rpx; padding: 6rpx 12rpx; border-radius: 8rpx; background-color: $v4-home-bg; font-size: 20rpx; color: $v2-text-3; }
+	.pill-on { color: $v3-navy; }
 	.pill-ok { background-color: $v4-ok-bg; color: $v4-ok-text; }
-	.btns { align-self: stretch; flex-direction: row; padding: 20rpx 32rpx 60rpx; }
+	.btns { align-self: stretch; flex-direction: row; padding: 20rpx 32rpx 0; }
 	.btn { flex: 1; height: 88rpx; border-radius: $radius-pill; align-items: center; justify-content: center; }
-	.btn-light { margin-right: 24rpx; border: 1rpx solid $v2-line; }
+	.btn-light { margin-right: 24rpx; border: 2rpx solid #E5E7EB; }
 	.btn-dark { background-color: $v3-black; }
 	.btn-off { background-color: $v4-login-btn-off; }
-	.btn-text { font-size: 30rpx; font-weight: 700; color: $color-white; }
-	.btn-text-dark { color: $v2-text; }
+	.btn-text { font-size: 32rpx; font-weight: 500; color: $color-white; }
+	.btn-text-dark { color: $v3-navy; }
 </style>

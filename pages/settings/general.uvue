@@ -1,14 +1,14 @@
 <template>
 	<!-- 通用设置（design/figma/v4 我的-20）：清理缓存；视频自动播放、图片高清模式（开关，本机保存）；发布时自动上传视频 -->
 	<view class="page">
-		<page-nav title="通用设置" />
+		<page-nav title="通用设置" neutral />
 		<view class="group">
-			<setting-cell title="清理缓存" :value="cacheText" :last="true" @select="onClearCache" />
+			<setting-cell compact title="清理缓存" :value="cacheText" :last="true" @select="onClearCache" />
 		</view>
 		<view class="group">
-			<setting-cell title="视频自动播放" desc="移动网络下不自动播放视频" :is-switch="true" :checked="autoPlay" @change="onAutoPlay" />
-			<setting-cell title="图片高清模式" desc="Wi-Fi 下浏览原图" :is-switch="true" :checked="hdImage" @change="onHdImage" />
-			<setting-cell title="非 Wi-Fi 下发布时自动上传视频" :is-switch="true" :checked="autoUpload" :last="true" @change="onAutoUpload" />
+			<setting-cell compact title="视频自动播放" desc="移动网络下不自动播放视频" :is-switch="true" :checked="autoPlay" @change="onAutoPlay" />
+			<setting-cell compact title="图片高清模式" desc="Wi-Fi 下浏览原图" :is-switch="true" :checked="hdImage" @change="onHdImage" />
+			<setting-cell compact title="非 Wi-Fi 下发布时自动上传视频" :is-switch="true" :checked="autoUpload" :last="true" @change="onAutoUpload" />
 		</view>
 	</view>
 </template>
@@ -25,7 +25,7 @@
 	function refreshCacheSize() {
 		const info = uni.getStorageInfoSync()
 		const kb = info.currentSize
-		cacheText.value = kb >= 1024 ? `${(kb / 1024).toFixed(1)}M` : `${kb}K`
+		cacheText.value = kb >= 1024 ? `${(kb / 1024).toFixed(1)} MB` : `${kb} KB`
 	}
 
 	// 清理缓存：清除除登录信息、偏好设置、密码记录以外的本地缓存
@@ -67,6 +67,6 @@
 </script>
 
 <style lang="scss">
-	.page { background-color: $v2-bg; }
-	.group { margin: 20rpx 24rpx 0; background-color: $v2-card; border-radius: $v2-radius-lg; }
+	.page { flex: 1; background-color: $v4-home-bg; }
+	.group { margin: 24rpx 32rpx 0; background-color: $v2-card; border-radius: 24rpx; overflow: hidden; }
 </style>

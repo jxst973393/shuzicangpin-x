@@ -5,7 +5,7 @@
 	<view class="page">
 		<view class="nav" :style="{ paddingTop: statusBarHeight + 'px' }">
 			<view class="nav-bar">
-				<view class="back" @click="back"><image class="back-img" src="/static/images/common/icon-back-white.png" mode="aspectFit" /></view>
+				<view class="back" @click="back"><image class="back-img" src="/static/images/collection/u08-back.svg" mode="aspectFit" /></view>
 				<text class="nav-title">{{ detail?.itemName ?? '' }}</text>
 			</view>
 		</view>
@@ -16,39 +16,44 @@
 
 		<view v-else>
 			<!-- 展台 -->
-			<view class="stage" :style="{ paddingTop: (statusBarHeight + 50) + 'px' }">
+			<view class="stage" :style="{ paddingTop: (statusBarHeight + 50) + 'px', height: stageHeight + 'px' }">
+				<image class="spotlight" src="/static/images/collection/u08-spotlight.png" mode="scaleToFill" />
+				<image class="particles" src="/static/images/collection/u08-particles.svg" mode="scaleToFill" />
+				<image class="glow" src="/static/images/collection/u08-glow.png" mode="scaleToFill" />
+				<image class="stage-shadow" src="/static/images/collection/u08-shadow.png" mode="scaleToFill" />
 				<view class="chips">
-					<text class="chip">{{ d.displaySerial }}</text>
+					<view v-if="d.displaySerial != ''" class="serial"><image class="serial-icon" src="/static/images/market/h04-chain.svg" mode="aspectFit" /><text class="chip">{{ d.displaySerial }}</text></view>
 					<text :class="d.status == 1 ? 'state-tag' : 'state-tag state-tag-warn'">{{ statusText }}</text>
 				</view>
 
-				<!-- 右上：藏品故事入口（滚动到下方故事块） -->
-				<view class="story-entry" :style="{ top: (statusBarHeight + 56) + 'px' }" @click="toStory">
+				<!-- 左侧藏品故事入口 -->
+				<view class="story-entry" :style="{ top: (statusBarHeight + 110) + 'px' }" @click="toStory">
 					<image class="story-thumb" :src="d.cover" mode="aspectFill" />
-					<text class="story-entry-text">藏品故事</text>
+					<text class="story-entry-text">藏品故事 ›</text>
 				</view>
 				<image class="item-img" :src="d.cover" mode="aspectFit" @click="previewCover" />
 				<view class="bottom-info">
 					<text v-if="d.holdTime != ''" class="hold">获得于 {{ d.holdTime.substring(0, 10) }}</text>
-					<text class="view-title" @click="previewCover">藏 品 鉴 赏</text>
+					<text class="view-title" @click="previewCover">藏品鉴赏</text>
+					<image class="ornament" src="/static/images/collection/u08-ornament.svg" mode="scaleToFill" />
 					<text class="view-sub" @click="previewCover">点击藏品 · 查看器身细节</text>
 				</view>
 				<!-- 右侧操作 -->
 				<view class="actions">
 					<view class="action" @click="onTransfer">
-						<view class="action-circle"><image class="action-icon" src="/static/images/collection/icon-transfer.png" mode="aspectFit" /></view>
+						<view class="action-circle"><image class="action-icon" src="/static/images/collection/u08-transfer.svg" mode="aspectFit" /></view>
 						<text class="action-label">转赠</text>
 					</view>
 					<view class="action" @click="share">
-						<view class="action-circle"><image class="action-icon" src="/static/images/collection/icon-share.png" mode="aspectFit" /></view>
+						<view class="action-circle"><image class="action-icon" src="/static/images/collection/u08-share.svg" mode="aspectFit" /></view>
 						<text class="action-label">分享</text>
 					</view>
 					<view class="action" @click="onExchange">
-						<view class="action-circle"><image class="action-icon" src="/static/images/collection/icon-exchange.png" mode="aspectFit" /></view>
+						<view class="action-circle"><image class="action-icon" src="/static/images/collection/u08-exchange.svg" mode="aspectFit" /></view>
 						<text class="action-label">兑换</text>
 					</view>
 					<view class="action" @click="onConsign">
-						<view class="action-circle"><image class="action-icon" src="/static/images/collection/icon-consign.png" mode="aspectFit" /></view>
+						<view class="action-circle"><image class="action-icon" src="/static/images/collection/u08-consign.svg" mode="aspectFit" /></view>
 						<text class="action-label">寄售</text>
 					</view>
 					<view v-if="d.canOpen" class="action" @click="onOpen">
@@ -59,7 +64,7 @@
 			</view>
 
 			<!-- 藏品故事 -->
-			<view id="story" class="block">
+			<view class="block">
 				<text class="block-title">藏品故事</text>
 				<rich-text v-if="d.description.includes('<')" class="story" :nodes="d.description"></rich-text>
 				<!-- 后台把故事配成图片链接时显示图片 -->
@@ -72,17 +77,17 @@
 			<!-- 持有信息 -->
 			<view class="block">
 				<text class="block-title">持有信息</text>
-				<view class="row"><text class="row-label">获取方式</text><text class="row-value">{{ obtainText }}</text></view>
+				<view v-if="obtainText != ''" class="row"><text class="row-label">获取方式</text><text class="row-value">{{ obtainText }}</text></view>
 				<view v-if="d.costPrice != ''" class="row"><text class="row-label">购入价格</text><text class="row-value">¥{{ d.costPrice }}</text></view>
-				<view class="row"><text class="row-label">发行量</text><text class="row-value">{{ d.totalSupply }} 份</text></view>
+				<view v-if="d.totalSupply > 0" class="row"><text class="row-label">发行量</text><text class="row-value">{{ d.totalSupply }} 份</text></view>
 				<view v-if="d.creatorName != ''" class="row"><text class="row-label">创作方</text><text class="row-value">{{ d.creatorName }}</text></view>
 				<view v-if="d.publisherName != ''" class="row"><text class="row-label">发行方</text><text class="row-value">{{ d.publisherName }}</text></view>
 			</view>
 
 			<!-- 链上信息：可复制 -->
-			<view class="block">
+			<view v-if="d.chainState == 1 || d.chainState == 2 || chainRows.length > 0" class="block">
 				<text class="block-title">链上信息</text>
-				<view class="row"><text class="row-label">上链状态</text><text class="row-value">{{ d.chainState == 2 ? '已上链' : '上链中' }}</text></view>
+				<view v-if="d.chainState == 1 || d.chainState == 2" class="row"><text class="row-label">上链状态</text><text class="row-value">{{ d.chainState == 2 ? '已上链' : '上链中' }}</text></view>
 				<view v-for="r in chainRows" :key="r.label" class="row" @click="copy(r.value, r.label)">
 					<text class="row-label">{{ r.label }}</text>
 					<text class="row-value row-value-mono">{{ shorten(r.value) }}</text>
@@ -107,12 +112,13 @@
 	import { openShop } from '@/utils/shop.uts'
 	import { FEATURE_MARKET } from '@/config/env.uts'
 	import { errorMessage } from '@/utils/validate.uts'
-	import { statusBarTop } from '@/utils/device.uts'
+	import { rpx, statusBarTop } from '@/utils/device.uts'
 
 	// 链上信息行
 	type ChainRow = { label: string, value: string }
 
 	const statusBarHeight = statusBarTop()
+	const stageHeight = rpx(1556)
 	let itemId = ''
 	const detail = ref<OwnedItemDetail | null>(null)
 	// 模板用的非空数据（detail 为空时用空值占位，避免模板里强制解包 detail! 在 iOS 崩溃）
@@ -153,7 +159,7 @@
 	}
 
 	// 滚动到下方「藏品故事」块
-	const toStory = () => { uni.pageScrollTo({ selector: '#story', duration: 300 }) }
+	const toStory = () => { uni.pageScrollTo({ scrollTop: stageHeight - statusBarHeight - rpx(88), duration: 300 }) }
 
 	// 大图预览
 	const previewCover = () => {
@@ -275,33 +281,38 @@
 	.nav { position: fixed; top: 0; left: 0; right: 0; z-index: 90; }
 	.nav-bar { flex-direction: row; align-items: center; height: 88rpx; }
 	.back { width: 88rpx; height: 88rpx; align-items: center; justify-content: center; }
-	.back-img { width: 30rpx; height: 42rpx; }
-	.nav-title { flex: 1; text-align: center; padding-right: 88rpx; font-size: 36rpx; font-weight: 700; color: $v2-gold-light; letter-spacing: 4rpx; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.back-img { width: 36rpx; height: 36rpx; }
+	.nav-title { flex: 1; text-align: center; padding-right: 88rpx; font-family: 'Songti SC'; font-size: 44rpx; font-weight: 600; color: #f1d8ad; letter-spacing: 2rpx; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 	.state { align-items: center; }
 	.state-text { font-size: $font-base; color: $v2-text-3; }
 
 	/* 展台 */
-	.stage { height: 1500rpx; padding-left: 0; background-image: linear-gradient(to bottom, $v3-stage-top, $v3-stage-bottom); }
-	.chips { margin-top: 4rpx; flex-direction: row; align-items: center; justify-content: center; }
-	.chip { padding: 4rpx 14rpx; border-radius: 6rpx; border: 1rpx solid $v3-stage-line; font-size: 24rpx; color: $color-white; }
-	.state-tag { margin-left: 16rpx; padding: 4rpx 14rpx; border-radius: 6rpx; border: 1rpx solid $v3-stage-green; font-size: 24rpx; color: $v3-stage-green; }
-	.state-tag-warn { border-color: $color-detail-phase-active; color: $color-detail-phase-active; }
-	.hold-box { margin-top: 16rpx; flex-direction: row; }
-	.hold { font-size: 22rpx; color: $v2-white-80; }
-	.story-entry { position: absolute; left: 24rpx; top: 0; padding: 10rpx; border-radius: $v2-radius-card; background-color: $v3-stage-btn; border: 1rpx solid $v3-stage-line; align-items: center; }
-	.story-thumb { width: 96rpx; height: 72rpx; border-radius: 8rpx; }
-	.story-entry-text { margin-top: 8rpx; font-size: 22rpx; color: $color-white; }
-	.bottom-info { position: absolute; left: 0; right: 0; bottom: 60rpx; align-items: center; }
-	.view-title { margin-top: 24rpx; font-size: 34rpx; color: $v2-gold-light; letter-spacing: 6rpx; }
-	.view-sub { margin-top: 16rpx; font-size: 30rpx; color: $v2-gold-light; }
-	.tip-text { font-size: 26rpx; color: $color-white; }
-	.item-img { position: absolute; left: 60rpx; top: 480rpx; width: 520rpx; height: 520rpx; }
-	.actions { position: absolute; right: 24rpx; top: 360rpx; }
-	.action { align-items: center; margin-bottom: 32rpx; }
-	.action-circle { width: 80rpx; height: 80rpx; border-radius: 40rpx; align-items: center; justify-content: center; }
-	.action-icon { width: 46rpx; height: 46rpx; }
+	.stage { overflow: hidden; background-image: linear-gradient(to bottom, #1c1714, #110e0c 55%, #080706); }
+	.spotlight { position: absolute; top: 0; left: 0; width: 750rpx; height: 1352rpx; }
+	.particles { position: absolute; left: 0; top: 0; width: 750rpx; height: 1624rpx; }
+	.glow { position: absolute; left: 74rpx; top: 520rpx; width: 600rpx; height: 600rpx; }
+	.stage-shadow { position: absolute; left: 137rpx; top: 1104rpx; width: 476rpx; height: 108rpx; }
+	.chips { flex-direction: column; align-items: center; }
+	.serial { flex-direction: row; align-items: center; padding: 4rpx 12rpx; border-radius: 20rpx; background-color: #fff7e9; }
+	.serial-icon { width: 22rpx; height: 22rpx; margin-right: 4rpx; }
+	.chip { font-size: 20rpx; color: #66382b; }
+	.state-tag { margin-top: 8rpx; padding: 4rpx 14rpx; border-radius: 20rpx; border: 1rpx solid #79664d; font-size: 20rpx; color: #d4b483; }
+	.state-tag-warn { border-color: #b38947; color: #f1d8ad; }
+	.hold { font-size: 24rpx; color: #c9ad81; }
+	.story-entry { position: absolute; left: 32rpx; top: 0; align-items: center; }
+	.story-thumb { width: 128rpx; height: 128rpx; border: 1rpx solid #8d7556; border-radius: 20rpx; }
+	.story-entry-text { margin-top: 8rpx; font-size: 22rpx; color: #d4b483; }
+	.bottom-info { position: absolute; left: 0; right: 0; bottom: 116rpx; align-items: center; }
+	.view-title { margin-top: 48rpx; font-family: 'Songti SC'; font-size: 36rpx; color: #f1d8ad; letter-spacing: 6rpx; }
+	.ornament { width: 480rpx; height: 18rpx; margin-top: 12rpx; }
+	.view-sub { margin-top: 18rpx; font-family: 'Songti SC'; font-size: 38rpx; color: #f1d8ad; }
+	.item-img { position: absolute; left: 118rpx; top: 586rpx; width: 514rpx; height: 500rpx; border-radius: 24rpx; }
+	.actions { position: absolute; right: 32rpx; top: 300rpx; }
+	.action { align-items: center; margin-bottom: 30rpx; }
+	.action-circle { width: 64rpx; height: 64rpx; border-radius: 32rpx; border: 1rpx solid #655b53; background-color: #27221f; align-items: center; justify-content: center; }
+	.action-icon { width: 38rpx; height: 38rpx; }
 	.action-text-icon { font-size: $font-md; color: $color-white; }
-	.action-label { margin-top: 8rpx; font-size: 24rpx; color: $color-white; }
+	.action-label { margin-top: 8rpx; font-size: 22rpx; color: $color-white; }
 
 	/* 信息块 */
 	.block { margin: 24rpx 24rpx 0; padding: 32rpx 32rpx 12rpx; background-color: $v2-card; border-radius: $v2-radius-lg; }

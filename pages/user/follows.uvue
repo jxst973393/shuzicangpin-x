@@ -2,19 +2,21 @@
 	<!-- 我的关注 / 我的粉丝（无单独设计稿，行样式同社区作者行）：Tab 切换；可关注 / 取消关注；点头像进主页
 	     接口：/api/user/follow/my-follows、my-followers（真实接口）；参数 type = follows | followers；入口：个人主页「关注 / 粉丝」 -->
 	<view class="page">
-		<page-nav title="关注与粉丝" />
+		<page-nav title="关注与粉丝" :neutral="true" />
 		<view class="tabs"><tab-switch :tabs="tabs" v-model="type" :center="true" @change="onTab" /></view>
-		<view v-for="u in list" :key="u.id" class="row" @click="toUser(u)">
-			<image class="avatar" :src="u.avatar" mode="aspectFill" />
-			<view class="info">
-				<view class="name-line">
-					<text class="name">{{ u.nickname }}</text>
-					<text v-if="u.verified" class="tag">已实名</text>
+		<view v-if="list.length > 0" class="list-card">
+			<view v-for="(u, i) in list" :key="u.id" :class="i + 1 == list.length ? 'row row-last' : 'row'" @click="toUser(u)">
+				<image class="avatar" :src="u.avatar != '' ? u.avatar : '/static/images/common/avatar-default.png'" mode="aspectFill" />
+				<view class="info">
+					<view class="name-line">
+						<text class="name">{{ u.nickname }}</text>
+						<text v-if="u.verified" class="tag">已实名</text>
+					</view>
+					<text class="sub">粉丝 {{ u.followerCount }}</text>
 				</view>
-				<text class="sub">粉丝 {{ u.followerCount }}</text>
-			</view>
-			<view :class="u.followed ? 'btn btn-off' : 'btn'" @click.stop="onFollow(u)">
-				<text :class="u.followed ? 'btn-text btn-text-off' : 'btn-text'">{{ u.followed ? (type == 'followers' ? '互相关注' : '已关注') : (type == 'followers' ? '回关' : '关注') }}</text>
+				<view :class="u.followed ? 'btn btn-off' : 'btn'" @click.stop="onFollow(u)">
+					<text :class="u.followed ? 'btn-text btn-text-off' : 'btn-text'">{{ u.followed ? (type == 'followers' ? '互相关注' : '已关注') : (type == 'followers' ? '回关' : '关注') }}</text>
+				</view>
 			</view>
 		</view>
 		<list-status :status="listStatus" :empty-text="type == 'follows' ? '还没有关注任何人' : '还没有粉丝'" @retry="load(false)" />
@@ -84,17 +86,19 @@
 </script>
 
 <style lang="scss">
-	.page { flex: 1; background-color: $v2-card; padding-bottom: 40rpx; }
-	.tabs { padding: 0 18rpx; }
-	.row { flex-direction: row; align-items: center; margin: 0 24rpx; padding: 24rpx 0; border-bottom: 1rpx solid $v3-tile-bg; }
-	.avatar { width: 88rpx; height: 88rpx; border-radius: 44rpx; }
+	.page { flex: 1; background-color: $v4-home-bg; padding-bottom: 40rpx; }
+	.tabs { padding: 0 32rpx; background-color: $v2-card; }
+	.list-card { margin: 20rpx 32rpx 0; padding: 0 24rpx; border-radius: 24rpx; background-color: $v2-card; }
+	.row { flex-direction: row; align-items: center; padding: 24rpx 0; border-bottom: 1rpx solid $v2-line; }
+	.row-last { border-bottom-width: 0; }
+	.avatar { width: 72rpx; height: 72rpx; border-radius: 36rpx; background-color: $v3-tile-bg; }
 	.info { flex: 1; margin-left: 20rpx; }
 	.name-line { flex-direction: row; align-items: center; }
-	.name { font-size: $font-base; color: $v2-text; font-weight: 500; }
+	.name { flex-shrink: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 28rpx; color: $v2-text; font-weight: 500; }
 	.tag { margin-left: 10rpx; padding: 2rpx 10rpx; border-radius: 4rpx; background-color: $color-verified-bg; font-size: 20rpx; color: $color-verified; }
 	.sub { margin-top: 6rpx; font-size: 22rpx; color: $v2-text-3; }
-	.btn { height: 56rpx; padding: 0 26rpx; border-radius: $radius-pill; background-color: $color-follow; align-items: center; justify-content: center; }
-	.btn-off { background-color: $v3-tile-bg; }
-	.btn-text { font-size: $font-sm; color: $color-white; }
-	.btn-text-off { color: $v2-text-3; }
+	.btn { flex-shrink: 0; height: 56rpx; margin-left: 12rpx; padding: 0 24rpx; border-radius: $radius-pill; border: 1rpx solid $v2-line; background-color: $v2-card; align-items: center; justify-content: center; }
+	.btn-off { background-color: $v3-tile-bg; border-color: $v3-tile-bg; }
+	.btn-text { font-size: 24rpx; color: $v2-text; white-space: nowrap; }
+	.btn-text-off { color: $v2-text-2; }
 </style>

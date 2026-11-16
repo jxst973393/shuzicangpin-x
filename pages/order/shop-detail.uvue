@@ -1,40 +1,56 @@
 <template>
 	<!-- 实物订单详情（design/figma/v4 订单与售后-09 / 10 / 13 / 17：浅金渐变头部 大号状态 + 说明；前版 design/订单详情.png 待付款、订单详情01.png 待发货、订单详情02/002.png 寄存、订单详情0001/0002.png 交易完成）：
-	     标题为订单状态；顶部卡片：收货地址（可修改）/ 待发货的发货预计（详情 → 物流）/ 文脉兑换的「寄存」；
+	     标题为订单状态；顶部卡片：收货地址（可修改）/ 待收货的物流入口/ 文脉兑换的「寄存」；
 	     店铺卡：商家 + 时间 + 状态、商品（编号 / 规格、共 N 件）、卡内按钮；金额：商品总价、订单运费、需付款 / 实付款；
 	     订单信息：订单编号（复制）、物流信息、收货人、支付方式、下单 / 付款 / 发货 / 成交时间；
 	     底部：待付款 取消订单 + 去支付 倒计时；待发货 修改地址 + 催发货；寄存 提货；待收货 查看物流 + 确认收货；已完成 删除订单 + 联系商家
 	     数据见 api/shop.uts（MOCK_SHOP 时为内存订单：支付为模拟支付，待发货另有「模拟发货」便于测完流程）。参数 id -->
-	<view class="page" :style="{ paddingBottom: (bottomPad + 120) + 'px' }">
-		<page-nav title="订单详情" :warm="true" />
+	<view class="page" :style="{ paddingBottom: (bottomPad + rpx(116)) + 'px' }">
+		<view class="glow" />
+		<page-nav title="订单详情" :warm="true" :transparent="!navSolid" />
 		<view v-if="order == null" class="state" @click="load"><text class="state-text">{{ loadError ? '加载失败，点击重试' : '加载中…' }}</text></view>
 		<view v-else>
 			<!-- 状态头部：大号状态 + 说明（待付款倒计时红字） -->
 			<view class="status-head">
 				<text class="status-title">{{ pageTitle }}</text>
-				<text :class="ov.status == 'unpaid' ? 'status-sub status-sub-red' : 'status-sub'">{{ statusDesc }}</text>
+				<text v-if="statusDesc != ''" :class="ov.status == 'unpaid' ? 'status-sub status-sub-red' : 'status-sub'">{{ statusDesc }}</text>
 			</view>
 			<!-- 顶部卡片 -->
 			<view class="card">
 				<template v-if="isDeposit">
-					<view class="line-head"><view class="dot" /><text class="head-title">寄存</text></view>
-					<text class="head-sub head-sub-indent">商品默认寄存在平台，需要时点击「提货」发货到家</text>
+					<view v-if="ov.status == 'unreceived'" class="line-head" @click="toLogistics">
+						<view class="head-icon"><image class="head-glyph" src="/static/images/order/detail-truck.svg" mode="aspectFit" /></view>
+						<view class="flex">
+							<text class="head-title">寄存提货 · 已发货</text>
+							<text v-if="ov.shipTime != ''" class="head-sub">{{ ov.shipTime }}</text>
+						</view>
+						<text class="head-op">查看物流</text><image class="head-arrow" src="/static/images/order/detail-light-arrow.svg" mode="aspectFit" />
+					</view>
+					<view v-else class="line-head">
+						<view class="head-icon"><image class="head-glyph" src="/static/images/order/detail-seal.svg" mode="aspectFit" /></view>
+						<view class="flex">
+							<text class="head-title">寄存 · 平台保管</text>
+							<text class="head-sub">{{ ov.status == 'unpaid' ? '付款后入库，无需收货地址' : '出库时按实际提货流程填写收货信息' }}</text>
+						</view>
+					</view>
 				</template>
 				<template v-else>
-					<view v-if="ov.status == 'unshipped' || ov.status == 'unreceived'" class="line-head line-gap" @click="toLogistics">
-						<view class="dot" />
-						<text class="head-title">{{ ov.status == 'unshipped' ? '预计 1–3 天内发货，' : '商品已发出，' }}</text>
-						<text class="head-green">{{ ov.status == 'unshipped' ? '发货后 2–3 天送达' : '请注意查收' }}</text>
-						<view class="flex" />
-						<text class="head-op">详情 ›</text>
+					<view v-if="ov.status == 'unreceived' || (ov.status == 'done' && ov.shipTime != '')" class="line-head line-gap" @click="toLogistics">
+						<view class="head-icon"><image class="head-glyph" src="/static/images/order/detail-truck.svg" mode="aspectFit" /></view>
+						<view class="flex">
+							<text class="head-title">商品已发出</text>
+							<text v-if="ov.shipTime != ''" class="head-sub">{{ ov.shipTime }}</text>
+						</view>
+						<text class="head-op">查看物流</text><image class="head-arrow" src="/static/images/order/detail-light-arrow.svg" mode="aspectFit" />
 					</view>
 					<view class="line-head" @click="changeAddress">
-						<view class="dot" />
+						<view class="head-icon"><image class="head-glyph" src="/static/images/order/detail-location.svg" mode="aspectFit" /></view>
 						<view class="flex">
-							<text class="head-title">{{ ov.address != '' ? ov.address : '请选择收货地址' }}</text>
-							<text class="head-sub">{{ ov.receiver }}</text>
+							<text class="head-title">{{ receiverText != '' ? receiverText : (ov.address != '' ? ov.address : (canEditAddress ? '请选择收货地址' : '收货地址')) }}</text>
+							<text v-if="ov.receiver != '' && ov.address != ''" class="head-sub">{{ ov.address }}</text>
 						</view>
-						<text v-if="canEditAddress" class="head-op">修改 ›</text>
+						<text v-if="canEditAddress" class="head-op">修改</text>
+						<image v-if="canEditAddress" class="head-arrow" src="/static/images/order/detail-light-arrow.svg" mode="aspectFit" />
 					</view>
 				</template>
 			</view>
@@ -42,40 +58,45 @@
 			<!-- 店铺 + 商品 + 金额 -->
 			<view class="card">
 				<view class="shop">
-					<text class="shop-name">花藏官方</text>
+					<text class="shop-name">{{ isDeposit ? '文脉兑换' : '花藏商城' }}</text>
 					<view class="flex" />
-					<text v-if="ov.status == 'unpaid'" class="shop-time">{{ ov.createTime.substring(11, 16) }}</text>
-					<text class="shop-status">{{ ov.statusText }}</text>
+					<text :class="ov.status == 'unpaid' ? 'shop-status shop-status-unpaid' : (ov.status == 'done' ? 'shop-status shop-status-done' : 'shop-status')">{{ isDeposit ? '寄存' : '邮寄' }} · {{ shopStatusForDisplay(ov.status, ov.statusText) }}</text>
 				</view>
 				<view class="goods">
 					<image class="img" :src="ov.image" mode="aspectFill" />
 					<view class="goods-info">
 						<view class="goods-line">
 							<text class="name">{{ ov.name }}</text>
-							<text class="price">{{ unit }}{{ ov.price }}</text>
+							<text v-if="ov.price != ''" class="price">{{ unit }}{{ ov.price }}</text>
 						</view>
-						<text class="sub">{{ ov.spec }}</text>
-						<text class="sub">共{{ ov.quantity }}件</text>
-						<view class="chips">
-							<text v-if="ov.status == 'unpaid'" class="chip chip-red" @click="onPay">去支付</text>
-							<text v-if="ov.status == 'unshipped' && !isDeposit" class="chip" @click="onCancelPaid">取消订单</text>
-							<text v-if="ov.status == 'unshipped' || ov.status == 'unreceived'" class="chip chip-red" @click="contact">联系商家</text>
-							<text v-if="ov.status == 'done'" class="chip chip-red" @click="toAftersale">申请售后</text>
+						<text v-if="ov.spec != ''" class="sub">{{ ov.spec }}</text>
+						<view class="goods-line goods-meta">
+							<text class="sub">共{{ ov.quantity }}件</text>
+							<text :class="isDeposit ? 'delivery delivery-gold' : 'delivery'">{{ isDeposit ? '寄存' : '邮寄' }}</text>
 						</view>
 					</view>
 				</view>
-				<view class="row"><text class="label">商品总价</text><text class="value-dark">{{ unit }}{{ goodsTotal }}</text></view>
-				<view class="row"><text class="label">订单运费</text><text class="value-dark">¥{{ ov.freight }}</text></view>
-				<view class="row"><text class="label">{{ ov.status == 'unpaid' ? '需付款' : (ov.payTime == '' ? '订单金额' : '实付款') }}</text><text class="value-red">{{ unit }}{{ ov.total }}</text></view>
+				<view v-if="ov.status == 'unshipped' || ov.status == 'unreceived' || ov.status == 'done' || (ov.status == 'unpaid' && isDeposit)" class="chips">
+					<text v-if="ov.status == 'unpaid' && isDeposit" class="chip chip-primary" @click="onPay">去支付</text>
+					<text v-if="ov.status == 'unshipped' && !isDeposit" class="chip" @click="onCancelPaid">取消订单</text>
+				<text v-if="ov.status == 'unshipped' || ov.status == 'unreceived'" class="chip" @click="contact">联系商家</text>
+				<text v-if="ov.status == 'unreceived' || ov.status == 'done'" class="chip" @click="toAftersale">申请售后</text>
+				</view>
+				<view class="totals">
+					<view v-if="goodsTotal != ''" class="row"><text class="label">商品总价</text><text class="value">{{ unit }}{{ goodsTotal }}</text></view>
+					<view v-if="ov.freight != '' && (!isDeposit || (ov.freight != '0' && ov.freight != '0.00'))" class="row"><text class="label">订单运费</text><text class="value">¥{{ ov.freight }}</text></view>
+					<view v-if="ov.total != ''" class="row"><text class="label label-total">{{ ov.status == 'unpaid' ? '需付款' : (ov.payTime == '' ? '订单金额' : '实付款') }}</text><text :class="ov.status == 'unpaid' ? 'value-total value-unpaid' : 'value-total'">{{ unit }}{{ ov.total }}</text></view>
+				</view>
 			</view>
 
 			<!-- 订单信息 -->
 			<view class="card">
-				<view class="row"><text class="label">订单编号</text><text class="value">{{ ov.orderNo }}</text><text class="copy" @click="copyNo">复制</text></view>
-				<view v-if="ov.status == 'unreceived' || ov.status == 'done'" class="row" @click="toLogistics"><text class="label">物流信息</text><text class="value">{{ ov.status == 'done' ? '已签收' : '运输中' }} ›</text></view>
-				<view v-if="ov.receiver != '' && ov.status != 'unpaid'" class="row"><text class="label">收货人信息</text><text class="value">{{ ov.receiver }}</text></view>
+				<text class="card-title">订单信息</text>
+				<view v-if="ov.orderNo != ''" class="row"><text class="label">订单编号</text><text class="value">{{ ov.orderNo }}</text><text class="copy" @click="copyNo">复制</text></view>
+				<view v-if="ov.status == 'unreceived' || (ov.status == 'done' && (!isDeposit || ov.shipTime != ''))" class="row" @click="toLogistics"><text class="label">物流信息</text><text class="value">查看</text><image class="head-arrow" src="/static/images/order/detail-light-arrow.svg" mode="aspectFit" /></view>
+				<view v-if="isDeposit && receiverText != '' && ov.status != 'unpaid'" class="row"><text class="label">收货人信息</text><text class="value">{{ receiverText }}</text></view>
 				<view v-if="ov.payWay != ''" class="row"><text class="label">支付方式</text><text class="value">{{ ov.payWay }}</text></view>
-				<view class="row"><text class="label">下单时间</text><text class="value">{{ ov.createTime }}</text></view>
+				<view v-if="ov.createTime != ''" class="row"><text class="label">下单时间</text><text class="value">{{ ov.createTime }}</text></view>
 				<view v-if="ov.payTime != ''" class="row"><text class="label">付款时间</text><text class="value">{{ ov.payTime }}</text></view>
 				<view v-if="ov.shipTime != ''" class="row"><text class="label">发货时间</text><text class="value">{{ ov.shipTime }}</text></view>
 				<view v-if="ov.doneTime != ''" class="row"><text class="label">成交时间</text><text class="value">{{ ov.doneTime }}</text></view>
@@ -86,11 +107,12 @@
 		<!-- 底部按钮 -->
 		<view v-if="order != null && ov.status != 'aftersale'" class="bottom" :style="{ paddingBottom: bottomPad + 'px' }">
 			<template v-if="ov.status == 'unpaid'">
+				<view v-if="ov.total != ''" class="bottom-price"><text class="bottom-label">需付款</text><text class="bottom-amount">{{ unit }}{{ ov.total }}</text></view>
 				<view class="btn btn-gray" @click="onCancel"><text class="btn-text btn-text-gray">取消订单</text></view>
-				<view class="btn btn-main" @click="onPay"><text class="btn-text">{{ remainMs > 0 ? `去支付 ${remainText}` : '去支付' }}</text></view>
+				<view class="btn btn-main" @click="onPay"><text :class="remainMs > 0 ? 'btn-text btn-time' : 'btn-text'">{{ remainMs > 0 ? `去支付 ${remainText}` : '去支付' }}</text></view>
 			</template>
 			<template v-else-if="ov.status == 'unshipped' && isDeposit">
-				<view class="btn btn-main btn-full" @click="onPickup"><text class="btn-text">提货</text></view>
+				<view class="btn btn-main" @click="onPickup"><text class="btn-text">申请提货</text></view>
 			</template>
 			<template v-else-if="ov.status == 'unshipped'">
 				<view class="btn btn-gray" @click="changeAddress"><text class="btn-text btn-text-gray">修改地址</text></view>
@@ -112,6 +134,7 @@
 </template>
 
 <script setup lang="uts">
+	import { shopStatusForDisplay } from '@/utils/order-actions.uts'
 	import { ShopOrder, Address } from '@/types/index.uts'
 	import { getShopOrder, payShopOrder, cancelShopOrder, confirmReceive, mockShip, deleteShopOrder, remindShip, updateOrderAddress, pickupOrder } from '@/api/shop.uts'
 	import { MOCK_SHOP } from '@/config/env.uts'
@@ -122,6 +145,8 @@
 	import { SAFE_BOTTOM, rpx } from '@/utils/device.uts'
 
 	const bottomPad = SAFE_BOTTOM + rpx(20)
+	const navSolid = ref(false)
+	onPageScroll((e: OnPageScrollOptions) => { navSolid.value = e.scrollTop > rpx(8) })
 	const isMock = MOCK_SHOP
 	let orderId = ''
 	const order = ref<ShopOrder | null>(null)
@@ -137,20 +162,23 @@
 
 	// 寄存（文脉兑换未提货）
 	const isDeposit = computed((): boolean => order.value?.kind == 'wenmai')
+	const receiverText = computed((): string => ov.value.receiver.replace(/(^|[^\d])(1[3-9]\d)\d{4}(\d{4})(?!\d)/g, '$1$2 **** $3'))
 	// 页面标题 = 订单状态
 	const pageTitle = computed((): string => {
 		const o = order.value
 		if (o == null) return '订单详情'
 		if (o.status == 'done') return '交易完成'
-		return o.statusText
+		return shopStatusForDisplay(o.status, o.statusText)
 	})
 	// 头部状态说明（v4 订单详情各状态文案）
 	const statusDesc = computed((): string => {
 		const o = order.value
 		if (o == null) return ''
-		if (o.status == 'unpaid') return remainMs.value > 0 ? `剩余 ${formatCountdown(remainMs.value)}，超时订单将自动取消` : '订单已超时，将自动取消'
-		if (o.kind == 'wenmai') return '藏品已存入平台文保仓，可随时申请提货'
-		if (o.status == 'unshipped') return '卖家承诺 48 小时内发货'
+		if (o.status == 'unpaid') {
+			if (o.expireTime <= 0) return ''
+			return remainMs.value > 0 ? `剩余 ${formatCountdown(remainMs.value)}` : '已到支付截止时间，请刷新订单状态'
+		}
+		if (o.kind == 'wenmai' && o.status == 'unshipped') return '藏品已存入平台文保仓，可随时申请提货'
 		if (o.status == 'unreceived') return '商家已发货，请注意查收'
 		if (o.status == 'done') return '感谢你对匠人作品的支持'
 		if (o.status == 'cancelled') return '订单已取消'
@@ -174,17 +202,22 @@
 	// 倒计时文字
 	const remainText = computed((): string => formatCountdown(remainMs.value))
 
-	// 待付款倒计时，到点重新加载（订单变为已取消）
+	// 只为接口返回的截止时间计时，到点重新读取订单状态。
 	function startCountdown() {
 		if (timer != 0) { clearInterval(timer); timer = 0 }
+		remainMs.value = 0
 		const o = order.value
 		if (o == null || o.status != 'unpaid' || o.expireTime <= 0) return
-		const tick = () => {
-			remainMs.value = Math.max(0, o.expireTime - Date.now())
-			if (remainMs.value <= 0 && timer != 0) { clearInterval(timer); timer = 0; load() }
-		}
-		tick()
-		timer = setInterval(tick, 1000)
+		const deadline = o.expireTime
+		remainMs.value = Math.max(0, deadline - Date.now())
+		if (remainMs.value == 0) return
+		timer = setInterval(() => {
+			remainMs.value = Math.max(0, deadline - Date.now())
+			if (remainMs.value > 0) return
+			clearInterval(timer)
+			timer = 0
+			if (!paying) load()
+		}, 1000)
 	}
 
 	let promptPayment = false
@@ -223,14 +256,14 @@
 	const onPay = () => {
 		const o = order.value
 		if (o == null || o.status != 'unpaid' || paying) return
+		if (o.expireTime > 0 && o.expireTime <= Date.now()) { load(); return }
+		if (!isMock) { showPayPwd.value = true; return }
 		uni.showModal({
 			title: '确认支付',
-			content: isMock ? `模拟支付 ${unit.value}${o.total}（演示数据，不会真实扣款）` : `支付 ${unit.value}${o.total}`,
+			content: `模拟支付 ${unit.value}${o.total}（演示数据，不会真实扣款）`,
 			confirmText: '支付',
 			success: (res) => {
 				if (!res.confirm) return
-				// 真实接口需要交易密码：弹出密码框，输入后再支付
-				if (!isMock) { showPayPwd.value = true; return }
 				doPay('')
 			}
 		})
@@ -246,6 +279,7 @@
 	async function doPay(pwd: string): Promise<void> {
 		const o = order.value
 		if (o == null || o.status != 'unpaid' || paying) return
+		if (o.expireTime > 0 && o.expireTime <= Date.now()) { load(); return }
 		paying = true
 		uni.showLoading({ title: '支付中' })
 		try {
@@ -274,9 +308,11 @@
 				return
 			}
 			const detailUrl = '/pages/order/shop-detail?id=' + encodeURIComponent(confirmed.id)
-			const amount = confirmed.total != '' ? '¥' + confirmed.total : ''
-			const delivery = confirmed.kind == 'wenmai' ? '数字寄存' : '快递寄送'
-			const q = 'kind=pay&name=' + encodeURIComponent(confirmed.name) + '&image=' + encodeURIComponent(confirmed.image) + '&qty=' + encodeURIComponent(`${confirmed.quantity} 件`) + '&amount=' + encodeURIComponent(amount) + '&delivery=' + encodeURIComponent(delivery) + '&state=' + encodeURIComponent(confirmed.statusText) + '&orderUrl=' + encodeURIComponent(detailUrl)
+			const isStored = confirmed.kind == 'wenmai'
+			const amount = confirmed.total == '' ? '' : (isStored ? `积分 ${confirmed.total}` : `¥${confirmed.total}`)
+			const delivery = isStored ? '平台寄存' : '快递寄送'
+			const desc = !isStored && confirmed.status == 'unshipped' ? '订单已支付，将按快递方式继续处理' : '可在本笔订单中查看最新状态'
+			const q = 'kind=pay&name=' + encodeURIComponent(confirmed.name) + '&image=' + encodeURIComponent(confirmed.image) + '&qty=' + encodeURIComponent(`${confirmed.quantity} 件`) + '&amount=' + encodeURIComponent(amount) + '&delivery=' + encodeURIComponent(delivery) + '&state=' + encodeURIComponent(confirmed.statusText) + '&source=' + encodeURIComponent('待付款订单') + '&desc=' + encodeURIComponent(desc) + '&orderUrl=' + encodeURIComponent(detailUrl)
 			uni.redirectTo({ url: `/pages/order/result?${q}` })
 		} catch (e) {
 			fail(e, '支付失败')
@@ -350,7 +386,7 @@
 	const onMockShip = () => { mockShip(orderId); uni.showToast({ title: '已模拟发货', icon: 'none' }); changed() }
 
 	// 物流 / 售后 / 联系商家 / 复制单号
-	const toLogistics = () => { uni.navigateTo({ url: `/pages/exchange/logistics?orderId=${orderId}` }) }
+	const toLogistics = () => { uni.navigateTo({ url: `/pages/exchange/logistics?orderId=${encodeURIComponent(orderId)}&tracking=1` }) }
 	const toAftersale = () => { uni.navigateTo({ url: `/pages/aftersale/type?orderId=${orderId}` }) }
 	const contact = () => { openService() }
 	const copyNo = () => {
@@ -374,49 +410,60 @@
 </script>
 
 <style lang="scss">
-	.page { background-image: linear-gradient(to bottom, $v3-wallet-bg, $v2-bg); }
-	.status-head { padding: 16rpx 32rpx 8rpx; }
-	.status-title { font-size: 44rpx; font-weight: 700; color: $v2-text; }
-	.status-sub { margin-top: 10rpx; font-size: 24rpx; color: $v2-text-2; }
-	.status-sub-red { color: $v3-up; }
+	.page { flex: 1; background-color: $v4-home-bg; }
+	.glow { position: absolute; left: 0; right: 0; top: 0; height: 600rpx; background-image: linear-gradient(to bottom, #FDECD3, $v4-home-bg); }
+	.status-head { padding: 24rpx 40rpx 16rpx; }
+	.status-title { font-size: 40rpx; line-height: 56rpx; font-weight: 500; color: $v3-navy; }
+	.status-sub { margin-top: 8rpx; font-size: 24rpx; line-height: 34rpx; color: $v2-text-2; }
+	.status-sub-red { color: #E04545; }
 	.state { padding: 160rpx 0; align-items: center; }
 	.state-text { font-size: $font-base; color: $color-text-4; }
 	.flex { flex: 1; }
-	.card { margin: 20rpx 24rpx 0; padding: 28rpx; background-color: $v2-card; border-radius: $v2-radius-lg; }
-	.line-head { flex-direction: row; align-items: center; }
-	.line-gap { padding-bottom: 20rpx; margin-bottom: 20rpx; border-bottom: 1rpx solid $v2-line; }
-	.dot { width: 16rpx; height: 16rpx; border-radius: 8rpx; margin-right: 18rpx; background-color: $v2-gold; }
-	.head-title { font-size: 30rpx; color: $v2-text; font-weight: 700; }
-	.head-green { font-size: $font-md; color: $color-tag-green; font-weight: 500; }
-	.head-sub { margin-top: 6rpx; font-size: 24rpx; color: $v2-text-2; }
-	.head-sub-indent { margin-left: 34rpx; }
-	.head-op { font-size: $font-sm; color: $color-text-3; }
-	.shop { flex-direction: row; align-items: center; }
-	.shop-name { font-size: $font-base; color: $color-text; }
-	.shop-time { margin-right: 10rpx; font-size: $font-sm; color: $color-text-3; }
+	.card { margin: 24rpx 32rpx 0; padding: 32rpx; background-color: $v2-card; border-radius: 24rpx; }
+	.card-title { margin-bottom: 16rpx; font-size: 32rpx; line-height: 44rpx; font-weight: 500; color: $v3-navy; }
+	.line-head { flex-direction: row; align-items: center; min-height: 80rpx; }
+	.line-gap { padding-bottom: 28rpx; margin-bottom: 28rpx; border-bottom: 2rpx solid #F3F4F6; }
+	.head-icon { width: 64rpx; height: 64rpx; margin-right: 24rpx; border-radius: 32rpx; background-color: $v3-wallet-bg; align-items: center; justify-content: center; }
+	.head-glyph { width: 36rpx; height: 36rpx; }
+	.head-title { font-size: 28rpx; line-height: 40rpx; color: $v3-navy; font-weight: 500; }
+	.head-sub { margin-top: 4rpx; font-size: 24rpx; line-height: 34rpx; color: $v2-text-2; }
+	.head-op { margin-left: 16rpx; font-size: 24rpx; color: $v2-text-3; }
+	.head-arrow { width: 28rpx; height: 28rpx; margin-left: 12rpx; }
+	.shop { flex-direction: row; align-items: center; padding-bottom: 26rpx; border-bottom: 2rpx solid #F3F4F6; }
+	.shop-name { font-size: 28rpx; font-weight: 500; color: $v3-navy; }
 	.shop-status { font-size: 24rpx; color: $v2-gold; }
-	.goods { flex-direction: row; margin: 18rpx 0 10rpx; }
-	.img { width: 160rpx; height: 160rpx; border-radius: $v2-radius-card; }
-	.goods-info { flex: 1; margin-left: 18rpx; }
-	.goods-line { flex-direction: row; justify-content: space-between; }
-	.name { flex: 1; font-size: 30rpx; color: $v2-text; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-	.price { margin-left: 16rpx; font-size: 30rpx; font-weight: 700; color: $v2-text; }
-	.sub { margin-top: 6rpx; font-size: $font-sm; color: $color-text-4; }
-	.chips { flex-direction: row; justify-content: flex-end; margin-top: 6rpx; }
-	.chip { margin-left: 12rpx; padding: 6rpx 20rpx; border-radius: $radius-pill; border: 1rpx solid $v2-line; font-size: 24rpx; color: $v2-text-2; }
-	.chip-red { border-color: $v2-gold; color: $v2-gold; }
-	.row { flex-direction: row; align-items: center; height: 64rpx; }
-	.label { flex: 1; font-size: 26rpx; color: $v2-text-2; }
-	.value { font-size: 26rpx; color: $v2-text-3; }
-	.value-dark { font-size: 26rpx; color: $v2-text; }
-	.value-red { font-size: 32rpx; color: $v2-text; font-weight: 700; }
-	.copy { margin-left: 12rpx; padding: 2rpx 14rpx; border-radius: $radius-pill; border: 1rpx solid $v2-line; font-size: 22rpx; color: $v2-text-2; }
+	.shop-status-unpaid { color: #E04545; }
+	.shop-status-done { color: $v2-text-3; }
+	.goods { flex-direction: row; align-items: center; margin-top: 24rpx; }
+	.img { width: 160rpx; height: 160rpx; border-radius: 16rpx; }
+	.goods-info { flex: 1; margin-left: 24rpx; }
+	.goods-line { flex-direction: row; align-items: center; justify-content: space-between; }
+	.goods-meta { margin-top: 8rpx; }
+	.name { flex: 1; font-size: 28rpx; color: $v3-navy; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.price { margin-left: 16rpx; font-size: 32rpx; font-weight: 600; color: $v3-navy; }
+	.sub { margin-top: 4rpx; font-size: 24rpx; color: $v2-text-3; }
+	.delivery { padding: 4rpx 12rpx; border-radius: 8rpx; background-color: #F2F2F2; font-size: 20rpx; color: $v2-text-2; }
+	.delivery-gold { background-color: $v3-wallet-bg; color: $v4-serial-text; }
+	.chips { flex-direction: row; justify-content: flex-end; margin-top: 24rpx; }
+	.chip { margin-left: 16rpx; height: 56rpx; line-height: 56rpx; padding: 0 24rpx; border-radius: $radius-pill; border: 2rpx solid #E5E7EB; font-size: 24rpx; color: $v3-navy; }
+	.chip-primary { background-color: $v3-black; border-color: $v3-black; color: $color-white; }
+	.totals { margin-top: 24rpx; padding-top: 14rpx; border-top: 2rpx solid #F3F4F6; }
+	.row { flex-direction: row; align-items: center; min-height: 64rpx; }
+	.label { flex: 1; font-size: 24rpx; color: $v2-text-2; }
+	.label-total { font-size: 28rpx; font-weight: 500; color: $v3-navy; }
+	.value { font-size: 26rpx; color: $v3-navy; }
+	.value-total { font-size: 32rpx; color: $v3-navy; font-weight: 600; }
+	.value-unpaid { color: #E04545; }
+	.copy { margin-left: 24rpx; font-size: 24rpx; color: $v2-gold; }
 	.mock-tip { margin: 24rpx 0; text-align: center; font-size: 22rpx; color: $color-text-4; }
-	.bottom { position: fixed; left: 0; right: 0; bottom: 0; flex-direction: row; padding: 20rpx 32rpx 0 16rpx; background-color: $v2-card; border-top: 1rpx solid $v2-line; }
-	.btn { flex: 1; height: 84rpx; margin-left: 16rpx; border-radius: $radius-pill; align-items: center; justify-content: center; }
-	.btn-gray { background-color: $v2-card; border: 1rpx solid $v2-line; }
-	.btn-main { flex: 2; background-color: $v3-navy; }
-	.btn-full { margin-left: 0; }
-	.btn-text { font-size: $font-base; color: $color-white; white-space: nowrap; }
-	.btn-text-gray { color: $v2-text; }
+	.bottom { position: fixed; left: 0; right: 0; bottom: 0; flex-direction: row; align-items: center; padding: 20rpx 32rpx 0 8rpx; background-color: $v2-card; border-top: 2rpx solid #F3F4F6; }
+	.bottom-price { max-width: 220rpx; flex-direction: row; flex-wrap: wrap; align-items: center; margin-left: 24rpx; }
+	.bottom-label { margin-right: 8rpx; font-size: 24rpx; color: $v2-text-2; }
+	.bottom-amount { font-size: 34rpx; font-weight: 600; color: #E04545; }
+	.btn { flex: 1; height: 88rpx; margin-left: 24rpx; border-radius: $radius-pill; align-items: center; justify-content: center; }
+	.btn-gray { background-color: $v2-card; border: 2rpx solid #E5E7EB; }
+	.btn-main { background-color: $v3-black; }
+	.btn-text { font-size: 32rpx; font-weight: 500; color: $color-white; white-space: nowrap; }
+	.btn-text-gray { color: $v3-navy; }
+	.btn-time { font-size: 24rpx; }
 </style>

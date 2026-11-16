@@ -2,27 +2,40 @@
 	<!-- 我的钱包（design/figma/v4 我的-04）：钱包卡片竖排（第一张深色，其余浅金）：图标 + 名称 + 状态标签、说明、右侧 管理 / 立即开通；底部说明
 	     后端 2026-10-08 确认：展示「平台钱包」（文脉积分，只能兑换）+「汇付钱包」（人民币支付 / 收款）；卡号、余额后端未返回，不显示 -->
 	<view class="page">
-		<page-nav title="我的钱包" />
+		<page-nav title="我的钱包" neutral />
 
 		<view v-if="status == 'error'" class="state">
 			<list-status status="error" @retry="load" />
 		</view>
 
+		<view v-if="status == 'loading' && wallets.length == 0" class="state">
+			<list-status status="loading" />
+		</view>
 		<view class="list">
-			<view v-for="(w, i) in wallets" :key="w.provider" :class="i == 0 ? 'card card-dark' : 'card'" @click="onTap(w)">
-				<view class="card-head">
-					<view :class="i == 0 ? 'logo logo-dark' : 'logo'"><text :class="i == 0 ? 'logo-text logo-text-dark' : 'logo-text'">{{ w.name.substring(0, 1) }}</text></view>
-					<text :class="i == 0 ? 'card-name card-name-dark' : 'card-name'">{{ w.name }}</text>
-					<view :class="i == 0 ? 'tag tag-dark' : 'tag'"><text :class="i == 0 ? 'tag-text tag-text-dark' : 'tag-text'">{{ tagText(w, i) }}</text></view>
+			<view v-for="w in wallets" :key="w.provider" class="wallet" @click="onTap(w)">
+				<view :class="w.provider == PLATFORM ? 'edge edge-dark' : (w.accountStatus == 1 ? 'edge' : 'edge edge-neutral')" />
+				<view :class="w.provider == PLATFORM ? 'card card-dark' : (w.accountStatus == 1 ? 'card' : 'card card-neutral')">
+					<text :class="w.provider == PLATFORM ? 'watermark watermark-dark' : 'watermark'">{{ w.name.substring(0, 1) }}</text>
+					<view class="card-head">
+						<view :class="w.provider == PLATFORM ? 'logo logo-dark' : 'logo'">
+							<image v-if="w.logo != ''" class="logo-image" :src="w.logo" mode="aspectFit" />
+							<text v-else class="logo-text">{{ w.name.substring(0, 1) }}</text>
+						</view>
+						<text :class="w.provider == PLATFORM ? 'card-name card-name-dark' : (w.accountStatus == 1 ? 'card-name' : 'card-name card-name-neutral')">{{ w.name }}</text>
+						<view :class="w.provider == PLATFORM ? 'tag tag-dark' : 'tag'"><text class="tag-text">{{ tagText(w) }}</text></view>
+					</view>
+					<view class="card-body">
+						<text v-if="w.provider == PLATFORM && points != null" class="points">{{ points }} 文脉</text>
+						<text :class="w.provider == PLATFORM ? 'card-desc card-desc-dark' : (w.accountStatus == 1 ? 'card-desc' : 'card-desc card-desc-neutral')">{{ description(w) }}</text>
+					</view>
 				</view>
-				<view class="card-body">
-					<text :class="i == 0 ? 'card-desc card-desc-dark' : 'card-desc'">{{ w.provider == PLATFORM ? `文脉积分 ${points}，用于兑换文脉专区商品` : (w.accountStatus == 1 ? '用于藏品买卖收付款，自动提现 T+1 到账' : '开通后可用于藏品购买与寄售收款') }}</text>
-					<view :class="w.accountStatus == 1 || w.provider == PLATFORM ? 'btn btn-gold' : 'btn btn-black'"><text :class="w.accountStatus == 1 || w.provider == PLATFORM ? 'btn-text btn-text-dark' : 'btn-text'">{{ w.provider == PLATFORM ? '明细' : (w.accountStatus == 1 ? '管理' : (w.accountStatus == 0 ? '立即开通' : statusText(w))) }}</text></view>
+				<view :class="w.provider == PLATFORM ? 'panel panel-dark' : (w.accountStatus == 1 ? 'panel' : 'panel panel-neutral')">
+					<view :class="w.provider == PLATFORM ? 'btn btn-gold' : 'btn btn-black'"><text :class="w.provider == PLATFORM ? 'btn-text btn-text-dark' : 'btn-text'">{{ w.provider == PLATFORM ? '明细' : (w.accountStatus == 1 ? '管理' : (w.accountStatus == 0 ? '立即开通' : tagText(w))) }}</text></view>
+					<view class="panel-dot" />
 				</view>
 			</view>
 		</view>
-
-		<text v-if="wallets.length > 0" class="tip">钱包由第三方持牌支付机构提供，资金安全受监管保护。平台钱包存放文脉积分，只能用于积分兑换</text>
+		<text v-if="wallets.length > 0" class="tip">汇付钱包由持牌支付机构提供。平台钱包仅用于文脉兑换。</text>
 	</view>
 </template>
 
@@ -34,7 +47,7 @@
 
 	// 平台钱包编号、积分（平台钱包只用于积分兑换，不能充值和付款）
 	const PLATFORM = PLATFORM_PROVIDER
-	const points = ref(0)
+	const points = ref<number | null>(null)
 
 	const wallets = ref<Wallet[]>([])
 	// 加载状态：loading | done | error
@@ -42,29 +55,22 @@
 	// 正在开通的钱包，防止重复点击
 	let opening = false
 
-	// 卡片样式：按钱包提供方区分背景渐变（平台钱包沿用原智付红色 / 2 汇付 / 其他）
-	const cardClass = (w: Wallet): string => {
-		if (w.provider == PLATFORM_PROVIDER || w.provider == 4) return 'card card-zhifu'
-		if (w.provider == 2) return 'card card-huifu'
-		return 'card card-other'
-	}
-
-	// 名称旁的标签：第一张为默认；其余按开通状态
-	const tagText = (w: Wallet, i: number): string => {
+	// 区分文脉积分与支付钱包返回的开户状态
+	const tagText = (w: Wallet): string => {
 		if (w.provider == PLATFORM) return '积分'
-		if (i == 0 && w.accountStatus == 1) return '默认'
 		if (w.accountStatus == 1) return '已开通'
 		if (w.accountStatus == 2) return '已冻结'
 		if (w.accountStatus == 3) return '暂未开放'
-		return '未开通'
+		return w.accountStatus == 0 ? '未开通' : '状态待确认'
 	}
 
-	// 开通状态文字：0 未开通 1 已开通 2 已冻结 3 暂未开放
-	const statusText = (w: Wallet): string => {
-		if (w.accountStatus == 1) return '已开通'
-		if (w.accountStatus == 2) return '已冻结'
-		if (w.accountStatus == 3) return '暂未开放'
-		return '去开通 ›'
+	const description = (w: Wallet): string => {
+		if (w.provider == PLATFORM) return '用于兑换文脉专区商品'
+		if (w.accountStatus == 1) return '用于藏品买卖收付款'
+		if (w.accountStatus == 0) return '开通后可用于藏品购买与寄售收款'
+		if (w.accountStatus == 2) return '钱包已冻结，请联系客服'
+		if (w.accountStatus == 3) return '该钱包暂未开放'
+		return '开户状态暂不可用'
 	}
 
 	// 加载钱包列表
@@ -76,14 +82,14 @@
 		} catch (e) {
 			status.value = 'error'
 		}
-		try { points.value = await getWenmaiPoints() } catch (e) {}
+		try { points.value = await getWenmaiPoints() } catch (e) { points.value = null }
 		uni.stopPullDownRefresh()
 	}
 
 	/**
 	 * 开通钱包：调用 openWallet
 	 *  - 返回 URL（第三方开户页面）→ 用 web-view 打开，返回本页后刷新状态
-	 *  - 没有 URL → 视为开通成功，直接刷新
+	 *  - 没有 URL → 刷新钱包列表，开通状态以列表返回为准
 	 */
 	async function doOpen(w: Wallet): Promise<void> {
 		opening = true
@@ -94,7 +100,7 @@
 			if (url != '') {
 				uni.navigateTo({ url: `/pages/common/webview?title=${encodeURIComponent(w.name)}&url=${encodeURIComponent(url)}` })
 			} else {
-				toast('开通成功')
+				toast('正在更新开户状态')
 				load()
 			}
 		} catch (e) {
@@ -119,6 +125,7 @@
 		}
 		if (w.accountStatus == 2) { toast('钱包已冻结，请联系客服'); return }
 		if (w.accountStatus == 3) { toast('该钱包暂未开放'); return }
+		if (w.accountStatus != 0) { toast('开户状态暂不可用'); return }
 		uni.showModal({
 			title: `开通${w.name}`,
 			content: '开通需要完成实名认证，将跳转到支付机构页面完成开户',
@@ -134,29 +141,42 @@
 </script>
 
 <style lang="scss">
-	.page { background-color: $v2-bg; padding-bottom: 60rpx; }
-	.state { padding-top: 100rpx; }
-	.list { padding: 16rpx 24rpx 0; }
-	.card { margin-bottom: 24rpx; padding: 32rpx 28rpx; border-radius: $v2-radius-lg; background-image: linear-gradient(to bottom right, $v3-wallet-bg, $v2-gold-bg); box-shadow: $v2-shadow-card; }
-	.card-dark { background-image: linear-gradient(to bottom right, $v2-dark-2, $v2-dark); }
+	.page { flex: 1; background-color: $v4-home-bg; padding-bottom: 60rpx; }
+	.state { padding-top: 80rpx; }
+	.list { padding: 24rpx 32rpx 0; }
+	.wallet { position: relative; padding-top: 24rpx; margin-bottom: 36rpx; }
+	.edge { position: absolute; top: 0; left: 32rpx; right: 32rpx; height: 48rpx; border-radius: 30rpx; background-color: #f1e2ca; }
+	.edge-dark { background-color: #a49e97; }
+	.edge-neutral { background-color: #efeeec; }
+	.card { height: 312rpx; padding: 30rpx; border-radius: 40rpx; overflow: hidden; border: 1rpx solid #fdf7e9; background-image: linear-gradient(to bottom right, #faf1de, #d9b988); }
+	.card-dark { border-color: #644f3d; background-image: linear-gradient(to bottom right, #3b2f25, #14110f); }
+	.card-neutral { border-color: #ffffff; background-image: linear-gradient(to bottom right, #ffffff, #eeeae5); }
+	.watermark { position: absolute; left: 0; bottom: -28rpx; font-size: 164rpx; color: #66382b; opacity: 0.08; }
+	.watermark-dark { color: #f1e2ca; opacity: 0.11; }
 	.card-head { flex-direction: row; align-items: center; }
-	.logo { width: 60rpx; height: 60rpx; border-radius: 30rpx; background-color: $v2-card; align-items: center; justify-content: center; }
-	.logo-dark { background-color: $v2-gold-light; }
-	.logo-text { font-size: 28rpx; font-weight: 700; color: $v3-member-text; }
-	.logo-text-dark { color: $v2-dark; }
-	.card-name { margin-left: 16rpx; font-size: 34rpx; font-weight: 700; color: $v3-member-text; }
-	.card-name-dark { color: $color-white; }
-	.tag { margin-left: 12rpx; padding: 2rpx 12rpx; border-radius: 6rpx; background-color: $v2-white-80; }
-	.tag-dark { background-color: $v2-gold-light; }
-	.tag-text { font-size: 20rpx; color: $v3-member-text; }
-	.tag-text-dark { color: $v2-dark; }
-	.card-body { flex-direction: row; align-items: center; margin-top: 36rpx; }
-	.card-desc { flex: 1; font-size: 24rpx; color: $v3-wallet-text; }
-	.card-desc-dark { color: $v2-white-80; }
-	.btn { height: 64rpx; padding: 0 32rpx; margin-left: 20rpx; border-radius: $radius-pill; justify-content: center; }
-	.btn-gold { background-color: $v2-gold-light; }
-	.btn-black { background-color: $v3-black; }
-	.btn-text { font-size: 26rpx; font-weight: 700; color: $color-white; white-space: nowrap; }
-	.btn-text-dark { color: $v2-dark; }
-	.tip { padding: 24rpx 48rpx; text-align: center; font-size: 22rpx; line-height: 36rpx; color: $v2-text-3; }
+	.logo { width: 72rpx; height: 72rpx; border-radius: 36rpx; background-color: $v2-card; align-items: center; justify-content: center; overflow: hidden; }
+	.logo-dark { background-color: #f1e2ca; }
+	.logo-image { width: 52rpx; height: 52rpx; }
+	.logo-text { font-size: 32rpx; color: #66382b; }
+	.card-name { margin-left: 20rpx; font-size: 36rpx; font-weight: 500; color: #4b2c1e; }
+	.card-name-dark { color: #f1e2ca; }
+	.card-name-neutral { color: $v3-navy; }
+	.tag { margin-left: 16rpx; padding: 4rpx 12rpx; border-radius: 8rpx; background-color: #fffdf9; }
+	.tag-dark { background-color: #f1e2ca; }
+	.tag-text { font-size: 20rpx; color: #66382b; }
+	.card-body { flex: 1; width: 60%; padding-top: 30rpx; justify-content: flex-end; }
+	.points { margin-bottom: 16rpx; font-size: 34rpx; font-weight: 700; color: #f1e2ca; }
+	.card-desc { font-size: 24rpx; line-height: 34rpx; color: #704d36; }
+	.card-desc-dark { color: #c9af8b; }
+	.card-desc-neutral { color: $v2-text-2; }
+	.panel { position: absolute; top: 112rpx; right: -16rpx; height: 112rpx; flex-direction: row; align-items: center; padding: 0 20rpx 0 24rpx; border-top-left-radius: 56rpx; border-bottom-left-radius: 56rpx; border-top-right-radius: 16rpx; border-bottom-right-radius: 16rpx; background-image: linear-gradient(to bottom, #f8e9cd, #e4c89d); box-shadow: 0 8rpx 16rpx rgba(52, 34, 20, 0.22); }
+	.panel-dark { background-image: linear-gradient(to bottom, #3b2f25, #14110f); }
+	.panel-neutral { background-image: linear-gradient(to bottom, #faf8f5, #eae4de); }
+	.btn { min-width: 196rpx; height: 72rpx; padding: 0 20rpx; border-radius: $radius-pill; align-items: center; justify-content: center; }
+	.btn-gold { background-image: linear-gradient(to bottom, #f8e5c2, #d2a569); }
+	.btn-black { background-image: linear-gradient(to bottom, #3b2f25, #14110f); }
+	.panel-dot { width: 12rpx; height: 12rpx; margin-left: 4rpx; border-radius: 6rpx; background-color: #c5a36c; }
+	.btn-text { font-size: 28rpx; font-weight: 500; color: #f7e5c6; white-space: nowrap; }
+	.btn-text-dark { color: #432c1e; }
+	.tip { padding: 0 56rpx; text-align: center; font-size: 24rpx; line-height: 36rpx; color: $v2-text-3; }
 </style>

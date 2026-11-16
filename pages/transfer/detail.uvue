@@ -5,6 +5,7 @@
 	     数据见 api/transfer.uts；参数 id、direction = out | in
 	     转赠-03 物流跟踪弹层：转赠记录暂无运单数据，未接入（见缺失接口清单） -->
 	<view class="page">
+		<view class="glow" />
 		<page-nav :title="isOut ? '转赠' : '订单详情'" :warm="true" />
 		<view v-if="record == null" class="state" @click="load"><text class="state-text">{{ loadError ? '加载失败，点击重试' : '加载中…' }}</text></view>
 		<view v-else>
@@ -23,7 +24,7 @@
 					</view>
 					<text :class="isOut ? 'tag tag-gold' : 'tag tag-green'">{{ isOut ? '已转赠' : '已接收' }}</text>
 				</view>
-				<view class="row row-line">
+				<view v-if="recordV.counterpartAddress != ''" class="row row-line">
 					<text class="label">区块链地址</text>
 					<view class="fill" />
 					<text class="value">{{ shorten(recordV.counterpartAddress) }}</text>
@@ -37,7 +38,7 @@
 					<image class="img" :src="recordV.image" mode="aspectFill" />
 					<view class="info">
 						<text class="name">{{ recordV.collectionName }}</text>
-						<view class="serial"><text class="serial-text">⌗ {{ recordV.displaySerial }}</text></view>
+						<view v-if="recordV.displaySerial != ''" class="serial"><image class="serial-icon" src="/static/images/market/h04-chain.svg" mode="aspectFit" /><text class="serial-text">{{ recordV.displaySerial }}</text></view>
 						<view class="info-foot">
 							<text class="sub">共1件</text>
 							<view class="fill" />
@@ -50,7 +51,7 @@
 					<view class="fill" />
 					<text class="value">查看 ›</text>
 				</view>
-				<view v-if="!isOut" class="row row-line">
+				<view v-if="!isOut && recordV.price != ''" class="row row-line">
 					<text class="label">藏品价值</text>
 					<view class="fill" />
 					<text class="value">{{ recordV.price != '' ? `¥${recordV.price}` : '' }}</text>
@@ -59,13 +60,13 @@
 
 			<view class="card">
 				<text class="card-title">订单信息</text>
-				<view class="row">
+				<view v-if="recordV.orderNo != ''" class="row">
 					<text class="label">订单编号</text>
 					<view class="fill" />
 					<text class="value">{{ recordV.orderNo }}</text>
 					<text class="copy" @click="copy(recordV.orderNo)">复制</text>
 				</view>
-				<view class="row">
+				<view v-if="recordV.time != ''" class="row">
 					<text class="label">{{ isOut ? '转赠时间' : '接收时间' }}</text>
 					<view class="fill" />
 					<text class="value">{{ recordV.time }}</text>
@@ -75,13 +76,14 @@
 
 		<!-- 物流跟踪（v4 转赠-03）：快递公司 + 运单号（复制）+ 联系快递 + 轨迹；转赠记录暂无运单数据时显示空态 -->
 		<view v-if="showLogistics" class="mask" @click="showLogistics = false">
-			<view class="sheet" @click.stop="">
+			<view class="sheet" :style="{ paddingBottom: bottomPad + 'px' }" @click.stop="">
+				<view class="grip" />
 				<view class="sheet-head">
 					<view class="sheet-info">
 						<text class="sheet-title">物流跟踪</text>
 						<text class="sheet-sub">本笔转赠对应运单</text>
 					</view>
-					<text class="sheet-close" @click="showLogistics = false">✕</text>
+					<view class="sheet-close" @click="showLogistics = false"><image class="close-icon" src="/static/images/market/h04-close.svg" mode="aspectFit" /></view>
 				</view>
 				<text class="trace-empty">本笔转赠暂无物流信息</text>
 			</view>
@@ -167,48 +169,52 @@
 </script>
 
 <style lang="scss">
-	.page { flex: 1; background-image: linear-gradient(to bottom, $v3-wallet-bg, $v2-bg); padding-bottom: 200rpx; }
+	.page { flex: 1; background-color: $v4-home-bg; padding-bottom: 200rpx; }
+	.glow { position: absolute; top: 0; left: 0; right: 0; height: 600rpx; background-image: linear-gradient(to bottom, #FDECD3, $v4-home-bg); }
 	.fill { flex: 1; }
 	.state { padding-top: 120rpx; align-items: center; }
 	.state-text { font-size: 26rpx; color: $v2-text-3; }
-	.top { padding: 32rpx 40rpx 8rpx; }
-	.top-title { font-size: 40rpx; font-weight: 700; color: $v2-text; }
-	.top-desc { margin-top: 12rpx; font-size: 24rpx; color: $v2-text-2; }
-	.card { margin: 24rpx 32rpx 0; padding: 28rpx 32rpx; border-radius: $v2-radius-lg; background-color: $v2-card; }
-	.card-title { font-size: 30rpx; font-weight: 700; color: $v2-text; margin-bottom: 20rpx; }
-	.who { flex-direction: row; align-items: center; padding-bottom: 20rpx; }
+	.top { padding: 24rpx 40rpx 16rpx; }
+	.top-title { font-size: 40rpx; font-weight: 500; color: $v3-navy; }
+	.top-desc { margin-top: 8rpx; font-size: 24rpx; line-height: 34rpx; color: $v2-text-2; }
+	.card { margin: 24rpx 32rpx 0; padding: 32rpx; border-radius: 24rpx; background-color: $v2-card; }
+	.card-title { margin-bottom: 24rpx; font-size: 32rpx; line-height: 44rpx; font-weight: 500; color: $v3-navy; }
+	.who { flex-direction: row; align-items: center; }
 	.avatar { width: 80rpx; height: 80rpx; border-radius: 40rpx; background-color: $v2-line; }
-	.who-info { flex: 1; margin-left: 20rpx; }
-	.who-label { font-size: 22rpx; color: $v2-text-3; }
-	.who-name { margin-top: 4rpx; font-size: 28rpx; font-weight: 700; color: $v2-text; }
-	.tag { padding: 2rpx 12rpx; border-radius: 6rpx; font-size: 20rpx; }
+	.who-info { flex: 1; margin-left: 24rpx; }
+	.who-label { font-size: 24rpx; line-height: 34rpx; color: $v2-text-3; }
+	.who-name { margin-top: 4rpx; font-size: 28rpx; font-weight: 500; color: $v3-navy; }
+	.tag { height: 40rpx; line-height: 40rpx; padding: 0 12rpx; border-radius: 8rpx; font-size: 20rpx; }
 	.tag-green { background-color: $v4-ok-bg; color: $v4-ok-text; }
-	.tag-gold { background-color: $v2-gold-bg; color: $v3-wallet-text; }
-	.row { flex-direction: row; align-items: center; height: 64rpx; }
-	.row-line { margin-top: 8rpx; border-top: 1rpx solid $v2-line; padding-top: 12rpx; height: 76rpx; }
+	.tag-gold { background-color: $v3-wallet-bg; color: $v4-serial-text; }
+	.row { flex-direction: row; align-items: center; min-height: 58rpx; }
+	.row-line { margin-top: 24rpx; padding-top: 20rpx; border-top: 2rpx solid #F3F4F6; }
 	.label { font-size: 24rpx; color: $v2-text-2; }
-	.value { font-size: 24rpx; color: $v2-text; }
-	.copy { margin-left: 16rpx; font-size: 22rpx; color: $v2-gold; }
-	.goods { flex-direction: row; }
-	.img { width: 160rpx; height: 160rpx; border-radius: 12rpx; background-color: $v2-line; }
+	.value { font-size: 26rpx; color: $v3-navy; }
+	.copy { margin-left: 24rpx; font-size: 24rpx; color: $v2-gold; }
+	.goods { flex-direction: row; align-items: center; }
+	.img { width: 160rpx; height: 160rpx; border-radius: 16rpx; background-color: $v2-line; }
 	.info { flex: 1; margin-left: 24rpx; }
-	.name { font-size: 28rpx; font-weight: 700; color: $v2-text; }
-	.serial { margin-top: 10rpx; flex-direction: row; }
-	.serial-text { padding: 2rpx 14rpx; border-radius: $radius-pill; border: 1rpx solid $v2-gold-light; background-color: $v2-gold-bg; font-size: 20rpx; color: $v3-wallet-text; }
-	.info-foot { margin-top: 12rpx; flex-direction: row; align-items: center; }
-	.sub { font-size: 22rpx; color: $v2-text-3; }
-	.bottom { position: fixed; left: 0; right: 0; bottom: 0; flex-direction: row; padding: 20rpx 32rpx 0; background-color: $v2-card; border-top: 1rpx solid $v2-line; }
+	.name { font-size: 28rpx; font-weight: 500; color: $v3-navy; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.serial { align-self: flex-start; margin-top: 8rpx; height: 36rpx; padding: 0 8rpx; flex-direction: row; align-items: center; border-radius: $radius-pill; border: 1.5rpx solid $v4-serial-border; background-color: $v4-serial-bg; }
+	.serial-icon { width: 24rpx; height: 24rpx; margin-right: 4rpx; }
+	.serial-text { font-size: 20rpx; color: $v4-serial-text; }
+	.info-foot { margin-top: 8rpx; flex-direction: row; align-items: center; }
+	.sub { font-size: 24rpx; color: $v2-text-3; }
+	.bottom { position: fixed; left: 0; right: 0; bottom: 0; flex-direction: row; padding: 20rpx 32rpx 0; background-color: $v2-card; border-top: 2rpx solid #F3F4F6; }
 	.btn { flex: 1; height: 88rpx; border-radius: $radius-pill; align-items: center; justify-content: center; }
-	.btn-light { margin-right: 24rpx; background-color: $v2-card; border: 1rpx solid $v2-line; }
+	.btn-light { margin-right: 24rpx; background-color: $v2-card; border: 2rpx solid #E5E7EB; }
 	.btn-dark { background-color: $v3-black; }
-	.btn-text { font-size: 30rpx; font-weight: 700; color: $color-white; }
-	.btn-text-dark { color: $v2-text; }
-	.mask { position: fixed; left: 0; top: 0; right: 0; bottom: 0; background-color: $v2-mask; justify-content: flex-end; }
-	.sheet { padding: 32rpx 32rpx 80rpx; border-top-left-radius: $v2-radius-lg; border-top-right-radius: $v2-radius-lg; background-color: $v2-card; }
-	.sheet-head { flex-direction: row; align-items: flex-start; }
+	.btn-text { font-size: 32rpx; font-weight: 500; color: $color-white; }
+	.btn-text-dark { color: $v3-navy; }
+	.mask { position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 300; background-color: $color-sheet-mask; justify-content: flex-end; }
+	.sheet { padding: 16rpx 32rpx 0; border-top-left-radius: 32rpx; border-top-right-radius: 32rpx; background-color: $v2-card; }
+	.grip { align-self: center; width: 72rpx; height: 8rpx; border-radius: 4rpx; background-color: #E5E7EB; }
+	.sheet-head { margin-top: 32rpx; flex-direction: row; align-items: center; }
 	.sheet-info { flex: 1; }
-	.sheet-title { font-size: 30rpx; font-weight: 700; color: $v2-text; }
-	.sheet-sub { margin-top: 4rpx; font-size: 22rpx; color: $v2-text-3; }
-	.sheet-close { font-size: 32rpx; color: $v2-text-2; }
-	.trace-empty { margin-top: 40rpx; text-align: center; font-size: 24rpx; color: $v2-text-3; }
+	.sheet-title { font-size: 32rpx; font-weight: 500; color: $v3-navy; }
+	.sheet-sub { margin-top: 6rpx; font-size: 24rpx; color: $v2-text-3; }
+	.sheet-close { padding: 8rpx 0 8rpx 16rpx; }
+	.close-icon { width: 44rpx; height: 44rpx; }
+	.trace-empty { margin: 32rpx 0 48rpx; padding: 32rpx; border-radius: 16rpx; background-color: #F5F6F7; text-align: center; font-size: 24rpx; color: $v2-text-3; }
 </style>

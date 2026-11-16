@@ -4,13 +4,13 @@
 	     02 操作已完成：done = true，居中黑色对勾 + 标题 + 正文、「知道了」
 	     03 相关说明：sections 分段（小标题 + 正文，正文可换行）、「关闭」
 	     使用：<notice-dialog :show="x" title="操作说明" content="…" sub="…" button-text="知道了" @close="x = false" /> -->
-	<view v-if="show" class="mask" @click="emit('close')">
-		<view :class="done ? 'panel panel-center' : 'panel'" @click.stop="">
-			<view v-if="done" class="check"><text class="check-text">✓</text></view>
+	<view v-if="show" :class="done ? 'mask' : 'mask mask-sheet'" @click="emit('close')">
+		<view :class="done ? 'panel panel-center' : 'panel panel-sheet'" :style="{ paddingBottom: (done ? rpx(40) : sheetBottom) + 'px' }" @click.stop="">
+			<view v-if="done" class="check"><image class="check-icon" src="/static/images/common/v4-feedback-done.svg" mode="aspectFit" /></view>
 			<view v-if="!done" class="head">
 				<text class="title">{{ title }}</text>
 				<view class="fill" />
-				<text class="close" @click="emit('close')">✕</text>
+				<view class="close" @click="emit('close')"><image class="close-icon" src="/static/images/market/h04-close.svg" mode="aspectFit" /></view>
 			</view>
 			<text v-else class="title title-center">{{ title }}</text>
 			<text v-if="content != ''" :class="done ? 'content content-center' : 'content'">{{ content }}</text>
@@ -26,6 +26,7 @@
 
 <script setup lang="uts">
 	import { NoticeSection } from '@/types/index.uts'
+	import { SAFE_BOTTOM, rpx } from '@/utils/device.uts'
 
 	withDefaults(defineProps<{
 		show: boolean
@@ -36,26 +37,30 @@
 		done?: boolean // 操作已完成样式（通用弹窗-02）
 		buttonText?: string
 	}>(), { title: '操作说明', content: '', sub: '', sections: [] as NoticeSection[], done: false, buttonText: '知道了' })
+	const sheetBottom = SAFE_BOTTOM + rpx(40)
 	const emit = defineEmits<{ (e: 'close'): void }>()
 </script>
 
 <style lang="scss">
-	.mask { position: fixed; left: 0; top: 0; right: 0; bottom: 0; background-color: $v2-mask; align-items: center; justify-content: center; }
-	.panel { width: 640rpx; padding: 36rpx 32rpx 32rpx; border-radius: $v2-radius-lg; background-color: $v2-card; }
-	.panel-center { align-items: center; }
+	.mask { position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 300; background-color: $v2-mask; align-items: center; justify-content: center; }
+	.mask-sheet { justify-content: flex-end; }
+	.panel { background-color: $v2-card; }
+	.panel-sheet { width: 100%; padding: 40rpx; border-top-left-radius: 32rpx; border-top-right-radius: 32rpx; }
+	.panel-center { width: 640rpx; padding: 56rpx 48rpx 40rpx; border-radius: 32rpx; align-items: center; }
 	.fill { flex: 1; }
 	.head { flex-direction: row; align-items: center; }
-	.title { font-size: 30rpx; font-weight: 700; color: $v2-text; }
-	.title-center { margin-top: 20rpx; font-size: 34rpx; }
-	.close { font-size: 32rpx; color: $v2-text-2; padding: 0 6rpx; }
-	.check { width: 80rpx; height: 80rpx; border-radius: 40rpx; background-color: $v3-black; align-items: center; justify-content: center; border: 10rpx solid $v2-gold-bg; }
-	.check-text { font-size: 34rpx; font-weight: 700; color: $color-white; }
-	.content { margin-top: 20rpx; font-size: 24rpx; line-height: 40rpx; color: $v2-text-2; }
-	.content-center { text-align: center; }
-	.sub { margin-top: 12rpx; font-size: 20rpx; color: $v2-text-3; }
-	.section { margin-top: 20rpx; }
-	.section-title { font-size: 26rpx; font-weight: 700; color: $v2-text; }
-	.section-text { margin-top: 10rpx; font-size: 24rpx; line-height: 40rpx; color: $v2-text-2; }
-	.btn { align-self: stretch; margin-top: 56rpx; height: 84rpx; border-radius: $radius-pill; background-color: $v3-black; align-items: center; justify-content: center; }
-	.btn-text { font-size: 28rpx; font-weight: 700; color: $color-white; }
+	.title { font-size: 32rpx; font-weight: 600; color: $v2-text; line-height: 44rpx; }
+	.title-center { margin-top: 16rpx; }
+	.close { width: 44rpx; height: 44rpx; }
+	.close-icon { width: 44rpx; height: 44rpx; }
+	.check { width: 104rpx; height: 104rpx; border-radius: 52rpx; background-color: #ecfdf5; align-items: center; justify-content: center; }
+	.check-icon { width: 60rpx; height: 60rpx; }
+	.content { margin-top: 24rpx; font-size: 28rpx; line-height: 40rpx; color: $v2-text-2; }
+	.content-center { margin-top: 16rpx; font-size: 24rpx; line-height: 34rpx; text-align: center; }
+	.sub { margin-top: 24rpx; font-size: 24rpx; color: $v2-text-3; line-height: 34rpx; }
+	.section { margin-top: 24rpx; }
+	.section-title { font-size: 28rpx; font-weight: 600; color: $v2-text; line-height: 40rpx; }
+	.section-text { margin-top: 24rpx; font-size: 28rpx; line-height: 40rpx; color: $v2-text-2; }
+	.btn { align-self: stretch; margin-top: 60rpx; height: 88rpx; border-radius: $radius-pill; background-color: $v3-black; align-items: center; justify-content: center; }
+	.btn-text { font-size: 32rpx; font-weight: 500; color: $color-white; }
 </style>

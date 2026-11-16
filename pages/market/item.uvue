@@ -5,6 +5,7 @@
 	     立即购买：通过 uni.$emit('market-buy-one', 寄售单 ID) 回到市场详情走原有下单流程
 	     入口：市场详情「当前寄售」列表点某一行 -->
 	<view class="page">
+		<view class="status-shade" :style="{ height: statusBarHeight + 'px' }" />
 		<scroll-view class="scroll" direction="vertical">
 			<view class="hero">
 				<image class="hero-img" :src="c.image != '' ? c.image : m.image" mode="aspectFill" @click="preview" />
@@ -18,57 +19,77 @@
 
 			<view class="card">
 				<text class="name">{{ m.name }}</text>
-				<view class="limit">
+				<view v-if="m.total > 0" class="limit">
 					<text class="limit-tag">限量</text>
 					<text class="limit-num">{{ m.total }}份</text>
 				</view>
 				<text v-if="m.desc != ''" class="desc">{{ m.desc }}</text>
 			</view>
 
-			<view class="two">
-				<view class="cell cell-gap" @click="copySerial">
-					<text class="cell-label">◎ 产品编号</text>
-					<view class="serial"><text class="serial-text">⌗ {{ c.serial }}</text></view>
+			<view v-if="c.serial != '' || m.txHash != ''" class="two">
+				<view v-if="c.serial != ''" :class="m.txHash != '' ? 'cell cell-gap' : 'cell'" @click="copySerial">
+					<view class="cell-head">
+						<image class="cell-icon" src="/static/images/market/h04-chain.svg" mode="aspectFit" />
+						<text class="cell-label">产品编号</text>
+					</view>
+					<view class="copy-line">
+						<view class="serial">
+							<image class="serial-icon" src="/static/images/market/temp-serial-chain.png" mode="aspectFit" />
+							<text class="serial-text">{{ c.serial }}</text>
+						</view>
+						<image class="copy-icon" src="/static/images/goods/icon-copy.svg" mode="aspectFit" />
+					</view>
 				</view>
-				<view class="cell" @click="toCert">
-					<text class="cell-label">▤ 存证证书</text>
-					<text class="cell-value">花藏数字资产证书 ›</text>
+				<view v-if="m.txHash != ''" class="cell" @click="copy(m.txHash, '交易 Hash')">
+					<view class="cell-head">
+						<image class="cell-icon" src="/static/images/market/h04-chain.svg" mode="aspectFit" />
+						<text class="cell-label">链上存证</text>
+					</view>
+					<view class="copy-line">
+						<text class="cell-value">{{ shorten(m.txHash) }}</text>
+						<image class="copy-icon" src="/static/images/goods/icon-copy.svg" mode="aspectFit" />
+					</view>
 				</view>
 			</view>
 
 			<view v-if="c.sellerName != ''" class="card owner" @click="toOwner">
-				<image class="owner-avatar" :src="c.sellerAvatar" mode="aspectFill" />
+				<image v-if="c.sellerAvatar != ''" class="owner-avatar" :src="c.sellerAvatar" mode="aspectFill" />
 				<text class="owner-name">{{ c.sellerName }}</text>
 				<text v-if="c.sellerLevel != ''" class="owner-lv">{{ c.sellerLevel }}</text>
 				<text class="owner-tag">持有者</text>
 				<view class="fill" />
-				<text class="owner-link">进入主页 ›</text>
+				<text v-if="c.sellerId != ''" class="owner-link">进入主页　›</text>
 			</view>
 
-			<view class="card">
+			<view v-if="m.image != '' || m.story != ''" class="card">
 				<text class="title">藏品详情</text>
-				<image class="detail-img" :src="m.image" mode="widthFix" />
+				<image v-if="m.image != ''" class="detail-img" :src="m.image" mode="widthFix" />
 				<text v-if="m.story != ''" class="detail-text">{{ m.story }}</text>
 			</view>
 
 			<view class="card">
 				<text class="title-sm">购买须知</text>
-				<text class="notice">本页为二级编号 {{ c.serial }}，当前售价 ¥{{ c.price }}。数字藏品为虚拟商品，购买后不支持退换；交易及寄存规则以平台说明为准。</text>
+				<text class="notice">{{ c.serial != '' && c.price != '' ? `本页为二级编号 ${c.serial}，当前售价 ¥${c.price}。` : '' }}数字藏品为虚拟商品，购买后不支持退换；交易及寄存规则以平台说明为准。</text>
 			</view>
 
 			<view class="card">
 				<view class="tech-head">
 					<text class="title-sm">技术信息</text>
 					<view class="fill" />
-					<text class="tech-link" @click="toCert">查看存证信息 ›</text>
 				</view>
-				<view class="tech-row" @click="copy(m.txHash, '交易 Hash')">
+				<view v-if="m.txHash != ''" class="tech-row" @click="copy(m.txHash, '交易 Hash')">
 					<text class="tech-label">交易 Hash</text>
-					<text class="tech-value">{{ shorten(m.txHash) }} ⧉</text>
+					<view class="tech-value-line">
+						<text class="tech-value">{{ shorten(m.txHash) }}</text>
+						<image class="copy-icon" src="/static/images/goods/icon-copy.svg" mode="aspectFit" />
+					</view>
 				</view>
-				<view class="tech-row" @click="copy(m.chainAddress, 'DID')">
+				<view v-if="m.chainAddress != ''" class="tech-row" @click="copy(m.chainAddress, 'DID')">
 					<text class="tech-label">DID</text>
-					<text class="tech-value">{{ shorten(m.chainAddress) }} ⧉</text>
+					<view class="tech-value-line">
+						<text class="tech-value">{{ shorten(m.chainAddress) }}</text>
+						<image class="copy-icon" src="/static/images/goods/icon-copy.svg" mode="aspectFit" />
+					</view>
 				</view>
 				<view class="tech-row">
 					<text class="tech-label">合约协议</text>
@@ -76,7 +97,7 @@
 				</view>
 				<view class="tech-row">
 					<text class="tech-label">二次创作</text>
-					<text class="tech-value">{{ m.secondCreation != '' ? m.secondCreation : '未开放' }}</text>
+					<text class="tech-value">{{ m.secondCreation != '' ? m.secondCreation : '—' }}</text>
 				</view>
 			</view>
 			<view class="bottom-space" />
@@ -84,7 +105,7 @@
 
 		<view class="bar">
 			<text class="bar-label">售价</text>
-			<text class="bar-price">¥{{ c.price }}</text>
+			<text class="bar-price">{{ c.price != '' ? `¥${c.price}` : '—' }}</text>
 			<view class="fill" />
 			<view class="buy" @click="buy"><text class="buy-text">立即购买</text></view>
 		</view>
@@ -136,8 +157,6 @@
 	const open3d = () => {
 		uni.navigateTo({ url: `/pages/common/model3d?src=${encodeURIComponent(m.value.modelUrl)}&poster=${encodeURIComponent(m.value.image)}&title=${encodeURIComponent(m.value.name)}` })
 	}
-	// 存证证书 / 存证信息：暂复制交易 Hash（证书页后端待补）
-	const toCert = () => { uni.showToast({ title: '存证证书待开放', icon: 'none' }) }
 	// 持有者主页
 	const toOwner = () => { if (c.value.sellerId != '') uni.navigateTo({ url: `/pages/user/home?userId=${c.value.sellerId}` }) }
 	// 立即购买：通知市场详情下单并返回
@@ -157,7 +176,8 @@
 </script>
 
 <style lang="scss">
-	.page { flex: 1; background-color: $v2-bg; }
+	.page { flex: 1; background-color: $v4-home-bg; }
+	.status-shade { position: absolute; top: 0; left: 0; right: 0; z-index: 10; background-color: rgba(0, 0, 0, 0.62); }
 	.scroll { flex: 1; }
 	.fill { flex: 1; }
 	.hero { width: 750rpx; height: 750rpx; background-color: $v4-viewer-bg; }
@@ -165,24 +185,29 @@
 	.nav { flex-direction: row; align-items: center; }
 	.nav-btn { width: 96rpx; height: 88rpx; align-items: center; justify-content: center; }
 	.nav-icon { width: 40rpx; height: 40rpx; }
-	.d3 { position: absolute; right: 32rpx; bottom: 28rpx; height: 52rpx; padding: 0 22rpx; border-radius: $radius-pill; background-color: $v4-tile-btn-bg; justify-content: center; }
+	.d3 { position: absolute; right: 36rpx; bottom: 30rpx; height: 48rpx; padding: 0 18rpx; border-radius: $radius-pill; background-color: $v4-viewer-btn; justify-content: center; }
 	.d3-text { font-size: 22rpx; color: $color-white; }
-	.card { margin: 24rpx 32rpx 0; padding: 32rpx; border-radius: $v2-radius-lg; background-color: $v2-card; }
+	.card { margin: 20rpx 32rpx 0; padding: 32rpx; border-radius: $v2-radius-lg; background-color: $v2-card; }
 	.name { font-size: 38rpx; font-weight: 700; color: $v2-text; }
 	.limit { flex-direction: row; margin-top: 14rpx; }
 	.limit-tag { padding: 2rpx 10rpx; background-color: $v3-black; font-size: 20rpx; color: $v2-gold-light; }
 	.limit-num { padding: 2rpx 12rpx; background-color: $v2-gold-bg; font-size: 20rpx; color: $v3-wallet-text; }
-	.desc { margin-top: 16rpx; font-size: 24rpx; color: $v2-text-2; }
-	.two { flex-direction: row; margin: 24rpx 32rpx 0; }
+	.desc { margin-top: 16rpx; font-size: 24rpx; line-height: 36rpx; color: $v2-text-2; }
+	.two { flex-direction: row; margin: 20rpx 32rpx 0; }
 	.cell { flex: 1; padding: 24rpx; border-radius: $v2-radius-lg; background-color: $v2-card; }
 	.cell-gap { margin-right: 20rpx; }
+	.cell-head { flex-direction: row; align-items: center; }
+	.cell-icon { width: 20rpx; height: 20rpx; margin-right: 10rpx; }
 	.cell-label { font-size: 22rpx; color: $v2-text-3; }
-	.cell-value { margin-top: 14rpx; font-size: 24rpx; font-weight: 700; color: $v2-text; }
-	.serial { margin-top: 12rpx; flex-direction: row; }
-	.serial-text { padding: 2rpx 14rpx; border-radius: $radius-pill; border: 1rpx solid $v2-gold-light; background-color: $v2-gold-bg; font-size: 20rpx; color: $v3-wallet-text; }
-	.owner { flex-direction: row; align-items: center; padding: 28rpx 32rpx; }
-	.owner-avatar { width: 76rpx; height: 76rpx; border-radius: 38rpx; background-color: $v2-line; }
-	.owner-name { margin-left: 20rpx; font-size: 28rpx; font-weight: 700; color: $v2-text; }
+	.copy-line { flex-direction: row; align-items: center; margin-top: 12rpx; }
+	.copy-icon { width: 22rpx; height: 22rpx; margin-left: 10rpx; }
+	.cell-value { font-size: 24rpx; font-weight: 700; color: $v2-text; }
+	.serial { flex-direction: row; align-items: center; padding: 2rpx 8rpx; border-radius: $radius-pill; border: 1rpx solid $v4-serial-border; background-color: $v4-serial-bg; }
+	.serial-icon { width: 22rpx; height: 22rpx; }
+	.serial-text { margin-left: 4rpx; font-size: 20rpx; color: $v4-serial-text; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.owner { flex-direction: row; align-items: center; padding: 32rpx; }
+	.owner-avatar { width: 76rpx; height: 76rpx; margin-right: 20rpx; border-radius: 38rpx; background-color: $v2-line; }
+	.owner-name { max-width: 220rpx; font-size: 28rpx; font-weight: 700; color: $v2-text; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 	.owner-lv { margin-left: 12rpx; padding: 2rpx 10rpx; border-radius: 6rpx; background-color: $v2-gold-light; font-size: 18rpx; color: $v2-dark; }
 	.owner-tag { margin-left: 10rpx; padding: 2rpx 12rpx; border-radius: 6rpx; background-color: $v2-gold-bg; font-size: 20rpx; color: $v3-wallet-text; }
 	.owner-link { font-size: 24rpx; color: $v2-text-3; }
@@ -192,14 +217,14 @@
 	.detail-text { margin-top: 20rpx; font-size: 26rpx; line-height: 44rpx; color: $v2-text-2; }
 	.notice { margin-top: 16rpx; font-size: 22rpx; line-height: 38rpx; color: $v2-text-2; }
 	.tech-head { flex-direction: row; align-items: center; margin-bottom: 8rpx; }
-	.tech-link { font-size: 22rpx; color: $v2-text-3; }
-	.tech-row { flex-direction: row; align-items: center; justify-content: space-between; height: 58rpx; }
+	.tech-row { flex-direction: row; align-items: center; justify-content: space-between; height: 56rpx; }
+	.tech-value-line { flex-direction: row; align-items: center; }
 	.tech-label { font-size: 24rpx; color: $v2-text-2; }
 	.tech-value { font-size: 24rpx; color: $v2-text; }
-	.bottom-space { height: 200rpx; }
-	.bar { position: absolute; left: 0; right: 0; bottom: 0; flex-direction: row; align-items: center; padding: 20rpx 32rpx 60rpx; background-color: $v2-card; border-top: 1rpx solid $v2-line; }
+	.bottom-space { height: 48rpx; }
+	.bar { flex-direction: row; align-items: center; padding: 20rpx 32rpx 52rpx; background-color: $v2-card; border-top: 1rpx solid $v2-line; }
 	.bar-label { font-size: 24rpx; color: $v2-text-2; }
 	.bar-price { margin-left: 8rpx; font-size: 40rpx; font-weight: 700; color: $v2-text; }
-	.buy { height: 84rpx; padding: 0 48rpx; border-radius: $radius-pill; background-color: $v3-black; justify-content: center; }
-	.buy-text { font-size: 30rpx; font-weight: 700; color: $color-white; }
+	.buy { width: 224rpx; height: 88rpx; border-radius: $radius-pill; background-color: $v3-black; align-items: center; justify-content: center; }
+	.buy-text { font-size: 30rpx; color: $color-white; }
 </style>

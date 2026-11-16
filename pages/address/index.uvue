@@ -3,10 +3,10 @@
 	     点列表条目：select=1 时回传给下单页（uni.$emit('address:selected')）并返回，否则填入表单编辑；长按删除
 	     地图选点暂用 uni.chooseLocation（需在 manifest 配置地图 SDK，未配置时手动输入）；数据来自 api/shop.uts（MOCK_SHOP 切换）
 	     参数 select=1 表示从下单页进入选择地址；入口：侧边栏「收货地址」、实物商品详情配送行 -->
-	<view class="page" :style="{ paddingBottom: (bottomPad + 120) + 'px' }">
-		<page-nav title="更换地址" />
+	<view class="page" :style="{ paddingBottom: (bottomPad + rpx(116)) + 'px' }">
+		<page-nav title="更换地址" :neutral="true" />
 		<view class="map" @click="chooseLocation">
-			<text class="map-icon">⌖</text>
+			<view class="map-pin"><image class="map-icon" src="/static/images/order/detail-location.svg" mode="aspectFit" /></view>
 			<text class="map-text">点击在地图上选择位置</text>
 		</view>
 		<view class="card">
@@ -30,7 +30,7 @@
 				<text class="label">联系人</text>
 				<input class="input" :value="form.name" placeholder="联系人姓名" placeholder-class="placeholder" @input="onName" />
 			</view>
-			<view class="field">
+			<view class="field field-last">
 				<text class="label">电话</text>
 				<input class="input" type="number" maxlength="11" :value="form.phone" placeholder="输入正确的号码" placeholder-class="placeholder" @input="onPhone" />
 			</view>
@@ -41,7 +41,7 @@
 		<view v-if="list.length > 0" class="list">
 			<text class="list-title">选择已有地址</text>
 			<view v-for="a in list" :key="a.id" :class="pickedId == a.id ? 'row row-on' : 'row'" @click="pick(a)" @longpress="remove(a)">
-				<view :class="pickedId == a.id ? 'radio radio-on' : 'radio'"><text v-if="pickedId == a.id" class="radio-mark">✓</text></view>
+				<image class="radio" :src="pickedId == a.id ? '/static/images/market/h04-radio.svg' : '/static/images/market/h14-unselected.svg'" mode="aspectFit" />
 				<view class="row-info">
 					<view class="row-line">
 						<text class="row-name">{{ a.name }}  {{ maskPhone(a.phone) }}</text>
@@ -194,36 +194,36 @@
 </script>
 
 <style lang="scss">
-	.page { flex: 1; background-color: $v2-bg; }
-	.map { margin: 8rpx 24rpx 0; height: 220rpx; border-radius: $v2-radius-lg; background-color: $v3-chip-bg; align-items: center; justify-content: center; }
-	.map-icon { font-size: 56rpx; color: $v2-text; }
-	.map-text { margin-top: 8rpx; font-size: 22rpx; color: $v2-text-3; }
-	.card { margin: 20rpx 24rpx 0; padding: 0 28rpx; border-radius: $v2-radius-lg; background-color: $v2-card; }
-	.field { flex-direction: row; align-items: center; height: 100rpx; border-bottom: 1rpx solid $v2-line; }
-	.label { width: 140rpx; font-size: 26rpx; color: $v2-text-2; }
-	.input { flex: 1; height: 100rpx; font-size: 28rpx; color: $v2-text; }
+	.page { flex: 1; background-color: $v4-home-bg; }
+	.map { margin: 16rpx 32rpx 0; height: 280rpx; border-radius: 24rpx; background-color: #F1EFE7; align-items: center; justify-content: center; }
+	.map-pin { width: 72rpx; height: 72rpx; border-radius: 36rpx; background-color: $v3-wallet-bg; align-items: center; justify-content: center; }
+	.map-icon { width: 36rpx; height: 36rpx; }
+	.map-text { margin-top: 12rpx; font-size: 24rpx; color: $v2-text-2; }
+	.card { margin: 24rpx 32rpx 0; padding: 8rpx 32rpx; border-radius: 24rpx; background-color: $v2-card; }
+	.field { flex-direction: row; align-items: center; height: 98rpx; border-bottom: 2rpx solid #F3F4F6; }
+	.field-last { border-bottom-width: 0; }
+	.label { width: 136rpx; font-size: 28rpx; color: $v2-text-2; }
+	.input { flex: 1; height: 98rpx; font-size: 28rpx; color: $v3-navy; }
 	.area { flex: 1; flex-direction: row; align-items: center; }
-	.area-text { flex: 1; font-size: 28rpx; color: $v2-text; }
-	.area-placeholder { color: $v2-text-3; }
-	.area-arrow { font-size: 30rpx; color: $v2-text-3; }
+	.area-text { flex: 1; font-size: 28rpx; color: $v3-navy; }
+	.area-placeholder { color: #98A2B3; }
+	.area-arrow { font-size: 28rpx; color: $v2-text-3; }
 	.input-strong { font-weight: 500; }
-	.placeholder { color: $v2-text-3; }
-	.list { margin: 20rpx 24rpx 0; padding: 24rpx 20rpx 12rpx; border-radius: $v2-radius-lg; background-color: $v2-card; }
-	.list-title { margin: 0 8rpx 12rpx; font-size: 30rpx; font-weight: 700; color: $v2-text; }
-	.row { flex-direction: row; align-items: center; padding: 22rpx 16rpx; margin-bottom: 8rpx; border-radius: $v2-radius-card; }
-	.row-on { background-color: $v2-gold-bg; }
-	.radio { width: 36rpx; height: 36rpx; border-radius: 18rpx; border: 2rpx solid $v2-line; align-items: center; justify-content: center; }
-	.radio-on { background-color: $v3-black; border-color: $v3-black; }
-	.radio-mark { font-size: 20rpx; color: $color-white; }
-	.row-info { flex: 1; margin-left: 18rpx; }
+	.placeholder { color: #98A2B3; }
+	.list { margin: 24rpx 32rpx 0; padding: 28rpx 32rpx 16rpx; border-radius: 24rpx; background-color: $v2-card; }
+	.list-title { margin-bottom: 4rpx; font-size: 32rpx; line-height: 44rpx; font-weight: 500; color: $v3-navy; }
+	.row { flex-direction: row; align-items: center; padding: 24rpx 0; border-bottom: 2rpx solid #F3F4F6; }
+	.row-on { padding: 20rpx 16rpx; border-bottom-width: 0; border-radius: 16rpx; background-color: $v3-wallet-bg; }
+	.radio { width: 40rpx; height: 40rpx; }
+	.row-info { flex: 1; margin-left: 24rpx; }
 	.row-line { flex-direction: row; align-items: center; }
-	.row-name { font-size: 28rpx; font-weight: 700; color: $v2-text; }
-	.default { margin-left: 10rpx; padding: 2rpx 10rpx; border-radius: 6rpx; background-color: $v3-wallet-bg; }
-	.default-text { font-size: 18rpx; color: $v3-wallet-text; }
-	.row-addr { margin-top: 6rpx; font-size: 22rpx; color: $v2-text-3; }
+	.row-name { font-size: 28rpx; font-weight: 500; color: $v3-navy; }
+	.default { margin-left: 16rpx; padding: 4rpx 12rpx; border-radius: 8rpx; background-color: $v3-wallet-bg; }
+	.default-text { font-size: 20rpx; color: $v4-serial-text; }
+	.row-addr { margin-top: 8rpx; font-size: 24rpx; line-height: 34rpx; color: $v2-text-2; }
 	.edit { font-size: 28rpx; color: $v2-text-3; padding-left: 16rpx; }
-	.list-tip { margin: 8rpx 8rpx 0; font-size: 20rpx; color: $v2-text-3; }
-	.bottom { position: fixed; left: 0; right: 0; bottom: 0; padding: 20rpx 24rpx 0; background-color: $v2-card; border-top: 1rpx solid $v2-line; }
-	.btn { height: 92rpx; border-radius: $radius-pill; background-color: $v3-black; align-items: center; justify-content: center; }
-	.btn-text { font-size: 30rpx; font-weight: 700; color: $color-white; }
+	.list-tip { margin-top: 12rpx; font-size: 22rpx; color: $v2-text-3; }
+	.bottom { position: fixed; left: 0; right: 0; bottom: 0; padding: 20rpx 32rpx 0; background-color: $v2-card; border-top: 2rpx solid #F3F4F6; }
+	.btn { height: 88rpx; border-radius: $radius-pill; background-color: $v3-black; align-items: center; justify-content: center; }
+	.btn-text { font-size: 32rpx; font-weight: 500; color: $color-white; }
 </style>

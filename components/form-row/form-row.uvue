@@ -6,13 +6,15 @@
 		</view>
 		<input
 			class="input"
-			:value="modelValue"
+			:value="displayValue"
 			:type="kind == 'phone' || kind == 'code' ? 'number' : 'text'"
 			:password="kind == 'password' && !showPwd"
 			:maxlength="kind == 'phone' ? 13 : maxlength"
 			:placeholder="placeholder"
 			placeholder-style="color: #A39C95; font-size: 13px; font-weight: 400"
 			@input="onInput"
+			@focus="focused = true"
+			@blur="focused = false"
 		/>
 		<!-- 右侧文字（v4 登录-02：密码行右侧「忘记密码」），设置后不显示显隐眼睛 -->
 		<text v-if="rightText != ''" class="right-text" @click="emit('right')">{{ rightText }}</text>
@@ -30,11 +32,12 @@
 		modelValue: string
 		kind?: string
 		placeholder?: string
+		groupPhone?: boolean
 		rightText?: string // 右侧文字按钮，如「忘记密码」
 		switchable?: boolean
 		phone?: string
 		scene?: string
-	}>(), { kind: 'phone', placeholder: '', switchable: false, phone: '', scene: 'login' , rightText: '' })
+	}>(), { kind: 'phone', placeholder: '', switchable: false, phone: '', scene: 'login', rightText: '', groupPhone: false })
 	const emit = defineEmits<{
 		(e: 'right'): void
 		(e: 'update:modelValue', v: string): void
@@ -42,6 +45,12 @@
 	}>()
 
 	const showPwd = ref(false)
+	const focused = ref(false)
+	const displayValue = computed((): string => {
+		const value = props.modelValue
+		if (!props.groupPhone || props.kind != 'phone' || focused.value || value.length != 11) return value
+		return `${value.substring(0, 3)} ${value.substring(3, 7)} ${value.substring(7)}`
+	})
 	// 输入长度限制：手机号 11 位、密码 20 位；验证码位数暂不限制（-1 表示不限）
 	const maxlength = computed((): number => {
 		if (props.kind == 'phone') return 11

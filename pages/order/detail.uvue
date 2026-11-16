@@ -2,6 +2,7 @@
 	<!-- 藏品订单详情（design/figma/v4 订单与售后-09 ~ 12、14）：浅金渐变头部（大号状态 + 说明 / 倒计时）、寄存卡、藏品卡、金额、订单信息、底部操作；订单列表点击进入
 	     设计稿的收货地址、运费、送达时间属于实物订单，后端暂无，不显示 -->
 	<view class="page">
+		<view class="glow" />
 		<page-nav title="订单详情" :warm="true" />
 
 		<view v-if="order == null" class="state">
@@ -20,44 +21,53 @@
 			<!-- 寄存说明（数字藏品默认寄存） -->
 			<view class="card deposit">
 				<view class="deposit-line">
-					<view class="deposit-icon"><text class="deposit-icon-text">◎</text></view>
+					<view class="deposit-icon"><image class="deposit-glyph" src="/static/images/order/detail-seal.svg" mode="aspectFit" /></view>
 					<view class="deposit-info">
 						<text class="deposit-title">寄存 · 平台保管</text>
-						<text class="deposit-sub">付款后直接入库，无需收货地址</text>
+						<text class="deposit-sub">{{ ov.status == ORDER_DONE ? '藏品存入平台，无需收货地址' : '付款后直接入库，无需收货地址' }}</text>
 					</view>
 				</view>
 			</view>
 
 			<!-- 藏品 -->
 			<view class="card">
+				<view class="goods-kind">
+					<text class="goods-kind-label">{{ ov.orderType == 2 ? '市场购买' : '首发购买' }}</text>
+					<text :class="ov.status == 0 ? 'goods-status goods-status-unpaid' : 'goods-status'">寄存 · {{ statusText }}</text>
+				</view>
 				<view class="goods">
 					<image class="goods-img" :src="ov.collectionImage" mode="aspectFill" />
 					<view class="goods-info">
 						<view class="goods-row">
 							<text class="goods-name">{{ ov.collectionName }}</text>
-							<text class="goods-price">¥{{ ov.unitPrice != '' ? ov.unitPrice : ov.totalAmount }}</text>
+							<text v-if="ov.unitPrice != ''" class="goods-price">¥{{ ov.unitPrice }}</text>
 						</view>
-						<text class="goods-sub">{{ ov.orderType == 2 ? '市场购买' : '首发购买' }}</text>
-						<text class="goods-sub">共{{ ov.quantity }}件</text>
+						<view class="goods-meta">
+							<text class="goods-sub">共{{ ov.quantity }}件</text>
+							<text class="goods-tag">寄存</text>
+						</view>
 					</view>
 				</view>
-				<view class="line">
-					<text class="line-label">商品总价</text>
-					<text class="line-value">¥{{ ov.totalAmount }}</text>
-				</view>
-				<view v-if="ov.platformFee != '' && ov.platformFee != '0' && ov.platformFee != '0.00'" class="line">
-					<text class="line-label">平台手续费</text>
-					<text class="line-value">¥{{ ov.platformFee }}</text>
-				</view>
-				<view class="line">
-					<text class="line-label">{{ ov.status == 1 ? '实付款' : '需付款' }}</text>
-					<text class="line-value line-value-strong">¥{{ ov.totalAmount }}</text>
+				<view class="totals">
+					<view v-if="ov.totalAmount != '' && (ov.platformFee == '' || ov.platformFee == '0' || ov.platformFee == '0.00')" class="line">
+						<text class="line-label">商品总价</text>
+						<text class="line-value">¥{{ ov.totalAmount }}</text>
+					</view>
+					<view v-if="ov.platformFee != '' && ov.platformFee != '0' && ov.platformFee != '0.00'" class="line">
+						<text class="line-label">平台手续费</text>
+						<text class="line-value">¥{{ ov.platformFee }}</text>
+					</view>
+					<view v-if="ov.totalAmount != ''" class="line">
+						<text class="line-label line-label-strong">{{ ov.status == ORDER_DONE ? '实付款' : (ov.status == 0 ? '需付款' : '订单金额') }}</text>
+						<text :class="ov.status == 0 ? 'line-value line-value-strong line-value-unpaid' : 'line-value line-value-strong'">¥{{ ov.totalAmount }}</text>
+					</view>
 				</view>
 			</view>
 
 			<!-- 订单信息 -->
 			<view class="card">
-				<view class="line">
+				<text class="card-title">订单信息</text>
+				<view v-if="ov.orderNo != ''" class="line">
 					<text class="line-label">订单编号</text>
 					<view class="line-right">
 						<text class="line-value">{{ ov.orderNo }}</text>
@@ -81,11 +91,12 @@
 
 		<!-- 底部操作：待付款显示 取消订单 / 去支付（含倒计时）；其他状态显示 再买一单 -->
 		<view v-if="order != null" class="bottom" :style="{ paddingBottom: bottomPad + 'px' }">
+			<view v-if="ov.status == 0 && ov.totalAmount != ''" class="bottom-price"><text class="bottom-label">需付款</text><text class="bottom-amount">¥{{ ov.totalAmount }}</text></view>
 			<view v-if="ov.status == 0" class="bottom-btn bottom-btn-gray" @click="onCancel">
 				<text class="bottom-btn-text bottom-btn-text-gray">取消订单</text>
 			</view>
 			<view v-if="ov.status == 0" class="bottom-btn bottom-btn-main" @click="onPay">
-				<text class="bottom-btn-text">{{ remainMs > 0 ? `去支付 ${remainText}` : '去支付' }}</text>
+				<text :class="remainMs > 0 ? 'bottom-btn-text bottom-btn-time' : 'bottom-btn-text'">{{ remainMs > 0 ? `去支付 ${remainText}` : '去支付' }}</text>
 			</view>
 			<view v-if="ov.status == ORDER_DONE" class="bottom-btn bottom-btn-gray" @click="onAftersale">
 				<text class="bottom-btn-text bottom-btn-text-gray">申请售后</text>
@@ -209,39 +220,51 @@
 </script>
 
 <style lang="scss">
-	.page { background-image: linear-gradient(to bottom, $v3-wallet-bg, $v2-bg); padding-bottom: 180rpx; }
-	.status-head { padding: 16rpx 32rpx 8rpx; }
-	.status-title { font-size: 44rpx; font-weight: 700; color: $v2-text; }
-	.status-sub { margin-top: 10rpx; font-size: 24rpx; color: $v2-text-2; }
-	.status-sub-red { color: $v3-up; }
-	.deposit-icon { width: 64rpx; height: 64rpx; border-radius: 32rpx; background-color: $v2-gold-bg; align-items: center; justify-content: center; }
-	.deposit-icon-text { font-size: 30rpx; color: $v2-gold; }
-	.deposit-info { flex: 1; margin-left: 18rpx; }
-	.deposit-sub { margin-top: 4rpx; font-size: 22rpx; color: $v2-text-3; }
+	.page { flex: 1; background-color: $v4-home-bg; padding-bottom: 180rpx; }
+	.glow { position: absolute; left: 0; right: 0; top: 0; height: 600rpx; background-image: linear-gradient(to bottom, #FDECD3, $v4-home-bg); }
+	.status-head { padding: 24rpx 40rpx 16rpx; }
+	.status-title { font-size: 40rpx; line-height: 56rpx; font-weight: 500; color: $v3-navy; }
+	.status-sub { margin-top: 8rpx; font-size: 24rpx; line-height: 34rpx; color: $v2-text-2; }
+	.status-sub-red { color: #E04545; }
 	.state { padding-top: 100rpx; }
-	.content { padding: 0 0 0; }
-	.deposit-line { flex-direction: row; align-items: center; }
-	.deposit-dot { width: 16rpx; height: 16rpx; border-radius: 8rpx; margin-right: 18rpx; background-color: $v2-gold; }
-	.deposit-title { font-size: 30rpx; color: $v2-text; font-weight: 700; }
-	.status-desc { margin-top: 10rpx; margin-left: 34rpx; margin-bottom: 16rpx; font-size: 24rpx; color: $v2-text-2; }
-	.card { margin: 20rpx 24rpx 0; padding: 28rpx 28rpx 12rpx; background-color: $v2-card; border-radius: $v2-radius-lg; }
-	.goods { flex-direction: row; margin-bottom: 20rpx; }
-	.goods-img { width: 160rpx; height: 160rpx; border-radius: $v2-radius-card; }
-	.goods-info { flex: 1; margin-left: 20rpx; }
+	.card { margin: 24rpx 32rpx 0; padding: 32rpx; background-color: $v2-card; border-radius: 24rpx; }
+	.card-title { margin-bottom: 16rpx; font-size: 32rpx; line-height: 44rpx; font-weight: 500; color: $v3-navy; }
+	.deposit-line { flex-direction: row; align-items: center; min-height: 80rpx; }
+	.deposit-icon { width: 64rpx; height: 64rpx; border-radius: 32rpx; background-color: $v3-wallet-bg; align-items: center; justify-content: center; }
+	.deposit-glyph { width: 36rpx; height: 36rpx; }
+	.deposit-info { flex: 1; margin-left: 24rpx; }
+	.deposit-title { font-size: 28rpx; line-height: 40rpx; color: $v3-navy; font-weight: 500; }
+	.deposit-sub { margin-top: 4rpx; font-size: 24rpx; line-height: 34rpx; color: $v2-text-2; }
+	.goods-kind { flex-direction: row; align-items: center; justify-content: space-between; padding-bottom: 26rpx; border-bottom: 2rpx solid #F3F4F6; }
+	.goods-kind-label { font-size: 28rpx; font-weight: 500; color: $v3-navy; }
+	.goods-status { font-size: 24rpx; color: $v2-gold; }
+	.goods-status-unpaid { color: #E04545; }
+	.goods { flex-direction: row; align-items: center; margin-top: 24rpx; }
+	.goods-img { width: 160rpx; height: 160rpx; border-radius: 16rpx; }
+	.goods-info { flex: 1; margin-left: 24rpx; }
 	.goods-row { flex-direction: row; justify-content: space-between; align-items: center; }
-	.goods-name { flex: 1; font-size: 30rpx; font-weight: 500; color: $v2-text; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-	.goods-price { margin-left: 12rpx; font-size: 30rpx; font-weight: 700; color: $v2-text; white-space: nowrap; }
-	.goods-sub { margin-top: 10rpx; font-size: 24rpx; color: $v2-text-3; }
-	.line { flex-direction: row; justify-content: space-between; align-items: center; height: 72rpx; border-top: 1rpx solid $v2-line; }
-	.line-label { font-size: 26rpx; color: $v2-text-2; white-space: nowrap; }
+	.goods-name { flex: 1; font-size: 28rpx; font-weight: 500; color: $v3-navy; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.goods-price { margin-left: 16rpx; font-size: 32rpx; font-weight: 600; color: $v3-navy; white-space: nowrap; }
+	.goods-meta { flex-direction: row; justify-content: space-between; align-items: center; margin-top: 12rpx; }
+	.goods-sub { font-size: 24rpx; color: $v2-text-3; }
+	.goods-tag { padding: 4rpx 12rpx; border-radius: 8rpx; background-color: $v3-wallet-bg; font-size: 20rpx; color: $v4-serial-text; }
+	.totals { margin-top: 24rpx; padding-top: 14rpx; border-top: 2rpx solid #F3F4F6; }
+	.line { flex-direction: row; justify-content: space-between; align-items: center; min-height: 64rpx; }
+	.line-label { font-size: 24rpx; color: $v2-text-2; white-space: nowrap; }
+	.line-label-strong { font-size: 28rpx; font-weight: 500; color: $v3-navy; }
 	.line-right { flex-direction: row; align-items: center; }
-	.line-value { font-size: 26rpx; color: $v2-text; white-space: nowrap; }
-	.line-value-strong { font-size: 32rpx; color: $v2-text; font-weight: 700; }
-	.copy { margin-left: 16rpx; padding: 2rpx 14rpx; border-radius: $radius-pill; border: 1rpx solid $v2-line; font-size: 22rpx; color: $v2-text-2; }
-	.bottom { position: fixed; left: 0; right: 0; bottom: 0; flex-direction: row; justify-content: flex-end; padding: 20rpx 32rpx 0; background-color: $v2-card; border-top: 1rpx solid $v2-line; }
-	.bottom-btn { height: 80rpx; border-radius: $radius-pill; padding: 0 44rpx; justify-content: center; margin-left: 20rpx; }
-	.bottom-btn-gray { background-color: $v2-card; border: 1rpx solid $v2-line; }
-	.bottom-btn-main { background-color: $v3-navy; }
-	.bottom-btn-text { font-size: $font-base; color: $color-white; white-space: nowrap; }
-	.bottom-btn-text-gray { color: $v2-text; }
+	.line-value { font-size: 26rpx; color: $v3-navy; white-space: nowrap; }
+	.line-value-strong { font-size: 32rpx; font-weight: 600; }
+	.line-value-unpaid { color: #E04545; }
+	.copy { margin-left: 24rpx; font-size: 24rpx; color: $v2-gold; }
+	.bottom { position: fixed; left: 0; right: 0; bottom: 0; flex-direction: row; align-items: center; padding: 20rpx 32rpx 0 8rpx; background-color: $v2-card; border-top: 2rpx solid #F3F4F6; }
+	.bottom-price { max-width: 220rpx; flex-direction: row; flex-wrap: wrap; align-items: center; margin-left: 24rpx; }
+	.bottom-label { margin-right: 8rpx; font-size: 24rpx; color: $v2-text-2; }
+	.bottom-amount { font-size: 34rpx; font-weight: 600; color: #E04545; }
+	.bottom-btn { flex: 1; height: 88rpx; margin-left: 24rpx; border-radius: $radius-pill; align-items: center; justify-content: center; }
+	.bottom-btn-gray { background-color: $v2-card; border: 2rpx solid #E5E7EB; }
+	.bottom-btn-main { background-color: $v3-black; }
+	.bottom-btn-text { font-size: 32rpx; font-weight: 500; color: $color-white; white-space: nowrap; }
+	.bottom-btn-text-gray { color: $v3-navy; }
+	.bottom-btn-time { font-size: 24rpx; }
 </style>

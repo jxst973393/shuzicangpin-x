@@ -1,0 +1,26 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="250" height="10" viewBox="0 0 250 10" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Ornament">
+<g id="Vector">
+<path d="M0 5H112Z" fill="black"/>
+<path d="M0 5H112" stroke-width="0.8" stroke="url(#paint0_linear_0_71)"/>
+</g>
+<g id="Vector_2">
+<path d="M138 5H250Z" fill="black"/>
+<path d="M138 5H250" stroke-width="0.8" stroke="url(#paint1_linear_0_71)"/>
+</g>
+<path id="Vector_3" d="M118 5L121 2L124 5L121 8L118 5Z" fill="#D9B47A"/>
+<path id="Vector_4" d="M126 5L129 2L132 5L129 8L126 5Z" fill="#D9B47A"/>
+</g>
+<defs>
+<linearGradient id="paint0_linear_0_71" x1="0" y1="5.5" x2="112" y2="5.5" gradientUnits="userSpaceOnUse">
+<stop stop-color="#D9B47A" stop-opacity="0"/>
+<stop offset="0.5" stop-color="#D9B47A" stop-opacity="0.9"/>
+<stop offset="1" stop-color="#D9B47A" stop-opacity="0"/>
+</linearGradient>
+<linearGradient id="paint1_linear_0_71" x1="138" y1="5.5" x2="250" y2="5.5" gradientUnits="userSpaceOnUse">
+<stop stop-color="#D9B47A" stop-opacity="0"/>
+<stop offset="0.5" stop-color="#D9B47A" stop-opacity="0.9"/>
+<stop offset="1" stop-color="#D9B47A" stop-opacity="0"/>
+</linearGradient>
+</defs>
+</svg>
