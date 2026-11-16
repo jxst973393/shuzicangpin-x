@@ -16,7 +16,7 @@ import { fillList, fillPage, orDemo } from '@/utils/demo.uts'
 import { Post, Author, Activity, PostComment, PageResult, FollowUser, Topic } from '@/types/index.uts'
 import { MOCK_COMMUNITY, MOCK_PENDING } from '@/config/env.uts'
 import { get, post, del } from '@/utils/request.uts'
-import { asObj, jStr, jNum, jStrAny, jNumAny, jBoolAny, rawPage, parseImages } from '@/utils/json.uts'
+import { asObj, jStr, jNum, jStrAny, jNumAny, jBoolAny, rawPage, RawPage, parseImages } from '@/utils/json.uts'
 import { toggleFollow, getFollowList } from '@/api/user.uts'
 import { getActivityList } from '@/api/activity.uts'
 import { authState } from '@/utils/auth.uts'
@@ -75,7 +75,15 @@ export function toPost(item: any): Post {
 // feed：all 全部 / follow 关注 / hot 最热；话题筛选和分页由服务端处理
 export async function getPublicPosts(keyword: string, feed: string, page: number, pageSize: number, topicId: string = ''): Promise<PageResult<Post>> {
 	const topicQuery = topicId == '' ? '' : `&topicId=${encodeURIComponent(topicId)}`
-	const raw = rawPage(await get(`/api/post/list?keyword=${encodeURIComponent(keyword)}&feed=${feed}&current=${page}&size=${pageSize}${topicQuery}`, null))
+	let raw: RawPage
+	try {
+		raw = rawPage(await get(`/api/post/list?keyword=${encodeURIComponent(keyword)}&feed=${feed}&current=${page}&size=${pageSize}${topicQuery}`, null))
+	} catch (e) {
+		// 兜底（2026-11-16 新版 feed 参数后端报 500）：全部 / 最热改用旧参数 sortBy（1 时间 2 热度）重试；关注无法兜底，原样抛出
+		if (feed == 'follow') throw e
+		console.log('[帖子] feed 参数请求失败，改用 sortBy 重试', (e as Error).message)
+		raw = rawPage(await get(`/api/post/list?keyword=${encodeURIComponent(keyword)}&sortBy=${feed == 'hot' ? 2 : 1}&current=${page}&size=${pageSize}${topicQuery}`, null))
+	}
 	return { list: raw.items.map((x: any): Post => toPost(x)), total: raw.total, page: page, pageSize: pageSize } as PageResult<Post>
 }
 
