@@ -1,7 +1,7 @@
 <template>
 	<!-- 话题详情（design/figma/v4 C04-话题）：深绿头部（返回 + 右上筛选 / 搜索；话题图、#名称、浏览量、简介）+ 白色讨论区（默认 / 最新）
 	     帖子用 post-item；数据见 api/topic.uts（MOCK_TOPIC 时话题信息为假数据，帖子用真实帖子接口按话题名搜索）
-	     参数 id、name；入口：社区帖子上的话题、发布页 -->
+	     参数 id、name；入口：社区帖子上的话题 -->
 	<view class="page">
 		<view class="header" :style="{ paddingTop: statusBarHeight + 'px' }">
 			<view class="top-bar">
@@ -34,7 +34,7 @@
 			<view v-for="p in posts" :key="p.id">
 				<post-item :item="p" :show-time-in-head="true" @open="openDetail" @user="openProfile" @like="onLike" @comment="openDetail" />
 			</view>
-			<list-status :status="listStatus" empty-text="还没有人讨论，来发第一条吧" @retry="loadPosts(false)" />
+			<list-status :status="listStatus" empty-text="暂无话题讨论" @retry="loadPosts(false)" />
 		</view>
 
 	</view>
@@ -44,7 +44,6 @@
 	import { TopicInfo, Post, Author, PageResult } from '@/types/index.uts'
 	import { getTopic, getTopicPosts } from '@/api/topic.uts'
 	import { togglePostLike } from '@/utils/post-actions.uts'
-	import { requireLogin } from '@/utils/auth.uts'
 	import { statusBarTop } from '@/utils/device.uts'
 
 	const PAGE_SIZE = 10
@@ -102,13 +101,6 @@
 	const openDetail = (p: Post) => { uni.navigateTo({ url: `/pages/community/detail?id=${p.id}` }) }
 	const openProfile = (a: Author) => { uni.navigateTo({ url: `/pages/user/home?userId=${a.id}` }) }
 	const onLike = (p: Post) => { togglePostLike(p) }
-
-	// 发布（带上当前话题）
-	const toPublish = () => {
-		const t = topic.value
-		if (t == null || !requireLogin()) return
-		uni.navigateTo({ url: `/pages/community/publish?topicId=${t.id}&topicName=${encodeURIComponent(t.name)}` })
-	}
 
 	// 参数：id 话题 ID，name 话题名
 	onLoad((options: OnLoadOptions) => {

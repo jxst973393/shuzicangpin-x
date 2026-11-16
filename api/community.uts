@@ -1,20 +1,20 @@
 /**
  * 社区接口（docs/api/openapi.json「dream/用户端/社区」）
- *  - 帖子列表    GET    /api/post/list?keyword=&sortBy=&current=&size=（sortBy：1 时间 2 热度）
+ *  - 帖子列表    GET    /api/post/list?keyword=&sortBy=&current=&size=&topicId=（sortBy：1 时间 2 热度）
  *  - 帖子详情    GET    /api/post/detail/{postId}
  *  - 点赞 / 收藏 POST   /api/post/like、/api/post/favorite { postId } → { isLiked, isFavorited, likeCount, favoriteCount }（切换式）
- *  - 发布        POST   /api/post/push { title, content, mediaList: string[], topicId?（话题 ID，可为空） }
+ *  - 发布        POST   /api/post/push { title, content, mediaList: string[] }
  *  - 删除帖子    DELETE /api/post/delete/{postId}
  *  - 评论        GET    /api/comment/list?postId=&page=&size=；POST /api/comment/add { postId, content, rootId?, parentId? }；
  *               DELETE /api/comment/delete/{commentId}；POST /api/comment/like/{commentId}
  *  - 关注        POST   /api/user/follow/toggle（api/user.uts 的 toggleFollow）
- *  - 我的收藏    GET    /api/post/my-favorites?current=&size=
+ *  - 我的收藏    GET    /api/post/my-favorites?pageNum=&pageSize=
  * 后端待补（MOCK_PENDING / MOCK_TOPIC 切换）：「关注」Tab GET /api/post/follow-list、热门活动 GET /api/activity/list、话题
  * MOCK_COMMUNITY 为 true 时全部使用 mock/community.uts
  */
 import { fillList, fillPage, orDemo } from '@/utils/demo.uts'
 import { Post, Author, Activity, PostComment, PageResult, FollowUser, Topic } from '@/types/index.uts'
-import { MOCK_COMMUNITY, MOCK_TOPIC, MOCK_PENDING } from '@/config/env.uts'
+import { MOCK_COMMUNITY, MOCK_PENDING } from '@/config/env.uts'
 import { get, post, del } from '@/utils/request.uts'
 import { asObj, jStr, jNum, jStrAny, jNumAny, jBoolAny, rawPage, parseImages } from '@/utils/json.uts'
 import { toggleFollow, getFollowList } from '@/api/user.uts'
@@ -71,9 +71,13 @@ export function toPost(item: any): Post {
 	} as Post
 }
 
-/**
- * 帖子列表（分页）。tab：all 全部（按时间）| hot 热门（按热度）| follow 关注（后端暂无接口，返回空）
- */
+// 公共帖子列表，话题筛选和分页由服务端处理。
+export async function getPublicPosts(keyword: string, sortBy: number, page: number, pageSize: number, topicId: string = ''): Promise<PageResult<Post>> {
+	const topicQuery = topicId == '' ? '' : `&topicId=${encodeURIComponent(topicId)}`
+	const raw = rawPage(await get(`/api/post/list?keyword=${encodeURIComponent(keyword)}&sortBy=${sortBy}&current=${page}&size=${pageSize}${topicQuery}`, null))
+	return { list: raw.items.map((x: any): Post => toPost(x)), total: raw.total, page: page, pageSize: pageSize } as PageResult<Post>
+}
+
 /**
  * 关注 Tab 兜底（/api/post/follow-list 缺失时）：
  * 1. GET /api/user/follow/my-follows 取关注的用户 id；没关注任何人直接返回空（显示空状态，不报错）
@@ -83,8 +87,8 @@ async function followPostsFallback(page: number, pageSize: number): Promise<Page
 	const follows = await getFollowList('follows', 1, 200)
 	const ids = follows.list.map((u: FollowUser): string => u.id)
 	if (ids.length == 0) return { list: [] as Post[], total: 0, page: page, pageSize: pageSize } as PageResult<Post>
-	const raw = rawPage(await get('/api/post/list?keyword=&sortBy=1&current=1&size=200', null))
-	const list = raw.items.map((x: any): Post => toPost(x)).filter((p: Post): boolean => ids.includes(p.author.id))
+	const result = await getPublicPosts('', 1, 1, 200)
+	const list = result.list.filter((p: Post): boolean => ids.includes(p.author.id))
 	list.forEach((p: Post) => { p.author.followed = true })
 	return paginate<Post>(list, page, pageSize)
 }
@@ -116,15 +120,13 @@ export async function getPostList(tab: string, page: number, pageSize: number): 
 		}
 	}
 	const sortBy = tab == 'hot' ? 2 : 1
-	const raw = rawPage(await get(`/api/post/list?keyword=&sortBy=${sortBy}&current=${page}&size=${pageSize}`, null))
-	return fillPage<Post>({ list: raw.items.map((x: any): Post => toPost(x)), total: raw.total, page: page, pageSize: pageSize } as PageResult<Post>, demo)
+	return fillPage<Post>(await getPublicPosts('', sortBy, page, pageSize), demo)
 }
 
 // 搜索帖子（标题关键词，按时间）：GET /api/post/list?keyword=
 export async function searchPosts(keyword: string, page: number, pageSize: number): Promise<PageResult<Post>> {
 	if (MOCK_COMMUNITY) return await delay<PageResult<Post>>(paginate<Post>(allPosts.filter((p: Post): boolean => p.title.includes(keyword) || p.content.includes(keyword)), page, pageSize))
-	const raw = rawPage(await get(`/api/post/list?keyword=${encodeURIComponent(keyword)}&sortBy=1&current=${page}&size=${pageSize}`, null))
-	return { list: raw.items.map((x: any): Post => toPost(x)), total: raw.total, page: page, pageSize: pageSize } as PageResult<Post>
+	return await getPublicPosts(keyword, 1, page, pageSize)
 }
 
 // 某用户发布的帖子（他人主页「动态」Tab）：GET /api/post/user-posts?userId=&keyword=&sortBy=1&current=&size=
@@ -135,11 +137,11 @@ export async function getUserPosts(userId: string, page: number, pageSize: numbe
 	return fillPage<Post>({ list: raw.items.map((x: any): Post => toPost(x)), total: raw.total, page: page, pageSize: pageSize } as PageResult<Post>, demo)
 }
 
-// 我收藏的帖子（分页）：GET /api/post/my-favorites?current=&size=
+// 我收藏的帖子（分页）：GET /api/post/my-favorites?pageNum=&pageSize=
 export async function getMyFavoritePosts(page: number, pageSize: number): Promise<PageResult<Post>> {
 	const demo = (): PageResult<Post> => paginate<Post>(allPosts.slice(0, 2), page, pageSize)
 	if (MOCK_COMMUNITY) return await delay<PageResult<Post>>(paginate<Post>(allPosts.filter((p: Post): boolean => p.favorited), page, pageSize))
-	const raw = rawPage(await get(`/api/post/my-favorites?current=${page}&size=${pageSize}`, null))
+	const raw = rawPage(await get(`/api/post/my-favorites?pageNum=${page}&pageSize=${pageSize}`, null))
 	return fillPage<Post>({ list: raw.items.map((x: any): Post => toPost(x)), total: raw.total, page: page, pageSize: pageSize } as PageResult<Post>, demo)
 }
 
@@ -151,7 +153,11 @@ export async function getPostDetail(postId: string): Promise<Post> {
 	}
 	if (MOCK_COMMUNITY) return await delay<Post>(demo())
 	await refreshFollowIds()
-	return await orDemo<Post>(async (): Promise<Post> => toPost(await get(`/api/post/detail/${postId}`, null)), (v: Post): boolean => v.id == '' && v.content == '', demo)
+	return await orDemo<Post>(async (): Promise<Post> => {
+		const detail = toPost(await get(`/api/post/detail/${encodeURIComponent(postId)}`, null))
+		if (detail.id == '') throw new Error('接口未返回帖子详情')
+		return detail
+	}, (v: Post): boolean => v.id == '', demo)
 }
 
 // 热门活动：后台配置的活动板块（api/activity.uts，position = community）
@@ -191,31 +197,38 @@ function toToggleResult(data: any | null, fallback: PostToggleResult): PostToggl
 	} as PostToggleResult
 }
 
+// 写接口要求 JSON 数字，只提交可精确表示的正整数 ID。
+function postIdBody(postId: string): UTSJSONObject {
+	const id = Number(postId)
+	if (!/^\d+$/.test(postId) || id <= 0 || id > 9007199254740991) {
+		throw new Error('帖子 ID 无效')
+	}
+	return { postId: id } as UTSJSONObject
+}
+
 // 点赞 / 取消点赞帖子（切换式），返回最新状态；expected 为前端预期的结果（mock 直接返回）
 export async function likePost(postId: string, expected: PostToggleResult): Promise<PostToggleResult> {
 	if (MOCK_COMMUNITY) return await delay<PostToggleResult>(expected, 150)
-	return toToggleResult(await post('/api/post/like', { postId: postId } as UTSJSONObject), expected)
+	return toToggleResult(await post('/api/post/like', postIdBody(postId)), expected)
 }
 
 // 收藏 / 取消收藏帖子（切换式），返回最新状态
 export async function favoritePost(postId: string, expected: PostToggleResult): Promise<PostToggleResult> {
 	if (MOCK_COMMUNITY) return await delay<PostToggleResult>(expected, 150)
-	return toToggleResult(await post('/api/post/favorite', { postId: postId } as UTSJSONObject), expected)
+	return toToggleResult(await post('/api/post/favorite', postIdBody(postId)), expected)
 }
 
 // 删除自己的帖子
 export async function deletePost(postId: string): Promise<boolean> {
 	if (MOCK_COMMUNITY) return await delay<boolean>(true, 150)
-	await del(`/api/post/delete/${postId}`, null)
+	await del(`/api/post/delete/${encodeURIComponent(postId)}`, null)
 	return true
 }
 
 // 发布帖子：mediaList 为已上传的图片 URL
-export async function publishPost(title: string, content: string, mediaList: string[], topicId: string = ''): Promise<boolean> {
+export async function publishPost(title: string, content: string, mediaList: string[]): Promise<boolean> {
 	if (MOCK_COMMUNITY) return await delay<boolean>(true)
 	const body = { title: title, content: content, mediaList: mediaList } as UTSJSONObject
-	// 选了话题才传 topicId（后端 2026-10-26 支持）
-	if (!MOCK_TOPIC && topicId != '') body['topicId'] = topicId
 	await post('/api/post/push', body)
 	return true
 }
@@ -258,7 +271,7 @@ function mockComments(): PostComment[] {
  */
 export async function getComments(postId: string, page: number, pageSize: number): Promise<PageResult<PostComment>> {
 	if (MOCK_COMMUNITY) return await delay<PageResult<PostComment>>(paginate<PostComment>(mockComments(), page, pageSize))
-	const raw = rawPage(await get(`/api/comment/list?postId=${postId}&current=${page}&page=${page}&size=${pageSize}`, null))
+	const raw = rawPage(await get(`/api/comment/list?postId=${encodeURIComponent(postId)}&page=${page}&size=${pageSize}`, null))
 	const list: PostComment[] = []
 	raw.items.forEach((x: any) => {
 		list.push(toComment(x))
