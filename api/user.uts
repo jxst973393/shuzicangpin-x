@@ -328,7 +328,7 @@ function toFollowUser(item: any, defFollowed: boolean): FollowUser {
 
 /**
  * 我的关注 / 我的粉丝（分页）
- * 接口：GET /api/user/follow/my-follows、/api/user/follow/my-followers?current=&size=
+ * 接口：GET /api/user/follow/my-follows、/api/user/follow/my-followers?pageNum=&pageSize=（2026-11-16 文档）
  * type：follows 关注 / followers 粉丝
  */
 export async function getFollowList(type: string, page: number, pageSize: number): Promise<PageResult<FollowUser>> {
@@ -339,7 +339,7 @@ export async function getFollowList(type: string, page: number, pageSize: number
 	}
 	if (MOCK_MINE) return await delay<PageResult<FollowUser>>(demo())
 	const path = type == 'follows' ? '/api/user/follow/my-follows' : '/api/user/follow/my-followers'
-	const raw = rawPage(await get(`${path}?current=${page}&size=${pageSize}`, null))
+	const raw = rawPage(await get(`${path}?pageNum=${page}&pageSize=${pageSize}`, null))
 	return fillPage<FollowUser>({ list: raw.items.map((x: any): FollowUser => toFollowUser(x, type == 'follows')), total: raw.total, page: page, pageSize: pageSize } as PageResult<FollowUser>, demo)
 }
 
