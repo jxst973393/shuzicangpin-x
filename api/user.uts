@@ -114,11 +114,11 @@ function toMoment(item: any): Moment {
 
 /**
  * 「我的-动态」列表（分页，按时间倒序）
- * 接口：GET /api/post/my-posts?keyword=&sortBy=1&pageNum=&pageSize=（sortBy：1 时间 2 热度；keyword 必传，传空）
+ * 接口：GET /api/post/my-posts?sortBy=1&pageNum=&pageSize=（sortBy：1 时间 2 热度；keyword 为空不带，后端按 null 处理）
  */
 export async function getMyMoments(page: number, pageSize: number): Promise<PageResult<Moment>> {
 	if (MOCK_MINE) return await delay<PageResult<Moment>>(paginate<Moment>(allMoments, page, pageSize))
-	const data = await get(`/api/post/my-posts?keyword=&sortBy=1&pageNum=${page}&pageSize=${pageSize}`, null)
+	const data = await get(`/api/post/my-posts?sortBy=1&pageNum=${page}&pageSize=${pageSize}`, null)
 	const raw = rawPage(data)
 	return fillPage<Moment>({ list: raw.items.map((x: any): Moment => toMoment(x)), total: raw.total, page: page, pageSize: pageSize } as PageResult<Moment>, (): PageResult<Moment> => paginate<Moment>(allMoments, page, pageSize))
 }
