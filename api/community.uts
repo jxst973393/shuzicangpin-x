@@ -1,6 +1,6 @@
 /**
  * 社区接口（docs/api/openapi.json「dream/用户端/社区」）
- *  - 帖子列表    GET    /api/post/list?keyword=&sortBy=&current=&size=&topicId=（sortBy：1 时间 2 热度）
+ *  - 帖子列表    GET    /api/post/list?keyword=&feed=&current=&size=&topicId=（feed：all 全部 / follow 关注 / hot 最热）
  *  - 帖子详情    GET    /api/post/detail/{postId}
  *  - 点赞 / 收藏 POST   /api/post/like、/api/post/favorite { postId } → { isLiked, isFavorited, likeCount, favoriteCount }（切换式）
  *  - 发布        POST   /api/post/push { title, content, mediaList: string[] }
@@ -71,10 +71,11 @@ export function toPost(item: any): Post {
 	} as Post
 }
 
-// 公共帖子列表，话题筛选和分页由服务端处理。
-export async function getPublicPosts(keyword: string, sortBy: number, page: number, pageSize: number, topicId: string = ''): Promise<PageResult<Post>> {
+// 公共帖子列表（2026-11-16 新版接口）：GET /api/post/list?keyword=&feed=&current=&size=&topicId=
+// feed：all 全部 / follow 关注 / hot 最热；话题筛选和分页由服务端处理
+export async function getPublicPosts(keyword: string, feed: string, page: number, pageSize: number, topicId: string = ''): Promise<PageResult<Post>> {
 	const topicQuery = topicId == '' ? '' : `&topicId=${encodeURIComponent(topicId)}`
-	const raw = rawPage(await get(`/api/post/list?keyword=${encodeURIComponent(keyword)}&sortBy=${sortBy}&current=${page}&size=${pageSize}${topicQuery}`, null))
+	const raw = rawPage(await get(`/api/post/list?keyword=${encodeURIComponent(keyword)}&feed=${feed}&current=${page}&size=${pageSize}${topicQuery}`, null))
 	return { list: raw.items.map((x: any): Post => toPost(x)), total: raw.total, page: page, pageSize: pageSize } as PageResult<Post>
 }
 
@@ -87,7 +88,7 @@ async function followPostsFallback(page: number, pageSize: number): Promise<Page
 	const follows = await getFollowList('follows', 1, 200)
 	const ids = follows.list.map((u: FollowUser): string => u.id)
 	if (ids.length == 0) return { list: [] as Post[], total: 0, page: page, pageSize: pageSize } as PageResult<Post>
-	const result = await getPublicPosts('', 1, 1, 200)
+	const result = await getPublicPosts('', 'all', 1, 200)
 	const list = result.list.filter((p: Post): boolean => ids.includes(p.author.id))
 	list.forEach((p: Post) => { p.author.followed = true })
 	return paginate<Post>(list, page, pageSize)
@@ -107,11 +108,10 @@ export async function getPostList(tab: string, page: number, pageSize: number): 
 	if (MOCK_COMMUNITY) return await delay<PageResult<Post>>(demo())
 	if (page == 1) await refreshFollowIds()
 	if (tab == 'follow') {
-		// 关注的人的帖子：GET /api/post/topicPosts?feed=follow（2026-10-26 后端提供，替代原约定的 follow-list）
+		// 关注的人的帖子：GET /api/post/list?feed=follow（2026-11-16 新版接口）
 		if (MOCK_PENDING) return fillPage<Post>(paginate<Post>([] as Post[], page, pageSize), demo)
 		try {
-			const fr = rawPage(await get(`/api/post/topicPosts?keyword=&sortBy=1&feed=follow&current=${page}&size=${pageSize}`, null))
-			return fillPage<Post>({ list: fr.items.map((x: any): Post => toPost(x)), total: fr.total, page: page, pageSize: pageSize } as PageResult<Post>, demo)
+			return fillPage<Post>(await getPublicPosts('', 'follow', page, pageSize), demo)
 		} catch (e) {
 			// 接口不可用时的兜底：取「我的关注」用户，再从帖子列表里筛出他们的帖子（最近 200 条内）
 			const msg = (e as Error).message
@@ -119,14 +119,13 @@ export async function getPostList(tab: string, page: number, pageSize: number): 
 			return await followPostsFallback(page, pageSize)
 		}
 	}
-	const sortBy = tab == 'hot' ? 2 : 1
-	return fillPage<Post>(await getPublicPosts('', sortBy, page, pageSize), demo)
+	return fillPage<Post>(await getPublicPosts('', tab == 'hot' ? 'hot' : 'all', page, pageSize), demo)
 }
 
 // 搜索帖子（标题关键词，按时间）：GET /api/post/list?keyword=
 export async function searchPosts(keyword: string, page: number, pageSize: number): Promise<PageResult<Post>> {
 	if (MOCK_COMMUNITY) return await delay<PageResult<Post>>(paginate<Post>(allPosts.filter((p: Post): boolean => p.title.includes(keyword) || p.content.includes(keyword)), page, pageSize))
-	return await getPublicPosts(keyword, 1, page, pageSize)
+	return await getPublicPosts(keyword, 'all', page, pageSize)
 }
 
 // 某用户发布的帖子（他人主页「动态」Tab）：GET /api/post/user-posts?userId=&keyword=&sortBy=1&current=&size=
