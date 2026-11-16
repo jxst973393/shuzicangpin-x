@@ -16,7 +16,7 @@ import { fillList, fillPage, orDemo } from '@/utils/demo.uts'
 import { Post, Author, Activity, PostComment, PageResult, FollowUser, Topic } from '@/types/index.uts'
 import { MOCK_COMMUNITY, MOCK_PENDING } from '@/config/env.uts'
 import { get, post, del } from '@/utils/request.uts'
-import { asObj, jStr, jNum, jStrAny, jNumAny, jBoolAny, rawPage, RawPage, parseImages } from '@/utils/json.uts'
+import { asObj, jStr, jNum, jStrAny, jNumAny, jBoolAny, rawPage, parseImages } from '@/utils/json.uts'
 import { toggleFollow, getFollowList } from '@/api/user.uts'
 import { getActivityList } from '@/api/activity.uts'
 import { authState } from '@/utils/auth.uts'
@@ -71,20 +71,14 @@ export function toPost(item: any): Post {
 	} as Post
 }
 
-// 公共帖子列表（2026-11-16 新版接口）：GET /api/post/list?keyword=&feed=&sortBy=&current=&size=&topicId=
+// 公共帖子列表（2026-11-16 新版接口）：GET /api/post/list?keyword=&feed=&current=&size=&topicId=
 // feed：all 全部 / follow 关注 / hot 最热；话题筛选和分页由服务端处理
 export async function getPublicPosts(keyword: string, feed: string, page: number, pageSize: number, topicId: string = ''): Promise<PageResult<Post>> {
 	const topicQuery = topicId == '' ? '' : `&topicId=${encodeURIComponent(topicId)}`
-	let raw: RawPage
-	try {
-		// 参数补齐：keyword / feed / sortBy（1 时间 2 热度）/ current / size（与 topicPosts 文档一致，后端缺 sortBy 会报 500）
-		raw = rawPage(await get(`/api/post/list?keyword=${encodeURIComponent(keyword)}&feed=${feed}&sortBy=${feed == 'hot' ? 2 : 1}&current=${page}&size=${pageSize}${topicQuery}`, null))
-	} catch (e) {
-		// 兜底（2026-11-16 新版 feed 参数后端报 500）：全部 / 最热改用旧参数 sortBy（1 时间 2 热度）重试；关注无法兜底，原样抛出
-		if (feed == 'follow') throw e
-		console.log('[帖子] feed 参数请求失败，改用 sortBy 重试', (e as Error).message)
-		raw = rawPage(await get(`/api/post/list?keyword=${encodeURIComponent(keyword)}&sortBy=${feed == 'hot' ? 2 : 1}&current=${page}&size=${pageSize}${topicQuery}`, null))
-	}
+	const raw = rawPage(await get(`/api/post/list?keyword=${encodeURIComponent(keyword)}&feed=${feed}&current=${page}&size=${pageSize}${topicQuery}`, null))
+	// 旧参数暂停使用（用户 2026-11-16 要求只用新参数）：
+	// - sortBy（1 时间 2 热度）：raw = rawPage(await get(`/api/post/list?keyword=${encodeURIComponent(keyword)}&sortBy=${feed == 'hot' ? 2 : 1}&current=${page}&size=${pageSize}${topicQuery}`, null))
+	// - feed 失败后改用 sortBy 重试的兜底
 	return { list: raw.items.map((x: any): Post => toPost(x)), total: raw.total, page: page, pageSize: pageSize } as PageResult<Post>
 }
 
@@ -119,14 +113,9 @@ export async function getPostList(tab: string, page: number, pageSize: number): 
 	if (tab == 'follow') {
 		// 关注的人的帖子：GET /api/post/list?feed=follow（2026-11-16 新版接口）
 		if (MOCK_PENDING) return fillPage<Post>(paginate<Post>([] as Post[], page, pageSize), demo)
-		try {
-			return fillPage<Post>(await getPublicPosts('', 'follow', page, pageSize), demo)
-		} catch (e) {
-			// 接口不可用时的兜底：取「我的关注」用户，再从帖子列表里筛出他们的帖子（最近 200 条内）
-			const msg = (e as Error).message
-			if (!msg.startsWith('接口不存在')) throw e
-			return await followPostsFallback(page, pageSize)
-		}
+		return fillPage<Post>(await getPublicPosts('', 'follow', page, pageSize), demo)
+		// 旧兜底暂停使用：接口不存在时取「我的关注」再从帖子列表筛选
+		// return await followPostsFallback(page, pageSize)
 	}
 	return fillPage<Post>(await getPublicPosts('', tab == 'hot' ? 'hot' : 'all', page, pageSize), demo)
 }
