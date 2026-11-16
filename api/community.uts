@@ -3,7 +3,7 @@
  *  - 帖子列表    GET    /api/post/list?keyword=&feed=&current=&size=&topicId=（feed：all 全部 / follow 关注 / hot 最热）
  *  - 帖子详情    GET    /api/post/detail/{postId}
  *  - 点赞 / 收藏 POST   /api/post/like、/api/post/favorite { postId } → { isLiked, isFavorited, likeCount, favoriteCount }（切换式）
- *  - 发布        POST   /api/post/push { title, content, mediaList: string[] }
+ *  - 发布        POST   /api/post/push { topicId?, title, content, mediaList: string[] }
  *  - 删除帖子    DELETE /api/post/delete/{postId}
  *  - 评论        GET    /api/comment/list?postId=&page=&size=；POST /api/comment/add { postId, content, rootId?, parentId? }；
  *               DELETE /api/comment/delete/{commentId}；POST /api/comment/like/{commentId}
@@ -224,10 +224,13 @@ export async function deletePost(postId: string): Promise<boolean> {
 	return true
 }
 
-// 发布帖子：mediaList 为已上传的图片 URL
-export async function publishPost(title: string, content: string, mediaList: string[]): Promise<boolean> {
+// 发布帖子（2026-11-16 新版接口支持话题）：POST /api/post/push { topicId?, title, content, mediaList }
+// mediaList 为已上传的图片 URL；topicId 为空表示无话题（不传该字段）
+export async function publishPost(title: string, content: string, mediaList: string[], topicId: string = ''): Promise<boolean> {
 	if (MOCK_COMMUNITY) return await delay<boolean>(true)
 	const body = { title: title, content: content, mediaList: mediaList } as UTSJSONObject
+	const tid = Number(topicId)
+	if (topicId != '' && !isNaN(tid) && tid > 0) body['topicId'] = tid
 	await post('/api/post/push', body)
 	return true
 }
