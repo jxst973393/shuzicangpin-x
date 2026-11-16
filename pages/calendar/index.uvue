@@ -9,11 +9,12 @@
 		</page-nav>
 
 		<!-- 日期条 -->
-		<scroll-view v-if="groups.length > 0" class="days" direction="horizontal" :show-scrollbar="false">
+		<scroll-view class="days" direction="horizontal" :show-scrollbar="false">
 			<view class="days-track">
-				<view v-for="g in groups" :key="g.dayKey" :class="g.dayKey == dayShown ? 'dchip dchip-on' : 'dchip'" @click="pickDay = g.dayKey">
-					<text :class="g.dayKey == dayShown ? 'dchip-week dchip-week-on' : 'dchip-week'">{{ weekText(g) }}</text>
-					<text :class="g.dayKey == dayShown ? 'dchip-day dchip-day-on' : 'dchip-day'">{{ dayNum(g) }}</text>
+				<view v-for="c in dayChips" :key="c.key" :class="c.key == dayShown ? 'dchip dchip-on' : 'dchip'" @click="pickDay = c.key">
+					<text :class="c.key == dayShown ? 'dchip-week dchip-week-on' : 'dchip-week'">{{ weekText(c) }}</text>
+					<text :class="c.key == dayShown ? 'dchip-day dchip-day-on' : 'dchip-day'">{{ dayNum(c) }}</text>
+					<view v-if="c.has" :class="c.key == dayShown ? 'dchip-dot dchip-dot-on' : 'dchip-dot'" />
 				</view>
 			</view>
 		</scroll-view>
@@ -36,6 +37,7 @@
 			</view>
 		</view>
 
+		<text v-if="listStatus != 'loading' && !dayHasSale" class="day-empty">当天暂无发售</text>
 		<list-status :status="listStatus" empty-text="近期暂无发售计划" @retry="loadSales(false)" />
 		<text v-if="groups.length > 0" class="note">ⓘ 开售提醒仅用于通知，不会创建购买订单</text>
 	</view>
@@ -85,21 +87,42 @@
 		return days
 	})
 
-	// 日期条：选中的日期（默认第一天）
+	// 日期条（v4 首页与发售-02）：今天起连续 7 天 + 其他有发售的日期，按日期排序；has 表示当天有场次
+	type DayChip = { key: string, ts: number, has: boolean }
+	const DAY_MS = 86400000
+	const dayChips = computed((): DayChip[] => {
+		const map = new Map<string, DayChip>()
+		const base = new Date(now.value)
+		const start = new Date(base.getFullYear(), base.getMonth(), base.getDate()).getTime()
+		for (let i = 0; i < 7; i++) {
+			const t = start + i * DAY_MS
+			map.set(formatDayKey(t), { key: formatDayKey(t), ts: t, has: false } as DayChip)
+		}
+		groups.value.forEach((g: SaleDay) => {
+			const t = g.slots.length > 0 ? g.slots[0].time : 0
+			map.set(g.dayKey, { key: g.dayKey, ts: t, has: true } as DayChip)
+		})
+		const list: DayChip[] = []
+		map.forEach((v: DayChip) => { list.push(v) })
+		list.sort((a: DayChip, b: DayChip): number => a.key < b.key ? -1 : (a.key > b.key ? 1 : 0))
+		return list
+	})
+	// 选中的日期：默认今天有场次选今天，否则选今天之后第一个有场次的日期，再否则今天
 	const pickDay = ref('')
-	const dayShown = computed((): string => pickDay.value != '' ? pickDay.value : (groups.value.length > 0 ? groups.value[0].dayKey : ''))
+	const dayShown = computed((): string => {
+		if (pickDay.value != '') return pickDay.value
+		const today = formatDayKey(now.value)
+		if (groups.value.find((g: SaleDay): boolean => g.dayKey == today) != null) return today
+		const next = groups.value.find((g: SaleDay): boolean => g.dayKey > today)
+		return next != null ? next.dayKey : today
+	})
+	// 选中日期是否有场次
+	const dayHasSale = computed((): boolean => groups.value.find((g: SaleDay): boolean => g.dayKey == dayShown.value) != null)
 	const WEEK = ['周日', '周一', '周二', '周三', '周四', '周五', '周六']
 	// 日期条上方文字：今日 / 周几
-	const weekText = (g: SaleDay): string => {
-		if (g.dayKey == formatDayKey(now.value)) return '今日'
-		const t = g.slots.length > 0 ? g.slots[0].time : 0
-		return WEEK[new Date(t).getDay()]
-	}
+	const weekText = (c: DayChip): string => c.key == formatDayKey(now.value) ? '今日' : WEEK[new Date(c.ts).getDay()]
 	// 日期条数字：几号
-	const dayNum = (g: SaleDay): string => {
-		const t = g.slots.length > 0 ? g.slots[0].time : 0
-		return `${new Date(t).getDate()}`
-	}
+	const dayNum = (c: DayChip): string => `${new Date(c.ts).getDate()}`
 
 	// 时间轴圆点样式：第一天的日期点为红色（最近一场），其余灰色；日期点比时间点大
 	const dotClass = (gi: number, si: number): string => {
@@ -204,4 +227,7 @@
 	.dchip-week-on { color: $v2-white-80; }
 	.dchip-day { margin-top: 6rpx; font-size: 32rpx; font-weight: 700; color: $v2-text; }
 	.dchip-day-on { color: $color-white; }
+	.dchip-dot { margin-top: 6rpx; width: 8rpx; height: 8rpx; border-radius: 4rpx; background-color: $v2-price; }
+	.dchip-dot-on { background-color: $v2-gold-light; }
+	.day-empty { margin-top: 60rpx; text-align: center; font-size: 24rpx; color: $v2-text-3; }
 </style>
