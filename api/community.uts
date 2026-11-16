@@ -74,9 +74,9 @@ export function toPost(item: any): Post {
 // 公共帖子列表（2026-11-16 新版接口）：GET /api/post/list?keyword=&feed=&current=&size=&topicId=
 // feed：all 全部 / follow 关注 / hot 最热；话题筛选和分页由服务端处理
 export async function getPublicPosts(keyword: string, feed: string, page: number, pageSize: number, topicId: string = ''): Promise<PageResult<Post>> {
-	// 后端约定（2026-11-16）：keyword 为空时不带；topicId 必须带上，没有话题时传 null
+	// 后端示例（2026-11-16）：查看全部帖子为 ?current=1&size=10&feed=all，keyword、topicId 都不带；有值时才拼上
 	const keywordQuery = keyword == '' ? '' : `&keyword=${encodeURIComponent(keyword)}`
-	const topicQuery = `&topicId=${topicId == '' ? 'null' : encodeURIComponent(topicId)}`
+	const topicQuery = topicId == '' ? '' : `&topicId=${encodeURIComponent(topicId)}`
 	const raw = rawPage(await get(`/api/post/list?feed=${feed}&current=${page}&size=${pageSize}${keywordQuery}${topicQuery}`, null))
 	// 旧参数暂停使用（用户 2026-11-16 要求只用新参数）：
 	// - sortBy（1 时间 2 热度）：raw = rawPage(await get(`/api/post/list?keyword=${encodeURIComponent(keyword)}&sortBy=${feed == 'hot' ? 2 : 1}&current=${page}&size=${pageSize}${topicQuery}`, null))
