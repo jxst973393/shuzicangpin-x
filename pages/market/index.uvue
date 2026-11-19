@@ -1,7 +1,8 @@
 <template>
-	<!-- v4 藏品集市与市场-12：系列、专区、成交量与地板价；列表与宫格可切换。 -->
+	<!-- 藏品集市（Figma H15 列表 47:1595 / H16 宫格 47:1789）：系列 Tab、专区胶囊、列表（藏品 / 成交量 / 地板价）与宫格可切换；
+	     已退市（地板价为空）的藏品：缩略图半透明、名称灰色、红橙「已退市」标签。入口：首页收藏集市、底部导航等 -->
 	<view class="page">
-		<page-nav title="藏品集市" :neutral="true">
+		<page-nav title="藏品集市" :paper="true">
 			<template v-slot:right>
 				<image class="nav-img" src="/static/images/market/v4-filter.svg" mode="aspectFit" @click="chooseSort" />
 				<image class="nav-img" :src="grid ? '/static/images/market/v4-list.svg' : '/static/images/market/v4-grid.svg'" mode="aspectFit" @click="grid = !grid" />
@@ -36,17 +37,21 @@
 			<view class="list-head">
 				<text class="lh lh-name">藏品</text>
 				<text class="lh lh-vol">成交量</text>
-				<text class="lh lh-price" @click="switchPriceSort">地板价 {{ priceArrow }}</text>
+				<view class="lh-price" @click="switchPriceSort">
+					<text class="lh">地板价</text>
+					<text class="lh lh-arrow">{{ priceArrow }}</text>
+				</view>
 			</view>
 			<view v-for="(g, i) in sortedGoods" :key="g.id" :class="i + 1 == sortedGoods.length ? 'row row-last' : 'row'" @click="openDetail(g)">
-				<image class="row-img" :src="g.image" mode="aspectFill" />
+				<image :class="g.price == '' ? 'row-img row-img-off' : 'row-img'" :src="g.image" mode="aspectFill" />
 				<view class="row-name">
-					<text class="row-title">{{ g.name }}</text>
-					<limit-tag v-if="g.totalSupply > 0" :count="g.totalSupply" />
+					<text :class="g.price == '' ? 'row-title row-title-off' : 'row-title'">{{ g.name }}</text>
+					<view v-if="g.price == ''" class="delist delist-row"><text class="delist-text">已退市</text></view>
+					<limit-tag v-else-if="g.totalSupply > 0" :count="g.totalSupply" />
 				</view>
 				<view class="row-vol">
 					<view class="vol-line"><text class="vol-label">总成交</text><text class="vol-value">{{ g.volume != '' ? g.volume : '—' }}</text></view>
-					<view class="vol-line"><text class="vol-label">日成交</text><text class="vol-value">{{ g.dayVolume != '' ? g.dayVolume : '—' }}</text></view>
+					<view class="vol-line"><text class="vol-label vol-label-day">日成交</text><text class="vol-value vol-value-day">{{ g.dayVolume != '' ? g.dayVolume : '—' }}</text></view>
 				</view>
 				<text :class="g.price == '' ? 'row-price row-price-off' : 'row-price'">{{ priceText(g.price) }}</text>
 			</view>
@@ -55,13 +60,14 @@
 		<!-- v4 H16：封面、限量角标、藏品名称和地板价。 -->
 		<view v-else class="grid">
 			<view v-for="(g, i) in sortedGoods" :key="g.id" :class="i % 2 == 1 ? 'card card-right' : 'card'" @click="openDetail(g)">
-				<view class="cover">
+				<view :class="g.price == '' ? 'cover cover-off' : 'cover'">
 					<image v-if="g.image != ''" class="card-img" :src="g.image" mode="aspectFill" />
 					<view v-if="g.totalSupply > 0" class="card-limit"><limit-tag :count="g.totalSupply" /></view>
 				</view>
 				<view class="card-body">
-					<text class="card-name">{{ g.name }}</text>
-					<view class="price-box">
+					<text :class="g.price == '' ? 'card-name card-name-off' : 'card-name'">{{ g.name }}</text>
+					<view v-if="g.price == ''" class="delist"><text class="delist-text">已退市</text></view>
+					<view v-else class="price-box">
 						<text class="price-label">地板价</text>
 						<text :class="g.price == '' ? 'price-value price-value-missing' : 'price-value'">{{ priceText(g.price) }}</text>
 					</view>
@@ -208,56 +214,75 @@
 </script>
 
 <style lang="scss">
-	.page { flex: 1; background-color: $v4-home-bg; padding-bottom: 60rpx; }
-	.nav-img { width: 40rpx; height: 40rpx; margin: 0 12rpx; }
-	.sort-tip { padding: 0 32rpx 12rpx; font-size: 22rpx; color: $v2-text-2; }
+	/* 尺寸按 Figma H15 / H16 标注换算（1px = 2rpx） */
+	.page { flex: 1; background-color: $v4-page-bg-warm; padding-bottom: 60rpx; }
+	.nav-img { width: 48rpx; height: 48rpx; margin-left: 24rpx; }
+	.sort-tip { padding: 0 32rpx 12rpx; font-size: 22rpx; color: $v4-text-2; }
 	.state { padding: 120rpx 0; align-items: center; }
-	.state-text { font-size: 26rpx; color: $v2-text-3; }
+	.state-text { font-size: 26rpx; color: $v4-text-3; }
 
-	/* 列表：白色圆角卡片 */
-	.list-card { margin: 0 32rpx; padding: 4rpx 24rpx 0; border-radius: 24rpx; background-color: $v2-card; }
-	.list-head { flex-direction: row; padding: 20rpx 0 16rpx; border-bottom: 1rpx solid $v2-line; }
-	.lh { font-size: 20rpx; color: $v2-text-3; }
+	/* 系列 Tab：上 8px、左右 16px、间距 12px；文字 14px，选中 Medium 深色 + 24×2.5px 黑下划线；底部 1px #E7E5E4 */
+	.series { width: 750rpx; border-bottom: 2rpx solid $v4-tab-line; }
+	.series-track { flex-direction: row; padding: 16rpx 32rpx 0; }
+	.series-item { min-width: 156rpx; margin-right: 20rpx; align-items: center; }
+	.series-name { font-size: 28rpx; line-height: 28rpx; color: $v4-tab-off; white-space: nowrap; }
+	.series-name-on { color: $v4-text-primary; font-weight: 500; }
+	.series-line { margin-top: 12rpx; width: 48rpx; height: 5rpx; border-radius: 3rpx; background-color: $v4-transparent; }
+	.series-line-on { background-color: $color-limit-dark; }
+
+	/* 专区胶囊：内容区上 12px，胶囊内边距 5/14px、间距 8px；未选中白底阴影，选中黑底 Medium */
+	.chips { flex-direction: row; padding: 24rpx 32rpx 24rpx; }
+	.chip { padding: 10rpx 28rpx; margin-right: 16rpx; border-radius: 999rpx; background-color: $v4-white; box-shadow: $v4-card-shadow; }
+	.chip-on { background-color: $color-limit-dark; }
+	.chip-text { font-size: 24rpx; line-height: 34rpx; color: $v4-text-2; white-space: nowrap; }
+	.chip-text-on { color: $v4-white; font-weight: 500; }
+
+	/* 列表（Table）：内边距 4/12px、圆角 12px；表头上 10 下 8；行上下 8px；列：成交量 64px、地板价 62px，列间距 4px */
+	.list-card { margin: 0 32rpx; padding: 8rpx 24rpx; border-radius: 24rpx; background-color: $v4-white; box-shadow: $v4-card-shadow; }
+	.list-head { flex-direction: row; align-items: center; padding: 20rpx 0 16rpx; border-bottom: 2rpx solid $v4-divider-light; }
+	.lh { font-size: 20rpx; line-height: 28rpx; color: $v4-text-3; white-space: nowrap; }
 	.lh-name { flex: 1; }
-	.lh-vol { width: 120rpx; text-align: center; }
-	.lh-price { width: 138rpx; text-align: right; }
-	.row { flex-direction: row; align-items: center; min-height: 110rpx; padding: 14rpx 0; border-bottom: 1rpx solid $v2-line; }
+	.lh-vol { width: 128rpx; margin-left: 8rpx; text-align: center; }
+	.lh-price { width: 124rpx; margin-left: 8rpx; flex-direction: row; justify-content: flex-end; align-items: center; }
+	.lh-arrow { margin-left: 4rpx; }
+	.row { flex-direction: row; align-items: center; padding: 16rpx 0; border-bottom: 2rpx solid $v4-divider-light; }
 	.row-last { border-bottom-width: 0; }
-	.row-img { width: 72rpx; height: 72rpx; border-radius: 8rpx; background-color: $v2-line; }
-	.row-name { flex: 1; min-width: 0; margin-left: 16rpx; }
-	.row-title { font-size: 24rpx; color: $v2-text; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-	.row-vol { width: 120rpx; }
-	.vol-line { flex-direction: row; align-items: center; justify-content: space-between; padding: 3rpx 4rpx; }
-	.vol-label { font-size: 20rpx; color: $v2-text-3; white-space: nowrap; }
-	.vol-value { font-size: 20rpx; color: $v2-text-2; white-space: nowrap; }
-	.row-price { width: 138rpx; text-align: right; font-size: 26rpx; font-weight: 500; color: $v2-text; white-space: nowrap; }
-	.row-price-off { color: $v2-text-3; font-weight: 400; }
-	.to-top { position: fixed; z-index: 10; right: 32rpx; width: 80rpx; height: 80rpx; border-radius: 40rpx; align-items: center; justify-content: center; background-color: $v3-black; }
+	.row-img { width: 72rpx; height: 72rpx; border-radius: 8rpx; background-color: $v4-img-bg; }
+	.row-img-off { opacity: 0.7; }
+	.row-name { flex: 1; margin-left: 16rpx; align-items: flex-start; }
+	.row-title { margin-bottom: 2rpx; font-size: 24rpx; line-height: 34rpx; color: $v4-text-primary; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.row-title-off { color: $v4-text-3; opacity: 0.7; }
+	.row-vol { width: 128rpx; margin-left: 8rpx; align-items: flex-end; }
+	.vol-line { flex-direction: row; align-items: center; padding: 4rpx 12rpx; }
+	.vol-label { font-size: 20rpx; line-height: 28rpx; color: $v4-text-2; white-space: nowrap; }
+	.vol-label-day { color: $v4-text-3; }
+	.vol-value { width: 56rpx; text-align: right; font-size: 20rpx; line-height: 28rpx; color: $v4-text-2; white-space: nowrap; }
+	.vol-value-day { color: $v4-text-3; }
+	.row-price { width: 124rpx; margin-left: 8rpx; text-align: right; font-size: 28rpx; line-height: 40rpx; font-weight: 500; color: $v4-text-primary; white-space: nowrap; }
+	.row-price-off { color: $v4-text-placeholder; opacity: 0.7; }
+
+	/* 「已退市」标签（Figma DelistBadge）：红橙渐变、高 20px、宽 52px、圆角 4px，白色 12px 粗体斜体、字距 1px */
+	.delist { width: 104rpx; height: 40rpx; border-radius: 8rpx; background-image: linear-gradient(to right, $v4-delist-start, $v4-delist-end); align-items: center; justify-content: center; }
+	.delist-row { margin-top: 4rpx; }
+	.delist-text { font-size: 24rpx; line-height: 34rpx; font-weight: 700; font-style: italic; letter-spacing: 2rpx; color: $v4-white; white-space: nowrap; }
+
+	/* 回到顶部：40px 黑色圆钮，阴影 0 4px 10px 15% */
+	.to-top { position: fixed; z-index: 10; right: 32rpx; width: 80rpx; height: 80rpx; border-radius: 40rpx; align-items: center; justify-content: center; background-color: $color-limit-dark; box-shadow: $v4-to-top-shadow; }
 	.to-top-icon { width: 40rpx; height: 40rpx; }
 
-	/* v4 H16 宫格 */
+	/* 宫格（H16）：卡宽 166px、间距 11px、圆角 12px；封面 150px，限量角标距顶 8px、距右 10px；信息区上 10 左右 10 下 12，行距 6px */
 	.grid { flex-direction: row; flex-wrap: wrap; padding: 0 32rpx; }
-	.card { width: 332rpx; margin-bottom: 24rpx; background-color: $v2-card; border-radius: 24rpx; overflow: hidden; box-shadow: $v2-shadow-card; }
+	.card { width: 332rpx; margin-bottom: 22rpx; background-color: $v4-white; border-radius: 24rpx; overflow: hidden; box-shadow: $v4-card-shadow; }
 	.card-right { margin-left: 22rpx; }
-	.cover { width: 332rpx; height: 300rpx; background-color: $v2-line; }
+	.cover { width: 332rpx; height: 300rpx; background-color: $v4-img-bg; }
+	.cover-off { opacity: 0.6; }
 	.card-img { width: 332rpx; height: 300rpx; }
-	.card-limit { position: absolute; top: 16rpx; right: 16rpx; }
-	.card-body { padding: 16rpx 20rpx 20rpx; }
-	.card-name { font-size: 28rpx; line-height: 40rpx; color: $v2-text; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-	.price-box { flex-direction: row; align-items: center; justify-content: space-between; margin-top: 12rpx; }
-	.price-label { font-size: 20rpx; color: $v2-text-3; }
-	.price-value { font-size: 32rpx; font-weight: 600; color: $v2-text; }
-	.price-value-missing { color: $v2-text-3; font-weight: 400; }
-	.series { width: 750rpx; height: 72rpx; border-bottom: 1rpx solid $v2-line; }
-	.series-track { flex-direction: row; padding: 0 20rpx; height: 72rpx; }
-	.series-item { padding: 0 32rpx; align-items: center; justify-content: center; }
-	.series-name { font-size: 28rpx; color: $v2-text-3; white-space: nowrap; }
-	.series-name-on { color: $v2-text; font-weight: 700; }
-	.series-line { margin-top: 6rpx; width: 36rpx; height: 6rpx; border-radius: 3rpx; }
-	.series-line-on { background-color: $v2-text; }
-	.chips { flex-direction: row; padding: 12rpx 32rpx 16rpx; }
-	.chip { height: 54rpx; padding: 0 26rpx; margin-right: 14rpx; border-radius: $radius-pill; background-color: $v2-card; justify-content: center; }
-	.chip-on { background-color: $v3-black; }
-	.chip-text { font-size: 24rpx; color: $v2-text-2; }
-	.chip-text-on { color: $color-white; }
+	.card-limit { position: absolute; top: 16rpx; right: 20rpx; }
+	.card-body { padding: 20rpx 20rpx 24rpx; }
+	.card-name { margin-bottom: 12rpx; font-size: 28rpx; line-height: 40rpx; color: $v4-text-primary; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.card-name-off { color: $v4-text-3; }
+	.price-box { flex-direction: row; align-items: center; justify-content: space-between; }
+	.price-label { font-size: 20rpx; line-height: 28rpx; color: $v4-text-3; }
+	.price-value { font-size: 32rpx; line-height: 44rpx; font-weight: 600; color: $v4-text-primary; }
+	.price-value-missing { color: $v4-text-3; font-weight: 400; }
 </style>

@@ -338,3 +338,10 @@ $v4-danger: #E04545;                    // 「首发」标签文字（status/dan
 $v4-change-badge-start: #F1E2CA;        // 收藏集市藏品卡「涨 1.3%」角标渐变起点（Figma 265:10963）
 $v4-change-badge-end: #DFC49D;
 $v4-change-badge-text: #403F3D;
+
+/* v4 藏品集市（Figma H15 47:1595 / H16 47:1789 标注取色） */
+$v4-tab-line: #E7E5E4;                  // 系列 Tab 底部分割线
+$v4-tab-off: #6B7280;                   // 系列 Tab 未选中文字
+$v4-delist-start: #E8382B;              // 「已退市」标签渐变起点（DelistBadge）
+$v4-delist-end: #FF6B3D;
+$v4-to-top-shadow: 0 8rpx 20rpx rgba(0, 0, 0, 0.15); // 回到顶部按钮阴影
