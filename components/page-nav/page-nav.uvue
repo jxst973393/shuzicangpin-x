@@ -1,7 +1,7 @@
 <template>
 	<!-- 二级页面通用顶部导航（design/发售日历.png 等）：状态栏占位 + 返回箭头 + 左对齐大标题 + 右侧插槽（right）；固定在顶部并自带等高占位 -->
 	<view>
-		<view class="nav" :class="{ 'nav-neutral': neutral, 'nav-warm': warm, 'nav-white': white, 'nav-transparent': transparent }" :style="{ paddingTop: statusBarHeight + 'px', right: duoState.navRight + 'px' }">
+		<view class="nav" :class="{ 'nav-neutral': neutral, 'nav-warm': warm, 'nav-glow': glow, 'nav-white': white, 'nav-transparent': transparent }" :style="{ paddingTop: statusBarHeight + 'px', right: duoState.navRight + 'px' }">
 			<view class="bar">
 				<view class="back" @click="back">
 					<image class="back-icon" src="/static/images/common/icon-back.png" mode="aspectFit" />
@@ -20,7 +20,8 @@
 	import { rpx, duoState, onDuoResize } from '@/utils/device.uts'
 
 	// warm：浅金底（v4 订单详情等浅金渐变头部的页面用，和页面渐变顶部同色）
-	withDefaults(defineProps<{ title: string, warm?: boolean, neutral?: boolean, white?: boolean, transparent?: boolean }>(), { warm: false, neutral: false, white: false, transparent: false })
+	// glow：更浅的暖金底 #FDECD3（Figma H18 更多活动等 Top Glow 渐变页面，与渐变起点同色）
+	withDefaults(defineProps<{ title: string, warm?: boolean, glow?: boolean, neutral?: boolean, white?: boolean, transparent?: boolean }>(), { warm: false, glow: false, neutral: false, white: false, transparent: false })
 
 	// 顶部上边距：随 iPhone Duo 展开 / 合上变化（普通手机 = 状态栏高度）
 	const statusBarHeight = computed((): number => duoState.top)
@@ -44,11 +45,12 @@
 	.nav { position: fixed; top: 0; left: 0; right: 0; z-index: 90; background-color: $v2-bg; }
 	.nav-neutral { background-color: $v4-home-bg; }
 	.nav-warm { background-color: $v3-wallet-bg; }
+	.nav-glow { background-color: $v4-glow-warm; }
 	.nav-white { background-color: $v2-card; }
 	.nav-transparent { background-color: transparent; }
 	.bar { height: 96rpx; flex-direction: row; align-items: center; }
 	.back { width: 80rpx; height: 96rpx; padding-left: 28rpx; justify-content: center; }
 	.back-icon { width: 24rpx; height: 36rpx; }
-	.title { flex: 1; margin-left: 12rpx; font-size: 34rpx; font-weight: 700; color: $v2-text; white-space: nowrap; }
+	.title { flex: 1; margin-left: 12rpx; font-size: 34rpx; line-height: 48rpx; font-weight: 500; color: $v4-text-primary; white-space: nowrap; }
 	.right { flex-direction: row; align-items: center; padding-right: 24rpx; }
 </style>

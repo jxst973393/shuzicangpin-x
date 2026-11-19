@@ -1,50 +1,60 @@
 <template>
-	<!-- 更多活动（design/figma/v4 H18-更多活动）：浅金头部；整宽深色图片卡（标题书法感大字 + 说明 + 「立即查看 ›」胶囊），
-	     藏品百科 / 藏馆 · 文脉传承 / 邀请好友 / 图鉴 / 任务中心
+	<!-- 更多活动（Figma H18｜更多活动 492:11280）：顶部 300px 浅金渐变；整宽 140px 深色图片卡（衬线大字标题 + 说明 + 「立即查看 ›」胶囊），
+	     藏品百科 / 藏馆 · 文脉传承 / 邀请好友 / 图鉴 / 任务中心 / 验真托管 / 典当行 / 租赁；底部「没有更多活动了」
 	     入口：首页「更多活动」 -->
 	<view class="page">
-		<page-nav title="更多活动" :warm="true" />
-		<view v-for="(a, i) in LIST" :key="a.url" :class="i == 0 ? 'card card-first' : 'card'" @click="open(a)">
-			<image class="bg" :src="a.image" mode="aspectFill" />
-			<view class="shade" />
-			<text class="title">{{ a.title }}</text>
-			<text class="desc">{{ a.desc }}</text>
-			<view class="btn"><text class="btn-text">立即查看</text><image class="btn-icon" src="/static/images/activity/h18-more.svg" mode="aspectFit" /></view>
+		<view class="glow" />
+		<page-nav title="更多活动" :glow="true" />
+		<view class="list">
+			<view v-for="a in LIST" :key="a.title" class="card" @click="open(a)">
+				<image class="bg" :src="a.image" mode="aspectFill" />
+				<view class="shade" />
+				<text class="title">{{ a.title }}</text>
+				<text class="desc">{{ a.desc }}</text>
+				<view class="btn"><text class="btn-text">立即查看</text><image class="btn-icon" src="/static/images/activity/h18-more.svg" mode="aspectFit" /></view>
+			</view>
+			<text class="end-note">— 没有更多活动了 —</text>
 		</view>
-		<text class="end-note">— 没有更多活动了 —</text>
 	</view>
 </template>
 
 <script setup lang="uts">
 	import { requireLogin } from '@/utils/auth.uts'
 
-	// 活动卡：标题、说明、背景图、跳转地址、是否需要登录
+	// 活动卡：标题、说明、背景图、跳转地址（为空表示功能未开放）、是否需要登录
 	type ActivityCard = { title: string, desc: string, image: string, url: string, login: boolean }
 	const LIST: ActivityCard[] = [
-		{ title: '藏品百科', desc: '读懂每一件藏品背后的历史与工艺', image: '/static/images/activity/h18-wiki.png', url: '/pages/market/wiki', login: false } as ActivityCard,
+		{ title: '藏品百科', desc: '读懂每一件器物背后的历史与工艺', image: '/static/images/activity/h18-wiki.png', url: '/pages/market/wiki', login: false } as ActivityCard,
 		{ title: '藏馆 · 文脉传承', desc: '放置藏品到博古架，每日获得文脉积分', image: '/static/images/activity/h18-hall.png', url: '/pages/museum/index', login: true } as ActivityCard,
 		{ title: '邀请好友', desc: '好友购买并持仓，卡券奖励不限次', image: '/static/images/activity/h18-invite.png', url: '/pages/invite/index', login: true } as ActivityCard,
 		{ title: '图鉴', desc: '按系列点亮藏品，集齐解锁专属勋章', image: '/static/images/activity/h18-handbook.png', url: '/pages/handbook/index', login: true } as ActivityCard,
-		{ title: '任务中心', desc: '签到与日常任务，赢积分、卡券与优先购', image: '/static/images/activity/h18-tasks.png', url: '/pages/task/index', login: true } as ActivityCard
+		{ title: '任务中心', desc: '签到与日常任务，赢积分、卡券与优先购', image: '/static/images/activity/h18-tasks.png', url: '/pages/task/index', login: true } as ActivityCard,
+		{ title: '验真托管', desc: 'NFC 一触验真，实物寄回专业恒温托管', image: '/static/images/activity/h18-verify.png', url: '/pages/verify/index', login: false } as ActivityCard,
+		{ title: '典当行', desc: '以藏品作质押，专业估值快速周转', image: '/static/images/activity/h18-pawn.png', url: '', login: false } as ActivityCard,
+		{ title: '租赁', desc: '藏品出租展陈，闲置藏品也能产生收益', image: '/static/images/activity/h18-lease.png', url: '', login: false } as ActivityCard
 	]
 
-	// 打开活动（需要登录的先登录）
+	// 打开活动（需要登录的先登录）；典当行 / 租赁设计稿有入口但业务与接口待定，与「我的」常用功能一致提示即将开放
 	const open = (a: ActivityCard) => {
+		if (a.url == '') { uni.showToast({ title: '功能即将开放', icon: 'none' }); return }
 		if (a.login && !requireLogin()) return
 		uni.navigateTo({ url: a.url })
 	}
 </script>
 
 <style lang="scss">
-	.page { background-image: linear-gradient(to bottom, $v3-wallet-bg, $v2-bg); flex: 1; padding-bottom: 40rpx; }
-	.card { margin: 28rpx 32rpx 0; height: 280rpx; padding: 50rpx 32rpx 0; border-radius: 32rpx; overflow: hidden; background-color: $v2-dark; }
-	.card-first { margin-top: 8rpx; }
+	/* 尺寸按 Figma H18 标注换算（1px = 2rpx）：内容区上 8px、左右 16px，卡片间距 14px；卡高 140px、圆角 16px */
+	.page { flex: 1; background-color: $v4-page-bg-warm; padding-bottom: 48rpx; }
+	.glow { position: absolute; left: 0; top: 0; width: 750rpx; height: 600rpx; background-image: linear-gradient(to bottom, $v4-glow-warm, $v4-glow-warm-0); }
+	.list { padding: 16rpx 32rpx 0; }
+	.card { height: 280rpx; margin-bottom: 28rpx; padding: 50rpx 32rpx 0; border-radius: 32rpx; overflow: hidden; background-color: $v4-white; box-shadow: $v4-card-shadow; }
 	.bg { position: absolute; left: 0; top: 0; width: 686rpx; height: 280rpx; }
-	.shade { position: absolute; left: 0; top: 0; width: 686rpx; height: 280rpx; background-image: linear-gradient(to right, rgba(20, 15, 12, 0.9), rgba(20, 15, 12, 0.62) 50%, rgba(20, 15, 12, 0.12) 78%, rgba(20, 15, 12, 0)); }
-	.title { font-family: 'Songti SC'; font-size: 42rpx; line-height: 56rpx; font-weight: 600; letter-spacing: 2rpx; color: #f0d6a5; }
-	.desc { margin-top: 12rpx; font-size: 24rpx; line-height: 32rpx; color: rgba(255, 255, 255, 0.88); }
-	.btn { margin-top: 28rpx; align-self: flex-start; height: 50rpx; padding: 0 16rpx 0 24rpx; border-radius: $radius-pill; border: 1.5rpx solid rgba(255, 255, 255, 0.55); background-color: rgba(255, 255, 255, 0.16); flex-direction: row; align-items: center; }
-	.btn-text { font-size: 24rpx; color: $color-white; }
+	.shade { position: absolute; left: 0; top: 0; width: 600rpx; height: 280rpx; background-image: linear-gradient(to right, $v4-act-shade, $v4-act-shade-0); }
+	/* 标题 21px 衬线 SemiBold、字距 1px；说明 12px；按钮距说明 14px */
+	.title { font-family: 'Songti SC'; font-size: 42rpx; line-height: 56rpx; font-weight: 600; letter-spacing: 2rpx; color: $v4-act-title; white-space: nowrap; }
+	.desc { margin-top: 12rpx; font-size: 24rpx; line-height: 32rpx; color: $v4-act-desc; white-space: nowrap; }
+	.btn { margin-top: 28rpx; align-self: flex-start; height: 48rpx; padding: 0 16rpx 0 24rpx; border-radius: 999rpx; border: 1.5rpx solid $v4-act-cta-border; background-color: $v4-act-cta-bg; flex-direction: row; align-items: center; }
+	.btn-text { font-size: 24rpx; line-height: 32rpx; font-weight: 500; color: $v4-white; }
 	.btn-icon { width: 24rpx; height: 24rpx; margin-left: 4rpx; }
-	.end-note { margin-top: 36rpx; text-align: center; color: $v2-text-3; font-size: 22rpx; }
+	.end-note { padding-top: 8rpx; text-align: center; font-size: 24rpx; line-height: 32rpx; color: $v4-text-placeholder; }
 </style>

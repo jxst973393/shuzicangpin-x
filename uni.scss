@@ -316,3 +316,13 @@ $v4-gold-deep: #66382B;                 // 本期发售条 / 开售提醒按钮�
 $v4-border-strong: #E5E7EB;             // 时间轴竖线、已设提醒按钮描边（border/strong）
 $v4-cover-badge: rgba(0, 0, 0, 0.6);    // 封面左上角时间标签底
 $v4-dot-red-ring: #FFF3F1;              // 正在发售圆点外圈
+
+/* v4 更多活动（Figma H18 492:11280 标注取色） */
+$v4-glow-warm: #FDECD3;                 // 顶部 300px 浅金渐变起点
+$v4-glow-warm-0: rgba(253, 236, 211, 0);
+$v4-act-shade: rgba(20, 15, 12, 0.9);   // 活动卡左侧压暗（设计四段渐变，App 只支持两色，近似为 0.9 → 透明）
+$v4-act-shade-0: rgba(20, 15, 12, 0);
+$v4-act-title: #F0D6A5;                 // 活动卡标题（设计为 #FCEBCB → #E2BC7E 渐变字，取中间色）
+$v4-act-desc: rgba(255, 255, 255, 0.88);
+$v4-act-cta-bg: rgba(255, 255, 255, 0.16);
+$v4-act-cta-border: rgba(255, 255, 255, 0.55);
