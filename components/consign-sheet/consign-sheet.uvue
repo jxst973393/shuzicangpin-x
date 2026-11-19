@@ -1,5 +1,5 @@
 <template>
-	<!-- 寄售弹窗（design/figma/v3 市场详情-2.png「发布寄售」，前版 design/寄售弹窗2.png）：藏品信息 + 当前地板价、寄售价格输入、平台手续费 / 预计收益、协议勾选、确认寄售
+	<!-- 发布寄售弹层（Figma H04 发布寄售 45:1407 / X_LISTING_FORM 已填写 62:4391）：藏品信息 + 当前地板价、寄售价格输入、平台手续费 / 预计收益、协议勾选、确认寄售
 	     确认后 emit('confirm', 价格)，由父页面弹出支付密码并调用 consignItem
 	     收款方式：寄售款进汇付钱包，只做展示（后端寄售接口没有钱包参数，有了再改成可选） -->
 	<view v-if="show" class="mask" @click="close">
@@ -19,13 +19,14 @@
 				</view>
 				<view v-if="floorPrice != ''" class="floor">
 					<text class="floor-label">当前寄售地板价</text>
-					<text class="floor-value">¥ {{ floorPrice }}</text>
+					<text class="floor-value">¥{{ floorPrice }}</text>
+					<image class="floor-arrow" src="/static/images/market/h05-chevron.svg" mode="aspectFit" />
 				</view>
 			</view>
 			<view class="consign-card">
 				<view class="label-row">
 					<text class="label">寄售价格</text>
-					<text class="label-hint">输入你的寄售单价</text>
+					<text class="label-hint">{{ suggestText }}</text>
 				</view>
 				<view class="price-line">
 					<text class="currency">¥</text>
@@ -33,7 +34,7 @@
 					<text class="yen">元</text>
 				</view>
 				<view class="calc">
-					<view class="row"><text class="row-label">平台技术服务费 ({{ feePercent }}%)</text><text class="row-value">- {{ feeText }}</text></view>
+					<view class="row"><text class="row-label">平台技术服务费（{{ feePercent }}%）</text><text class="row-value">-{{ feeText }}</text></view>
 					<view class="row row-income">
 						<text class="income-label">预计收益</text>
 						<text class="income-value">{{ incomeText }}</text>
@@ -45,7 +46,6 @@
 			<view class="payee">
 				<view class="payee-head">
 					<text class="payee-title">收款账户</text>
-					<text class="payee-hint">交易成功自动转入该账户</text>
 				</view>
 				<view class="payee-row">
 					<view class="payee-icon"><image class="wallet-icon" src="/static/images/market/h04-wallet.svg" mode="aspectFit" /></view>
@@ -55,12 +55,26 @@
 					</view>
 					<image class="payee-check" src="/static/images/market/h04-radio.svg" mode="aspectFit" />
 				</view>
+				<!-- 其他收款渠道（Figma 62:4436）：暂未开通，45% 透明不可选 -->
+				<view class="payee-row payee-row-off">
+					<view class="payee-icon payee-icon-off"><image class="wallet-icon" src="/static/images/market/h04-chat.svg" mode="aspectFit" /></view>
+					<view class="payee-info">
+						<text class="payee-name">其他收款渠道</text>
+						<text class="payee-sub">暂未开通</text>
+					</view>
+					<view class="payee-radio-off" />
+				</view>
 			</view>
 			<view class="agree" @click="agreed = !agreed">
 				<view :class="agreed ? 'check check-on' : 'check'"><text v-if="agreed" class="check-mark">✓</text></view>
-				<text class="agree-text">点击继续，即表示你同意寄售规则，寄售期间藏品不可转赠</text>
+				<view class="agree-line">
+					<text class="agree-text">我已阅读并同意</text>
+					<text class="agree-link" @click.stop="openAgreement('terms')">《服务条款》</text>
+					<text class="agree-text">和</text>
+					<text class="agree-link" @click.stop="openAgreement('privacy')">《隐私政策》</text>
+				</view>
 			</view>
-			<view :class="valid ? 'btn' : 'btn btn-disabled'" @click="submit"><text class="btn-text">确认寄售{{ priceNum > 0 ? ` ¥${priceNum.toFixed(2)}` : '' }}</text></view>
+			<view :class="valid ? 'btn' : 'btn btn-disabled'" @click="submit"><text class="btn-text">确认寄售</text></view>
 		</view>
 	</view>
 </template>
@@ -106,6 +120,16 @@
 		price.value = v
 	}
 
+	// 价格建议区间（Figma「建议 ¥188.00 – ¥215.00」）：地板价 ~ 地板价上浮 15%；无地板价时提示输入
+	const suggestText = computed((): string => {
+		const f = parseFloat(props.floorPrice)
+		if (isNaN(f) || f <= 0) return '输入你的寄售单价'
+		return `建议 ¥${f.toFixed(2)} – ¥${(f * 1.15).toFixed(2)}`
+	})
+
+	// 打开服务条款 / 隐私政策
+	const openAgreement = (type: string) => { uni.navigateTo({ url: `/pages/common/agreement?type=${type}` }) }
+
 	// 阻止点击面板时关闭
 	const noop = () => {}
 
@@ -115,7 +139,7 @@
 	// 提交：校验后把价格（两位小数）交给父页面
 	const submit = () => {
 		if (priceNum.value <= 0) { uni.showToast({ title: '请输入寄售价格', icon: 'none' }); return }
-		if (!agreed.value) { uni.showToast({ title: '请先勾选同意寄售规则', icon: 'none' }); return }
+		if (!agreed.value) { uni.showToast({ title: '请先阅读并同意服务条款和隐私政策', icon: 'none' }); return }
 		emit('confirm', priceNum.value.toFixed(2))
 	}
 
@@ -126,57 +150,68 @@
 </script>
 
 <style lang="scss">
-	.filled-hint { margin-top: 12rpx; font-size: 24rpx; line-height: 34rpx; color: $v4-ok-text; }
-	.mask { position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 300; background-color: $color-sheet-mask; justify-content: flex-end; }
-	.sheet { background-color: $v4-home-bg; border-top-left-radius: 32rpx; border-top-right-radius: 32rpx; padding: 16rpx 32rpx 0; }
-	.grip { align-self: center; width: 72rpx; height: 8rpx; border-radius: 4rpx; background-color: $v2-line; }
-	.head { flex-direction: row; align-items: center; justify-content: space-between; height: 88rpx; }
-	.head-title { font-size: 30rpx; font-weight: 700; color: $v2-text; }
-	.head-close { padding: 10rpx; }
+	/* 尺寸按 Figma H04 / X_LISTING_FORM 标注换算（1px = 2rpx）：弹层 #FAFAF9、上 8px 左右 16px、模块间距 12px；卡片白底、内边距 14px、圆角 12px */
+	.mask { position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 300; background-color: $v4-scrim; justify-content: flex-end; }
+	.sheet { background-color: $v4-page-bg-warm; border-top-left-radius: 32rpx; border-top-right-radius: 32rpx; padding: 16rpx 32rpx 0; }
+	.grip { align-self: center; width: 72rpx; height: 8rpx; border-radius: 4rpx; background-color: $v4-border-strong; }
+	.head { flex-direction: row; align-items: center; justify-content: space-between; height: 44rpx; margin: 24rpx 0; }
+	.head-title { font-size: 32rpx; line-height: 44rpx; font-weight: 500; color: $v4-text-primary; }
+	.head-close { width: 44rpx; height: 44rpx; }
 	.head-close-icon { width: 44rpx; height: 44rpx; }
-	.consign-card { background-color: $v2-card; border-radius: 24rpx; padding: 28rpx; margin-bottom: 24rpx; }
+	.consign-card { background-color: $v4-white; border-radius: 24rpx; padding: 28rpx; margin-bottom: 24rpx; }
+	/* 藏品：封面 64px 圆角 8px、间距 12px；名称 14px Medium；编号牌 ChainPlate */
 	.info { flex-direction: row; align-items: center; }
-	.img { width: 128rpx; height: 128rpx; border-radius: 16rpx; }
+	.img { width: 128rpx; height: 128rpx; border-radius: 16rpx; background-color: $v4-img-bg; }
 	.info-right { flex: 1; margin-left: 24rpx; }
-	.name { font-size: 28rpx; font-weight: 500; color: $v2-text; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-	.serial-box { align-self: flex-start; margin-top: 8rpx; flex-direction: row; align-items: center; padding: 2rpx 10rpx; border-radius: $radius-pill; border: 1rpx solid $v4-serial-border; background-color: $v4-serial-bg; }
+	.name { font-size: 28rpx; line-height: 40rpx; font-weight: 500; color: $v4-text-primary; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.serial-box { align-self: flex-start; margin-top: 8rpx; height: 36rpx; flex-direction: row; align-items: center; padding: 0 8rpx; border-radius: 999rpx; border: 1.5rpx solid $v4-chain-border; background-image: linear-gradient(to right, $v4-chain-start, $v4-chain-end); }
 	.serial-icon { width: 24rpx; height: 24rpx; margin-right: 4rpx; }
-	.serial { font-size: 20rpx; color: $v4-serial-text; }
-	.floor { margin-top: 24rpx; padding-top: 24rpx; border-top: 1rpx solid $v2-line; flex-direction: row; align-items: center; justify-content: space-between; }
-	.floor-label { font-size: 24rpx; color: $v2-text-2; }
-	.floor-value { font-size: 28rpx; font-weight: 700; color: $v2-text; }
+	.serial { font-size: 22rpx; line-height: 32rpx; font-weight: 500; color: $v4-gold-deep; white-space: nowrap; }
+	/* 地板价行：1px 分割线，12px #666 + 14px Medium + 箭头 */
+	.floor { margin-top: 24rpx; padding-top: 24rpx; border-top: 2rpx solid $v4-divider-light; flex-direction: row; align-items: center; }
+	.floor-label { flex: 1; font-size: 24rpx; line-height: 34rpx; color: $v4-text-2; }
+	.floor-value { font-size: 28rpx; line-height: 40rpx; font-weight: 500; color: $v4-text-primary; }
+	.floor-arrow { width: 28rpx; height: 28rpx; margin-left: 12rpx; }
+	/* 寄售价格：标题 14px Medium + 建议区间 12px 灰；输入框 48px #F8F9FA 圆角 8px，¥ 16px、金额 24px SemiBold、元 12px 灰 */
 	.label-row { flex-direction: row; align-items: center; justify-content: space-between; }
-	.label { font-size: 30rpx; color: $v2-text; }
-	.label-hint { font-size: 24rpx; color: $v2-text-3; }
-	.price-line { margin-top: 16rpx; flex-direction: row; align-items: center; height: 96rpx; padding: 0 24rpx; border-radius: $v2-radius-card; background-color: $v3-tile-bg; }
-	.currency { font-size: 30rpx; font-weight: 600; color: $v2-text; margin-right: 12rpx; }
-	.price-input { flex: 1; height: 96rpx; font-size: 44rpx; font-weight: 600; color: $v2-text; }
-	.yen { font-size: 24rpx; color: $v2-text-3; }
-	.placeholder { color: $v2-text-3; }
-	.calc { margin-top: 12rpx; }
+	.label { font-size: 28rpx; line-height: 40rpx; font-weight: 500; color: $v4-text-primary; }
+	.label-hint { font-size: 24rpx; line-height: 34rpx; color: $v4-text-3; }
+	.price-line { margin-top: 20rpx; flex-direction: row; align-items: center; height: 96rpx; padding: 0 28rpx; border-radius: 16rpx; background-color: $v4-subtle-bg; }
+	.currency { font-size: 32rpx; font-weight: 600; color: $v4-text-primary; margin-right: 12rpx; }
+	.price-input { flex: 1; height: 96rpx; font-size: 48rpx; font-weight: 600; color: $v4-text-primary; }
+	.yen { font-size: 24rpx; color: $v4-text-3; }
+	.placeholder { color: $v4-text-3; }
+	.calc { margin-top: 8rpx; }
 	.row { flex-direction: row; justify-content: space-between; align-items: center; height: 60rpx; }
-	.row-income { height: 64rpx; }
-	.row-label { font-size: 24rpx; color: $v2-text-2; }
-	.row-value { font-size: 24rpx; color: $v2-text; }
-	.income-label { font-size: 28rpx; color: $v2-text; }
-	.income-value { font-size: 34rpx; font-weight: 700; color: $v2-text; }
-	.payee { padding: 28rpx; border-radius: 24rpx; background-color: $v2-card; }
-	.payee-head { flex-direction: row; justify-content: space-between; align-items: center; }
-	.payee-title { font-size: 26rpx; color: $v2-text; }
-	.payee-hint { font-size: 22rpx; color: $v2-text-3; }
-	.payee-row { margin-top: 16rpx; flex-direction: row; align-items: center; padding: 20rpx; border-radius: $v2-radius-card; background-color: $v2-card; border: 2rpx solid $v3-black; }
-	.payee-icon { width: 60rpx; height: 60rpx; border-radius: 12rpx; background-color: $v3-wallet-bg; align-items: center; justify-content: center; }
+	.row-income { height: 52rpx; }
+	.row-label { font-size: 24rpx; color: $v4-text-2; }
+	.row-value { font-size: 28rpx; font-weight: 500; color: $v4-text-2; }
+	.income-label { font-size: 28rpx; font-weight: 500; color: $v4-text-primary; }
+	.income-value { font-size: 32rpx; font-weight: 600; color: $v4-text-primary; }
+	.filled-hint { margin-top: 12rpx; font-size: 24rpx; line-height: 34rpx; color: $v4-success; }
+	/* 收款账户：选中项 1.2px 黑描边，未开通项 #E5E7EB 描边 45% 透明；图标块 32px 圆角 8px */
+	.payee { padding: 28rpx; border-radius: 24rpx; background-color: $v4-white; }
+	.payee-head { flex-direction: row; align-items: center; }
+	.payee-title { font-size: 28rpx; line-height: 40rpx; font-weight: 500; color: $v4-text-primary; }
+	.payee-row { margin-top: 16rpx; flex-direction: row; align-items: center; padding: 20rpx 24rpx; border-radius: 16rpx; background-color: $v4-white; border: 2.4rpx solid $color-limit-dark; }
+	.payee-row-off { border: 2rpx solid $v4-border-strong; opacity: 0.45; }
+	.payee-icon { width: 64rpx; height: 64rpx; border-radius: 16rpx; background-color: $v4-gold-soft; align-items: center; justify-content: center; }
+	.payee-icon-off { background-color: $v4-success-soft; }
 	.wallet-icon { width: 36rpx; height: 36rpx; }
-	.payee-info { flex: 1; margin-left: 16rpx; }
-	.payee-name { font-size: 26rpx; color: $v2-text; font-weight: 500; }
-	.payee-sub { margin-top: 4rpx; font-size: 20rpx; color: $v2-text-3; }
+	.payee-info { flex: 1; margin-left: 24rpx; }
+	.payee-name { font-size: 28rpx; line-height: 40rpx; color: $v4-text-primary; font-weight: 500; }
+	.payee-sub { margin-top: 4rpx; font-size: 24rpx; line-height: 34rpx; color: $v4-text-3; }
 	.payee-check { width: 40rpx; height: 40rpx; }
-	.agree { margin-top: 28rpx; flex-direction: row; align-items: center; }
-	.check { width: 32rpx; height: 32rpx; border: 1rpx solid $v2-text; border-radius: 6rpx; align-items: center; justify-content: center; }
-	.check-on { background-color: $v3-black; }
-	.check-mark { font-size: 20rpx; color: $color-white; }
-	.agree-text { flex: 1; margin-left: 12rpx; font-size: 22rpx; color: $v2-text-2; }
-	.btn { margin-top: 24rpx; height: 88rpx; border-radius: $radius-pill; background-color: $v3-black; align-items: center; justify-content: center; }
-	.btn-disabled { background-color: $v2-text-3; }
-	.btn-text { font-size: 32rpx; color: $color-white; font-weight: 500; }
+	.payee-radio-off { width: 36rpx; height: 36rpx; border-radius: 18rpx; border: 2rpx solid $v4-border-strong; }
+	/* 协议：16px 勾选框 + 12px #666，链接金色 #B38947 */
+	.agree { margin-top: 24rpx; padding-left: 4rpx; flex-direction: row; align-items: center; }
+	.check { width: 32rpx; height: 32rpx; border: 2rpx solid $v4-text-primary; border-radius: 6rpx; align-items: center; justify-content: center; }
+	.check-on { background-color: $v4-text-primary; }
+	.check-mark { font-size: 20rpx; color: $v4-white; }
+	.agree-line { flex: 1; margin-left: 12rpx; flex-direction: row; flex-wrap: wrap; }
+	.agree-text { font-size: 24rpx; line-height: 34rpx; color: $v4-text-2; }
+	.agree-link { font-size: 24rpx; line-height: 34rpx; color: $v4-gold; }
+	.btn { margin-top: 32rpx; height: 88rpx; border-radius: 999rpx; background-color: $color-limit-dark; align-items: center; justify-content: center; }
+	.btn-disabled { opacity: 0.4; }
+	.btn-text { font-size: 32rpx; line-height: 44rpx; color: $v4-white; font-weight: 500; }
 </style>
