@@ -365,3 +365,11 @@
 - types Article 新增 summary、tag 字段（首页文章为空）；新增图标 static/images/notice/icon-seal.svg。
 - 公告正文页（detail）设计稿无单独页面，未改。
 - 待测：真机确认列表接口确实返回 content / type（文档有，控制台 [API] 日志可确认）；摘要两行截断效果。
+
+## 2026-11-19 搜索（X_SEARCH）按 Figma 标注对齐 —— 首页与发售模块完成
+
+- 来源：Figma X_SEARCH｜搜索（node 61:3454）。
+- 页面底色 #FAFAF9；搜索框 1.2px 黑描边、40px 高；结果范围 Tab 改为页面内三等分（选中 14px Medium + 20×2.5px 黑下划线，未选中 #666），不再用 tab-switch；
+  结果卡标签：首发 #FFF3F1 底 #E04545 字，集市浅金底深褐字；卡片圆角 12px、封面 150px、价格 16px；全部改用 v4 变量。
+- 活动搜索范围与更多活动页同步（新增验真托管、典当行、租赁，后两项提示即将开放）。
+- 首页与发售模块（首页、H02、H18、H01、X_SEARCH）已全部按 Figma 标注核对；下一模块待定。
