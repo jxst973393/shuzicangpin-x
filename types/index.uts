@@ -69,6 +69,8 @@ export type Article = {
 	author: string
 	cover: string
 	publishTime: string
+	summary: string // 摘要（公告列表：正文去掉 HTML 标签后的前 60 字；文章为空）
+	tag: string // 分类标签（公告列表：发行方公告 / 服务与活动；文章为空）
 }
 
 export type HomeData = {

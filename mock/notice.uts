@@ -8,7 +8,7 @@ const CONTENT = '一、兑换说明\n用户可使用文脉积分兑换指定数�
 export function mockAllNotices(): Article[] {
 	const list: Article[] = []
 	for (let i = 0; i < 2; i++) {
-		list.push({ id: `${700 + i}`, title: '兑换规则详情', author: '汉玉衡', cover: COVERS[i % 2], publishTime: '2026-09-12 12:12:12' } as Article)
+		list.push({ id: `${700 + i}`, title: '兑换规则详情', author: '汉玉衡', cover: COVERS[i % 2], publishTime: '2026-09-12 12:12:12', summary: '持有指定藏品的用户可兑换实物权益，邮费由兑换人承担。', tag: i % 2 == 0 ? '发行方公告' : '服务与活动' } as Article)
 	}
 	return list
 }

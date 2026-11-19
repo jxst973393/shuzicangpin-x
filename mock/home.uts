@@ -52,7 +52,7 @@ const COVERS = ['article-vase.png', 'article-bronze-mask-1.png', 'article-bronze
 export function mockAllArticles(): Article[] {
 	const list: Article[] = []
 	for (let i = 0; i < 15; i++) {
-		list.push({ id: `${1000 + i}`, title: '中国古代文化常识——古董编', author: '汉玉衡', cover: img(COVERS[i % COVERS.length]), publishTime: '2026-09-12 12:12:12' } as Article)
+		list.push({ id: `${1000 + i}`, title: '中国古代文化常识——古董编', author: '汉玉衡', cover: img(COVERS[i % COVERS.length]), publishTime: '2026-09-12 12:12:12', summary: '', tag: '' } as Article)
 	}
 	return list
 }

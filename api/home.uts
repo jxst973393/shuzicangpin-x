@@ -160,7 +160,9 @@ function toArticle(item: any): Article {
 		title: jStr(o, 'title'),
 		author: jStr(o, 'author', '花藏官方'),
 		cover: jStr(o, 'coverUrl'),
-		publishTime: jStr(o, 'publishTime')
+		publishTime: jStr(o, 'publishTime'),
+		summary: '',
+		tag: ''
 	} as Article
 }
 
