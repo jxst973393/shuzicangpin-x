@@ -7,32 +7,41 @@
 			</template>
 		</page-nav>
 
+		<!-- 日期条（Figma 46:1477）：每格 62px 宽、间距 8px；选中黑底（周几金色、日期白色），未选中白底阴影；有场次的日期下方朱砂红点 -->
 		<scroll-view class="days" direction="horizontal" :show-scrollbar="false">
 			<view class="days-track">
 				<view v-for="d in days" :key="d.key" :class="d.key == pickDay ? 'dchip dchip-on' : 'dchip'" @click="selectDay(d.key, false)">
 					<text :class="d.key == pickDay ? 'dchip-week dchip-week-on' : 'dchip-week'">{{ d.key == todayKey ? '今日' : week[d.weekday] }}</text>
 					<text :class="d.key == pickDay ? 'dchip-day dchip-day-on' : 'dchip-day'">{{ d.day }}</text>
-					<view v-if="stripDates.includes(d.key) || (d.key == pickDay && listStatus == 'done')" class="dchip-dot" />
+					<view v-if="d.key != pickDay && stripDates.includes(d.key)" class="dchip-dot" />
 				</view>
 			</view>
 		</scroll-view>
 
+		<!-- 时间轴（Figma 46:1494）：左侧 14px 轨道（带外圈的圆点 + 1px 灰竖线，最后一段无竖线）；
+		     右侧状态标题 + 时间（与上一段状态相同时只显示时间），下面是场次卡 -->
 		<view v-if="listStatus == 'done'" class="timeline">
 			<view v-for="(slot, i) in slots" :key="slot.key" class="slot">
-				<view class="slot-head">
-					<view :class="i == 0 ? 'dot dot-day dot-active' : 'dot'" />
-					<view class="slot-texts">
-						<text class="status-text">{{ slot.label }}</text>
-						<text v-if="slot.time > 0" class="time-text">{{ saleDateText(slot.time) }}</text>
-					</view>
+				<view class="rail">
+					<view :class="slot.label == '正在发售' ? 'rail-dot rail-dot-on' : 'rail-dot'" />
+					<view v-if="i < slots.length - 1" class="rail-line" />
 				</view>
-				<view v-for="item in slot.items" :key="item.phaseId != '' ? item.phaseId : item.id" class="card-wrap">
-					<sale-card :item="item" :now="now" @open="onOpen" @remind="onRemind" @buy="onBuy" />
+				<view class="slot-body">
+					<view class="slot-head">
+						<text v-if="i == 0 || slots[i - 1].label != slot.label" class="status-text">{{ slot.label }}</text>
+						<text v-if="slot.time > 0" :class="slot.label == '正在发售' ? 'time-text time-text-on' : 'time-text'">{{ slotTimeText(slot) }}</text>
+					</view>
+					<view v-for="item in slot.items" :key="item.phaseId != '' ? item.phaseId : item.id" class="card-wrap">
+						<sale-card :item="item" :now="now" @open="onOpen" @remind="onRemind" @buy="onBuy" />
+					</view>
 				</view>
 			</view>
 		</view>
 		<list-status v-else :status="listStatus" empty-text="当天暂无发售计划" @retry="loadSales" />
-		<text class="note">ⓘ 开售提醒仅用于通知，不会创建购买订单</text>
+		<view class="note">
+			<text class="note-icon">ⓘ</text>
+			<text class="note-text">开售提醒仅用于通知，不会创建购买订单</text>
+		</view>
 		<text class="reminders" @click="toMyReminders">我的开售提醒 ›</text>
 
 		<view v-if="showCalendar" class="mask" @click="showCalendar = false">
@@ -67,7 +76,7 @@
 	import { SaleItem } from '@/types/index.uts'
 	import { getSaleMonthDates, getSalesForDay, setSaleReminder } from '@/api/calendar.uts'
 	import { requireLogin } from '@/utils/auth.uts'
-	import { formatMonthDay, formatHourMinute, formatDayKey } from '@/utils/time.uts'
+	import { formatHourMinute, formatDayKey, slashDate } from '@/utils/time.uts'
 	import { SAFE_BOTTOM, rpx } from '@/utils/device.uts'
 	import { toast } from '@/utils/validate.uts'
 
@@ -138,7 +147,9 @@
 		return result
 	})
 
-	const saleDateText = (time: number): string => `${formatMonthDay(time)} ${formatHourMinute(time)}`
+	const saleDateText = (time: number): string => `${slashDate(time)} ${formatHourMinute(time)}`
+	// 时间轴每段的时间文字（按 Figma）：发售中「10/20 15:40 已开售」，其余「10/22 20:00 开售」
+	const slotTimeText = (slot: SaleSlot): string => slot.label == '正在发售' ? `${saleDateText(slot.time)} 已开售` : `${saleDateText(slot.time)} 开售`
 	const noop = () => {}
 
 	// 切换日期时丢弃尚未完成的旧请求。
@@ -267,47 +278,58 @@
 </script>
 
 <style lang="scss">
-	.page { flex: 1; background-color: $v2-bg; padding-bottom: 60rpx; }
-	/* 时间轴：左侧竖线，圆点用负 margin 压在竖线上 */
-	.timeline { margin: 20rpx 0 0 40rpx; border-left: 2rpx dashed $v2-gold-light; overflow: visible; }
-	.slot { padding: 10rpx 18rpx 10rpx 0; overflow: visible; }
-	.slot-head { flex-direction: row; align-items: flex-start; overflow: visible; }
-	.dot { width: 16rpx; height: 16rpx; border-radius: 8rpx; background-color: $v2-gold-light; margin-left: -9rpx; margin-top: 18rpx; }
-	.dot-day { width: 18rpx; height: 18rpx; border-radius: 9rpx; margin-left: -10rpx; }
-	.dot-active { background-color: $v2-price; }
-	.slot-texts { margin-left: 18rpx; }
-	.day-text { font-size: 30rpx; font-weight: 700; color: $v2-text; line-height: 48rpx; }
-	.time-text { font-size: 24rpx; color: $v2-text-3; line-height: 40rpx; }
-	.card-wrap { margin: 16rpx 32rpx 16rpx 24rpx; }
+	/* 尺寸按 Figma H02 发售日历（46:1432）标注换算：1px = 2rpx；内容区左右 16px、上 8px、模块间距 12px */
+	.page { flex: 1; background-color: $v4-page-bg-warm; padding-bottom: 48rpx; }
 	.nav-calendar { width: 64rpx; height: 72rpx; align-items: center; justify-content: center; }
-	.nav-calendar-icon { width: 36rpx; height: 36rpx; }
-	.status-text { font-size: 26rpx; font-weight: 700; color: $v2-text; }
-	.note { margin-top: 24rpx; text-align: center; font-size: 22rpx; color: $v2-text-3; }
-	.days { height: 140rpx; }
-	.days-track { flex-direction: row; align-items: center; height: 140rpx; padding: 0 32rpx; }
-	.dchip-dot { position: absolute; bottom: 8rpx; width: 8rpx; height: 8rpx; border-radius: 4rpx; background-color: $v2-price; }
-	.dchip { flex-shrink: 0; margin-right: 12rpx; width: 104rpx; height: 112rpx; border-radius: 16rpx; background-color: $v2-card; align-items: center; justify-content: center; }
-	.dchip-on { background-color: $v3-black; }
-	.dchip-week { font-size: 20rpx; color: $v2-text-3; }
-	.dchip-week-on { color: $v2-white-80; }
-	.dchip-day { margin-top: 6rpx; font-size: 32rpx; font-weight: 700; color: $v2-text; }
-	.dchip-day-on { color: $color-white; }
-	.reminders { margin-top: 24rpx; text-align: center; font-size: 24rpx; color: $v2-text-2; }
+	.nav-calendar-icon { width: 48rpx; height: 48rpx; }
+
+	/* 日期条 */
+	.days { margin-top: 16rpx; }
+	.days-track { flex-direction: row; align-items: flex-start; padding: 0 32rpx 8rpx; }
+	.dchip { width: 124rpx; margin-right: 16rpx; padding: 16rpx 0; border-radius: 16rpx; background-color: $v4-white; box-shadow: $v4-card-shadow; align-items: center; }
+	.dchip-on { background-color: $color-limit-dark; }
+	.dchip-week { font-size: 20rpx; line-height: 28rpx; color: $v4-text-3; white-space: nowrap; }
+	.dchip-week-on { color: $v4-gold-badge; }
+	.dchip-day { margin-top: 4rpx; font-size: 32rpx; line-height: 44rpx; font-weight: 600; color: $v4-text-primary; }
+	.dchip-day-on { color: $v4-white; }
+	.dchip-dot { margin-top: 4rpx; width: 8rpx; height: 8rpx; border-radius: 4rpx; background-color: $v4-cinnabar; }
+
+	/* 时间轴：轨道 14px、轨道与内容间距 10px；每段下内边距 16px，标题与卡片间距 8px */
+	.timeline { margin-top: 24rpx; padding: 0 32rpx; }
+	.slot { flex-direction: row; }
+	.rail { width: 28rpx; padding-top: 10rpx; align-items: center; }
+	.rail-dot { width: 26rpx; height: 26rpx; border-radius: 13rpx; border: 6rpx solid $v4-gold-soft; background-color: $v4-gold-badge; }
+	.rail-dot-on { border-color: $v4-dot-red-ring; background-color: $v4-cinnabar; }
+	.rail-line { flex: 1; width: 2rpx; background-color: $v4-border-strong; }
+	.slot-body { flex: 1; margin-left: 20rpx; padding-bottom: 32rpx; }
+	.slot-head { flex-direction: row; align-items: center; height: 40rpx; }
+	.status-text { margin-right: 16rpx; font-size: 28rpx; line-height: 40rpx; font-weight: 500; color: $v4-text-primary; white-space: nowrap; }
+	.time-text { font-size: 24rpx; line-height: 34rpx; color: $v4-text-3; white-space: nowrap; }
+	.time-text-on { color: $v4-cinnabar; }
+	.card-wrap { margin-top: 16rpx; }
+
+	/* 底部提示：ⓘ 14px + 12px 灰字，居中 */
+	.note { margin-top: 24rpx; flex-direction: row; justify-content: center; align-items: center; }
+	.note-icon { margin-right: 12rpx; font-size: 24rpx; color: $v4-text-3; }
+	.note-text { font-size: 24rpx; line-height: 34rpx; color: $v4-text-3; }
+	.reminders { margin-top: 20rpx; text-align: center; font-size: 24rpx; color: $v4-text-2; }
+
+	/* 月历弹层（设计稿无此弹层，沿用原样式） */
 	.mask { position: fixed; left: 0; right: 0; top: 0; bottom: 0; z-index: 100; justify-content: flex-end; background-color: $v2-mask; }
 	.month-sheet { padding: 24rpx 32rpx 0; border-top-left-radius: 32rpx; border-top-right-radius: 32rpx; background-color: $v2-card; }
 	.month-header { flex-direction: row; align-items: center; justify-content: space-between; margin-bottom: 8rpx; }
-	.month-title { font-size: 34rpx; font-weight: 500; color: $v2-text; }
-	.month-label { font-size: 30rpx; color: $v2-text; }
+	.month-title { font-size: 34rpx; font-weight: 500; color: $v4-text-primary; }
+	.month-label { font-size: 30rpx; color: $v4-text-primary; }
 	.month-action { width: 64rpx; height: 64rpx; align-items: center; justify-content: center; }
-	.month-arrow { font-size: 34rpx; color: $v2-text; }
+	.month-arrow { font-size: 34rpx; color: $v4-text-primary; }
 	.month-row { flex-direction: row; }
 	.month-grid { flex-wrap: wrap; }
-	.month-week { width: 14.28%; padding: 14rpx 0; text-align: center; font-size: 22rpx; color: $v2-text-3; }
+	.month-week { width: 14.28%; padding: 14rpx 0; text-align: center; font-size: 22rpx; color: $v4-text-3; }
 	.month-cell { width: 14.28%; height: 72rpx; align-items: center; justify-content: center; }
 	.month-day { width: 64rpx; height: 64rpx; align-items: center; justify-content: center; border-radius: 18rpx; }
-	.month-day-on { background-color: $v3-black; }
-	.month-num { font-size: 28rpx; color: $v2-text; }
-	.month-num-on { color: $color-white; }
-	.sale-mark { position: absolute; bottom: 4rpx; width: 8rpx; height: 8rpx; border-radius: 4rpx; background-color: $v2-gold; }
-	.month-note { margin-top: 18rpx; text-align: center; font-size: 22rpx; color: $v2-text-3; }
+	.month-day-on { background-color: $color-limit-dark; }
+	.month-num { font-size: 28rpx; color: $v4-text-primary; }
+	.month-num-on { color: $v4-white; }
+	.sale-mark { position: absolute; bottom: 4rpx; width: 8rpx; height: 8rpx; border-radius: 4rpx; background-color: $v4-cinnabar; }
+	.month-note { margin-top: 18rpx; text-align: center; font-size: 22rpx; color: $v4-text-3; }
 </style>

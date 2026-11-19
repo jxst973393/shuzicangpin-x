@@ -308,3 +308,11 @@ $v4-tabbar-line: #E2DCD3;                // 底部导航描边
 $v4-tabbar-shadow: 0 32rpx 32rpx rgba(0, 0, 0, 0.06);
 $v4-white: #FFFFFF;
 $v4-search-glass: rgba(255, 255, 255, 0.24); // 顶部搜索框 24% 白底（Figma 265:10811）
+
+/* v4 发售日历（Figma H02 46:1432 标注取色） */
+$v4-page-bg-warm: #FAFAF9;              // H02 页面底色（bg/page）
+$v4-gold-soft: #F1E2CA;                 // 本期发售条 / 开售提醒按钮底（accent/gold-soft）
+$v4-gold-deep: #66382B;                 // 本期发售条 / 开售提醒按钮文字（accent/gold-deep）
+$v4-border-strong: #E5E7EB;             // 时间轴竖线、已设提醒按钮描边（border/strong）
+$v4-cover-badge: rgba(0, 0, 0, 0.6);    // 封面左上角时间标签底
+$v4-dot-red-ring: #FFF3F1;              // 正在发售圆点外圈

@@ -1,27 +1,22 @@
 <template>
-	<!-- 发售日历卡片（新版 design/v2 H02；旧版 design/发售日历.png）：封面+开售倒计时、名称、限量/流通、本期限量、价格、状态按钮 -->
+	<!-- 发售日历场次卡（Figma H02 46:1503）：96px 封面（左上角时间 / 正在发售标签）、名称、限量标签、本期发售条、价格 + 状态按钮 -->
 	<view class="card" @click="emit('open', item)">
 		<view class="cover-wrap">
 			<image class="cover" :src="item.cover" mode="aspectFill" />
-			<!-- 未开售时显示倒计时；已开售/售罄显示状态 -->
-			<view class="countdown">
-				<image class="clock" src="/static/images/calendar/icon-clock.png" mode="aspectFit" />
-				<text class="countdown-text">{{ coverText }}</text>
+			<view class="badge">
+				<text class="badge-text">{{ coverText }}</text>
 			</view>
 		</view>
 		<view class="info">
 			<text class="name">{{ item.name }}</text>
 			<view class="tags">
 				<limit-tag :count="item.limitTotal" />
-				<view class="tag-gap" />
-				<limit-tag label="流通" :count="item.circulation" :plain="true" />
 			</view>
-			<!-- 「本期 限量售卖N份」箭头条：渐变矩形 + 旋转方块做箭头尖 -->
 			<view v-if="item.periodLimit >= 0" class="ribbon">
 				<text class="ribbon-text">本期发售 {{ item.periodLimit }} 份</text>
 			</view>
 			<view class="bottom">
-				<price-text :price="item.price" :price-type="item.priceType" />
+				<text :class="item.priceType == 'points' ? 'price price-points' : 'price'">{{ priceText }}</text>
 				<view :class="btnClass" @click.stop="onBtn">
 					<text :class="btnTextClass">{{ btnText }}</text>
 				</view>
@@ -32,7 +27,7 @@
 
 <script setup lang="uts">
 	import { SaleItem } from '@/types/index.uts'
-	import { formatCountdown } from '@/utils/time.uts'
+	import { formatHourMinute, slashDate } from '@/utils/time.uts'
 
 	// now：当前时间戳，由页面统一每秒更新（所有卡片共用一个定时器）
 	const props = defineProps<{ item: SaleItem, now: number }>()
@@ -48,33 +43,36 @@
 		return props.item.status
 	})
 
-	// 封面胶囊文字：开售倒计时 / 已开售 / 已售罄
+	// 封面左上角标签（按 Figma）：未开售显示开售时间「10/22 20:00」，发售中显示「正在发售」，其余显示状态
 	const coverText = computed((): string => {
-		if (status.value == 'upcoming') return `开售倒计时${formatCountdown(props.item.saleTime - props.now)}`
-		if (status.value == 'onsale') return '已开售'
+		if (status.value == 'upcoming') return `${slashDate(props.item.saleTime)} ${formatHourMinute(props.item.saleTime)}`
+		if (status.value == 'onsale') return '正在发售'
 		if (status.value == 'ended') return '已结束'
 		return '已售罄'
 	})
 
-	// 按钮文字：未开售 开售提醒/已设提醒；已开售 立即购买；售罄 已售罄
+	// 价格文字：现金「¥188」，积分「188 积分」
+	const priceText = computed((): string => props.item.priceType == 'points' ? `${props.item.price} 积分` : `¥${props.item.price}`)
+
+	// 按钮文字（按 Figma）：未开售 开售提醒/已设提醒；发售中 查看藏品；售罄 已售罄
 	const btnText = computed((): string => {
 		if (status.value == 'upcoming') return props.item.reminded ? '已设提醒' : '开售提醒'
-		if (status.value == 'onsale') return '立即购买'
+		if (status.value == 'onsale') return '查看藏品'
 		if (status.value == 'ended') return '已结束'
 		return '已售罄'
 	})
 
-	// 按钮样式：已设提醒为描边样式，售罄为灰色
+	// 按钮样式（Figma Button S）：发售中黑底；开售提醒浅金底；已设提醒白底灰描边；售罄灰底
 	const btnClass = computed((): string => {
 		if (status.value == 'soldout' || status.value == 'ended') return 'btn btn-disabled'
-		if (status.value == 'upcoming' && props.item.reminded) return 'btn btn-outline'
+		if (status.value == 'upcoming') return props.item.reminded ? 'btn btn-outline' : 'btn btn-gold'
 		return 'btn'
 	})
 
-	// 按钮文字样式：与按钮底色对应（描边按钮用深红字，售罄用灰字）
+	// 按钮文字样式：与按钮底色对应（浅金底用深褐字，描边按钮用深色字，售罄用灰字）
 	const btnTextClass = computed((): string => {
 		if (status.value == 'soldout' || status.value == 'ended') return 'btn-text btn-text-disabled'
-		if (status.value == 'upcoming' && props.item.reminded) return 'btn-text btn-text-outline'
+		if (status.value == 'upcoming') return props.item.reminded ? 'btn-text btn-text-outline' : 'btn-text btn-text-gold'
 		return 'btn-text'
 	})
 
@@ -86,23 +84,26 @@
 </script>
 
 <style lang="scss">
-	.card { flex-direction: row; padding: 20rpx; background-color: $v2-card; border-radius: $v2-radius-lg; box-shadow: $v2-shadow-card; }
-	.cover-wrap { width: 196rpx; height: 196rpx; border-radius: 12rpx; overflow: hidden; }
-	.cover { width: 196rpx; height: 196rpx; background-color: $v2-line; }
-	.countdown { position: absolute; top: 10rpx; left: 10rpx; height: 40rpx; padding: 0 12rpx; border-radius: 8rpx; background-color: $v2-mask; flex-direction: row; align-items: center; }
-	.clock { width: 0; height: 0; }
-	.countdown-text { font-size: 20rpx; color: $color-white; white-space: nowrap; }
-	.info { flex: 1; margin-left: 20rpx; }
-	.name { font-size: 28rpx; font-weight: 700; color: $v2-text; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-	.tags { margin-top: 10rpx; flex-direction: row; }
-	.tag-gap { width: 12rpx; }
-	.ribbon { margin-top: 12rpx; height: 40rpx; padding: 0 14rpx; border-radius: 8rpx; background-color: $v2-gold-bg; justify-content: center; }
-	.ribbon-text { font-size: 20rpx; color: $v2-text-2; white-space: nowrap; }
-	.bottom { margin-top: 16rpx; flex-direction: row; align-items: center; justify-content: space-between; }
-	.btn { height: 56rpx; padding: 0 24rpx; border-radius: $radius-pill; background-color: $v2-text; align-items: center; justify-content: center; }
-	.btn-outline { background-color: $v2-card; border: 1rpx solid $v2-line; }
-	.btn-disabled { background-color: $v2-line; }
-	.btn-text { font-size: 24rpx; color: $color-white; white-space: nowrap; }
-	.btn-text-disabled { color: $v2-text-3; }
-	.btn-text-outline { color: $v2-text; }
+	/* 尺寸按 Figma H02 Drop Card 标注（1px = 2rpx）：内边距 8px、圆角 12px、封面 96px、信息区间距 4px */
+	.card { flex-direction: row; align-items: center; padding: 16rpx; background-color: $v4-white; border-radius: 24rpx; box-shadow: $v4-card-shadow; }
+	.cover-wrap { width: 192rpx; height: 192rpx; border-radius: 16rpx; overflow: hidden; }
+	.cover { width: 192rpx; height: 192rpx; background-color: $v4-img-bg; }
+	.badge { position: absolute; top: 12rpx; left: 12rpx; padding: 4rpx 12rpx; border-radius: 8rpx; background-color: $v4-cover-badge; }
+	.badge-text { font-size: 20rpx; line-height: 28rpx; color: $v4-white; white-space: nowrap; }
+	.info { flex: 1; margin-left: 16rpx; }
+	.name { font-size: 28rpx; line-height: 40rpx; font-weight: 500; color: $v4-text-primary; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.tags { margin-top: 8rpx; flex-direction: row; }
+	.ribbon { margin-top: 8rpx; padding: 6rpx 16rpx; border-radius: 8rpx; background-color: $v4-gold-soft; }
+	.ribbon-text { font-size: 20rpx; line-height: 28rpx; color: $v4-gold-deep; white-space: nowrap; }
+	.bottom { margin-top: 8rpx; flex-direction: row; align-items: center; }
+	.price { flex: 1; font-size: 36rpx; line-height: 48rpx; font-weight: 600; color: $v4-text-primary; white-space: nowrap; }
+	.price-points { color: $v4-gold; }
+	.btn { height: 56rpx; padding: 0 24rpx; border-radius: 999rpx; background-color: $color-limit-dark; align-items: center; justify-content: center; }
+	.btn-gold { background-color: $v4-gold-soft; }
+	.btn-outline { background-color: $v4-white; border: 2rpx solid $v4-border-strong; }
+	.btn-disabled { background-color: $v4-img-bg; }
+	.btn-text { font-size: 24rpx; line-height: 34rpx; color: $v4-white; white-space: nowrap; }
+	.btn-text-gold { color: $v4-gold-deep; }
+	.btn-text-outline { color: $v4-text-primary; }
+	.btn-text-disabled { color: $v4-text-3; }
 </style>
