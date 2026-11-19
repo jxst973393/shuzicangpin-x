@@ -23,6 +23,7 @@ function makeItem(id: number, saleTime: number, status: string): SaleItem {
 		limitTotal: 20034,
 		circulation: status == 'upcoming' ? 0 : 1260,
 		periodLimit: 200,
+		remaining: 132,
 		price: '188.00',
 		priceType: 'cash',
 		status: status,

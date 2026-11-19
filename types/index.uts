@@ -317,6 +317,7 @@ export type SaleItem = {
 	limitTotal: number // 限量总份数
 	circulation: number // 当前流通份数
 	periodLimit: number // 本期限量售卖份数，-1 表示未知
+	remaining: number // 本期剩余份数（发售中显示「· 剩余 N 份」），-1 表示接口未返回
 	price: string
 	priceType: string // cash | points
 	status: string // upcoming 预告中 / onsale 发售中 / soldout 已售罄 / ended 已结束

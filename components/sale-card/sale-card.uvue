@@ -13,7 +13,7 @@
 				<limit-tag :count="item.limitTotal" />
 			</view>
 			<view v-if="item.periodLimit >= 0" class="ribbon">
-				<text class="ribbon-text">本期发售 {{ item.periodLimit }} 份</text>
+				<text class="ribbon-text">{{ ribbonText }}</text>
 			</view>
 			<view class="bottom">
 				<text :class="item.priceType == 'points' ? 'price price-points' : 'price'">{{ priceText }}</text>
@@ -51,8 +51,25 @@
 		return '已售罄'
 	})
 
+	// 价格去掉末尾无意义的 0（「188.00」→「188」，「188.50」→「188.5」），与 Figma「¥188」一致
+	const shortPrice = computed((): string => {
+		const p = props.item.price
+		if (!p.includes('.')) return p
+		let s = p
+		while (s.endsWith('0')) s = s.substring(0, s.length - 1)
+		if (s.endsWith('.')) s = s.substring(0, s.length - 1)
+		return s
+	})
+
 	// 价格文字：现金「¥188」，积分「188 积分」
-	const priceText = computed((): string => props.item.priceType == 'points' ? `${props.item.price} 积分` : `¥${props.item.price}`)
+	const priceText = computed((): string => props.item.priceType == 'points' ? `${shortPrice.value} 积分` : `¥${shortPrice.value}`)
+
+	// 本期发售条（Figma H02）：发售中且接口返回剩余时「本期发售 1000 份 · 剩余 632 份」，否则「本期发售 1000 份」
+	const ribbonText = computed((): string => {
+		const base = `本期发售 ${props.item.periodLimit} 份`
+		if (status.value == 'onsale' && props.item.remaining >= 0) return `${base} · 剩余 ${props.item.remaining} 份`
+		return base
+	})
 
 	// 按钮文字（按 Figma）：未开售 开售提醒/已设提醒；发售中 查看藏品；售罄 已售罄
 	const btnText = computed((): string => {

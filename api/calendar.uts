@@ -43,6 +43,7 @@ function launchToSale(it: LaunchItem, reminders: string[]): SaleItem {
 		limitTotal: it.totalSupply,
 		circulation: 0,
 		periodLimit: -1,
+		remaining: -1,
 		price: it.price,
 		priceType: 'cash',
 		status: it.buyTime > Date.now() ? 'upcoming' : 'onsale',
@@ -86,6 +87,8 @@ function toSale(x: any): SaleItem {
 		limitTotal: jNum(o, 'totalSupply'),
 		circulation: jNum(o, 'circulatingCount'),
 		periodLimit: jNum(o, 'phaseStock', -1),
+		// 本期剩余：接口文档未写，按常见字段名宽松取，取不到为 -1（约定见 docs/缺失接口清单.md）
+		remaining: jNumAny(o, ['phaseRemain', 'remainStock', 'remainingStock', 'surplusStock', 'remain'], -1),
 		price: jStr(o, 'price'),
 		priceType: 'cash',
 		status: stateOf(jNum(o, 'state', 1)),
