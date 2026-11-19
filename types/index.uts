@@ -458,6 +458,7 @@ export type OwnedItem = {
 	obtainType: number
 	holdTime: string
 	costPrice: string
+	listPrice: string // 寄售中的挂售价（Figma H03「寄售中 ¥298.00」），接口未返回时为空
 }
 
 // 我的藏品编号详情（GET /api/controller/getCollectionItemInfo?collectionItemId=）

@@ -195,7 +195,9 @@ function toOwnedItem(item: any): OwnedItem {
 		status: jNum(o, 'status', 1),
 		obtainType: jNum(o, 'obtainType'),
 		holdTime: jStr(o, 'holdTime'),
-		costPrice: jStr(o, 'costPrice')
+		costPrice: jStr(o, 'costPrice'),
+		// 寄售价：文档未写，按常见字段名宽松取（约定见 docs/缺失接口清单.md）
+		listPrice: jStrAny(o, ['consignPrice', 'sellPrice', 'listPrice', 'marketPrice'])
 	} as OwnedItem
 }
 
@@ -203,8 +205,8 @@ function toOwnedItem(item: any): OwnedItem {
 export async function getOwnedItems(collectionId: string, page: number, pageSize: number): Promise<PageResult<OwnedItem>> {
 	const demo = (): PageResult<OwnedItem> => {
 		const list: OwnedItem[] = [
-			{ id: '3251', collectionId: collectionId, itemName: '西汉九鼎青铜器#28', displaySerial: '#28/2340', status: 1, obtainType: 1, holdTime: '2026-01-01 12:00:00', costPrice: '199.00' } as OwnedItem,
-			{ id: '3252', collectionId: collectionId, itemName: '西汉九鼎青铜器#29', displaySerial: '#29/2340', status: 7, obtainType: 2, holdTime: '2026-02-01 12:00:00', costPrice: '210.00' } as OwnedItem
+			{ id: '3251', collectionId: collectionId, itemName: '西汉九鼎青铜器#28', displaySerial: '#28/2340', status: 1, obtainType: 1, holdTime: '2026-01-01 12:00:00', costPrice: '199.00', listPrice: '' } as OwnedItem,
+			{ id: '3252', collectionId: collectionId, itemName: '西汉九鼎青铜器#29', displaySerial: '#29/2340', status: 7, obtainType: 2, holdTime: '2026-02-01 12:00:00', costPrice: '210.00', listPrice: '298.00' } as OwnedItem
 		]
 		return { list: list, total: list.length, page: page, pageSize: pageSize } as PageResult<OwnedItem>
 	}

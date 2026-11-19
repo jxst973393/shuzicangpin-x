@@ -1,4 +1,5 @@
 <template>
+	<!-- 取消挂售确认弹窗（Figma X_CANCEL_LISTING_CONFIRM 45:1299）：295px 白卡圆角 16px；标题 16px Medium、说明 12px #666 居中；再想想（白底描边）/ 确认取消（朱砂） -->
 	<view v-if="show" class="mask" @click="close">
 		<view class="dialog" @click.stop="noop">
 			<text class="title">取消这件藏品的寄售？</text>
@@ -20,14 +21,14 @@
 </script>
 
 <style lang="scss">
-	.mask { position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 300; background-color: rgba(0, 0, 0, 0.35); align-items: center; justify-content: center; }
-	.dialog { width: 590rpx; padding: 48rpx 40rpx 40rpx; border-radius: 32rpx; background-color: $v2-card; align-items: center; }
-	.title { font-size: 32rpx; font-weight: 500; line-height: 44rpx; color: $v2-text; }
-	.description { margin-top: 16rpx; font-size: 24rpx; line-height: 34rpx; color: $v2-text-2; text-align: center; }
+	.mask { position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 300; background-color: $v4-scrim; align-items: center; justify-content: center; }
+	.dialog { width: 590rpx; padding: 48rpx 40rpx 40rpx; border-radius: 32rpx; background-color: $v4-white; align-items: center; }
+	.title { font-size: 32rpx; font-weight: 500; line-height: 44rpx; color: $v4-text-primary; }
+	.description { margin-top: 16rpx; font-size: 24rpx; line-height: 34rpx; color: $v4-text-2; text-align: center; }
 	.actions { flex-direction: row; align-self: stretch; margin-top: 40rpx; }
-	.button { flex: 1; height: 88rpx; border-radius: $radius-pill; align-items: center; justify-content: center; }
-	.button-keep { margin-right: 24rpx; border: 1rpx solid #e5e7eb; }
-	.button-cancel { background-color: $v3-consign-red; }
-	.keep-text { font-size: 32rpx; font-weight: 500; color: $v2-text; }
-	.cancel-text { font-size: 32rpx; font-weight: 500; color: $color-white; }
+	.button { flex: 1; height: 88rpx; border-radius: 999rpx; align-items: center; justify-content: center; }
+	.button-keep { margin-right: 24rpx; border: 2rpx solid $v4-border-strong; }
+	.button-cancel { background-color: $v4-cinnabar-btn; }
+	.keep-text { font-size: 32rpx; font-weight: 500; color: $v4-text-primary; }
+	.cancel-text { font-size: 32rpx; font-weight: 500; color: $v4-white; }
 </style>
