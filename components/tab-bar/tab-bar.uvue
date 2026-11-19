@@ -62,13 +62,14 @@
 </script>
 
 <style lang="scss">
-	.wrap { position: fixed; left: 24rpx; right: 24rpx; z-index: 99; height: 112rpx; border-radius: 56rpx; background-color: $v4-tabbar-bg; border: 1rpx solid $v4-tabbar-border; box-shadow: $shadow-tabbar; }
+	/* Figma TabBar（59:880）：左右 16px、高 56px 胶囊，80% 半透明浅灰底 + 浅金描边；图标 26px，文字 12px（选中 Medium 深色，未选中灰） */
+	.wrap { position: fixed; left: 32rpx; right: 32rpx; z-index: 99; height: 112rpx; border-radius: 56rpx; background-color: $v4-tabbar-glass; border: 1rpx solid $v4-tabbar-line; box-shadow: $v4-tabbar-shadow; }
 	.bar { height: 110rpx; flex-direction: row; align-items: center; padding: 0 24rpx; }
-	.item { flex: 1; height: 110rpx; align-items: center; justify-content: center; }
+	.item { flex: 1; height: 110rpx; align-items: center; justify-content: center; padding-top: 4rpx; }
 	.item-active { }
-	.icon { width: 56rpx; height: 56rpx; }
-	.text { margin-top: 2rpx; white-space: nowrap; font-size: 22rpx; color: $v2-text-3; }
-	.text-active { color: $v2-text; font-weight: 700; }
+	.icon { width: 52rpx; height: 52rpx; }
+	.text { white-space: nowrap; font-size: 24rpx; line-height: 34rpx; color: $v4-text-placeholder; }
+	.text-active { color: $v4-text-primary; font-weight: 500; }
 	/* iPhone Duo 右侧竖排：尺寸用 px（内屏很宽时 rpx 会被放大），宽度由脚本按右侧安全区绑定 */
 	.side { position: fixed; top: 0; right: 0; bottom: 0; z-index: 99; background-color: $v2-card; border-left: 1px solid $v2-line; align-items: center; }
 	.side-item { width: 64px; height: 64px; margin-top: 8px; align-items: center; justify-content: center; }

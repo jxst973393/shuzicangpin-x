@@ -269,3 +269,42 @@ $v4-serial-border: #C6A470;    // 编号胶囊描边
 $v4-serial-text: #6B3A2B;      // 编号胶囊文字
 $v4-chart-fill: #CFF0E4;       // 走势折线下方填充（浅绿）
 $v4-chart-fill-end: rgba(207, 240, 228, 0);
+
+/* v4 首页细节（Figma 集市-中式 H17 首页 · 优化版 265:10778 标注取色，2026-11-19） */
+$v4-page-bg: #F8F8F8;                    // H17 页面底色
+$v4-hero-blue: #CBE6FD;                  // 头图顶部浅蓝渐变起点
+$v4-hero-blue-0: rgba(203, 230, 253, 0); // 头图渐变终点（透明）
+$v4-hero-text: #333333;                  // 头图标题 / 副标题
+$v4-text-primary: #111827;               // 正文主色（分区标题、卡片名）
+$v4-text-2: #666666;                     // 次要文字（文章作者）
+$v4-text-3: #999999;                     // 三级文字（更多、发布时间）
+$v4-text-placeholder: #9CA3AF;           // 底部导航未选中文字
+$v4-text-black: #000000;                 // 文章标题
+$v4-gold: #B38947;                       // 发售时间点 / 时间文字
+$v4-gold-line: rgba(179, 137, 71, 0.4);  // 发售时间轴虚线
+$v4-gold-badge: #CBA066;                 // 限量标签「限量」金字
+$v4-bronze: #A57335;                     // 限量标签份数文字
+$v4-badge-bg: #F4F3F3;                   // 限量标签份数底
+$v4-cinnabar: #851E1E;                   // 价格朱砂红
+$v4-img-bg: #EEEEEE;                     // 图片占位底
+$v4-card-shadow: 0 2rpx 4rpx rgba(0, 0, 0, 0.05); // 发售卡阴影
+$v4-divider: rgba(0, 0, 0, 0.1);         // 文章分割线
+$v4-tile-shade: rgba(20, 15, 13, 0.78);  // 活动卡左侧暗角
+$v4-tile-shade-0: rgba(20, 15, 13, 0);
+$v4-tile-title: #EFDFC5;                 // 活动卡标题（浅金）
+$v4-tile-cta-bg: rgba(255, 255, 255, 0.18);   // 「立即查看」按钮底
+$v4-tile-cta-border: rgba(255, 255, 255, 0.5); // 「立即查看」按钮描边
+$v4-market-brown: #4C3721;               // 收藏集市卡底（背景图未加载时）
+$v4-market-top-shade: rgba(0, 0, 0, 0.52);     // 收藏集市顶部压暗
+$v4-market-item-top: rgba(255, 255, 255, 0.26); // 集市藏品卡渐变起点
+$v4-market-item-bottom: rgba(255, 255, 255, 0.6); // 集市藏品卡渐变终点
+$v4-market-item-border: rgba(255, 255, 255, 0.53);
+$v4-market-item-name: #333333;
+$v4-market-bottom: #111827;              // 收藏集市底部压暗
+$v4-market-bottom-0: rgba(17, 24, 39, 0.02);
+$v4-market-more: #F5ECDC;                // 「查看更多」文字
+$v4-tabbar-glass: rgba(244, 243, 243, 0.8);    // 底部导航半透明底
+$v4-tabbar-line: #E2DCD3;                // 底部导航描边
+$v4-tabbar-shadow: 0 32rpx 32rpx rgba(0, 0, 0, 0.06);
+$v4-white: #FFFFFF;
+$v4-search-glass: rgba(255, 255, 255, 0.24); // 顶部搜索框 24% 白底（Figma 265:10811）

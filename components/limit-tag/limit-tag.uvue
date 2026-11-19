@@ -12,7 +12,9 @@
 </script>
 
 <style lang="scss">
-	.tag { flex-direction: row; align-self: flex-start; height: 34rpx; border: 1rpx solid $color-limit-gold-bg; border-radius: 4rpx; }
-	.label { white-space: nowrap; background-color: $color-limit-dark; color: $color-white; font-size: $font-xs; padding: 0 8rpx; line-height: 34rpx; }
-	.count { white-space: nowrap; background-color: $color-limit-gold-bg; color: $color-limit-gold; font-size: $font-xs; padding: 0 8rpx; line-height: 34rpx; }
+	/* Figma LimitBadge：高 16px、圆角 4px；左黑底金字「限量」，右浅灰底古铜字份数，字号 10px */
+	.tag { flex-direction: row; align-self: flex-start; height: 32rpx; border-radius: 8rpx; overflow: hidden; }
+	.label { white-space: nowrap; background-color: $color-limit-dark; color: $v4-gold-badge; font-size: 20rpx; padding: 0 12rpx; line-height: 32rpx; }
+	.count { white-space: nowrap; background-color: $v4-badge-bg; color: $v4-bronze; font-size: 20rpx; padding: 0 12rpx; line-height: 32rpx; }
+	.count-plain { color: $v4-text-primary; }
 </style>

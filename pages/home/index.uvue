@@ -6,16 +6,22 @@
 			<list-status status="error" @retry="loadHome" />
 		</view>
 
+		<!-- 头图背景（Figma 265:10802）：顶部浅蓝渐变 + 10% 透明底纹，高 247px，延伸到发售日历后面 -->
+		<view class="hero-bg">
+			<image class="hero-texture" src="/static/images/home/temp-hero-texture.png" mode="aspectFill" />
+		</view>
+
 		<view v-if="home != null">
-			<!-- H17 头图作为轮播首屏，后台活动轮播仍可横滑查看。 -->
+			<!-- H17 头图作为轮播首屏（浅蓝底 + 标题 + 右侧青铜器），后台活动轮播仍可横滑查看 -->
 			<view class="hero">
 				<swiper :key="bannerKey" class="hero-swiper" @change="onBannerChange">
 					<swiper-item>
 						<view class="hero-item">
-							<image class="hero-img" src="/static/images/home/temp-hero.png" mode="aspectFill" />
+							<image class="hero-bronze" :style="{ top: heroBronzeTop + 'px' }" src="/static/images/home/temp-hero-bronze.png" mode="aspectFit" />
 							<view class="hero-text" :style="{ top: heroTextTop + 'px' }">
 								<text class="hero-title">时间的礼物，历史的财富</text>
-								<text class="hero-sub">央视文博类节目《如果国宝会说话》收到观众热捧</text>
+								<text class="hero-sub hero-sub-first">央视文博类节目《如果国宝会说话》</text>
+								<text class="hero-sub">收到观众热捧</text>
 							</view>
 						</view>
 					</swiper-item>
@@ -25,7 +31,7 @@
 							<view class="hero-shade" />
 							<view class="hero-text" :style="{ top: heroTextTop + 'px' }">
 								<text class="hero-title">{{ b.title }}</text>
-								<text v-if="b.subtitle != ''" class="hero-sub">{{ b.subtitle }}</text>
+								<text v-if="b.subtitle != ''" class="hero-sub hero-sub-first">{{ b.subtitle }}</text>
 							</view>
 						</view>
 					</swiper-item>
@@ -36,11 +42,14 @@
 				</view>
 			</view>
 
-			<!-- 发售日历（v4 H17 优化版-1）：标题行 + 横向时间轴（时间点 + 虚线）+ 场次卡，可左右滑动 -->
+			<!-- 发售日历（Figma 265:10849）：标题行 + 横向时间轴（金点 + 时间 + 虚线）+ 场次卡（149×68，可左右滑动） -->
 			<view class="sec-head">
 				<image class="box-icon" src="/static/images/home/icon-calendar.png" mode="aspectFit" />
 				<text class="box-title">发售日历</text>
-				<text class="box-more" @click="toCalendar">更多 ›</text>
+				<view class="box-more" @click="toCalendar">
+					<text class="box-more-text">更多</text>
+					<text class="box-more-arrow">›</text>
+				</view>
 			</view>
 			<scroll-view v-if="calendarAll.length > 0" class="cal-scroll" direction="horizontal" :show-scrollbar="false">
 				<view class="cal-track">
@@ -63,28 +72,37 @@
 			</scroll-view>
 			<text v-else class="empty-line">近期暂无发售</text>
 
-			<!-- 更多活动（v4 H17 优化版-1）：标题行 + 横向图片卡（藏品百科 / 藏馆 等，立即查看） -->
-			<view class="sec-head" @click="toActivities">
+			<!-- 更多活动（Figma 265:10881）：标题行 + 横向图片卡 130×72（左侧暗角、浅金斜体标题、半透明「立即查看」胶囊） -->
+			<view class="sec-head sec-head-act" @click="toActivities">
 				<image class="box-icon" src="/static/images/home/icon-sparkle.png" mode="aspectFit" />
 				<text class="box-title">更多活动</text>
-				<text class="box-more">更多 ›</text>
+				<view class="box-more">
+					<text class="box-more-text">更多</text>
+					<text class="box-more-arrow">›</text>
+				</view>
 			</view>
 			<scroll-view class="act-scroll" direction="horizontal" :show-scrollbar="false">
 				<view class="act-track">
 					<view v-for="z in FIXED_ACTIVITIES" :key="z.id" class="tile" @click="onZone(z)">
 						<image class="tile-img" :src="z.image" mode="aspectFill" />
-						<text class="tile-title">{{ z.name }}</text>
-						<view class="tile-btn"><text class="tile-btn-text">立即查看 ›</text></view>
+						<view class="tile-shade" />
+						<view class="tile-text">
+							<text class="tile-title">{{ z.name }}</text>
+							<view class="tile-btn">
+								<text class="tile-btn-text">立即查看</text>
+								<text class="tile-btn-arrow">›</text>
+							</view>
+						</view>
 					</view>
 				</view>
 			</scroll-view>
 
-			<!-- 收藏集市（v4 优化版-1）：深色卡，顶部书法标题（设计稿裁剪临时图）；藏品卡封面与名称；底部居中「查看更多」，点标题也进集市 -->
+			<!-- 收藏集市（Figma 265:10903）：343×176 卡，背景图 + 顶部压暗、书法标题；毛玻璃藏品卡（封面 + 名称）；
+			     底部深色渐变上叠「查看更多 ›」。点标题 / 卡片 / 查看更多都进集市 -->
 			<view class="market">
-				<view class="market-head" @click="toMarket">
-					<image class="market-head-img" src="/static/images/home/temp-market-bg.png" mode="scaleToFill" />
-					<view class="market-head-fade" />
-				</view>
+				<image class="market-bg" src="/static/images/home/temp-market-bg2.jpg" mode="aspectFill" />
+				<view class="market-top-shade" />
+				<image class="market-title" src="/static/images/home/temp-market-title.png" mode="aspectFit" @click="toMarket" />
 				<scroll-view v-if="marketList.length > 0" class="market-scroll" direction="horizontal" :show-scrollbar="false">
 					<view class="market-track">
 						<view v-for="m in marketList" :key="m.id" class="market-item" @click="toMarket">
@@ -93,7 +111,11 @@
 						</view>
 					</view>
 				</scroll-view>
-				<text class="market-more" @click="toMarket">查看更多 ›</text>
+				<view class="market-bottom-shade" />
+				<view class="market-more" @click="toMarket">
+					<text class="market-more-text">查看更多</text>
+					<text class="market-more-arrow">›</text>
+				</view>
 			</view>
 
 			<!-- 文章列表（第 MUSEUM_AFTER 条后插入博物馆卡，后端暂无博物馆接口时不显示） -->
@@ -155,7 +177,9 @@
 	const noticeTime = ref('')
 	const navSolid = ref(false)
 	// 头图文字的位置：状态栏 + 搜索栏下方
-	const heroTextTop = computed((): number => duoState.top + rpx(130))
+	const heroTextTop = computed((): number => duoState.top + rpx(128))
+	// 头图右侧青铜器的位置：设计稿距状态栏底 40px（顶 84px）
+	const heroBronzeTop = computed((): number => duoState.top + rpx(80))
 
 	// 固定的活动入口（后台专区不足时补齐）：藏品百科、藏馆
 	const FIXED_ACTIVITIES: Zone[] = [
@@ -326,70 +350,83 @@
 </script>
 
 <style lang="scss">
-	.page { background-color: $v4-home-bg; }
+	/* 尺寸按 Figma H17 首页 · 优化版（265:10778）标注换算：1px = 2rpx */
+	.page { background-color: $v4-page-bg; }
 	.state { padding-bottom: 200rpx; }
 
-	/* 头图：全宽图片，文字叠在左侧 */
-	.hero { height: 410rpx; }
-	.hero-swiper { height: 410rpx; }
-	.hero-item { width: 750rpx; height: 410rpx; }
-	.hero-img { position: absolute; left: 0; top: 0; width: 750rpx; height: 410rpx; }
-	.hero-shade { position: absolute; left: 0; top: 0; width: 560rpx; height: 410rpx; background-image: linear-gradient(to right, $v3-hero-shade, $v3-transparent); }
-	.hero-text { position: absolute; left: 32rpx; width: 460rpx; }
-	.hero-title { font-size: 36rpx; font-weight: 700; color: $v2-text; line-height: 50rpx; }
-	.hero-sub { margin-top: 12rpx; font-size: 24rpx; color: $v2-text-2; line-height: 36rpx; }
-	.dots { position: absolute; left: 0; right: 0; bottom: 20rpx; flex-direction: row; justify-content: center; }
+	/* 头图背景：247px 浅蓝渐变，叠 10% 底纹 */
+	.hero-bg { position: absolute; left: 0; top: 0; width: 750rpx; height: 494rpx; background-image: linear-gradient(to bottom, $v4-hero-blue, $v4-hero-blue-0); }
+	.hero-texture { position: absolute; left: 4rpx; top: -150rpx; width: 772rpx; height: 386rpx; opacity: 0.1; }
+
+	/* 头图：高度到发售日历顶部（202px）；文字左 22px，青铜器右侧 118px */
+	.hero { height: 404rpx; }
+	.hero-swiper { height: 404rpx; }
+	.hero-item { width: 750rpx; height: 404rpx; }
+	.hero-img { position: absolute; left: 0; top: 0; width: 750rpx; height: 404rpx; }
+	.hero-shade { position: absolute; left: 0; top: 0; width: 560rpx; height: 404rpx; background-image: linear-gradient(to right, $v3-hero-shade, $v3-transparent); }
+	.hero-bronze { position: absolute; left: 494rpx; width: 236rpx; height: 236rpx; }
+	.hero-text { position: absolute; left: 44rpx; width: 440rpx; }
+	.hero-title { font-size: 32rpx; font-weight: 600; color: $v4-hero-text; line-height: 40rpx; }
+	.hero-sub { font-size: 24rpx; color: $v4-hero-text; line-height: 32rpx; }
+	.hero-sub-first { margin-top: 16rpx; }
+	.dots { position: absolute; left: 0; right: 0; bottom: 16rpx; flex-direction: row; justify-content: center; }
 	.dot { width: 10rpx; height: 10rpx; margin: 0 5rpx; border-radius: 5rpx; background-color: $v2-white-80; }
-	.dot-active { width: 28rpx; background-color: $v2-card; }
+	.dot-active { width: 28rpx; background-color: $v4-white; }
 
-	/* 分区标题 */
-	.section-head { flex-direction: row; align-items: center; padding: 36rpx 32rpx 16rpx; }
-	.section-icon { font-size: 28rpx; color: $v2-gold; margin-right: 10rpx; }
-	.section-title { flex: 1; font-size: 32rpx; font-weight: 700; color: $v2-text; }
-	.section-more { font-size: 22rpx; color: $v2-text-3; }
+	.empty-line { padding: 8rpx 32rpx 0; font-size: 24rpx; color: $v4-text-3; }
 
-	.fill { flex: 1; }
-	.empty-line { padding: 8rpx 32rpx 0; font-size: 24rpx; color: $v2-text-3; }
+	/* 分区标题：图标 14px、标题 14px Medium、更多 10px 灰 + 箭头 */
+	.sec-head { flex-direction: row; align-items: center; height: 40rpx; padding: 0 32rpx; }
+	.sec-head-act { margin-top: 24rpx; }
+	.box-icon { width: 28rpx; height: 28rpx; margin-right: 8rpx; }
+	.box-title { flex: 1; font-size: 28rpx; font-weight: 500; line-height: 40rpx; color: $v4-text-primary; }
+	.box-more { flex-direction: row; align-items: center; }
+	.box-more-text { font-size: 20rpx; line-height: 28rpx; color: $v4-text-3; }
+	.box-more-arrow { margin-left: 2rpx; font-size: 22rpx; line-height: 28rpx; color: $v4-text-3; }
 
-	/* 发售日历 / 更多活动（v4 优化版-1）：分区标题行 + 横向滚动 */
-	.sec-head { flex-direction: row; align-items: center; padding: 32rpx 32rpx 16rpx; }
-	.box-icon { width: 30rpx; height: 30rpx; margin-right: 10rpx; }
-	.box-title { flex: 1; font-size: 30rpx; font-weight: 700; color: $v2-text; }
-	.box-more { font-size: 22rpx; color: $v2-text-3; }
-	.cal-scroll { width: 750rpx; height: 200rpx; }
+	/* 发售日历：时间行 20px + 卡片 68px，间距 4px；卡宽 149px、间距 8px */
+	.cal-scroll { width: 750rpx; height: 200rpx; margin-top: 8rpx; }
 	.cal-track { flex-direction: row; padding: 0 32rpx; }
-	.cal-item { width: 280rpx; margin-right: 16rpx; }
-	.cal-time-row { flex-direction: row; align-items: center; height: 36rpx; }
-	.cal-dot { width: 10rpx; height: 10rpx; border-radius: 5rpx; background-color: $v2-gold; }
-	.cal-time { margin-left: 8rpx; font-size: 22rpx; color: $v2-gold; white-space: nowrap; }
-	.cal-line { flex: 1; height: 0; margin-left: 10rpx; border-top: 2rpx dashed $v2-gold-light; }
-	.cal-card { flex-direction: row; align-items: center; height: 140rpx; margin-top: 10rpx; padding: 0 14rpx; border-radius: $v2-radius-card; background-color: $v2-card; box-shadow: $v2-shadow-card; }
-	.cal-img { width: 108rpx; height: 108rpx; border-radius: 12rpx; background-color: $v2-line; }
-	.cal-info { flex: 1; margin-left: 14rpx; height: 108rpx; justify-content: space-between; }
-	.cal-name { font-size: 26rpx; font-weight: 700; color: $v2-text; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-	.cal-price { font-size: 26rpx; font-weight: 700; color: $v2-price; }
-	.act-scroll { width: 750rpx; height: 150rpx; }
+	.cal-item { width: 298rpx; margin-right: 16rpx; }
+	.cal-time-row { flex-direction: row; align-items: center; height: 40rpx; padding-left: 12rpx; }
+	.cal-dot { width: 10rpx; height: 10rpx; border-radius: 5rpx; background-color: $v4-gold; }
+	.cal-time { margin-left: 8rpx; font-size: 22rpx; line-height: 26rpx; font-weight: 500; color: $v4-gold; white-space: nowrap; }
+	.cal-line { flex: 1; height: 0; margin-left: 8rpx; border-top: 2rpx dashed $v4-gold-line; }
+	.cal-card { flex-direction: row; align-items: center; height: 136rpx; margin-top: 8rpx; padding: 12rpx; border-radius: 24rpx; background-color: $v4-white; box-shadow: $v4-card-shadow; }
+	.cal-img { width: 112rpx; height: 112rpx; border-radius: 12rpx; background-color: $v4-img-bg; }
+	.cal-info { flex: 1; margin-left: 8rpx; height: 112rpx; justify-content: center; }
+	.cal-name { font-size: 24rpx; line-height: 34rpx; font-weight: 500; color: $v4-text-primary; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.cal-price { margin-top: 8rpx; font-size: 26rpx; line-height: 32rpx; font-weight: 600; color: $v4-cinnabar; }
+
+	/* 更多活动：卡 130×72、圆角 8px、间距 8px；标题距左 10px / 顶 13px，按钮在标题下 6px */
+	.act-scroll { width: 750rpx; height: 144rpx; margin-top: 24rpx; }
 	.act-track { flex-direction: row; padding: 0 32rpx; }
-	.tile { width: 260rpx; height: 140rpx; margin-right: 16rpx; border-radius: $v2-radius-card; overflow: hidden; }
-	.tile-img { position: absolute; left: 0; top: 0; width: 260rpx; height: 140rpx; }
-	.tile-title { margin: 20rpx 0 0 18rpx; font-size: 30rpx; font-weight: 700; font-style: italic; color: $v2-gold-light; }
-	.tile-btn { position: absolute; left: 18rpx; bottom: 16rpx; height: 38rpx; padding: 0 14rpx; border-radius: $radius-pill; border: 1rpx solid $v2-white-80; background-color: $v4-tile-btn-bg; justify-content: center; }
-	.tile-btn-text { font-size: 20rpx; color: $color-white; }
+	.tile { width: 260rpx; height: 144rpx; margin-right: 16rpx; border-radius: 16rpx; overflow: hidden; }
+	.tile-img { position: absolute; left: 0; top: 0; width: 260rpx; height: 144rpx; }
+	.tile-shade { position: absolute; left: 0; top: 0; width: 195rpx; height: 144rpx; background-image: linear-gradient(to right, $v4-tile-shade, $v4-tile-shade-0); }
+	.tile-text { position: absolute; left: 20rpx; top: 26rpx; align-items: flex-start; }
+	.tile-title { font-size: 28rpx; line-height: 34rpx; font-weight: 700; font-style: italic; color: $v4-tile-title; white-space: nowrap; }
+	.tile-btn { flex-direction: row; align-items: center; margin-top: 12rpx; height: 36rpx; padding: 0 8rpx 0 14rpx; border-radius: 999rpx; border: 1.5rpx solid $v4-tile-cta-border; background-color: $v4-tile-cta-bg; }
+	.tile-btn-text { font-size: 20rpx; line-height: 28rpx; color: $v4-white; }
+	.tile-btn-arrow { margin-left: 2rpx; font-size: 22rpx; line-height: 28rpx; color: $v4-white; }
 
-	/* 收藏集市：深色卡片 */
-	.market { margin: 28rpx 32rpx 0; padding-bottom: 18rpx; border-radius: 20rpx; background-color: $v4-market-bg; overflow: hidden; }
-	.market-head { height: 110rpx; }
-	.market-head-img { width: 100%; height: 110rpx; }
-	.market-head-fade { position: absolute; left: 0; right: 0; bottom: 0; height: 18rpx; background-image: linear-gradient(to bottom, $v4-transparent, $v4-market-bg); }
-	.market-more { margin-top: 4rpx; text-align: center; font-size: 24rpx; color: $v2-white-80; }
-	.market-scroll { width: 100%; height: 192rpx; margin-top: 14rpx; }
-	.market-track { flex-direction: row; padding: 0 24rpx; }
-	.market-item { width: 164rpx; margin-right: 16rpx; padding: 10rpx; border-radius: 12rpx; background-color: $v4-market-card; }
-	.market-img { width: 144rpx; height: 144rpx; border-radius: 8rpx; }
-	.market-name { margin-top: 6rpx; text-align: center; font-size: 18rpx; color: $v2-white-80; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	/* 收藏集市：343×176、圆角 10px；藏品卡 82×96 距顶 62px、间距 12px；查看更多距顶 151px */
+	.market { margin: 24rpx 32rpx 0; height: 352rpx; border-radius: 20rpx; background-color: $v4-market-brown; overflow: hidden; }
+	.market-bg { position: absolute; left: -288rpx; top: -208rpx; width: 1298rpx; height: 730rpx; }
+	.market-top-shade { position: absolute; left: 0; top: 0; width: 686rpx; height: 220rpx; background-image: linear-gradient(to bottom, $v4-market-top-shade, $v4-transparent); }
+	.market-title { position: absolute; left: 242rpx; top: 32rpx; width: 202rpx; height: 68rpx; }
+	.market-scroll { position: absolute; left: 0; top: 124rpx; width: 686rpx; height: 192rpx; }
+	.market-track { flex-direction: row; padding-left: 24rpx; }
+	.market-item { width: 164rpx; height: 192rpx; margin-right: 24rpx; padding: 9rpx; border-radius: 8rpx; border: 1rpx solid $v4-market-item-border; background-image: linear-gradient(to bottom, $v4-market-item-top, $v4-market-item-bottom); }
+	.market-img { width: 144rpx; height: 144rpx; border-radius: 8rpx; background-color: $v4-white; }
+	.market-name { margin-top: 8rpx; text-align: center; font-size: 16rpx; line-height: 22rpx; color: $v4-market-item-name; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.market-bottom-shade { position: absolute; left: 0; bottom: 0; width: 686rpx; height: 106rpx; background-image: linear-gradient(to top, $v4-market-bottom, $v4-market-bottom-0); }
+	.market-more { position: absolute; left: 0; right: 0; top: 296rpx; flex-direction: row; justify-content: center; align-items: center; }
+	.market-more-text { font-size: 24rpx; line-height: 34rpx; color: $v4-market-more; }
+	.market-more-arrow { margin-left: 8rpx; font-size: 26rpx; line-height: 34rpx; color: $v4-market-more; }
 
-	/* 文章 */
-	.articles-first { margin-top: 32rpx; }
+	/* 文章：距收藏集市 24px，左右 16px */
+	.articles-first { margin-top: 48rpx; }
 	.articles { padding: 0 32rpx; }
 	.museum-scroll { flex-direction: row; padding: 20rpx 0 20rpx 32rpx; }
 	.museum-item { margin-right: 16rpx; }

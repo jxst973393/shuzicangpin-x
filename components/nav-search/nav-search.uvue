@@ -36,13 +36,13 @@
 <style lang="scss">
 	.nav { position: fixed; top: 0; left: 0; right: 0; z-index: 90; }
 	.nav-solid { background-color: $v2-bg; }
-	.bar { height: 100rpx; flex-direction: row; align-items: center; padding: 0 32rpx; }
-	/* 新版：半透明白色胶囊搜索框（design/v2 H17） */
-	.search { flex: 1; height: 60rpx; margin-right: 28rpx; flex-direction: row; align-items: center; padding: 0 24rpx; background-color: $v2-search-bg; border-radius: $radius-pill; }
+	/* Figma H17（265:10809）：搜索框左 15px、高 30px，24% 白底 + 白描边；放大镜 16px；文字 12px #333；右侧图标 20px */
+	.bar { height: 100rpx; flex-direction: row; align-items: center; padding: 0 38rpx 0 30rpx; }
+	.search { flex: 1; height: 60rpx; margin-right: 44rpx; flex-direction: row; align-items: center; padding: 0 26rpx; background-color: $v4-search-glass; border: 2rpx solid $v4-white; border-radius: $radius-pill; }
 	.search-solid { background-color: $v2-card; }
-	.icon-search { width: 30rpx; height: 30rpx; }
+	.icon-search { width: 32rpx; height: 32rpx; }
 	.icon-menu { width: 36rpx; height: 38rpx; margin-right: 20rpx; }
 	.divider { width: 0; height: 0; margin: 0 6rpx; }
-	.placeholder { flex: 1; white-space: nowrap; overflow: hidden; font-size: 26rpx; color: $v2-text-2; }
-	.icon-btn { width: 40rpx; height: 42rpx; margin-left: 28rpx; }
+	.placeholder { flex: 1; white-space: nowrap; overflow: hidden; font-size: 24rpx; color: $v4-hero-text; }
+	.icon-btn { width: 40rpx; height: 40rpx; margin-left: 28rpx; }
 </style>
