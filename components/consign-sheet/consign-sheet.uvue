@@ -55,15 +55,6 @@
 					</view>
 					<image class="payee-check" src="/static/images/market/h04-radio.svg" mode="aspectFit" />
 				</view>
-				<!-- 其他收款渠道（Figma 62:4436）：暂未开通，45% 透明不可选 -->
-				<view class="payee-row payee-row-off">
-					<view class="payee-icon payee-icon-off"><image class="wallet-icon" src="/static/images/market/h04-chat.svg" mode="aspectFit" /></view>
-					<view class="payee-info">
-						<text class="payee-name">其他收款渠道</text>
-						<text class="payee-sub">暂未开通</text>
-					</view>
-					<view class="payee-radio-off" />
-				</view>
 			</view>
 			<view class="agree" @click="agreed = !agreed">
 				<view :class="agreed ? 'check check-on' : 'check'"><text v-if="agreed" class="check-mark">✓</text></view>
@@ -189,20 +180,17 @@
 	.income-label { font-size: 28rpx; font-weight: 500; color: $v4-text-primary; }
 	.income-value { font-size: 32rpx; font-weight: 600; color: $v4-text-primary; }
 	.filled-hint { margin-top: 12rpx; font-size: 24rpx; line-height: 34rpx; color: $v4-success; }
-	/* 收款账户：选中项 1.2px 黑描边，未开通项 #E5E7EB 描边 45% 透明；图标块 32px 圆角 8px */
+	/* 收款账户：只有汇付钱包（用户确认只用汇付天下），选中项 1.2px 黑描边；图标块 32px 圆角 8px */
 	.payee { padding: 28rpx; border-radius: 24rpx; background-color: $v4-white; }
 	.payee-head { flex-direction: row; align-items: center; }
 	.payee-title { font-size: 28rpx; line-height: 40rpx; font-weight: 500; color: $v4-text-primary; }
 	.payee-row { margin-top: 16rpx; flex-direction: row; align-items: center; padding: 20rpx 24rpx; border-radius: 16rpx; background-color: $v4-white; border: 2.4rpx solid $color-limit-dark; }
-	.payee-row-off { border: 2rpx solid $v4-border-strong; opacity: 0.45; }
 	.payee-icon { width: 64rpx; height: 64rpx; border-radius: 16rpx; background-color: $v4-gold-soft; align-items: center; justify-content: center; }
-	.payee-icon-off { background-color: $v4-success-soft; }
 	.wallet-icon { width: 36rpx; height: 36rpx; }
 	.payee-info { flex: 1; margin-left: 24rpx; }
 	.payee-name { font-size: 28rpx; line-height: 40rpx; color: $v4-text-primary; font-weight: 500; }
 	.payee-sub { margin-top: 4rpx; font-size: 24rpx; line-height: 34rpx; color: $v4-text-3; }
 	.payee-check { width: 40rpx; height: 40rpx; }
-	.payee-radio-off { width: 36rpx; height: 36rpx; border-radius: 18rpx; border: 2rpx solid $v4-border-strong; }
 	/* 协议：16px 勾选框 + 12px #666，链接金色 #B38947 */
 	.agree { margin-top: 24rpx; padding-left: 4rpx; flex-direction: row; align-items: center; }
 	.check { width: 32rpx; height: 32rpx; border: 2rpx solid $v4-text-primary; border-radius: 6rpx; align-items: center; justify-content: center; }
