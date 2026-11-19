@@ -188,7 +188,9 @@
 		title.value = param(options, 'title') != '' ? param(options, 'title') : (isExchange ? '兑换完成' : (k == 'consign' ? '寄售已发布' : (k == 'sell' ? '出售成功' : (k == 'post' ? '发布成功' : (k == 'transfer' ? '转赠已完成' : (k == 'rights' ? '兑换申请已提交' : '支付成功'))))))
 		desc.value = param(options, 'desc')
 		quantity.value = param(options, 'qty')
-		if (marketResult.value) desc.value = k == 'marketBatch' && quantity.value != '' ? `本次批量购买 ${quantity.value}数字藏品` : '数字藏品订单已完成'
+		// 集市购买成功说明（Figma X_SUCCESS_MARKET / X_SUCCESS_BATCH）：「数字藏品已交付至你的藏品库」/「N 件数字藏品已交付至你的藏品库」
+		const batchCount = parseInt(quantity.value)
+		if (marketResult.value) desc.value = k == 'marketBatch' && !isNaN(batchCount) && batchCount > 0 ? `${batchCount} 件数字藏品已交付至你的藏品库` : '数字藏品已交付至你的藏品库'
 		if (k == 'rights' && desc.value == '') desc.value = '请以订单中的支付和发货状态为准'
 		if (k == 'transfer' && desc.value == '') desc.value = `藏品已转入${param(options, 'to')}的藏品库`
 		name.value = param(options, 'name')
@@ -206,8 +208,10 @@
 			list.splice(0, list.length)
 			list.push({ label: '挂牌价格', value: param(options, 'amount'), strong: true, gold: false } as ResultRow)
 			list.push({ label: '平台及版权费用', value: '按已确认规则结算', strong: false, gold: false } as ResultRow)
-			list.push({ label: '挂牌状态', value: param(options, 'state'), strong: false, gold: true } as ResultRow)
-			list.push({ label: '操作范围', value: '未成交前可取消挂售', strong: false, gold: false } as ResultRow)
+			// 收款账户：只走汇付天下（设计稿 X_LIST_SUCCESS 为「智付钱包 · 尾号」示意）
+			list.push({ label: '收款账户', value: '汇付钱包', strong: false, gold: false } as ResultRow)
+			list.push({ label: '挂单状态', value: param(options, 'state'), strong: false, gold: true } as ResultRow)
+			list.push({ label: '操作范围', value: '未成交前可随时下架', strong: false, gold: false } as ResultRow)
 		}
 		// 转赠完成（v4 转赠-08）：转出人 / 接收人 / 转赠时间 / 链上存证 / 当前状态
 		if (k == 'transfer') {
@@ -241,7 +245,7 @@
 	.head { align-items: center; padding: 72rpx 32rpx 40rpx; }
 	.check { width: 104rpx; height: 104rpx; border-radius: 52rpx; background-color: $v3-black; align-items: center; justify-content: center; }
 	.check-text { font-size: 48rpx; color: $color-white; font-weight: 700; }
-	.row-green { color: $v4-ok-text; }
+	.row-green { color: $v4-success; }
 	.title { margin-top: 32rpx; font-size: 36rpx; font-weight: 700; color: $v2-text; }
 	.desc { margin-top: 12rpx; font-size: 24rpx; color: $v2-text-2; }
 	.card { margin: 0 24rpx; padding: 28rpx; border-radius: $v2-radius-lg; background-color: $v2-card; }
@@ -258,42 +262,46 @@
 	.row-gold { color: $v2-gold; }
 	.btns { flex-direction: row; margin: 40rpx 24rpx 0; }
 	.btn { flex: 1; height: 92rpx; border-radius: $radius-pill; align-items: center; justify-content: center; }
-	.btn-light { margin-right: 20rpx; background-color: $v2-card; border: 1rpx solid $v2-line; }
-	.btn-dark { background-color: $v3-black; }
+	.btn-light { margin-right: 24rpx; background-color: $v4-white; border: 2rpx solid $v4-border-strong; }
+	.btn-dark { background-color: $color-limit-dark; }
 	.btn-text { font-size: 30rpx; font-weight: 700; color: $color-white; }
 	.btn-text-dark { color: $v2-text; }
-	.success-page { flex: 1; background-color: #f8f8f7; }
-	.success-glow { position: absolute; top: 0; left: 0; right: 0; height: 680rpx; background-image: linear-gradient(to bottom, #fcebd1, #f8f8f7); }
+	/* 成功态（Figma X_SUCCESS_MARKET 62:3593 / X_SUCCESS_BATCH 62:3670 / X_LIST_SUCCESS 62:3744）：#FAFAF9 底 + 顶部 360px #FDECD3 光晕；
+	   内容区上 8px 左右 16px、间距 16px；64px 黑底对勾；标题 20px Medium、说明 12px #666；白卡内边距 16px、行间距 12px；按钮 44px */
+	.success-page { flex: 1; background-color: $v4-page-bg-warm; }
+	.success-glow { position: absolute; top: 0; left: 0; right: 0; height: 720rpx; background-image: linear-gradient(to bottom, $v4-glow-warm, $v4-glow-warm-0); }
 	.success-nav { flex-direction: row; }
 	.success-back { width: 110rpx; height: 88rpx; align-items: center; justify-content: center; }
 	.success-scroll { flex: 1; }
 	.success-head { align-items: center; margin: 16rpx 32rpx 32rpx; }
-	.success-badge { width: 128rpx; height: 128rpx; border-radius: 64rpx; align-items: center; justify-content: center; background-color: $v3-black; }
+	.success-badge { width: 128rpx; height: 128rpx; border-radius: 64rpx; align-items: center; justify-content: center; background-color: $color-limit-dark; }
 	.success-icon { width: 64rpx; height: 64rpx; }
-	.success-title { margin-top: 32rpx; font-size: 40rpx; font-weight: 500; color: #111827; }
-	.success-desc { margin-top: 8rpx; font-size: 24rpx; color: #666666; text-align: center; }
-	.success-card { margin: 0 32rpx; padding: 32rpx; border-radius: 24rpx; background-color: $v2-card; border-bottom: 1rpx solid #eeeeeb; }
-	.success-goods { flex-direction: row; align-items: center; }
-	.success-goods-line { padding-bottom: 24rpx; margin-bottom: 12rpx; border-bottom: 1rpx solid #f3f4f6; }
-	.success-cover { width: 112rpx; height: 112rpx; border-radius: 16rpx; background-color: $v3-tile-bg; }
+	.success-title { margin-top: 32rpx; font-size: 40rpx; line-height: 56rpx; font-weight: 500; color: $v4-text-primary; }
+	.success-desc { margin-top: 8rpx; font-size: 24rpx; line-height: 34rpx; color: $v4-text-2; text-align: center; }
+	.success-card { margin: 0 32rpx; padding: 32rpx 32rpx 8rpx; border-radius: 24rpx; background-color: $v4-white; box-shadow: $v4-card-shadow; }
+	.success-goods { flex-direction: row; align-items: center; margin-bottom: 24rpx; }
+	.success-goods-line { padding-bottom: 24rpx; border-bottom: 2rpx solid $v4-divider-light; }
+	.success-cover { width: 112rpx; height: 112rpx; border-radius: 16rpx; background-color: $v4-img-bg; }
 	.success-info { flex: 1; }
 	.success-info-padded { margin-left: 24rpx; }
-	.success-name { font-size: 28rpx; font-weight: 500; color: #111827; }
-	.success-serial { align-self: flex-start; margin-top: 8rpx; flex-direction: row; align-items: center; padding: 0 8rpx; height: 36rpx; border-radius: 18rpx; border: 1rpx solid #b38947; background-color: #fffdf9; }
+	.success-name { font-size: 28rpx; line-height: 40rpx; font-weight: 500; color: $v4-text-primary; }
+	/* 编号牌 ChainPlate */
+	.success-serial { align-self: flex-start; margin-top: 6rpx; flex-direction: row; align-items: center; padding: 0 8rpx; height: 36rpx; border-radius: 999rpx; border: 1.5rpx solid $v4-chain-border; background-image: linear-gradient(to right, $v4-chain-start, $v4-chain-end); }
 	.success-chain { width: 24rpx; height: 24rpx; margin-right: 4rpx; }
-	.success-serial-text { font-size: 22rpx; color: #66382b; }
-	.success-row { flex-direction: row; align-items: center; justify-content: space-between; min-height: 60rpx; }
-	.success-label { font-size: 24rpx; color: #666666; }
-	.success-value { flex: 1; margin-left: 24rpx; text-align: right; font-size: 24rpx; color: #111827; }
-	.success-value-strong { font-size: 30rpx; font-weight: 700; }
-	.success-value-gold { color: $v2-gold; }
+	.success-serial-text { font-size: 22rpx; line-height: 32rpx; font-weight: 500; color: $v4-gold-deep; white-space: nowrap; }
+	/* 明细行：12px #666 / 12px #111827，金额 16px SemiBold；状态：集市绿 #059669、寄售金 #B38947 */
+	.success-row { flex-direction: row; align-items: center; justify-content: space-between; min-height: 44rpx; margin-bottom: 24rpx; }
+	.success-label { font-size: 24rpx; line-height: 34rpx; color: $v4-text-2; }
+	.success-value { flex: 1; margin-left: 24rpx; text-align: right; font-size: 24rpx; line-height: 34rpx; color: $v4-text-primary; }
+	.success-value-strong { font-size: 32rpx; line-height: 44rpx; font-weight: 600; }
+	.success-value-gold { color: $v4-gold; }
 	.success-actions { flex-direction: row; margin: 48rpx 32rpx 32rpx; }
 	.success-btn { height: 88rpx; }
 	.success-btn-wide { margin-right: 0; }
-	.success-btn-text { font-size: 32rpx; font-weight: 500; color: $color-white; }
-	.success-btn-ink { color: #111827; }
-	.batch-summary { padding-bottom: 24rpx; margin-bottom: 12rpx; border-bottom: 1rpx solid #f3f4f6; }
-	.batch-summary-name { margin-top: 20rpx; font-size: 28rpx; color: #111827; }
+	.success-btn-text { font-size: 32rpx; line-height: 44rpx; font-weight: 500; color: $v4-white; }
+	.success-btn-ink { color: $v4-text-primary; }
+	.batch-summary { padding-bottom: 24rpx; margin-bottom: 24rpx; border-bottom: 2rpx solid $v4-divider-light; }
+	.batch-summary-name { margin-top: 24rpx; font-size: 28rpx; line-height: 40rpx; color: $v4-text-primary; }
 	.rights-page { flex: 1; background-image: linear-gradient(to bottom, #fcebd1, #f8f8f7); }
 	.rights-nav { flex-direction: row; align-items: center; }
 	.rights-back { width: 96rpx; height: 88rpx; align-items: center; justify-content: center; }
