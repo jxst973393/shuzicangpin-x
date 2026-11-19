@@ -147,28 +147,29 @@
 </script>
 
 <style lang="scss">
-	.chart { margin-top: 24rpx; padding: 24rpx; border-radius: 16rpx; background-color: $v3-tile-bg; }
+	/* Figma H06 Price Chart：#FAFAF9 底、圆角 12px、内边距 12px；区间最高 / 均价 10px #666 + 12px 粗体 #4C4546 */
+	.chart { margin-top: 24rpx; padding: 24rpx; border-radius: 24rpx; background-color: $v4-page-bg-warm; }
 	.chart-sum { flex-direction: row; justify-content: space-between; }
-	.chart-sum-text { font-size: 22rpx; color: $v2-text-2; }
-	.chart-sum-val { font-size: 22rpx; color: $v2-text; }
+	.chart-sum-text { font-size: 20rpx; color: $v4-text-2; }
+	.chart-sum-val { font-size: 24rpx; font-weight: 700; color: $v4-tag-muted-text; }
 	.plot-row { flex-direction: row; margin-top: 32rpx; }
 	.ylabels { width: 56rpx; height: 240rpx; }
-	.ylabel { position: absolute; left: 0; font-size: 18rpx; color: $v2-text-3; line-height: 20rpx; }
+	.ylabel { position: absolute; left: 0; font-size: 17rpx; color: $v4-text-placeholder; line-height: 20rpx; }
 	.plot { width: 510rpx; height: 220rpx; margin-top: 10rpx; overflow: visible; }
-	.grid-line { position: absolute; left: 0; width: 510rpx; height: 0; border-top: 1rpx dashed $v2-line; }
+	.grid-line { position: absolute; left: 0; width: 510rpx; height: 0; border-top: 1rpx dashed $v4-border-strong; }
 	.grid-line-0 { top: 0; }
 	.grid-line-1 { top: 110rpx; }
 	.grid-line-2 { top: 220rpx; }
 	.fill-col { position: absolute; width: 8rpx; background-image: linear-gradient(to bottom, $v4-chart-fill, $v4-chart-fill-end); }
-	.seg { position: absolute; height: 4rpx; border-radius: 2rpx; background-color: $v3-down; }
-	.dot { position: absolute; width: 14rpx; height: 14rpx; border-radius: 7rpx; background-color: $v2-card; border: 3rpx solid $v3-down; }
+	.seg { position: absolute; height: 4rpx; border-radius: 2rpx; background-color: $v4-success; }
+	.dot { position: absolute; width: 14rpx; height: 14rpx; border-radius: 7rpx; background-color: $v4-white; border: 3rpx solid $v4-success; }
 	.dot-last { width: 18rpx; height: 18rpx; border-radius: 9rpx; }
 	.tip { position: absolute; width: 120rpx; padding: 6rpx 10rpx; border-radius: 8rpx; background-color: $v2-dark; }
 	.tip-price { font-size: 20rpx; color: $color-white; font-weight: 700; }
 	.tip-sub { font-size: 16rpx; color: $color-white-60; }
 	.xlabels { width: 550rpx; height: 26rpx; margin-top: 10rpx; margin-left: 36rpx; overflow: visible; }
-	.xlabel { position: absolute; top: 0; width: 72rpx; font-size: 18rpx; line-height: 24rpx; color: $v2-text-2; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-	.xlabel-last { color: $v2-text; font-weight: 700; }
+	.xlabel { position: absolute; top: 0; width: 72rpx; font-size: 20rpx; line-height: 24rpx; color: $v4-tag-muted-text; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.xlabel-last { color: $v4-text-black; }
 	.chart-empty { padding: 80rpx 0; font-size: $font-sm; color: $v2-text-3; text-align: center; }
 
 </style>

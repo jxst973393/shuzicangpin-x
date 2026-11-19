@@ -345,3 +345,15 @@ $v4-tab-off: #6B7280;                   // 系列 Tab 未选中文字
 $v4-delist-start: #E8382B;              // 「已退市」标签渐变起点（DelistBadge）
 $v4-delist-end: #FF6B3D;
 $v4-to-top-shadow: 0 8rpx 20rpx rgba(0, 0, 0, 0.15); // 回到顶部按钮阴影
+
+/* v4 市场详情（Figma H05 44:1234 / H06 44:1399 标注取色） */
+$v4-subtle-bg: #F8F9FA;                 // 统计格 / 表头底（bg/subtle）
+$v4-success: #059669;                   // 24H 涨（status/success）
+$v4-chain-border: #B38947;              // 链上编号牌描边（ChainPlate）
+$v4-chain-start: #FCF4E7;               // 链上编号牌底渐变
+$v4-chain-end: #FFFDF9;
+$v4-gold-mid: #DFC49D;                  // 钱包「智」标签描边（accent/gold-mid）
+$v4-sell-start: #CC4033;                // 悬浮「卖同款」朱砂渐变（FloatingSell）
+$v4-sell-end: #851F1F;
+$v4-sell-shadow: -4rpx 12rpx 28rpx rgba(133, 31, 31, 0.35);
+$v4-close-mask: rgba(0, 0, 0, 0.35);    // 悬浮签关闭按钮底
