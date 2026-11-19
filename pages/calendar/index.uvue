@@ -1,7 +1,7 @@
 <template>
 	<!-- 发售日历：默认显示连续 7 天，右上月历可选日期；发售状态使用日接口。 -->
 	<view class="page">
-		<page-nav title="发售日历">
+		<page-nav title="发售日历" :paper="true">
 			<template v-slot:right>
 				<view class="nav-calendar" @click="openCalendar"><image class="nav-calendar-icon" src="/static/images/home/icon-calendar.png" mode="aspectFit" /></view>
 			</template>

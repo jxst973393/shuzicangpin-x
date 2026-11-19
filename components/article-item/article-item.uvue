@@ -1,6 +1,6 @@
 <template>
 	<!-- 文章列表项（Figma H17 首页 · 优化版 265:10824）：左侧标题 / 作者 / 发布时间，右侧方形封面，底部分割线 -->
-	<view class="item" @click="emit('select', item)">
+	<view :class="last ? 'item item-last' : 'item'" @click="emit('select', item)">
 		<view class="info">
 			<text class="title">{{ item.title }}</text>
 			<text class="author">{{ item.author }}</text>
@@ -16,13 +16,15 @@
 <script setup lang="uts">
 	import { Article } from '@/types/index.uts'
 
-	defineProps<{ item: Article }>()
+	// last：列表最后一条，不画底部分割线（Figma 265:10841）
+	withDefaults(defineProps<{ item: Article, last?: boolean }>(), { last: false })
 	const emit = defineEmits<{ (e: 'select', item: Article): void }>()
 </script>
 
 <style lang="scss">
 	/* 标题 13px 黑、作者 12px #666、时间 11px #999；封面 64px 圆角 6px；条目底部 0.5px 分割线、下内边距 8px、条目间距 8px */
 	.item { flex-direction: row; align-items: center; padding-bottom: 16rpx; margin-bottom: 16rpx; border-bottom: 1rpx solid $v4-divider; }
+	.item-last { border-bottom-width: 0; }
 	.info { flex: 1; margin-right: 24rpx; }
 	.title { font-size: 26rpx; color: $v4-text-black; line-height: 36rpx; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 	.author { font-size: 24rpx; color: $v4-text-2; margin-top: 8rpx; line-height: 34rpx; }

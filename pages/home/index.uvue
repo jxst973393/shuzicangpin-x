@@ -108,6 +108,10 @@
 						<view v-for="m in marketList" :key="m.id" class="market-item" @click="toMarket">
 							<image class="market-img" :src="m.cover" mode="aspectFill" />
 							<text class="market-name">{{ m.name }}</text>
+							<!-- 24h 涨跌角标（Figma 265:10963）：右上角浅金渐变，左下圆角；后端无涨跌幅时不显示 -->
+							<view v-if="m.change != ''" class="market-change">
+								<text class="market-change-text">{{ changeText(m.change) }}</text>
+							</view>
 						</view>
 					</view>
 				</scroll-view>
@@ -120,7 +124,7 @@
 
 			<!-- 文章列表（第 MUSEUM_AFTER 条后插入博物馆卡，后端暂无博物馆接口时不显示） -->
 			<view class="articles articles-first">
-				<article-item v-for="a in articlesHead" :key="a.id" :item="a" @select="toArticle" />
+				<article-item v-for="a in articlesHead" :key="a.id" :item="a" :last="a.id == lastArticleId" @select="toArticle" />
 			</view>
 			<scroll-view v-if="museums.length > 0 && articles.length >= MUSEUM_AFTER" class="museum-scroll" direction="horizontal" :show-scrollbar="false">
 				<view v-for="m in museums" :key="m.id" class="museum-item">
@@ -128,7 +132,7 @@
 				</view>
 			</scroll-view>
 			<view class="articles">
-				<article-item v-for="a in articlesTail" :key="a.id" :item="a" @select="toArticle" />
+				<article-item v-for="a in articlesTail" :key="a.id" :item="a" :last="a.id == lastArticleId" @select="toArticle" />
 			</view>
 
 			<list-status :status="listStatus" empty-text="暂无文章" @retry="loadArticles(false)" />
@@ -195,6 +199,14 @@
 
 	// 博物馆卡片之前的文章（前 MUSEUM_AFTER 条）
 	const articlesHead = computed((): Article[] => articles.value.slice(0, MUSEUM_AFTER))
+	// 最后一篇文章的 id：按 Figma 文章列表最后一条不画分割线
+	const lastArticleId = computed((): string => articles.value.length > 0 ? articles.value[articles.value.length - 1].id : '')
+	// 收藏集市涨跌角标文字：「+1.3%」→「涨1.3%」，「-0.8%」→「跌0.8%」
+	const changeText = (c: string): string => {
+		if (c.startsWith('-')) return `跌${c.substring(1)}`
+		if (c.startsWith('+')) return `涨${c.substring(1)}`
+		return `涨${c}`
+	}
 	// 博物馆卡片之后的文章
 	const articlesTail = computed((): Article[] => articles.value.slice(MUSEUM_AFTER))
 	// 侧边栏是否打开
@@ -420,6 +432,8 @@
 	.market-item { width: 164rpx; height: 192rpx; margin-right: 24rpx; padding: 9rpx; border-radius: 8rpx; border: 1rpx solid $v4-market-item-border; background-image: linear-gradient(to bottom, $v4-market-item-top, $v4-market-item-bottom); }
 	.market-img { width: 144rpx; height: 144rpx; border-radius: 8rpx; background-color: $v4-white; }
 	.market-name { margin-top: 8rpx; text-align: center; font-size: 16rpx; line-height: 22rpx; color: $v4-market-item-name; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.market-change { position: absolute; right: 0; top: 0; width: 64rpx; height: 24rpx; border-bottom-left-radius: 10rpx; background-image: linear-gradient(to left, $v4-change-badge-start, $v4-change-badge-end); align-items: center; justify-content: center; }
+	.market-change-text { font-size: 16rpx; line-height: 22rpx; color: $v4-change-badge-text; white-space: nowrap; }
 	.market-bottom-shade { position: absolute; left: 0; bottom: 0; width: 686rpx; height: 106rpx; background-image: linear-gradient(to top, $v4-market-bottom, $v4-market-bottom-0); }
 	.market-more { position: absolute; left: 0; right: 0; top: 296rpx; flex-direction: row; justify-content: center; align-items: center; }
 	.market-more-text { font-size: 24rpx; line-height: 34rpx; color: $v4-market-more; }

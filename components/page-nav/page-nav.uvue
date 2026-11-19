@@ -1,7 +1,7 @@
 <template>
 	<!-- 二级页面通用顶部导航（design/发售日历.png 等）：状态栏占位 + 返回箭头 + 左对齐大标题 + 右侧插槽（right）；固定在顶部并自带等高占位 -->
 	<view>
-		<view class="nav" :class="{ 'nav-neutral': neutral, 'nav-warm': warm, 'nav-glow': glow, 'nav-white': white, 'nav-transparent': transparent }" :style="{ paddingTop: statusBarHeight + 'px', right: duoState.navRight + 'px' }">
+		<view class="nav" :class="{ 'nav-neutral': neutral, 'nav-warm': warm, 'nav-glow': glow, 'nav-paper': paper, 'nav-white': white, 'nav-transparent': transparent }" :style="{ paddingTop: statusBarHeight + 'px', right: duoState.navRight + 'px' }">
 			<view class="bar">
 				<view class="back" @click="back">
 					<image class="back-icon" src="/static/images/common/icon-back.png" mode="aspectFit" />
@@ -21,7 +21,8 @@
 
 	// warm：浅金底（v4 订单详情等浅金渐变头部的页面用，和页面渐变顶部同色）
 	// glow：更浅的暖金底 #FDECD3（Figma H18 更多活动等 Top Glow 渐变页面，与渐变起点同色）
-	withDefaults(defineProps<{ title: string, warm?: boolean, glow?: boolean, neutral?: boolean, white?: boolean, transparent?: boolean }>(), { warm: false, glow: false, neutral: false, white: false, transparent: false })
+	// paper：#FAFAF9（Figma v4 bg/page，发售日历 / 公告等页面底色，导航与页面同色无接缝）
+	withDefaults(defineProps<{ title: string, warm?: boolean, glow?: boolean, paper?: boolean, neutral?: boolean, white?: boolean, transparent?: boolean }>(), { warm: false, glow: false, paper: false, neutral: false, white: false, transparent: false })
 
 	// 顶部上边距：随 iPhone Duo 展开 / 合上变化（普通手机 = 状态栏高度）
 	const statusBarHeight = computed((): number => duoState.top)
@@ -46,6 +47,7 @@
 	.nav-neutral { background-color: $v4-home-bg; }
 	.nav-warm { background-color: $v3-wallet-bg; }
 	.nav-glow { background-color: $v4-glow-warm; }
+	.nav-paper { background-color: $v4-page-bg-warm; }
 	.nav-white { background-color: $v2-card; }
 	.nav-transparent { background-color: transparent; }
 	.bar { height: 96rpx; flex-direction: row; align-items: center; }

@@ -2,7 +2,7 @@
 	<!-- 公告列表（Figma H01｜公告详情 61:3366）：白卡片——左侧分类标签（发行方公告 金 / 服务与活动 灰）、标题、两行摘要，右侧 72px 缩略图；
 	     分割线下方印章图标 +「花藏官方 · 认证发行方」+ 日期。点击卡片阅读正文。入口：首页头图 / 轮播、设置「更新公告」 -->
 	<view class="page">
-		<page-nav title="公告详情" :neutral="true" />
+		<page-nav title="公告详情" :paper="true" />
 		<view class="list">
 			<view v-for="n in notices" :key="n.id" class="card" @click="onOpen(n)">
 				<view class="main">
