@@ -1,5 +1,5 @@
 <template>
-	<!-- 批量下单弹窗（design/figma/v4 藏品集市与市场-06 / 21，前版 design/挂售弹窗-批量下单.png）：最高单价 + 下单数量 →「下一步」
+	<!-- 批量购买弹层（Figma H08 批量购买 · 设置条件 45:1582 / X_BATCH_PARAMS 已填写 62:4185）：最高单价 + 下单数量 →「下一步」
 	     emit('confirm', 最高单价, 数量)，由市场详情调用预锁单接口后进入批量购买页 -->
 	<view v-if="show" class="mask" @click="close">
 		<view class="sheet" :style="{ paddingBottom: bottomPad + 'px' }" @click.stop="noop">
@@ -16,7 +16,6 @@
 				<view class="info-right">
 					<text class="name">{{ name }}</text>
 					<view v-if="totalSupply > 0" class="supply"><limit-tag :count="totalSupply" /></view>
-					<text v-if="floorPrice != ''" class="floor">当前地板价 ¥{{ floorPrice }}</text>
 				</view>
 			</view>
 			<view class="form-card">
@@ -28,16 +27,16 @@
 				</view>
 				<view class="label-line"><text class="label">下单数量</text><text v-if="maxNum > 0" class="hint">当前 {{ maxNum }} 件在售</text></view>
 				<view class="stepper">
-					<view class="step" @click="step(-1)"><text class="step-text">−</text></view>
+					<view class="step" @click="step(-1)"><view class="step-minus" /></view>
 					<view class="step-box">
 						<input class="step-input" type="number" :value="num" @input="onNum" />
 						<text class="unit">份</text>
 					</view>
-					<view class="step" @click="step(1)"><text class="step-text">+</text></view>
+					<view class="step" @click="step(1)"><view class="step-minus" /><view class="step-vbar" /></view>
 				</view>
-				<text class="note">ⓘ 实际订单与金额在下一步核对</text>
+				<view class="note"><text class="note-icon">ⓘ</text><text class="note-text">实际订单与金额在下一步核对</text></view>
 			</view>
-			<view class="btn" @click="submit"><text class="btn-text">下一步</text></view>
+			<view class="btn" @click="submit"><text class="btn-text">{{ matched > 0 ? `下一步 · 已匹配 ${matched} 份` : '下一步' }}</text></view>
 		</view>
 	</view>
 </template>
@@ -61,6 +60,14 @@
 	const bottomPad = SAFE_BOTTOM + rpx(20)
 	const price = ref('')
 	const num = ref('1')
+
+	// 按钮上的「已匹配 N 份」：已填单价时为下单数量（不超过在售数），未填单价不显示
+	const matched = computed((): number => {
+		const p = parseFloat(price.value)
+		const n = parseInt(num.value)
+		if (isNaN(p) || p <= 0 || isNaN(n) || n <= 0) return 0
+		return props.maxNum > 0 ? Math.min(n, props.maxNum) : n
+	})
 
 	// 单价输入：数字 + 最多两位小数
 	const onPrice = (e: UniInputEvent) => {
@@ -103,35 +110,41 @@
 </script>
 
 <style lang="scss">
-	.mask { position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 300; background-color: $color-sheet-mask; justify-content: flex-end; }
-	.sheet { background-color: $v4-home-bg; border-top-left-radius: 32rpx; border-top-right-radius: 32rpx; padding: 16rpx 32rpx 0; }
-	.grip { align-self: center; width: 72rpx; height: 8rpx; border-radius: 4rpx; background-color: $v2-line; margin-bottom: 16rpx; }
-	.head { flex-direction: row; justify-content: space-between; align-items: flex-start; }
-	.title { font-size: 32rpx; font-weight: 700; color: $v2-text; }
-	.sub { margin-top: 4rpx; font-size: 22rpx; color: $v2-text-3; }
-	.close { padding: 6rpx; }
+	/* 尺寸按 Figma H08 / X_BATCH_PARAMS 标注换算（1px = 2rpx）：弹层 #FAFAF9、上 8px 左右 16px、模块间距 12px；卡片白底、内边距 14px、圆角 12px */
+	.mask { position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 300; background-color: $v4-scrim; justify-content: flex-end; }
+	.sheet { background-color: $v4-page-bg-warm; border-top-left-radius: 32rpx; border-top-right-radius: 32rpx; padding: 16rpx 32rpx 0; }
+	.grip { align-self: center; width: 72rpx; height: 8rpx; border-radius: 4rpx; background-color: $v4-border-strong; margin-bottom: 24rpx; }
+	.head { flex-direction: row; justify-content: space-between; align-items: center; }
+	.title { font-size: 32rpx; line-height: 44rpx; font-weight: 500; color: $v4-text-primary; }
+	.sub { margin-top: 4rpx; font-size: 24rpx; line-height: 34rpx; color: $v4-text-3; }
+	.close { width: 44rpx; height: 44rpx; }
 	.close-icon { width: 44rpx; height: 44rpx; }
-	.info { flex-direction: row; align-items: center; margin-top: 24rpx; padding: 28rpx; border-radius: 24rpx; background-color: $v2-card; }
-	.img { width: 168rpx; height: 168rpx; border-radius: 20rpx; }
-	.info-right { flex: 1; margin-left: 20rpx; }
-	.name { font-size: 30rpx; font-weight: 700; color: $v2-text; }
-	.supply { margin-top: 12rpx; flex-direction: row; }
-	.floor { margin-top: 8rpx; font-size: 22rpx; color: $v2-text-2; }
-	.form-card { margin-top: 24rpx; background-color: $v2-card; padding: 28rpx; border-radius: 24rpx; }
+	/* 藏品：封面 84px 圆角 10px，间距 12px；名称 16px Medium，与限量标签间距 8px */
+	.info { flex-direction: row; align-items: center; margin-top: 24rpx; padding: 28rpx; border-radius: 24rpx; background-color: $v4-white; }
+	.img { width: 168rpx; height: 168rpx; border-radius: 20rpx; background-color: $v4-img-bg; }
+	.info-right { flex: 1; margin-left: 24rpx; }
+	.name { font-size: 32rpx; line-height: 44rpx; font-weight: 500; color: $v4-text-primary; }
+	.supply { margin-top: 16rpx; flex-direction: row; }
+	/* 条件：标题 14px Medium + 右侧 12px 灰；输入框 48px #F8F9FA 圆角 8px，¥ 与金额 16px SemiBold，单位 12px 灰；行距 10px */
+	.form-card { margin-top: 24rpx; background-color: $v4-white; padding: 28rpx; border-radius: 24rpx; }
 	.label-line { flex-direction: row; justify-content: space-between; align-items: center; }
-	.label { font-size: 28rpx; font-weight: 700; color: $v2-text; }
-	.hint { font-size: 22rpx; color: $v2-text-3; }
-	.box { flex-direction: row; align-items: center; margin-top: 20rpx; margin-bottom: 24rpx; height: 96rpx; padding: 0 24rpx; border-radius: $v2-radius-card; background-color: $v3-tile-bg; }
-	.yen { font-size: 28rpx; font-weight: 700; color: $v2-text; margin-right: 8rpx; }
-	.input { flex: 1; height: 88rpx; font-size: 30rpx; color: $v2-text; }
-	.unit { font-size: 22rpx; color: $v2-text-3; }
-	.placeholder { color: $v2-text-3; }
-	.stepper { flex-direction: row; align-items: center; margin-top: 14rpx; }
-	.step { width: 96rpx; height: 96rpx; border-radius: $v2-radius-card; background-color: $v3-tile-bg; align-items: center; justify-content: center; }
-	.step-text { font-size: 36rpx; color: $v2-text; }
-	.step-box { flex: 1; flex-direction: row; align-items: center; height: 96rpx; margin: 0 20rpx; padding: 0 24rpx; border-radius: $v2-radius-card; background-color: $v3-tile-bg; }
-	.step-input { flex: 1; height: 88rpx; text-align: center; font-size: 30rpx; font-weight: 700; color: $v2-text; }
-	.note { margin-top: 16rpx; font-size: 22rpx; color: $v2-text-3; }
-	.btn { margin-top: 32rpx; height: 88rpx; border-radius: $radius-pill; background-color: $v3-black; align-items: center; justify-content: center; }
-	.btn-text { font-size: 30rpx; font-weight: 700; color: $color-white; }
+	.label { font-size: 28rpx; line-height: 40rpx; font-weight: 500; color: $v4-text-primary; }
+	.hint { font-size: 24rpx; line-height: 34rpx; color: $v4-text-3; }
+	.box { flex-direction: row; align-items: center; margin-top: 20rpx; margin-bottom: 20rpx; height: 96rpx; padding: 0 28rpx; border-radius: 16rpx; background-color: $v4-subtle-bg; }
+	.yen { font-size: 32rpx; font-weight: 600; color: $v4-text-primary; margin-right: 12rpx; }
+	.input { flex: 1; height: 88rpx; font-size: 32rpx; font-weight: 600; color: $v4-text-primary; }
+	.unit { font-size: 24rpx; color: $v4-text-3; }
+	.placeholder { color: $v4-text-3; }
+	/* 数量：减 / 加为 48px 方块，中间输入框，间距 10px；图标 18px 线条 */
+	.stepper { flex-direction: row; align-items: center; margin-top: 20rpx; }
+	.step { width: 96rpx; height: 96rpx; border-radius: 16rpx; background-color: $v4-subtle-bg; align-items: center; justify-content: center; }
+	.step-minus { width: 30rpx; height: 3rpx; border-radius: 2rpx; background-color: $v4-text-primary; }
+	.step-vbar { position: absolute; width: 3rpx; height: 30rpx; border-radius: 2rpx; background-color: $v4-text-primary; }
+	.step-box { flex: 1; flex-direction: row; align-items: center; height: 96rpx; margin: 0 20rpx; padding: 0 28rpx; border-radius: 16rpx; background-color: $v4-subtle-bg; }
+	.step-input { flex: 1; height: 88rpx; text-align: center; font-size: 32rpx; font-weight: 600; color: $v4-text-primary; }
+	.note { margin-top: 20rpx; flex-direction: row; align-items: center; }
+	.note-icon { margin-right: 12rpx; font-size: 24rpx; color: $v4-text-3; }
+	.note-text { font-size: 24rpx; line-height: 34rpx; color: $v4-text-3; }
+	.btn { margin-top: 32rpx; height: 88rpx; border-radius: 999rpx; background-color: $color-limit-dark; align-items: center; justify-content: center; }
+	.btn-text { font-size: 32rpx; line-height: 44rpx; font-weight: 500; color: $v4-white; }
 </style>
