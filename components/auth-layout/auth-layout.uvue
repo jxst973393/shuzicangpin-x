@@ -64,7 +64,7 @@
 <style lang="scss">
 	.page { background-color: $v2-card; }
 	.bg { position: absolute; left: 0; top: 0; right: 0; height: 800rpx; background-image: linear-gradient(to bottom, $v4-login-top, $v2-card); }
-	.bg-login { height: 720rpx; background-image: linear-gradient(to bottom, #FDECD3, $v2-card); }
+	.bg-login { height: 720rpx; background-image: linear-gradient(to bottom, $v4-glow-warm, $v4-white); }
 	.back { position: absolute; left: 0; z-index: 10; width: 96rpx; height: 88rpx; align-items: center; justify-content: center; }
 	.close { font-size: 34rpx; color: $v2-text; }
 	.back-login { width: 108rpx; height: 108rpx; }
@@ -74,7 +74,7 @@
 	.mark-frame { position: relative; width: 240rpx; height: 144rpx; border-radius: 40rpx; overflow: hidden; }
 	.mark-login { position: absolute; left: 0; top: -48rpx; width: 240rpx; height: 240rpx; }
 	.slogan { margin-top: 16rpx; font-size: 22rpx; color: $v2-text-3; }
-	.slogan-login { margin-top: 28rpx; font-size: 24rpx; line-height: 34rpx; color: #999999; }
+	.slogan-login { margin-top: 28rpx; font-size: 24rpx; line-height: 34rpx; color: $v4-text-3; }
 	.content { flex: 1; }
 	.agreement { margin-top: 40rpx; flex-direction: row; align-items: center; justify-content: center; }
 	.check { width: 26rpx; height: 26rpx; border-radius: 4rpx; border: 1rpx solid $v2-text-3; margin-right: 10rpx; align-items: center; justify-content: center; }
@@ -82,6 +82,6 @@
 	.check-mark { font-size: 16rpx; color: $color-white; }
 	.check-icon { width: 28rpx; height: 28rpx; margin-right: 12rpx; }
 	.agreement-text { white-space: nowrap; font-size: 22rpx; color: $v2-text-3; }
-	.agreement-link { white-space: nowrap; font-size: 22rpx; color: $v2-gold; }
+	.agreement-link { white-space: nowrap; font-size: 22rpx; color: $v4-gold; }
 	.agreement-login { font-size: 24rpx; line-height: 34rpx; }
 </style>

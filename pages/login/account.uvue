@@ -96,10 +96,11 @@
 
 <style lang="scss">
 	.card { padding: 72rpx 64rpx 0; }
-	.btn { margin-top: 72rpx; height: 88rpx; border-radius: $radius-pill; background-color: $v3-black; align-items: center; justify-content: center; }
+	/* Figma L02 / L03 / X_LOGIN_*：品牌下 36px 为输入区（每行 51px，底线 1px #E5E7EB），36px 后按钮 44px，16px 后切换链接 12px #666 */
+	.btn { margin-top: 72rpx; height: 88rpx; border-radius: 999rpx; background-color: $color-limit-dark; align-items: center; justify-content: center; }
 	.btn-disabled { background-color: $v4-login-btn-off; }
 	.btn-filled { margin-top: 80rpx; }
-	.btn-text { font-size: 32rpx; color: $color-white; font-weight: 500; }
+	.btn-text { font-size: 32rpx; line-height: 44rpx; color: $v4-white; font-weight: 500; }
 	.links { flex-direction: row; justify-content: center; margin-top: 32rpx; }
-	.link { margin: 0 24rpx; font-size: 24rpx; line-height: 34rpx; color: $v2-text-2; }
+	.link { margin: 0 24rpx; font-size: 24rpx; line-height: 34rpx; color: $v4-text-2; }
 </style>

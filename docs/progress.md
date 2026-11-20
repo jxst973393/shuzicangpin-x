@@ -464,3 +464,8 @@
   另存 Figma 结构数据 design/figma/v4-png/_meta.xml（每个图层的精确位置与尺寸）。之后按「结构数据定尺寸 + PNG 取色 + 笔画高度推字号」逐页核对。
 - 弹层可滚动：batch-sheet、consign-sheet、order-pay-sheet、want-sheet、reason-sheet、purchase-sheet 的中间内容改放在 scroll-view 里，
   最大高度 = 屏幕高 − 状态栏 − 固定部分 − 安全区（utils/device.uts 新增 sheetBodyMax），小屏或内容多时可上下滑动，标题和底部按钮固定。
+
+## 2026-11-20 登录（L01–L03、X_LOGIN_*）复核
+
+- 一键登录手机号 24px（原 28px）、#111827；按钮 / 链接 / 协议颜色换 v4 变量（auth-layout 去掉写死色值）。
+- form-row（全站表单行）：底线 1px #E5E7EB、输入 16px Medium、占位 14px #9CA3AF（改用 placeholder-class）、右侧文字 #999。

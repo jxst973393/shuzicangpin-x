@@ -11,7 +11,7 @@
 			:password="kind == 'password' && !showPwd"
 			:maxlength="kind == 'phone' ? 13 : maxlength"
 			:placeholder="placeholder"
-			placeholder-style="color: #A39C95; font-size: 13px; font-weight: 400"
+			placeholder-class="ph"
 			@input="onInput"
 			@focus="focused = true"
 			@blur="focused = false"
@@ -70,13 +70,16 @@
 </script>
 
 <style lang="scss">
-	.row { flex-direction: row; align-items: center; height: 104rpx; border-bottom: 1rpx solid $v2-line; }
+	/* Figma L02 Field：行高 51px，底线 1px #E5E7EB；输入 14px（已填写 16px Medium #111827），占位 #9CA3AF；右侧文字 12px #999 */
+	.row { flex-direction: row; align-items: center; height: 104rpx; border-bottom: 2rpx solid $v4-border-strong; }
 	.switch { width: 112rpx; height: 100%; align-items: center; justify-content: center; border-right: 1rpx solid $color-line-login; margin-right: 36rpx; }
 	.switch-icon { font-size: $font-lg; color: $color-text; }
-	.input { flex: 1; height: 100%; font-size: 30rpx; font-weight: 500; color: $v2-text; }
+	.input { flex: 1; height: 100%; font-size: 32rpx; font-weight: 500; color: $v4-text-primary; }
 	.eye { width: 80rpx; height: 100%; align-items: center; justify-content: center; }
 	.eye-icon { width: 32rpx; height: 32rpx; }
 	.eye-icon-closed { opacity: 0.4; }
 	.code { height: 100%; }
-	.right-text { padding-left: 20rpx; font-size: 24rpx; color: $v2-text-3; white-space: nowrap; }
+	.right-text { padding-left: 20rpx; font-size: 24rpx; color: $v4-text-3; white-space: nowrap; }
+	/* 占位文字（Figma L02「请输入手机号」）：14px #9CA3AF 常规 */
+	.ph { color: $v4-text-placeholder; font-size: 28rpx; font-weight: 400; }
 </style>

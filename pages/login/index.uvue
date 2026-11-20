@@ -1,5 +1,5 @@
 <template>
-	<!-- 本机号码一键登录（design/figma/v4 登录-01，前版 design/登录.png）；不可用时自动转到账号登录 -->
+	<!-- 本机号码一键登录（Figma L01｜一键登录）；不可用时自动转到账号登录 -->
 	<auth-layout v-model:agreed="agreed" :design-login="true">
 		<view v-if="info != null" class="main">
 			<text class="phone">{{ infoV.maskedPhone }}</text>
@@ -79,11 +79,12 @@
 
 <style lang="scss">
 	.main { align-items: center; padding: 112rpx 64rpx 0; }
-	.phone { font-size: 56rpx; line-height: 68rpx; font-weight: 600; color: $v3-navy; }
-	.operator { margin-top: 12rpx; font-size: 24rpx; line-height: 34rpx; color: #999999; }
-	.btn { margin-top: 64rpx; width: 100%; height: 88rpx; border-radius: $radius-pill; background-color: $v3-black; align-items: center; justify-content: center; }
-	.btn-disabled { background-color: $v2-text-3; }
-	.btn-text { font-size: 32rpx; color: $color-white; font-weight: 500; }
-	.other { margin-top: 22rpx; padding: 10rpx 20rpx; font-size: 28rpx; color: $v2-text-2; }
-	.loading-text { margin-top: 160rpx; font-size: $font-base; color: $v2-text-3; }
+	/* Figma L01：标语下 56px 为手机号（24px SemiBold，行高 34px），间距 6px 运营商说明 12px #999；32px 后按钮 44px；16px 后「其他登录方式」14px #666 */
+	.phone { font-size: 48rpx; line-height: 68rpx; font-weight: 600; color: $v4-text-primary; }
+	.operator { margin-top: 12rpx; font-size: 24rpx; line-height: 34rpx; color: $v4-text-3; }
+	.btn { margin-top: 64rpx; width: 100%; height: 88rpx; border-radius: 999rpx; background-color: $color-limit-dark; align-items: center; justify-content: center; }
+	.btn-disabled { background-color: $v4-login-btn-off; }
+	.btn-text { font-size: 32rpx; line-height: 44rpx; color: $v4-white; font-weight: 500; }
+	.other { margin-top: 32rpx; font-size: 28rpx; line-height: 40rpx; color: $v4-text-2; }
+	.loading-text { margin-top: 160rpx; font-size: 28rpx; color: $v4-text-3; }
 </style>
