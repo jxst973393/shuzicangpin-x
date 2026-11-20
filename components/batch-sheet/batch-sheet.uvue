@@ -11,6 +11,8 @@
 				</view>
 				<view class="close" @click="close"><image class="close-icon" src="/static/images/market/h04-close.svg" mode="aspectFit" /></view>
 			</view>
+			<!-- 中间内容可上下滑动：小屏或内容多时不超出屏幕（标题、底部按钮固定） -->
+			<scroll-view class="sheet-body" direction="vertical" :show-scrollbar="false" :style="{ maxHeight: bodyMax + 'px' }">
 			<view class="info">
 				<image class="img" :src="image" mode="aspectFill" />
 				<view class="info-right">
@@ -36,13 +38,14 @@
 				</view>
 				<view class="note"><text class="note-icon">ⓘ</text><text class="note-text">实际订单与金额在下一步核对</text></view>
 			</view>
+			</scroll-view>
 			<view class="btn" @click="submit"><text class="btn-text">{{ matched > 0 ? `下一步 · 已匹配 ${matched} 份` : '下一步' }}</text></view>
 		</view>
 	</view>
 </template>
 
 <script setup lang="uts">
-	import { SAFE_BOTTOM, rpx } from '@/utils/device.uts'
+	import { SAFE_BOTTOM, rpx, sheetBodyMax } from '@/utils/device.uts'
 
 	const props = withDefaults(defineProps<{
 		show: boolean
@@ -56,6 +59,8 @@
 		(e: 'close'): void
 		(e: 'confirm', maxPrice: string, num: number): void
 	}>()
+	// 弹层中间内容区最大高度（px），超出在 scroll-view 内滑动
+	const bodyMax = sheetBodyMax()
 
 	const bottomPad = SAFE_BOTTOM + rpx(20)
 	const price = ref('')
@@ -147,4 +152,5 @@
 	.note-text { font-size: 24rpx; line-height: 34rpx; color: $v4-text-3; }
 	.btn { margin-top: 32rpx; height: 88rpx; border-radius: 999rpx; background-color: $color-limit-dark; align-items: center; justify-content: center; }
 	.btn-text { font-size: 32rpx; line-height: 44rpx; font-weight: 500; color: $v4-white; }
+	.sheet-body { flex-shrink: 1; }
 </style>

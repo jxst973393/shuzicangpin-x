@@ -9,6 +9,8 @@
 				<text class="title">{{ title }}</text>
 				<view class="close" @click="close"><image class="close-icon" src="/static/images/market/h04-close.svg" mode="aspectFit" /></view>
 			</view>
+			<!-- 中间内容可上下滑动：小屏或内容多时不超出屏幕（标题、底部按钮固定） -->
+			<scroll-view class="sheet-body" direction="vertical" :show-scrollbar="false" :style="{ maxHeight: bodyMax + 'px' }">
 			<view class="card">
 				<view class="goods">
 					<image class="img" :src="image" mode="aspectFill" />
@@ -52,6 +54,7 @@
 				<text class="agree-text">和</text>
 				<text class="agree-link" @click.stop="openPolicy('privacy')">《隐私政策》</text>
 			</view>
+			</scroll-view>
 			<view :class="buttonDisabled ? 'btn btn-disabled' : 'btn'" @click="submit"><text class="btn-text">{{ buttonText }}</text></view>
 		</view>
 	</view>
@@ -61,7 +64,7 @@
 	import { Wallet, Coupon } from '@/types/index.uts'
 	import { getPayWallets, PLATFORM_PROVIDER } from '@/api/wallet.uts'
 	import { getCoupons } from '@/api/shop.uts'
-	import { SAFE_BOTTOM, rpx } from '@/utils/device.uts'
+	import { SAFE_BOTTOM, rpx, sheetBodyMax } from '@/utils/device.uts'
 
 	const props = withDefaults(defineProps<{
 		show: boolean
@@ -76,6 +79,8 @@
 		(e: 'close'): void
 		(e: 'confirm', provider: number): void
 	}>()
+	// 弹层中间内容区最大高度（px），超出在 scroll-view 内滑动
+	const bodyMax = sheetBodyMax()
 
 	const bottomPad = SAFE_BOTTOM + rpx(20)
 	const platform = PLATFORM_PROVIDER
@@ -192,4 +197,5 @@
 	.btn { margin-top: 32rpx; height: 88rpx; border-radius: 999rpx; background-color: $color-limit-dark; align-items: center; justify-content: center; }
 	.btn-disabled { opacity: 0.4; }
 	.btn-text { font-size: 32rpx; line-height: 44rpx; font-weight: 500; color: $v4-white; }
+	.sheet-body { flex-shrink: 1; }
 </style>

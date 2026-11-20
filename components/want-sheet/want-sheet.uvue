@@ -13,6 +13,8 @@
 					<image class="close-icon" src="/static/images/market/h04-close.svg" mode="aspectFit" />
 				</view>
 			</view>
+			<!-- 中间内容可上下滑动：小屏或内容多时不超出屏幕（标题、底部按钮固定） -->
+			<scroll-view class="sheet-body" direction="vertical" :show-scrollbar="false" :style="{ maxHeight: bodyMax + 'px' }">
 			<view class="info">
 				<image v-if="image != ''" class="img" :src="image" mode="aspectFill" />
 				<view class="info-right">
@@ -38,6 +40,7 @@
 				</view>
 			</view>
 			<text class="note">ⓘ 求购成交前可随时撤销，冻结金额原路退回</text>
+			</scroll-view>
 			<view class="btns">
 				<view class="btn btn-light" @click="close"><text class="btn-text btn-text-dark">取消</text></view>
 				<view :class="priceNum > 0 && num > 0 ? 'btn' : 'btn btn-off'" @click="submit"><text class="btn-text">发布求购</text></view>
@@ -47,7 +50,7 @@
 </template>
 
 <script setup lang="uts">
-	import { SAFE_BOTTOM, rpx } from '@/utils/device.uts'
+	import { SAFE_BOTTOM, rpx, sheetBodyMax } from '@/utils/device.uts'
 
 	const props = withDefaults(defineProps<{
 		show: boolean
@@ -60,6 +63,8 @@
 		(e: 'close'): void
 		(e: 'confirm', price: string, num: number): void
 	}>()
+	// 弹层中间内容区最大高度（px），超出在 scroll-view 内滑动
+	const bodyMax = sheetBodyMax()
 
 	// 单次最多求购数量（TODO 后端限制未知）
 	const MAX_NUM = 99
@@ -155,4 +160,5 @@
 	.btn-light { margin-right: 24rpx; background-color: $v2-card; border: 1rpx solid #e5e7eb; }
 	.btn-text { font-size: 32rpx; font-weight: 500; color: $color-white; }
 	.btn-text-dark { color: $v2-text; }
+	.sheet-body { flex-shrink: 1; }
 </style>

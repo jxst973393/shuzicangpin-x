@@ -457,3 +457,10 @@
 - 320px 白卡、圆角 16px、内边距 20px；标题 16px Medium；账户 12px 灰；商品信息框 #F8F9FA；「藏品编号」行改为 ChainPlate 编号牌；
   金额 30px SemiBold；密码格 40×44px #F8F9FA、当前格 1.2px 黑描边、圆点 10px；忘记密码 12px 金色；按钮 44px、16px Medium；遮罩 55%。
 - 待测：所有用到支付密码弹窗的页面（集市出售 / 寄售、权益兑换、转赠、商城余额支付）一起回归。
+
+## 2026-11-20 设计图全集到位 + 弹层滚动修正
+
+- 开发者从 Figma 导出全部画板 2 倍 PNG（182 张，宽 750px，图上 1px = 1rpx），解压到 design/figma/v4-png/（已加入 .gitignore，不入库）；
+  另存 Figma 结构数据 design/figma/v4-png/_meta.xml（每个图层的精确位置与尺寸）。之后按「结构数据定尺寸 + PNG 取色 + 笔画高度推字号」逐页核对。
+- 弹层可滚动：batch-sheet、consign-sheet、order-pay-sheet、want-sheet、reason-sheet、purchase-sheet 的中间内容改放在 scroll-view 里，
+  最大高度 = 屏幕高 − 状态栏 − 固定部分 − 安全区（utils/device.uts 新增 sheetBodyMax），小屏或内容多时可上下滑动，标题和底部按钮固定。

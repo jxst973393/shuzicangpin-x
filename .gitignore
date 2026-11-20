@@ -35,3 +35,6 @@ __pycache__/
 *.ipa
 *.hap
 *.zip
+
+# Figma 导出的 PNG 设计稿全集（体积大，只在本地对照使用）
+design/figma/v4-png/

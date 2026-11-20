@@ -78,3 +78,13 @@ export function statusBarTop(): number {
 export function tabbarSpaceOf(): number {
 	return duoState.side > 0 ? duoState.bottom + uni.rpx2px(24) : TABBAR_SPACE
 }
+
+/**
+ * 底部弹层中间内容区的最大高度（px）：屏幕高度 − 状态栏 − 顶部留白 − 弹层固定部分（把手、标题、底部按钮等，单位 rpx）− 底部安全区。
+ * 弹层内容超过这个高度时在 scroll-view 里上下滑动，保证小屏手机上整个弹层不超出屏幕。
+ * fixedRpx：弹层里不参与滚动的部分总高度（rpx），默认 300（把手 + 标题 + 底部按钮及间距）
+ */
+export function sheetBodyMax(fixedRpx: number = 300): number {
+	const info = uni.getWindowInfo()
+	return info.windowHeight - statusBarTop() - uni.rpx2px(48) - uni.rpx2px(fixedRpx) - info.safeAreaInsets.bottom
+}

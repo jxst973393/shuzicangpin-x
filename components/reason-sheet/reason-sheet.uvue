@@ -11,6 +11,8 @@
 				</view>
 				<view class="close" @click="close"><image class="close-icon" src="/static/images/market/h04-close.svg" mode="aspectFit" /></view>
 			</view>
+			<!-- 中间内容可上下滑动：小屏或内容多时不超出屏幕（标题、底部按钮固定） -->
+			<scroll-view class="sheet-body" direction="vertical" :show-scrollbar="false" :style="{ maxHeight: bodyMax + 'px' }">
 			<view v-for="g in groups" :key="g.title" class="group">
 				<text class="group-title">{{ g.title }}</text>
 				<view v-for="r in g.reasons" :key="r" class="reason" @click="picked = r">
@@ -18,6 +20,7 @@
 					<image class="radio" :src="picked == r ? '/static/images/market/h04-radio.svg' : '/static/images/market/h14-unselected.svg'" mode="aspectFit" />
 				</view>
 			</view>
+			</scroll-view>
 			<view :class="picked != '' ? 'btn' : 'btn btn-off'" @click="submit"><text class="btn-text">{{ picked != '' ? '确认原因' : '请选择原因' }}</text></view>
 		</view>
 	</view>
@@ -25,13 +28,15 @@
 
 <script setup lang="uts">
 	import { AFTERSALE_REASONS, ReasonGroup } from '@/api/aftersale.uts'
-	import { SAFE_BOTTOM, rpx } from '@/utils/device.uts'
+	import { SAFE_BOTTOM, rpx, sheetBodyMax } from '@/utils/device.uts'
 
 	const props = defineProps<{ show: boolean, value: string }>()
 	const emit = defineEmits<{
 		(e: 'close'): void
 		(e: 'confirm', reason: string): void
 	}>()
+	// 弹层中间内容区最大高度（px），超出在 scroll-view 内滑动
+	const bodyMax = sheetBodyMax()
 
 	const groups: ReasonGroup[] = AFTERSALE_REASONS
 	const bottomPad = SAFE_BOTTOM + rpx(20)
@@ -70,4 +75,5 @@
 	.btn { margin-top: 40rpx; height: 88rpx; border-radius: $radius-pill; background-color: $v3-black; align-items: center; justify-content: center; }
 	.btn-off { background-color: $v4-login-btn-off; }
 	.btn-text { font-size: 32rpx; font-weight: 500; color: $color-white; }
+	.sheet-body { flex-shrink: 1; }
 </style>

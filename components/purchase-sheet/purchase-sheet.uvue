@@ -3,6 +3,8 @@
 	     藏品信息、价格、数量、支付钱包、购买须知勾选、立即支付。数字凭证默认寄存，无收货地址 -->
 	<view v-if="show" class="mask" @click="emit('close')">
 		<view class="sheet" :style="{ paddingBottom: bottomPad + 'px' }" @click.stop="noop">
+			<!-- 中间内容可上下滑动：小屏或钱包多时不超出屏幕（底部按钮固定） -->
+			<scroll-view class="sheet-body" direction="vertical" :show-scrollbar="false" :style="{ maxHeight: bodyMax + 'px' }">
 			<view class="goods">
 				<image class="goods-img" :src="cover" mode="aspectFill" />
 				<view class="goods-info">
@@ -57,6 +59,7 @@
 				<text class="agree-link" @click.stop="openBuyPolicy">《购买须知》</text>
 			</view>
 
+			</scroll-view>
 			<view :class="submitting ? 'btn btn-disabled' : 'btn'" @click="submit">
 				<text class="btn-text">{{ submitting ? '提交中…' : `立即支付 ¥${total}` }}</text>
 			</view>
@@ -67,7 +70,7 @@
 <script setup lang="uts">
 	import { Wallet } from '@/types/index.uts'
 	import { getPurchaseWallets, PLATFORM_PROVIDER } from '@/api/wallet.uts'
-	import { SAFE_BOTTOM, rpx } from '@/utils/device.uts'
+	import { SAFE_BOTTOM, rpx, sheetBodyMax } from '@/utils/device.uts'
 
 	const props = withDefaults(defineProps<{
 		show: boolean
@@ -81,6 +84,8 @@
 		(e: 'close'): void
 		(e: 'confirm', num: number, provider: number): void // 数量、支付钱包 provider
 	}>()
+	// 弹层中间内容区最大高度（px），超出在 scroll-view 内滑动
+	const bodyMax = sheetBodyMax(200)
 
 	const bottomPad = SAFE_BOTTOM + rpx(20)
 	const num = ref(1)
@@ -197,4 +202,5 @@
 	.btn { margin-top: 24rpx; height: 92rpx; border-radius: $radius-pill; background-color: $v3-black; align-items: center; justify-content: center; }
 	.btn-disabled { opacity: 0.6; }
 	.btn-text { font-size: $font-md; color: $color-white; }
+	.sheet-body { flex-shrink: 1; }
 </style>
