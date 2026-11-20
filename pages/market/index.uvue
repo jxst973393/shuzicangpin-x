@@ -47,6 +47,7 @@
 				<view class="row-name">
 					<text :class="g.price == '' ? 'row-title row-title-off' : 'row-title'">{{ g.name }}</text>
 					<view v-if="g.price == ''" class="delist delist-row"><text class="delist-text">已退市</text></view>
+					<text v-else-if="g.delistSoon" class="delist-soon">即将退市</text>
 					<limit-tag v-else-if="g.totalSupply > 0" :count="g.totalSupply" />
 				</view>
 				<view class="row-vol">
@@ -69,7 +70,7 @@
 					<view v-if="g.price == ''" class="delist"><text class="delist-text">已退市</text></view>
 					<view v-else class="price-box">
 						<text class="price-label">地板价</text>
-						<text :class="g.price == '' ? 'price-value price-value-missing' : 'price-value'">{{ priceText(g.price) }}</text>
+						<text class="price-value">{{ priceText(g.price) }}</text>
 					</view>
 				</view>
 			</view>
@@ -261,6 +262,9 @@
 	.row-price { width: 124rpx; margin-left: 8rpx; text-align: right; font-size: 28rpx; line-height: 40rpx; font-weight: 500; color: $v4-text-primary; white-space: nowrap; }
 	.row-price-off { color: $v4-text-placeholder; opacity: 0.7; }
 
+	/* 「即将退市」：橙色文字提示，12px，替代限量标签 */
+	.delist-soon { margin-top: 4rpx; font-size: 24rpx; line-height: 34rpx; color: #F97316; }
+
 	/* 「已退市」标签（Figma DelistBadge）：红橙渐变、高 20px、宽 52px、圆角 4px，白色 12px 粗体斜体、字距 1px */
 	.delist { width: 104rpx; height: 40rpx; border-radius: 8rpx; background-image: linear-gradient(to right, $v4-delist-start, $v4-delist-end); align-items: center; justify-content: center; }
 	.delist-row { margin-top: 4rpx; }
@@ -283,6 +287,5 @@
 	.card-name-off { color: $v4-text-3; }
 	.price-box { flex-direction: row; align-items: center; justify-content: space-between; }
 	.price-label { font-size: 20rpx; line-height: 28rpx; color: $v4-text-3; }
-	.price-value { font-size: 32rpx; line-height: 44rpx; font-weight: 600; color: $v4-text-primary; }
-	.price-value-missing { color: $v4-text-3; font-weight: 400; }
+	.price-value { font-size: 32rpx; line-height: 44rpx; font-weight: 600; color: $v4-gold; }
 </style>

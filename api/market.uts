@@ -73,7 +73,8 @@ function toGoods(item: any): MarketGoods {
 		creatorName: jStrAny(o, ['creatorName', 'authorName', 'publisherName']),
 		creatorAvatar: jStrAny(o, ['creatorAvatar', 'authorAvatar', 'publisherAvatar']),
 		creatorVerified: jBoolAny(o, ['creatorVerified', 'isVerified', 'certified'], false),
-		followed: jBoolAny(o, ['followed', 'isFollowed', 'isFollow'], false)
+		followed: jBoolAny(o, ['followed', 'isFollowed', 'isFollow'], false),
+		delistSoon: jBoolAny(o, ['delistSoon', 'isDelistSoon', 'willDelist'], false)
 	} as MarketGoods
 }
 
@@ -91,7 +92,7 @@ export async function getMarketCategories(): Promise<MarketCategory[]> {
 export async function getMarketGoods(categoryId: string, marketType: string = '0', sortField: string = '', sortOrder: string = '', keyword: string = ''): Promise<MarketGoods[]> {
 	const demo = (): MarketGoods[] => {
 		const list: MarketGoods[] = []
-		for (let i = 0; i < 8; i++) list.push({ id: `demo${i + 1}`, name: `青铜器${i + 1}号`, image: MOCK_IMG, price: i == 3 ? '' : '199.00', totalSupply: 2000, volume: '234525', change: i % 2 == 0 ? '+3.20%' : '-3.20%', dayVolume: '1000', creatorName: '山河文创', creatorAvatar: '/static/images/common/avatar-xiaohong.png', creatorVerified: true, followed: false } as MarketGoods)
+		for (let i = 0; i < 8; i++) list.push({ id: `demo${i + 1}`, name: `青铜器${i + 1}号`, image: MOCK_IMG, price: i == 3 ? '' : '199.00', totalSupply: 2000, volume: '234525', change: i % 2 == 0 ? '+3.20%' : '-3.20%', dayVolume: '1000', creatorName: '山河文创', creatorAvatar: '/static/images/common/avatar-xiaohong.png', creatorVerified: true, followed: false, delistSoon: i == 6 } as MarketGoods)
 		return list
 	}
 	if (MOCK_MARKET) return await delay<MarketGoods[]>(demo())

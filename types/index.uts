@@ -512,6 +512,7 @@ export type MarketGoods = {
 	creatorAvatar: string
 	creatorVerified: boolean
 	followed: boolean // 当前用户是否已喜欢（字段待后端补）
+	delistSoon: boolean // 即将退市（字段待后端补，true 时显示橙色提示）
 }
 
 // 市场藏品详情（GET /api/market/getCollectionMarketInfo?id=），字段文档未写，见 api/market.uts
