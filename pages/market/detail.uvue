@@ -626,10 +626,16 @@
 	const closeSellSuccess = () => {
 		showSellSuccess.value = false
 	}
-	// 进我的集市出售记录
+	// 进求购出售处理记录，带参数
 	const onViewSellRecord = () => {
 		closeSellSuccess()
-		uni.navigateTo({ url: '/pages/market/sell-record' })
+		const w = sellingWant.value
+		const name = encodeURIComponent(info.value?.name ?? '')
+		const image = encodeURIComponent(info.value?.image ?? '')
+		const serial = encodeURIComponent(sellResultSerial.value)
+		const amount = encodeURIComponent(wantedAmount.value)
+		const account = encodeURIComponent(sellResultWallet.value != '' ? sellResultWallet.value : '汇付钱包')
+		uni.navigateTo({ url: `/pages/market/sell-record?name=${name}&image=${image}&serial=${serial}&amount=${amount}&account=${account}` })
 	}
 
 	// 资产管理密码输入完成：调用出售接口
