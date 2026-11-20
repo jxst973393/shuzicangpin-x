@@ -152,7 +152,7 @@
 		<!-- 批量下单弹窗 -->
 		<batch-sheet :show="showBatch" :name="info?.name ?? ''" :image="info?.image ?? ''" :floor-price="floorPrice" :total-supply="info?.totalSupply ?? 0" :max-num="consignments.length" @close="showBatch = false" @confirm="onBatchConfirm" />
 		<!-- 发布求购弹窗 -->
-		<want-sheet :show="showWant" :name="info?.name ?? ''" :image="info?.image ?? ''" :floor-price="floorPrice" :creator="info?.creatorName ?? ''" @close="showWant = false" @confirm="onWantConfirm" />
+		<want-sheet :show="showWant" :name="info?.name ?? ''" :image="info?.image ?? ''" :floor-price="floorPrice" :creator="info?.creatorName ?? ''" :top-want="maxWant" :on-sale="consignments.length" @close="showWant = false" @confirm="onWantConfirm" />
 		<!-- 出售给求购：支付密码 -->
 		<pay-password :show="showPwd" title="输入支付密码" :goods-name="info?.name ?? ''" goods-qty="1 份" qty-label="出售数量" :amount="wantedAmount" amount-label="求购金额" confirm-text="确认出售" @close="showPwd = false" @confirm="onSellPwd" />
 		<!-- 确认出售（v4 藏品集市与市场-27） -->
