@@ -154,8 +154,9 @@
 		<!-- 发布求购弹窗 -->
 		<want-sheet :show="showWant" :name="info?.name ?? ''" :image="info?.image ?? ''" :floor-price="floorPrice" :creator="info?.creatorName ?? ''" :top-want="maxWant" :on-sale="consignments.length" @close="showWant = false" @confirm="onWantConfirm" />
 		<!-- 出售给求购：支付密码 -->
-		<pay-password :show="showPwd" title="输入支付密码" :goods-name="info?.name ?? ''" goods-qty="1 份" qty-label="出售数量" :amount="wantedAmount" amount-label="求购金额" confirm-text="确认出售" @close="showPwd = false" @confirm="onSellPwd" />
-		<!-- 确认出售（v4 藏品集市与市场-27） -->
+		<!-- 资产管理密码（Figma X_WANTED_SELL_PASSWORD）：用 pay-password 的 payAccount 模式 -->
+		<pay-password :show="showPwd" title="输入资产管理密码" :goods-name="info?.name ?? ''" :goods-serial="sellSerial" :amount="wantedAmount" amount-label="预计到账" :pay-account="sellWalletName" confirm-text="确认出售" @close="showPwd = false" @confirm="onSellPwd" />
+		<!-- 确认出售（Figma X_WANTED_SELL）：藏品卡 + 编号牌 + 费用明细 + 收款账户 -->
 		<view v-if="showSellConfirm" class="mask" @click="showSellConfirm = false">
 			<view class="sheet" :style="{ paddingBottom: bottomPad + 'px' }" @click.stop="noop">
 				<view class="sheet-grip" />
@@ -168,17 +169,76 @@
 						<image class="sheet-close-icon" src="/static/images/market/h04-close.svg" mode="aspectFit" />
 					</view>
 				</view>
+				<!-- 藏品卡：封面 56px + 名称 + 编号牌 + 「可用」状态 -->
 				<view class="sc-goods">
 					<image v-if="m.image != ''" class="sc-img" :src="m.image" mode="aspectFill" />
-					<text class="sc-name">{{ m.name }}</text>
+					<view class="sc-goods-info">
+						<text class="sc-name">{{ m.name }}</text>
+						<view class="sc-serial-row">
+							<view v-if="sellSerial != ''" class="sc-chain-plate">
+								<image class="sc-chain-icon" src="/static/images/market/h04-chain.svg" mode="aspectFit" />
+								<text class="sc-chain-no">{{ sellSerial }}</text>
+							</view>
+							<text class="sc-avail">· 可用</text>
+						</view>
+					</view>
 				</view>
+				<!-- 费用明细：分隔线 + 合计行加粗 -->
 				<view class="sc-box">
 					<view class="sc-row"><text class="sc-label">求购金额</text><text class="sc-strong">{{ wantedAmount != '' ? wantedAmount : '—' }}</text></view>
 					<view class="sc-row"><text class="sc-label">出售数量</text><text class="sc-value">1 份</text></view>
+					<view class="sc-row"><text class="sc-label">成交费用（2.5%）</text><text class="sc-fee">{{ wantedFee != '' ? '-¥' + wantedFee : '—' }}</text></view>
+					<view class="sc-divider" />
+					<view class="sc-row sc-total-row"><text class="sc-total-label">预计到账</text><text class="sc-total">{{ wantedNet != '' ? '¥' + wantedNet : '—' }}</text></view>
+				</view>
+				<!-- 收款账户：只用汇付钱包 -->
+				<view class="sc-pay">
+					<view class="sc-pay-icon"><image class="sc-pay-wallet" src="/static/images/market/h04-wallet.svg" mode="aspectFit" /></view>
+					<view class="sc-pay-info">
+						<text class="sc-pay-name">{{ sellWalletName != '' ? sellWalletName : '汇付钱包' }}</text>
+						<text class="sc-pay-sub">可用 ¥{{ sellWalletBalance }}</text>
+					</view>
+					<image class="sc-pay-check" src="/static/images/market/h14-checked.svg" mode="aspectFit" />
 				</view>
 				<view class="sc-btns">
 					<view class="btn btn-light sc-btn-light" @click="showSellConfirm = false"><text class="btn-text btn-text-dark sc-btn-text">取消</text></view>
 					<view class="btn btn-dark" @click="confirmSell"><text class="btn-text sc-btn-text">确认出售</text></view>
+				</view>
+			</view>
+		</view>
+		<!-- 出售成功弹窗（Figma X_WANTED_SELL_SUCCESS）：绿圈对勾 + 藏品行 + 明细 + 实际到账 -->
+		<view v-if="showSellSuccess" class="mask" @click.stop="noop">
+			<view class="ss-panel" @click.stop="noop">
+				<view class="ss-check-wrap"><view class="ss-check-bg"><text class="ss-check">✓</text></view></view>
+				<text class="ss-title">出售成功</text>
+				<text class="ss-desc">已按求购价成交，货款已结算至收款账户</text>
+				<!-- 藏品行 -->
+				<view class="ss-goods">
+					<image v-if="m.image != ''" class="ss-img" :src="m.image" mode="aspectFill" />
+					<view class="ss-goods-mid">
+						<text class="ss-goods-name">{{ m.name }}</text>
+						<view v-if="sellResultSerial != ''" class="sc-chain-plate ss-chain">
+							<image class="sc-chain-icon" src="/static/images/market/h04-chain.svg" mode="aspectFit" />
+							<text class="sc-chain-no">{{ sellResultSerial }}</text>
+						</view>
+					</view>
+					<view class="ss-goods-right">
+						<text class="ss-goods-price">{{ wantedAmount }}</text>
+						<text class="ss-done">已成交</text>
+					</view>
+				</view>
+				<!-- 明细 -->
+				<view class="ss-box">
+					<view class="sc-row"><text class="sc-label">成交金额</text><text class="sc-value">{{ wantedAmount }}</text></view>
+					<view class="sc-row"><text class="sc-label">成交费用（2.5%）</text><text class="sc-fee">{{ wantedFee != '' ? '-¥' + wantedFee : '—' }}</text></view>
+					<view class="sc-row"><text class="sc-label">收款账户</text><text class="sc-value">{{ sellResultWallet != '' ? sellResultWallet : '汇付钱包' }}</text></view>
+					<view class="sc-divider" />
+					<view class="sc-row sc-total-row"><text class="ss-net-label">实际到账</text><text class="ss-net">{{ wantedNet != '' ? '¥' + wantedNet : '—' }}</text></view>
+				</view>
+				<!-- 按钮 -->
+				<view class="sc-btns ss-btns">
+					<view class="btn btn-light sc-btn-light" @click="onViewSellRecord"><text class="btn-text btn-text-dark sc-btn-text">查看出售记录</text></view>
+					<view class="btn btn-dark" @click="closeSellSuccess"><text class="btn-text sc-btn-text">完成</text></view>
 				</view>
 			</view>
 		</view>
@@ -188,7 +248,7 @@
 <script setup lang="uts">
 	import { LaunchDetail, IssuerNotice, MarketInfo, Consignment, WantOrder, PageResult, FloorTrend, FloorPoint } from '@/types/index.uts'
 	import { getLaunchDetail } from '@/api/collection.uts'
-	import { descImages } from '@/utils/json.uts'
+	import { descImages, jStr } from '@/utils/json.uts'
 	import { getIssuerNotice, getMarketInfo, getFloorTrend, toggleCollectionFollow, getConsignments, getWantOrders, buyConsignment, pushWant, sellToWant, preLockBatch } from '@/api/market.uts'
 	import { requireLogin, requireRealName } from '@/utils/auth.uts'
 	import { followMarketPurchase, handleOrderResult } from '@/utils/order-actions.uts'
@@ -519,41 +579,74 @@
 		})
 	}
 
-	// 出售给求购：确认价格 → 支付密码 → sellToWant
+	// 出售给求购：确认 → 资产管理密码 → sellToWant → 出售成功弹窗
 	const showPwd = ref(false)
+	const showSellConfirm = ref(false)
+	const showSellSuccess = ref(false)
 	const sellingWant = ref<WantOrder | null>(null)
-	// 求购金额以当前求购记录为准。
+	// 出售成功后的编号（接口返回，空则不显示）
+	const sellResultSerial = ref('')
+	// 出售成功后的收款钱包（接口返回，兜底显示汇付钱包）
+	const sellResultWallet = ref('')
+	// 求购金额（带 ¥）
 	const wantedAmount = computed((): string => {
 		const price = sellingWant.value?.price ?? ''
 		return price != '' ? `¥${price}` : ''
 	})
-	const showSellConfirm = ref(false)
+	// 成交手续费：金额 × 2.5%，保留两位小数
+	const wantedFee = computed((): string => {
+		const p = parseFloat(sellingWant.value?.price ?? '')
+		if (isNaN(p)) return ''
+		return (p * 0.025).toFixed(2)
+	})
+	// 预计到账：金额 − 手续费
+	const wantedNet = computed((): string => {
+		const p = parseFloat(sellingWant.value?.price ?? '')
+		if (isNaN(p)) return ''
+		return (p * 0.975).toFixed(2)
+	})
+	// 收款账户名称（从求购单 walletName 取）
+	const sellWalletName = computed((): string => sellingWant.value?.walletName ?? '')
+	// 收款钱包余额（求购单无余额字段，显示「已开通」）
+	const sellWalletBalance = ref('已开通')
+	// 确认出售弹层里的编号牌：只有单份确认时才有（求购单 displaySerial，接口无则空）
+	const sellSerial = computed((): string => '')
 	let selling = false
-	// 确认出售 → 输入支付密码
+	// 确认出售 → 输入资产管理密码
 	const confirmSell = () => {
 		showSellConfirm.value = false
 		showPwd.value = true
 	}
 	const onSellToWant = (w: WantOrder) => {
 		if (!requireLogin() || !requireRealName()) return
-		// 确认出售弹层（v4 藏品集市与市场-27）
 		sellingWant.value = w
 		showSellConfirm.value = true
 	}
+	// 关闭出售成功弹窗
+	const closeSellSuccess = () => {
+		showSellSuccess.value = false
+	}
+	// 进我的集市出售记录
+	const onViewSellRecord = () => {
+		closeSellSuccess()
+		uni.navigateTo({ url: '/pages/market/sell-record' })
+	}
 
-	// 支付密码输入完成：调用出售接口
+	// 资产管理密码输入完成：调用出售接口
 	const onSellPwd = (pwd: string) => {
 		const w = sellingWant.value
 		if (w == null || selling) return
 		selling = true
 		showPwd.value = false
 		uni.showLoading({ title: '提交中' })
-		sellToWant(w.id, pwd).then(() => {
+		sellToWant(w.id, pwd).then((data: any) => {
 			uni.hideLoading()
-			// 已收到接口提交成功响应，实际结算和记录仍以服务端为准。
 			selling = false
-			const q = 'kind=sell&title=' + encodeURIComponent('出售申请已提交') + '&name=' + encodeURIComponent(info.value?.name ?? '') + '&image=' + encodeURIComponent(info.value?.image ?? '') + '&qty=' + encodeURIComponent('1 份')
-			uni.navigateTo({ url: `/pages/order/result?${q}` })
+			// 从接口返回拿编号和钱包（后端可能未返回，兜底为空）
+			sellResultSerial.value = jStr(data, 'displaySerial')
+			const rw = jStr(data, 'walletName')
+			sellResultWallet.value = rw != '' ? rw : (w.walletName != '' ? w.walletName : '汇付钱包')
+			showSellSuccess.value = true
 			uni.$emit('collection:changed', null)
 			loadWants(true)
 			loadInfo()
@@ -716,19 +809,58 @@
 	.sheet { padding: 16rpx 32rpx 0; border-top-left-radius: 32rpx; border-top-right-radius: 32rpx; background-color: $v4-home-bg; }
 	.sheet-grip { align-self: center; width: 72rpx; height: 8rpx; margin-bottom: 24rpx; border-radius: 4rpx; background-color: $v4-border-strong; }
 	.sheet-head { flex-direction: row; justify-content: space-between; align-items: center; }
-	.sheet-title { font-size: 32rpx; font-weight: 500; color: $v2-text; }
-	.sheet-sub { margin-top: 4rpx; font-size: 24rpx; color: $v2-text-3; }
+	.sheet-title { font-size: 32rpx; line-height: 44rpx; font-weight: 500; color: $v4-text-primary; }
+	.sheet-sub { margin-top: 4rpx; font-size: 24rpx; line-height: 34rpx; color: $v4-text-3; }
 	.sheet-close { width: 44rpx; height: 64rpx; align-items: center; justify-content: center; }
 	.sheet-close-icon { width: 44rpx; height: 44rpx; }
-	.sc-goods { flex-direction: row; align-items: center; margin-top: 24rpx; padding: 28rpx; border-radius: 24rpx; background-color: $v2-card; }
-	.sc-img { width: 112rpx; height: 112rpx; margin-right: 24rpx; border-radius: 16rpx; }
-	.sc-name { flex: 1; font-size: 28rpx; font-weight: 500; color: $v2-text; }
-	.sc-box { margin-top: 24rpx; padding: 16rpx 28rpx; border-radius: 24rpx; background-color: $v2-card; }
-	.sc-row { flex-direction: row; justify-content: space-between; align-items: center; height: 58rpx; }
-	.sc-label { font-size: 24rpx; color: $v2-text-2; }
-	.sc-value { font-size: 24rpx; color: $v2-text; }
-	.sc-strong { font-size: 32rpx; font-weight: 600; color: $v2-text; }
+	/* 确认出售：藏品卡换 v4 变量，加编号牌 / 费用行 / 收款账户 */
+	.sc-goods { flex-direction: row; align-items: center; margin-top: 24rpx; padding: 28rpx; border-radius: 24rpx; background-color: $v4-white; }
+	.sc-img { width: 112rpx; height: 112rpx; margin-right: 24rpx; border-radius: 16rpx; background-color: $v4-img-bg; }
+	.sc-goods-info { flex: 1; }
+	.sc-name { font-size: 28rpx; line-height: 40rpx; font-weight: 500; color: $v4-text-primary; }
+	.sc-serial-row { flex-direction: row; align-items: center; margin-top: 8rpx; }
+	.sc-chain-plate { flex-direction: row; align-items: center; height: 36rpx; padding: 0 12rpx; border-radius: 999rpx; border: 1.5rpx solid $v4-chain-border; background-image: linear-gradient(to right, $v4-chain-start, $v4-chain-end); }
+	.sc-chain-icon { width: 24rpx; height: 24rpx; margin-right: 4rpx; }
+	.sc-chain-no { font-size: 22rpx; line-height: 32rpx; font-weight: 500; color: $v4-gold-deep; white-space: nowrap; }
+	.sc-avail { margin-left: 12rpx; font-size: 24rpx; line-height: 34rpx; color: $v4-text-3; }
+	.sc-box { margin-top: 24rpx; padding: 16rpx 28rpx; border-radius: 24rpx; background-color: $v4-white; }
+	.sc-row { flex-direction: row; justify-content: space-between; align-items: center; height: 60rpx; }
+	.sc-label { font-size: 24rpx; line-height: 34rpx; color: $v4-text-2; }
+	.sc-value { font-size: 24rpx; line-height: 34rpx; color: $v4-text-primary; }
+	.sc-fee { font-size: 24rpx; line-height: 34rpx; color: $v4-text-primary; }
+	.sc-strong { font-size: 32rpx; font-weight: 600; color: $v4-text-primary; }
+	.sc-divider { height: 1rpx; background-color: $v4-border-strong; margin: 8rpx 0; }
+	.sc-total-row { height: 68rpx; }
+	.sc-total-label { font-size: 28rpx; font-weight: 500; color: $v4-text-primary; }
+	.sc-total { font-size: 32rpx; font-weight: 600; color: $v4-text-primary; }
+	/* 收款账户行 */
+	.sc-pay { flex-direction: row; align-items: center; margin-top: 24rpx; padding: 20rpx 24rpx; border-radius: 16rpx; border: 2.4rpx solid $color-limit-dark; background-color: $v4-white; }
+	.sc-pay-icon { width: 64rpx; height: 64rpx; border-radius: 16rpx; background-color: $v4-gold-soft; align-items: center; justify-content: center; }
+	.sc-pay-wallet { width: 36rpx; height: 36rpx; }
+	.sc-pay-info { flex: 1; margin-left: 24rpx; }
+	.sc-pay-name { font-size: 28rpx; line-height: 40rpx; font-weight: 500; color: $v4-text-primary; }
+	.sc-pay-sub { margin-top: 4rpx; font-size: 24rpx; line-height: 34rpx; color: $v4-text-3; }
+	.sc-pay-check { width: 40rpx; height: 40rpx; }
 	.sc-btns { flex-direction: row; margin-top: 32rpx; }
 	.sc-btn-light { margin-right: 24rpx; border-color: $v4-border-strong; }
 	.sc-btn-text { font-size: 32rpx; font-weight: 500; }
+	/* 出售成功弹窗：居中卡片、绿圈对勾、明细 */
+	.ss-panel { width: 640rpx; padding: 48rpx 40rpx 40rpx; background-color: $v4-white; border-radius: 32rpx; align-items: center; }
+	.ss-check-wrap { margin-bottom: 32rpx; align-items: center; }
+	.ss-check-bg { width: 128rpx; height: 128rpx; border-radius: 64rpx; background-color: #ECFDF5; align-items: center; justify-content: center; }
+	.ss-check { font-size: 56rpx; color: #059669; }
+	.ss-title { font-size: 40rpx; line-height: 56rpx; font-weight: 600; color: $v4-text-primary; }
+	.ss-desc { margin-top: 8rpx; font-size: 24rpx; line-height: 34rpx; color: $v4-text-3; text-align: center; }
+	.ss-goods { flex-direction: row; align-items: center; margin-top: 32rpx; padding: 24rpx; border-radius: 16rpx; background-color: $v4-subtle-bg; }
+	.ss-img { width: 96rpx; height: 96rpx; border-radius: 12rpx; background-color: $v4-img-bg; }
+	.ss-goods-mid { flex: 1; margin-left: 20rpx; }
+	.ss-goods-name { font-size: 28rpx; line-height: 40rpx; font-weight: 500; color: $v4-text-primary; }
+	.ss-chain { margin-top: 8rpx; }
+	.ss-goods-right { align-items: flex-end; }
+	.ss-goods-price { font-size: 28rpx; line-height: 40rpx; font-weight: 600; color: $v4-text-primary; }
+	.ss-done { margin-top: 4rpx; font-size: 22rpx; line-height: 32rpx; color: #059669; }
+	.ss-box { margin-top: 24rpx; padding: 16rpx 0; border-radius: 0; }
+	.ss-net-label { font-size: 28rpx; font-weight: 500; color: $v4-text-primary; }
+	.ss-net { font-size: 32rpx; font-weight: 600; color: #E04545; }
+	.ss-btns { margin-top: 40rpx; }
 </style>

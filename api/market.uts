@@ -296,10 +296,11 @@ export async function pushWant(collectionId: string, price: string, num: number)
 	return await post('/api/controller/pushToBuy', { collectionId: collectionId, price: price, num: num } as UTSJSONObject)
 }
 
-// 出售给求购单：wantId 求购单 ID，需要支付密码（后端自动选一份持有中的藏品，TODO 确认是否需要传藏品编号）
-export async function sellToWant(wantId: string, payPassword: string): Promise<void> {
-	if (MOCK_MARKET) { await delay<boolean>(true, 400); return }
-	await post('/api/market/sellColl', { id: wantId, payPassword: payPassword } as UTSJSONObject)
+// 出售给求购单：wantId 求购单 ID，需要支付密码（后端自动选一份持有中的藏品）
+// 返回 any：后端可能携带 displaySerial / walletName 等成交信息，调用方按需取值
+export async function sellToWant(wantId: string, payPassword: string): Promise<any> {
+	if (MOCK_MARKET) { await delay<boolean>(true, 400); return null }
+	return await post('/api/market/sellColl', { id: wantId, payPassword: payPassword } as UTSJSONObject)
 }
 
 // 后端求购记录 → MyWant
