@@ -469,3 +469,32 @@
 
 - 一键登录手机号 24px（原 28px）、#111827；按钮 / 链接 / 协议颜色换 v4 变量（auth-layout 去掉写死色值）。
 - form-row（全站表单行）：底线 1px #E5E7EB、输入 16px Medium、占位 14px #9CA3AF（改用 placeholder-class）、右侧文字 #999。
+
+## 2026-11-21 集市求购流程 + 集市列表 / 宫格 + 批量订单 UI 细化（按 v4-png 全集图逐稿对齐）
+
+**发布求购弹层（X_WANTED_FORM）** `components/want-sheet`
+- 藏品卡说明行改为「当前地板价 ¥xxx · 最高求购 ¥xxx」；数量标题右侧加「当前 N 件在售」；加减按钮改为线条图形（减号横线 / 加号十字）；
+  新增支付方式卡（汇付钱包，选中黑框）；说明行加 ⓘ 图标；换 v4 变量；去掉废弃的 totalText 计算属性。
+- detail.uvue：`:top-want` 改为传 `maxWant`（从已加载求购列表取最高价）；`:on-sale` 传寄售数量。
+
+**确认出售 / 资产管理密码 / 出售成功（X_WANTED_SELL 系列）** `pages/market/detail`
+- 确认出售弹层：藏品卡加 ChainPlate 编号行 + 可用状态；加成交费用（2.5%）/ 预计到账行分隔线；加收款账户行（汇付钱包黑框选中）；换 v4 变量。
+- pay-password：新增 `payAccount` / `goodsSerial` prop；payAccount 非空时切换资产管理密码模式（文字信息行代替藏品图卡）；忘记密码按模式跳不同页。
+- 出售成功改为内联弹窗（原跳 result 页）：绿圈对勾、藏品行、成交明细、实际到账朱砂红、查看出售记录 / 完成按钮。
+- sellToWant 返回 any，拿 displaySerial / walletName 填充成功弹窗；wantedFee / wantedNet computed 计算 2.5% 手续费和到账金额。
+
+**求购出售处理记录（X_ORDER_WANTED_SELL）** `pages/market/sell-record`
+- 背景改暖米 #FAFAF9；卡片白底圆角 24rpx；ChainPlate 编号牌金边渐变；底部按钮换 v4 样式；
+- 出售成功弹窗「查看出售记录」携带 name / image / serial / amount / account 参数跳转。
+
+**集市列表 / 宫格（H15 / H16）** `pages/market/index`
+- 宫格地板价颜色改金色（$v4-gold）；列表加「即将退市」橙色提示（#F97316，替代限量标签）。
+- MarketGoods 新增 `delistSoon` 字段，接口映射 delistSoon / isDelistSoon / willDelist。
+
+**二级批量购买订单（X_ORDER_BATCH）** `pages/order/batch`
+- CSS 全部换 v4 变量：暖米底、浅金光晕、卡片白底、按钮 / 标签颜色对齐。
+
+**待测**
+- 确认出售 → 资产管理密码 → 出售成功 → 查看出售记录 完整流程。
+- 发布求购后 → 显示「当前 N 件在售」和「最高求购 ¥xxx」是否正确。
+- 即将退市橙色提示（需后端返回 delistSoon 字段才能触发）。
