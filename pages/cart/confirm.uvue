@@ -1,7 +1,14 @@
 <template>
 	<!-- 购物车结算确认：实物、数字和混合订单沿用现有数据及提交路径。 -->
 	<view class="page">
-		<page-nav :title="mixed ? '核对所选商品' : (digital.length > 0 ? '订单确认' : '实物订单确认')" :paper="true" />
+		<view v-if="digitalSheet" class="sheet-head" :style="{ paddingTop: safeTop + 'px' }">
+			<view class="grip" />
+			<view class="sheet-title-row">
+				<text class="sheet-title">确认数字订单</text>
+				<view class="sheet-close" @click="closeGroup"><image class="close-icon" src="/static/images/market/h04-close.svg" mode="aspectFit" /></view>
+			</view>
+		</view>
+		<page-nav v-else :title="mixed ? '核对所选商品' : (digital.length > 0 ? '订单确认' : '实物订单确认')" :paper="true" />
 		<scroll-view class="scroll" direction="vertical">
 			<list-status v-if="cartState != 'done'" :status="cartState" empty-text="没有已选商品，请返回购物车选择" @retry="load" />
 			<view v-if="mixed" class="warn">
@@ -19,7 +26,7 @@
 			</view>
 
 			<!-- 分组（混合时）/ 单组 -->
-			<view v-for="grp in groups" :key="grp.key" :class="mixed ? 'card group-card' : 'card'">
+			<view v-for="grp in groups" :key="grp.key" :class="mixed ? 'card group-card' : (digitalSheet ? 'card sheet-first' : 'card')">
 				<view v-if="mixed" class="grp-head">
 					<text :class="grp.key == 'digital' ? 'grp-tag grp-tag-digital' : 'grp-tag'">{{ grp.key == 'digital' ? '数字' : '实物' }}</text>
 					<text class="grp-title">{{ grp.key == 'digital' ? '数字商品 · 默认寄存' : '实物商品 · 需选择地址' }}</text>
@@ -41,7 +48,7 @@
 					<view class="row"><text class="label">配送方式</text><text class="value">{{ grp.key == 'digital' ? '数字寄存' : '快递寄送' }}</text></view>
 					<view v-if="grp.items.length == 1" class="row"><text class="label">商品单价</text><text class="value">{{ unitPrice(grp.items[0]) }}</text></view>
 					<view class="row"><text class="label">购买数量</text><text class="value">{{ totalQty }} {{ grp.key == 'digital' ? '份' : '件' }}</text></view>
-					<view class="row" @click="chooseCoupon">
+					<view v-if="!digitalSheet" class="row" @click="chooseCoupon">
 						<text class="label">优惠券</text>
 						<view class="coupon-value"><text class="value value-gray">{{ couponLabel }}</text><image class="arrow" src="/static/images/goods/checkout-chevron.svg" mode="aspectFit" /></view>
 					</view>
@@ -93,14 +100,16 @@
 	import { handleShopOrderResult, pickCoupon } from '@/utils/shop.uts'
 	import { authState } from '@/utils/auth.uts'
 	import { errorMessage } from '@/utils/validate.uts'
-	import { SAFE_BOTTOM } from '@/utils/device.uts'
+	import { SAFE_BOTTOM, statusBarTop } from '@/utils/device.uts'
 
 	// 分组：digital 数字商品 / physical 实物商品
 	type CartGroup = { key: string, items: CartItem[] }
 
 	// 底部操作栏安全区留白（px）
 	const bottomPad = SAFE_BOTTOM
-	let selectedGroup = ''
+	const selectedGroup = ref('')
+	const digitalSheet = computed((): boolean => selectedGroup.value == 'digital')
+	const safeTop = statusBarTop()
 	const items = ref<CartItem[]>([])
 	const cartState = ref('loading')
 	const addrLabel = ref('')
@@ -136,7 +145,7 @@
 		return t.toFixed(2)
 	}
 	const totalText = computed((): string => groupTotal(items.value))
-	const couponAmount = computed((): string => mixed.value ? '' : totalText.value)
+	const couponAmount = computed((): string => mixed.value || digitalSheet.value ? '' : totalText.value)
 	let couponRequest = 0
 	// 金额变化后核对可用券，过期请求不覆盖新金额的结果。
 	watch(couponAmount, (amount) => {
@@ -156,6 +165,9 @@
 
 	// 从混合购物车按交付类型进入独立的确认页。
 	function openGroup(key: string) { uni.navigateTo({ url: `/pages/cart/confirm?group=${key}` }) }
+
+	// 关闭数字订单确认页，返回选择分组的购物车。
+	function closeGroup() { uni.navigateBack({}) }
 
 	// 选地址
 	let choosingAddress = false
@@ -201,7 +213,7 @@
 		cartState.value = 'loading'
 		try {
 			const list = await getCart()
-			items.value = list.filter((c: CartItem): boolean => c.checked && (selectedGroup == '' || (c.spec == '3D' ? 'digital' : 'physical') == selectedGroup))
+			items.value = list.filter((c: CartItem): boolean => c.checked && (selectedGroup.value == '' || (c.spec == '3D' ? 'digital' : 'physical') == selectedGroup.value))
 			cartState.value = items.value.length > 0 ? 'done' : 'empty'
 		} catch (e) {
 			cartState.value = 'error'
@@ -223,7 +235,7 @@
 
 	onLoad((options: OnLoadOptions) => {
 		const group = options['group'] ?? ''
-		if (group == 'digital' || group == 'physical') selectedGroup = group
+		if (group == 'digital' || group == 'physical') selectedGroup.value = group
 		load()
 		uni.$on('address:selected', addressSelected)
 	})
@@ -233,6 +245,12 @@
 <style lang="scss">
 	.page { flex: 1; background-color: $v4-page-bg-warm; }
 	.scroll { flex: 1; }
+	.sheet-head { background-color: $v4-page-bg-warm; }
+	.grip { align-self: center; width: 72rpx; height: 8rpx; margin-top: 16rpx; border-radius: 2px; background-color: $v4-border-strong; }
+	.sheet-title-row { height: 80rpx; margin: 0 32rpx; flex-direction: row; align-items: center; justify-content: space-between; }
+	.sheet-title { font-size: 32rpx; font-weight: 600; color: $v4-text-primary; }
+	.sheet-close { width: 48rpx; height: 64rpx; align-items: center; justify-content: center; }
+	.close-icon { width: 44rpx; height: 44rpx; }
 	.scroll-pad { height: 40rpx; }
 	.fill { flex: 1; }
 	.warn { flex-direction: row; align-items: center; margin: 12rpx 32rpx 0; padding: 18rpx 24rpx; border-radius: 8px; background-color: $v4-gold-soft; }
@@ -246,6 +264,7 @@
 	.addr-text { font-size: 24rpx; line-height: 34rpx; color: $v4-text-2; }
 	.addr-empty { color: $v4-text-3; }
 	.arrow { width: 28rpx; height: 28rpx; flex-shrink: 0; }
+	.sheet-first { margin-top: 0; }
 	.group-card { padding-top: 32rpx; padding-bottom: 32rpx; }
 	.grp-head { flex-direction: row; align-items: center; margin-bottom: 32rpx; }
 	.grp-tag { padding: 4rpx 12rpx; border-radius: 4px; background-color: $v4-gold-soft; font-size: 20rpx; color: $v4-gold-deep; }
