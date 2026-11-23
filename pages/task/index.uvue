@@ -64,7 +64,7 @@
 					<view class="task-name-row">
 						<text class="task-name">{{ t.name }}</text>
 						<view v-if="t.reward > 0" :class="rewardChipClass(t)">
-							<image v-if="rewardKind(t) == 'points'" class="chip-glyph" src="/static/images/task/sparkle.svg" mode="aspectFit" />
+							<image class="chip-glyph" :src="rewardIcon(t)" mode="aspectFit" />
 							<text :class="rewardTextClass(t)">{{ rewardLabel(t) }}</text>
 						</view>
 					</view>
@@ -83,7 +83,7 @@
 <script setup lang="uts">
 	import { SignDay, SignInfo, TaskItem } from '@/types/index.uts'
 	import { getSignInfo, doSign, getTasks, claimTask } from '@/api/task.uts'
-	import { taskIcon } from '@/utils/task-icons.uts'
+	import { taskIcon, rewardKind, rewardLabel, rewardIcon } from '@/utils/task-icons.uts'
 	import { toast, errorMessage } from '@/utils/validate.uts'
 
 	const info = ref<SignInfo | null>(null)
@@ -151,13 +151,6 @@
 		}
 	}
 
-	// 判断任务奖励类型（积分 / 藏品 / 卡券），匹配三态胶囊样式
-	const rewardKind = (t: TaskItem): string => {
-		const txt = `${t.name}${t.desc}`
-		if (txt.includes('藏品')) return 'collection'
-		if (txt.includes('卡券') || txt.includes('优惠券')) return 'coupon'
-		return 'points'
-	}
 	// 奖励胶囊容器样式
 	const rewardChipClass = (t: TaskItem): string => {
 		const k = rewardKind(t)
@@ -172,20 +165,13 @@
 		if (k == 'coupon') return 'chip-text chip-text-coupon'
 		return 'chip-text'
 	}
-	// 奖励胶囊文案
-	const rewardLabel = (t: TaskItem): string => {
-		const k = rewardKind(t)
-		if (k == 'collection') return `藏品 ×${t.reward}`
-		if (k == 'coupon') return `卡券 ×${t.reward}`
-		return `${t.reward} 积分`
-	}
 
 	// 任务按钮：可领取 → 领取奖励；未完成 → 去完成（tab 页用 switchTab）
 	const onTask = (t: TaskItem) => {
 		if (t.status == 2) return
 		if (t.status == 1) {
 			claimTask(t.id).then(() => {
-				toast(`领取成功，积分 +${t.reward}`)
+				toast(t.reward > 0 ? `领取成功，${rewardLabel(t)}` : '领取成功')
 				load()
 			}).catch((e) => {
 				const msg = errorMessage(e)

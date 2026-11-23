@@ -69,6 +69,8 @@ function toTask(item: any): TaskItem {
 		id: jStr(o, 'id'),
 		name: jStrAny(o, ['name', 'title']),
 		desc: jStrAny(o, ['desc', 'description']),
+		rewardType: jStr(o, 'rewardType'),
+		muted: jBoolAny(o, ['muted']),
 		reward: jNumAny(o, ['reward', 'points'], 0),
 		progress: jNumAny(o, ['progress', 'finishCount'], 0),
 		target: jNumAny(o, ['target', 'totalCount'], 1),

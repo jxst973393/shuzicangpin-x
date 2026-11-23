@@ -906,6 +906,8 @@ export type ShipOrder = {
 
 // 任务中心任务（GET /api/task/list，后端待补）
 export type TaskItem = {
+	rewardType?: string // 旧任务默认按积分展示
+	muted?: boolean // 后端明确标记的弱化状态
 	id: string
 	name: string
 	desc: string
