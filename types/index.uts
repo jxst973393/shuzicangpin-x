@@ -949,6 +949,7 @@ export type ShopOrder = {
 
 // 文脉积分明细
 export type PointRecord = {
+	detail?: string // 后端提供的业务备注
 	id: string
 	title: string
 	amount: number // 正数收入 / 负数支出

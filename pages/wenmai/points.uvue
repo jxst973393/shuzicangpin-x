@@ -2,7 +2,7 @@
 	<!-- 文脉积分记录（design/figma/v4 我的-35）：深色积分卡（当前账户、积分、获取更多 / 规则说明 / 前往文脉专区）+ 全部 / 获取 / 消耗 Tab + 收支明细
 	     数据：余额 / 明细走现有代币接口 getUserTokenList、getUserTokenLog（见 api/shop.uts）；获取 / 消耗在前端按正负筛选
 	     入口：文脉专区「积分记录」、我的「文脉」、兑换完成页 -->
-	<view class="page">
+	<view class="page" :style="{ minHeight: windowHeight + 'px' }">
 		<page-nav title="文脉积分记录" :paper="true" />
 		<view class="head">
 			<text class="head-label">{{ nickname != '' ? `当前账户 · ${nickname}` : '当前账户' }}</text>
@@ -27,7 +27,8 @@
 				</view>
 				<text :class="r.amount >= 0 ? 'row-amount row-in' : 'row-amount'">{{ r.amount >= 0 ? `+${r.amount}` : `${r.amount}` }}</text>
 			</view>
-			<list-status :status="visibleListStatus" :empty-text="emptyText" @retry="load(false)" />
+			<text v-if="listStatus == 'more'" class="more" @click="load(false)">加载更多</text>
+			<list-status v-else-if="visibleListStatus != 'noMore'" :status="visibleListStatus" :empty-text="emptyText" @retry="load(false)" />
 		</view>
 		<notice-dialog :show="ruleVisible" title="相关说明" :sections="RULE_SECTIONS" button-text="关闭" @close="ruleVisible = false" />
 	</view>
@@ -43,11 +44,15 @@
 	const ruleVisible = ref(false)
 	// 规则说明分段
 	const RULE_SECTIONS: NoticeSection[] = [{ title: '获取方式', text: '每日签到、完成任务、藏馆收益可获得文脉积分。' }, { title: '使用说明', text: '文脉积分可在文脉专区兑换数字藏品和实物好物，具体规则以平台公告为准。' }]
+	// 屏幕旋转后仍让短列表的背景覆盖可见区域。
+	const windowHeight = ref(uni.getWindowInfo().windowHeight)
+	onResize(() => { windowHeight.value = uni.getWindowInfo().windowHeight })
 	const PAGE_SIZE = 20
 	const points = ref<number | null>(null)
 	const list = ref<PointRecord[]>([])
 	const listStatus = ref('more')
 	let page = 1
+	let loadVersion = 0
 
 	// 获取规则（文案待运营提供）
 	function showWenmaiRule() {
@@ -67,13 +72,10 @@
 	const emptyText = computed((): string => tab.value == 'in' ? '暂无积分获取记录' : (tab.value == 'out' ? '暂无积分消耗记录' : '暂无积分记录'))
 	// 明细行副标题：来源 · 时间
 	const subtitleOf = (r: PointRecord): string => {
-		let src = r.amount >= 0 ? '积分获取' : '积分消耗'
-		if (r.title.includes('签到')) src = '每日签到'
-		else if (r.title.includes('任务')) src = '任务奖励'
-		else if (r.title.includes('藏馆') || r.title.includes('展台')) src = '藏馆收益'
-		else if (r.title.includes('邀请')) src = '邀请奖励'
-		else if (r.title.includes('兑换')) src = '文脉兑换'
-		return r.time != '' ? `${src} · ${r.time}` : src
+		const detail = r.detail ?? ''
+		const time = r.time.replace('T', ' ')
+		const stamp = /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}/.test(time) ? time.substring(5, 16) : time
+		return detail != '' && stamp != '' ? `${detail} · ${stamp}` : detail + stamp
 	}
 
 	// 当前账户昵称、积分千分位
@@ -87,20 +89,27 @@
 	async function load(reset: boolean): Promise<void> {
 		const s = listStatus.value
 		if (!reset && (s == 'loading' || s == 'noMore' || s == 'empty')) return
+		if (reset) loadVersion++
+		const version = loadVersion
+		listStatus.value = 'loading'
 		if (reset) {
 			page = 1
 			points.value = null
-			try { points.value = await getWenmaiPoints() } catch (e) {}
+			try {
+				const balance = await getWenmaiPoints()
+				if (version == loadVersion) points.value = balance
+			} catch (e) {}
+			if (version != loadVersion) return
 		}
-		listStatus.value = 'loading'
 		try {
 			const res: PageResult<PointRecord> = await getPointRecords(page, PAGE_SIZE)
+			if (version != loadVersion) return
 			list.value = reset ? res.list : list.value.concat(res.list)
 			page++
 			if (list.value.length == 0) listStatus.value = 'empty'
 			else listStatus.value = (list.value.length >= res.total || res.list.length == 0) ? 'noMore' : 'more'
 		} catch (e) {
-			listStatus.value = 'error'
+			if (version == loadVersion) listStatus.value = 'error'
 		}
 	}
 
@@ -113,7 +122,7 @@
 
 <style lang="scss">
 	.page { background-color: $v4-page-bg-warm; padding-bottom: 40rpx; }
-	.head { margin: 8rpx 32rpx 0; padding: 32rpx 36rpx; border-radius: 24rpx; background-image: linear-gradient(to right, $v4-ink-dark, $v4-brown-mid); }
+	.head { margin: 8rpx 32rpx 0; padding: 32rpx 36rpx 38rpx; border-radius: 12px; background-image: linear-gradient(to right, $v4-ink-dark, $v4-brown-mid); }
 	.head-label { font-size: 24rpx; line-height: 34rpx; color: $v4-text-placeholder; }
 	.head-line { flex-direction: row; align-items: flex-end; margin-top: 8rpx; }
 	.head-value { font-size: 64rpx; line-height: 76rpx; font-weight: 600; color: $v4-gold-badge; }
@@ -126,12 +135,13 @@
 	.tab-text-on { color: $v4-text-primary; font-weight: 500; }
 	.tab-line { margin-top: 10rpx; width: 36rpx; height: 5rpx; border-radius: 4rpx; }
 	.tab-line-on { background-color: $v4-text-primary; }
-	.card { margin: 24rpx 32rpx 0; padding: 8rpx 28rpx; border-radius: 24rpx; background-color: $v4-white; }
+	.card { margin: 24rpx 32rpx 0; padding: 8rpx 28rpx; border-radius: 12px; background-color: $v4-white; }
 	.row { flex-direction: row; align-items: center; padding: 24rpx 0; }
 	.row-separated { border-bottom: 2rpx solid $v4-divider-light; }
 	.row-info { flex: 1; margin-right: 20rpx; }
 	.row-title { font-size: 28rpx; line-height: 40rpx; font-weight: 500; color: $v4-text-primary; }
 	.row-time { margin-top: 4rpx; font-size: 24rpx; line-height: 34rpx; color: $v4-text-3; }
 	.row-amount { font-size: 32rpx; line-height: 44rpx; font-weight: 600; color: $v4-text-primary; }
+	.more { padding: 24rpx; text-align: center; font-size: 24rpx; color: $v4-text-3; }
 	.row-in { color: $v4-gold; }
 </style>

@@ -663,7 +663,9 @@ export async function getPointRecords(page: number, pageSize: number): Promise<P
 		let amount = jNumAny(o, ['changeAmount', 'amount', 'num'], 0)
 		// type 2 为减少：金额统一转成负数
 		if (jNumAny(o, ['type'], 1) == 2 && amount > 0) amount = -amount
-		return { id: jStr(o, 'id'), title: jStrAny(o, ['remark', 'bizName', 'title', 'description'], '积分变动'), amount: amount, time: jStr(o, 'createTime') } as PointRecord
+		const title = jStrAny(o, ['bizName', 'title', 'remark', 'description'], '积分变动')
+		const detail = jStrAny(o, ['remark', 'description'])
+		return { id: jStr(o, 'id'), title: title, detail: detail != title ? detail : '', amount: amount, time: jStr(o, 'createTime') } as PointRecord
 	})
 	return fillPage<PointRecord>({ list: list, total: raw.total, page: page, pageSize: pageSize } as PageResult<PointRecord>, demo)
 }
