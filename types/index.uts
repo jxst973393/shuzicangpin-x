@@ -739,6 +739,9 @@ export type AftersaleInfo = {
 
 // 消息会话分类（消息中心首页一行）
 export type MessageCategory = {
+	level?: number // 私信用户等级
+	verified?: boolean // 私信用户认证状态
+	targetUserId?: string // 私信对方用户 ID
 	type: string // platform 平台消息 / activity 活动通知 / subscribe 订阅消息 / group 群聊 / user 私信
 	title: string
 	icon: string
@@ -774,6 +777,7 @@ export type MemberLevel = {
 
 // 私信消息（后端暂无，见 api/message.uts）
 export type ChatMessage = {
+	verified?: boolean // 发送者认证状态
 	id: string
 	fromMe: boolean // 是否我发出的
 	content: string

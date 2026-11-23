@@ -30,6 +30,9 @@ function toCategory(item: any): MessageCategory {
 	const type = jStr(o, 'type')
 	return {
 		type: type,
+		level: jNumAny(o, ['userLevel', 'level'], 0),
+		verified: jBoolAny(o, ['verified', 'isVerified'], false),
+		targetUserId: jStrAny(o, ['targetUserId', 'userId']),
 		title: jStrAny(o, ['title', 'name']),
 		icon: jStrAny(o, ['icon', 'avatar'], iconOf(type)),
 		lastContent: jStrAny(o, ['lastContent', 'content']),
@@ -119,7 +122,8 @@ function toChat(item: any, myId: string): ChatMessage {
 	const o = asObj(item)
 	return {
 		id: jStr(o, 'id'),
-		fromMe: jStrAny(o, ['fromUserId', 'senderId']) == myId,
+		verified: jBoolAny(o, ['verified', 'isVerified'], false),
+		fromMe: myId != '' && jStrAny(o, ['fromUserId', 'senderId']) == myId,
 		content: jStr(o, 'content'),
 		time: jStrAny(o, ['createTime', 'time']).substring(0, 16),
 		cardTitle: jStrAny(o, ['cardTitle', 'collectionName', 'goodsName']),

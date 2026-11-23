@@ -2,7 +2,7 @@
 	<!-- 消息（design/figma/v4 消息-01）：上方白卡片 平台消息 / 活动通知 / 订阅消息（浅金圆形图标 + 标题 + 时间 + 最后一条 + 红色未读数，活动通知类用红点）；
 	     「私信与群聊」分组 + 白卡片（群聊 / 私信，头像 + 名称 + 时间 + 最后一条 + 未读数）
 	     数据见 api/message.uts（MOCK_MESSAGE 切换）；入口：各一级页面右上角铃铛（utils/drawer.uts openMessages） -->
-	<view class="page">
+	<view class="page" :style="{ minHeight: windowHeight + 'px' }">
 		<page-nav title="消息" :paper="true" />
 		<view v-if="systemList.length > 0" class="card">
 			<view v-for="(c, i) in systemList" :key="c.type" :class="i + 1 < systemList.length ? 'row row-divider' : 'row'" @click="open(c)">
@@ -31,12 +31,12 @@
 				</view>
 				<view v-else class="avatar-wrap">
 					<image class="avatar" :src="c.icon != '' && c.icon != '/static/images/message/icon-user.png' ? c.icon : '/static/images/common/avatar-default.png'" mode="aspectFill" />
-					<image v-if="c.type != 'group'" class="avatar-v" src="/static/images/community/c03-verified.svg" mode="aspectFit" />
+					<image v-if="c.verified == true" class="avatar-v" src="/static/images/community/c03-verified.svg" mode="aspectFit" />
 				</view>
 				<view class="info">
 					<view class="line">
 						<text class="title">{{ c.title }}</text>
-						<text v-if="c.type != 'group'" class="lv-tag">LV</text>
+						<text v-if="c.type != 'group' && (c.level ?? 0) > 0" class="lv-tag">LV{{ c.level }}</text>
 						<text v-if="c.lastTime != ''" class="time">{{ c.lastTime }}</text>
 					</view>
 					<view class="line">
@@ -54,6 +54,9 @@
 	import { MessageCategory } from '@/types/index.uts'
 	import { getMessageCategories } from '@/api/message.uts'
 
+	const windowHeight = ref(uni.getWindowInfo().windowHeight)
+	// 会话较少时也将背景铺到安全区。
+	onResize(() => { windowHeight.value = uni.getWindowInfo().windowHeight })
 	const categories = ref<MessageCategory[]>([])
 	const status = ref('loading')
 
@@ -74,6 +77,12 @@
 
 	// 进入分类消息列表
 	const open = (c: MessageCategory) => {
+		const id = c.targetUserId ?? ''
+		if (c.type == 'user' && id != '') {
+			const avatar = c.icon == '/static/images/message/icon-user.png' ? '' : c.icon
+			uni.navigateTo({ url: `/pages/message/chat?userId=${encodeURIComponent(id)}&name=${encodeURIComponent(c.title)}&avatar=${encodeURIComponent(avatar)}` })
+			return
+		}
 		uni.navigateTo({ url: `/pages/message/list?type=${c.type}&title=${encodeURIComponent(c.title)}` })
 	}
 
@@ -84,9 +93,9 @@
 
 <style lang="scss">
 	.page { background-color: $v4-page-bg-warm; }
-	.card { margin: 16rpx 24rpx 0; padding: 8rpx 28rpx; border-radius: 24rpx; background-color: $v4-white; box-shadow: $v4-card-shadow; }
+	.card { margin: 16rpx 32rpx 0; padding: 8rpx 32rpx; border-radius: 12px; background-color: $v4-white; box-shadow: $v4-card-shadow; }
 	.group { margin: 32rpx 40rpx 8rpx; font-size: 24rpx; line-height: 34rpx; color: $v4-text-2; }
-	.row { flex-direction: row; align-items: center; height: 136rpx; }
+	.row { flex-direction: row; align-items: center; height: 138rpx; }
 	.row-divider { border-bottom: 2rpx solid $v4-divider-light; }
 	.icon-wrap { width: 88rpx; height: 88rpx; border-radius: 44rpx; background-color: $v4-gold-soft; align-items: center; justify-content: center; }
 	.icon-activity { background-color: $v4-danger-soft; }
@@ -101,7 +110,7 @@
 	.lv-tag { margin-left: 12rpx; padding: 2rpx 10rpx; border-radius: 8rpx; background-color: $v4-gold-soft; font-size: 20rpx; font-weight: 500; color: $v4-gold-deep; }
 	.time { margin-left: 8rpx; font-size: 24rpx; color: $v4-text-muted; }
 	.content { flex: 1; font-size: 24rpx; color: $v4-text-2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-	.badge { margin-left: 16rpx; min-width: 36rpx; height: 32rpx; padding: 0 10rpx; border-radius: 16rpx; background-color: $v4-danger; align-items: center; justify-content: center; }
+	.badge { margin-left: 16rpx; min-width: 36rpx; height: 32rpx; padding: 0 3rpx; border-radius: 16rpx; background-color: $v4-danger; align-items: center; justify-content: center; }
 	.badge-text { font-size: 20rpx; color: $v4-white; }
 	.dot { margin-left: 16rpx; width: 16rpx; height: 16rpx; }
 </style>

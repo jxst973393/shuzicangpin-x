@@ -124,6 +124,16 @@
 
 [通用密码输入-01、02 对照图](UI核对/v4-通用支付密码.jpg)按原稿的面板区域裁切。左列为 v4，中列为修改前，右列为修改后。375 点宽模拟器从实物待付款订单详情展示键盘，分别使用空密码和三位样例。已核对六格位置、当前格描边、金额宽度、关闭和钱包图标、键盘分隔线与安全区底色。采样确认当前格底色为 #F9F7F4，普通格为 #F3F3F5。优惠、返积分和支付账户使用样例文字以匹配稿内状态；真实订单的优惠与返积分明细仍待接口核实。本轮核对范围为面板本身。
 
+### 消息与私信
+
+| v4 设计图与运行图 | 核对内容 |
+|---|---|
+| [消息-01](UI核对/v4-消息-01.jpg) | 修正分类卡片边距、未读数和内容不足一屏时的背景。私信行使用回执中的等级和认证状态。 |
+| [消息-02](UI核对/v4-消息-02.jpg) | 校正文本气泡、发送键、藏品卡片宽高和价格颜色，卡片与上一条消息对齐。 |
+| [消息-03](UI核对/v4-消息-03.jpg) | 展开后显示「照片」，短会话最后一条贴近输入栏，展开按钮变为浅金底。 |
+
+三张运行图均为 375 点宽 iOS 模拟器，本地响应提供会话、文字与卡片。样例头像、封面与系统状态栏随环境变化。私信接口和照片发送仍待后端联调。
+
 历史代码基线为 main 的 ca6f734，默认 dev。核对 13 个导出包的同名最新稿，排除两张备选首页及一张透明素材。每张设计稿的原文件已与上轮提取件按 SHA-256 比对。
 
 ## 历史对照记录
@@ -336,9 +346,9 @@
 | X_UTIL_ENTITLEMENT_PROGRESS｜权益兑换记录 | [result](../pages/order/result.uvue) | 待同状态截图复核 |
 | X_UTIL_NFC｜NFC验真 | [nfc](../pages/exchange/nfc.uvue) | 待同状态截图复核 |
 | X_UTIL_CUSTODY_ORDER｜寄回托管订单 | [custody](../pages/exchange/custody.uvue) | 待同状态截图复核 |
-| H11｜消息 | [index](../pages/message/index.uvue) | 待同状态截图复核 |
-| X_MESSAGES_CHAT｜私信 | [chat](../pages/message/chat.uvue) | 待同状态截图复核 |
-| X_MESSAGES_CHAT_MORE｜私信 · 更多功能 | [chat](../pages/message/chat.uvue) | 待同状态截图复核 |
+| H11｜消息 | [index](../pages/message/index.uvue) | [已复拍](UI核对/v4-消息-01.jpg) |
+| X_MESSAGES_CHAT｜私信 | [chat](../pages/message/chat.uvue) | [已复拍](UI核对/v4-消息-02.jpg) |
+| X_MESSAGES_CHAT_MORE｜私信 · 更多功能 | [chat](../pages/message/chat.uvue) | [已复拍](UI核对/v4-消息-03.jpg) |
 | X_UTIL_INFO｜操作说明 | [notice-dialog](../components/notice-dialog/notice-dialog.uvue) | 已复拍，见设置与通用弹窗对照 |
 | X_CONTEXT_INFO｜相关说明 | [notice-dialog](../components/notice-dialog/notice-dialog.uvue) | 已复拍，见设置与通用弹窗对照 |
 | X_ACTION_FEEDBACK｜操作提示 | [notice-dialog](../components/notice-dialog/notice-dialog.uvue) | 已复拍，见设置与通用弹窗对照 |

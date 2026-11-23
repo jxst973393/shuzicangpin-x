@@ -4,53 +4,51 @@
 	     参数 userId、name、avatar（可选）；入口：他人主页「私信」 -->
 	<view class="page">
 		<page-nav :title="name != '' ? name : '私信'" :paper="true" />
-		<scroll-view class="list" direction="vertical" :scroll-into-view="bottomId" :style="{ bottom: (bottomPad + rpx(98)) + 'px', top: (navHeight + rpx(12)) + 'px' }">
+		<scroll-view class="list" direction="vertical" :scroll-into-view="bottomId" :style="{ bottom: barHeight + 'px', top: navHeight + 'px' }">
 			<text v-if="status == 'loading'" class="state">加载中…</text>
 			<text v-else-if="status == 'unavailable'" class="state">私信暂未开放</text>
 			<text v-else-if="status == 'error'" class="state" @click="load">加载失败，点击重试</text>
 			<text v-else-if="list.length == 0" class="state">还没有聊天记录，打个招呼吧</text>
-			<text v-if="list.length > 0 && list[0].time != ''" class="day">{{ list[0].time }}</text>
-			<view v-for="m in list" :key="m.id" :class="m.fromMe ? 'row row-me' : 'row'">
-				<view v-if="!m.fromMe" class="avatar-wrap avatar-them">
-					<image class="avatar" :src="otherAvatar" mode="aspectFill" />
-					<image class="avatar-v" src="/static/images/community/c03-verified.svg" mode="aspectFit" />
-				</view>
-				<view v-if="(m.cardTitle ?? '') != ''" class="card-bubble" @click="openCard(m)">
-					<image v-if="(m.cardImage ?? '') != ''" class="card-cover" :src="m.cardImage ?? ''" mode="aspectFill" />
-					<view class="card-info">
-						<text class="card-title">{{ m.cardTitle }}</text>
-						<view v-if="(m.cardSerial ?? '') != ''" class="card-serial">
-							<image class="card-chain" src="/static/images/market/h04-chain.svg" mode="aspectFit" />
-							<text class="card-serial-text">{{ m.cardSerial }}</text>
+			<view :class="showMore ? 'history history-end' : 'history'" :style="{ minHeight: (showMore ? historyHeight : 0) + 'px' }">
+				<text v-if="list.length > 0 && list[0].time != ''" class="day">{{ list[0].time }}</text>
+				<view v-for="m in list" :key="m.id" :class="(m.cardTitle ?? '') != '' ? (m.fromMe ? 'row card-me' : 'row card-other') : (m.fromMe ? 'row row-me' : 'row')">
+					<view v-if="!m.fromMe && (m.cardTitle ?? '') == ''" class="avatar-wrap avatar-them">
+						<image class="avatar" :src="otherAvatar" mode="aspectFill" />
+						<image v-if="m.verified == true" class="avatar-v" src="/static/images/community/c03-verified.svg" mode="aspectFit" />
+					</view>
+					<view v-if="(m.cardTitle ?? '') != ''" class="card-bubble" @click="openCard(m)">
+						<image v-if="(m.cardImage ?? '') != ''" class="card-cover" :src="m.cardImage ?? ''" mode="aspectFill" />
+						<view class="card-info">
+							<text class="card-title">{{ m.cardTitle }}</text>
+							<view v-if="(m.cardSerial ?? '') != ''" class="card-serial">
+								<image class="card-chain" src="/static/images/market/h04-chain.svg" mode="aspectFit" />
+								<text class="card-serial-text">{{ m.cardSerial }}</text>
+							</view>
+							<text v-if="(m.cardPrice ?? '') != ''" class="card-price">¥{{ m.cardPrice }}</text>
 						</view>
-						<text v-if="(m.cardPrice ?? '') != ''" class="card-price">¥{{ m.cardPrice }}</text>
+					</view>
+					<view v-else :class="m.fromMe ? 'bubble bubble-me' : 'bubble'">
+						<text :class="m.fromMe ? 'bubble-text bubble-text-me' : 'bubble-text'">{{ m.content }}</text>
+					</view>
+					<view v-if="m.fromMe && (m.cardTitle ?? '') == ''" class="avatar-wrap avatar-me">
+						<image class="avatar" :src="myAvatar" mode="aspectFill" />
+						<image v-if="m.verified == true" class="avatar-v" src="/static/images/community/c03-verified.svg" mode="aspectFit" />
 					</view>
 				</view>
-				<view v-else :class="m.fromMe ? 'bubble bubble-me' : 'bubble'">
-					<text :class="m.fromMe ? 'bubble-text bubble-text-me' : 'bubble-text'">{{ m.content }}</text>
-				</view>
-				<view v-if="m.fromMe" class="avatar-wrap avatar-me">
-					<image class="avatar" :src="myAvatar" mode="aspectFill" />
-					<image class="avatar-v" src="/static/images/community/c03-verified.svg" mode="aspectFit" />
-				</view>
+				<view id="chat-bottom" class="anchor" />
 			</view>
-			<view id="chat-bottom" class="anchor" />
 		</scroll-view>
 
-		<view v-if="status != 'unavailable'" class="bar" :style="{ paddingBottom: bottomPad + 'px' }">
+		<view v-if="status != 'unavailable'" :class="showMore ? 'bar bar-expanded' : 'bar'" :style="{ paddingBottom: bottomPad + 'px' }">
 			<view class="bar-row">
-				<view class="plus-btn" @click="showMore = !showMore"><text class="plus-text">+</text></view>
+				<view :class="showMore ? 'plus-btn plus-active' : 'plus-btn'" @click="showMore = !showMore"><text class="plus-text">+</text></view>
 				<input v-model="text" class="input" placeholder="说点什么…" placeholder-class="placeholder" confirm-type="send" maxlength="500" @confirm="send" />
-				<view :class="text.trim() != '' && !sending ? 'send' : 'send send-off'" @click="send"><text class="send-text">发送</text></view>
+				<view class="send" @click="send"><text class="send-text">发送</text></view>
 			</view>
 			<view v-if="showMore" class="more-panel">
-				<view class="more-item" @click="onMoreAction('分享藏品')">
-					<view class="more-icon"><text class="more-glyph">藏</text></view>
-					<text class="more-label">分享藏品</text>
-				</view>
-				<view class="more-item" @click="onMoreAction('发送图片')">
-					<view class="more-icon"><text class="more-glyph">图</text></view>
-					<text class="more-label">发送图片</text>
+				<view class="more-item" @click="onMoreAction('发送照片')">
+					<view class="more-icon"><image class="photo-icon" src="/static/images/message/chat-photo.png" mode="aspectFit" /></view>
+					<text class="more-label">照片</text>
 				</view>
 			</view>
 		</view>
@@ -65,7 +63,7 @@
 	import { statusBarTop, SAFE_BOTTOM, rpx } from '@/utils/device.uts'
 
 	const navHeight = statusBarTop() + rpx(100)
-	const bottomPad = SAFE_BOTTOM + rpx(16)
+	const bottomPad = SAFE_BOTTOM
 	let userId = ''
 	const name = ref('')
 	const list = ref<ChatMessage[]>([])
@@ -74,6 +72,12 @@
 	const text = ref('')
 	const sending = ref(false)
 	const showMore = ref(false)
+	// 照片面板展开时让最近的消息贴近输入栏，较长会话仍可滚动。
+	const windowHeight = ref(uni.getWindowInfo().windowHeight)
+	const barHeight = computed((): number => bottomPad + rpx(showMore.value ? 350 : 112))
+	const historyHeight = computed((): number => Math.max(0, windowHeight.value - navHeight - barHeight.value))
+	// 键盘或窗口尺寸变化后重新计算会话可用高度。
+	onResize(() => { windowHeight.value = uni.getWindowInfo().windowHeight })
 	// 点击卡片消息：有藏品 ID 时进入藏品详情
 	const openCard = (m: ChatMessage) => {
 		const id = m.cardId ?? ''
@@ -145,37 +149,41 @@
 	.state { padding: 80rpx 0; text-align: center; font-size: 26rpx; color: $v4-text-3; }
 	.day { margin-top: 24rpx; text-align: center; font-size: 20rpx; line-height: 28rpx; color: $v4-text-muted; }
 	.row { margin-top: 32rpx; flex-direction: row; align-items: flex-start; }
+	.history-end { justify-content: flex-end; }
+	.card-me { justify-content: flex-end; margin-top: 12rpx; padding-right: 88rpx; }
+	.card-other { padding-left: 88rpx; margin-top: 12rpx; }
 	.row-me { justify-content: flex-end; }
 	.avatar-wrap { width: 72rpx; height: 72rpx; }
 	.avatar { width: 72rpx; height: 72rpx; border-radius: 36rpx; background-color: $v4-img-bg; }
 	.avatar-v { position: absolute; right: -4rpx; bottom: -4rpx; width: 28rpx; height: 28rpx; }
 	.avatar-them { margin-right: 16rpx; }
 	.avatar-me { margin-left: 16rpx; }
-	.bubble { max-width: 508rpx; padding: 18rpx 24rpx; border-radius: 28rpx; border-top-left-radius: 8rpx; background-color: $v4-white; }
-	.bubble-me { border-top-left-radius: 28rpx; border-top-right-radius: 8rpx; background-color: $v4-text-primary; }
+	.bubble { max-width: 508rpx; padding: 18rpx 24rpx; border-radius: 14px; border-top-left-radius: 4px; background-color: $v4-white; }
+	.bubble-me { border-top-left-radius: 14px; border-top-right-radius: 4px; background-color: #000000; }
 	.bubble-text { font-size: 28rpx; line-height: 40rpx; color: $v4-text-primary; }
 	.bubble-text-me { color: $v4-white; }
-	.card-bubble { width: 460rpx; padding: 20rpx; border-radius: 24rpx; background-color: $v4-white; box-shadow: $v4-card-shadow; flex-direction: row; align-items: center; }
-	.card-cover { width: 108rpx; height: 108rpx; border-radius: 14rpx; background-color: $v4-img-bg; margin-right: 18rpx; flex-shrink: 0; }
+	.card-bubble { width: 364rpx; height: 154rpx; padding: 20rpx; border-radius: 12px; background-color: $v4-white; box-shadow: none; flex-direction: row; align-items: center; }
+	.card-cover { width: 96rpx; height: 96rpx; border-radius: 7px; background-color: $v4-img-bg; margin-right: 18rpx; flex-shrink: 0; }
 	.card-info { flex: 1; }
 	.card-title { font-size: 26rpx; font-weight: 500; color: $v4-text-primary; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 	.card-serial { align-self: flex-start; flex-direction: row; align-items: center; height: 32rpx; margin-top: 8rpx; padding: 0 8rpx; border-radius: $radius-pill; border: 1.5rpx solid $v4-chain-border; background-image: linear-gradient(to right, $v4-chain-start, $v4-chain-end); }
 	.card-chain { width: 18rpx; height: 18rpx; margin-right: 4rpx; }
 	.card-serial-text { font-size: 18rpx; color: $v4-gold-deep; }
-	.card-price { margin-top: 8rpx; font-size: 26rpx; font-weight: 600; color: $v4-cinnabar; }
-	.anchor { height: 48rpx; }
-	.bar { position: fixed; left: 0; right: 0; bottom: 0; padding: 16rpx 24rpx 0; background-color: $v4-white; border-top: 2rpx solid $v4-divider-light; }
-	.bar-row { flex-direction: row; align-items: center; }
-	.plus-btn { width: 64rpx; height: 64rpx; margin-right: 16rpx; border-radius: 32rpx; border: 2rpx solid $v4-border-strong; background-color: $v4-white; align-items: center; justify-content: center; flex-shrink: 0; }
+	.card-price { margin-top: 8rpx; font-size: 26rpx; font-weight: 600; color: $v4-text-primary; }
+	.anchor { height: 24rpx; }
+	.bar { position: fixed; left: 0; right: 0; bottom: 0; background-color: $v4-white; border-top: 2rpx solid $v4-divider-light; }
+	.bar-expanded { background-color: #F5F5F4; }
+	.bar-row { height: 112rpx; padding: 0 32rpx; background-color: $v4-white; flex-direction: row; align-items: center; }
+	.plus-btn { width: 72rpx; height: 72rpx; margin-right: 20rpx; border-radius: 32rpx; background-color: #F8F9FA; align-items: center; justify-content: center; flex-shrink: 0; }
+	.plus-active { background-color: $v4-gold-soft; }
 	.plus-text { font-size: 38rpx; line-height: 40rpx; color: $v4-text-primary; }
-	.more-panel { flex-direction: row; padding: 24rpx 16rpx 12rpx; }
+	.more-panel { flex-direction: row; height: 238rpx; padding: 40rpx 64rpx 0; }
 	.more-item { align-items: center; margin-right: 48rpx; }
-	.more-icon { width: 96rpx; height: 96rpx; border-radius: 24rpx; background-color: $v4-chip-bg; align-items: center; justify-content: center; }
-	.more-glyph { font-size: 32rpx; font-weight: 500; color: $v4-text-primary; }
+	.more-icon { width: 120rpx; height: 120rpx; border-radius: 12px; background-color: $v4-white; align-items: center; justify-content: center; }
+	.photo-icon { width: 48rpx; height: 48rpx; }
 	.more-label { margin-top: 10rpx; font-size: 22rpx; color: $v4-text-2; }
-	.input { flex: 1; height: 80rpx; padding: 0 28rpx; border-radius: $radius-pill; background-color: $v4-chip-bg; font-size: 28rpx; color: $v4-text-primary; }
+	.input { flex: 1; height: 80rpx; padding: 0 28rpx; border-radius: $radius-pill; background-color: #F8F9FA; font-size: 28rpx; color: $v4-text-primary; }
 	.placeholder { color: $v4-text-muted; }
-	.send { margin-left: 20rpx; height: 56rpx; padding: 0 24rpx; border-radius: $radius-pill; background-color: $v4-text-primary; justify-content: center; }
-	.send-off { opacity: 0.4; }
+	.send { margin-left: 20rpx; height: 56rpx; padding: 0 24rpx; border-radius: $radius-pill; background-color: #000000; justify-content: center; }
 	.send-text { font-size: 24rpx; color: $v4-white; }
 </style>
