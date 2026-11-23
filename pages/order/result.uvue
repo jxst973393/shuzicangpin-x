@@ -79,7 +79,7 @@
 					<text class="success-btn-text success-btn-ink">{{ kind == 'marketSingle' ? '前往集市' : '继续浏览' }}</text>
 				</view>
 				<view v-else class="btn btn-light success-btn" @click="toBrowse">
-					<text class="success-btn-text success-btn-ink">{{ kind == 'exchange' ? '查看积分记录' : (kind == 'consign' ? '回我的藏品' : '继续浏览') }}</text>
+					<text class="success-btn-text success-btn-ink">{{ fromUnpaidOrder ? '我的订单' : (kind == 'exchange' ? '查看积分记录' : (kind == 'consign' ? '回我的藏品' : '继续浏览')) }}</text>
 				</view>
 				<view v-if="kind != 'marketSingle'" class="btn btn-dark success-btn" @click="toOrder">
 					<text class="success-btn-text">{{ kind == 'consign' ? '管理本次寄售' : '查看本笔订单' }}</text>
@@ -140,6 +140,7 @@
 	const rightsBottomPad = SAFE_BOTTOM + rpx(16)
 	// 成功页底部安全区留白（px）
 	const successBottomPad = SAFE_BOTTOM + rpx(32)
+	const fromUnpaidOrder = ref(false)
 	const kind = ref('pay')
 	const marketResult = computed((): boolean => kind.value == 'marketSingle' || kind.value == 'marketBatch')
 	const tradeSuccess = computed((): boolean => marketResult.value || kind.value == 'consign')
@@ -160,6 +161,7 @@
 	}
 	// 次按钮：回商城 / 积分记录 / 订单说明等
 	const toBrowse = () => {
+		if (fromUnpaidOrder.value) { uni.redirectTo({ url: '/pages/order/list' }); return }
 		if (kind.value == 'rights') { uni.navigateTo({ url: '/pages/common/agreement?type=exchange' }); return }
 		if (kind.value == 'exchange') { uni.redirectTo({ url: '/pages/wenmai/points' }); return }
 		if (kind.value == 'transfer') { uni.switchTab({ url: '/pages/mine/index' }); return }
@@ -189,6 +191,7 @@
 		kind.value = param(options, 'kind') != '' ? param(options, 'kind') : 'pay'
 		const isExchange = kind.value == 'exchange'
 		const k = kind.value
+		fromUnpaidOrder.value = k == 'pay' && param(options, 'source') == '待付款订单'
 		title.value = param(options, 'title') != '' ? param(options, 'title') : (isExchange ? '兑换完成' : (k == 'consign' ? '寄售已发布' : (k == 'sell' ? '出售成功' : (k == 'post' ? '发布成功' : (k == 'transfer' ? '转赠已完成' : (k == 'rights' ? '兑换申请已提交' : '支付成功'))))))
 		desc.value = param(options, 'desc')
 		quantity.value = param(options, 'qty')
@@ -277,14 +280,14 @@
 	.success-nav { flex-direction: row; }
 	.success-back { width: 110rpx; height: 88rpx; align-items: center; justify-content: center; }
 	.success-scroll { flex: 1; }
-	.success-head { align-items: center; margin: 16rpx 32rpx 32rpx; }
+	.success-head { align-items: center; margin: 28rpx 32rpx 38rpx; }
 	.success-badge { width: 128rpx; height: 128rpx; border-radius: 64rpx; align-items: center; justify-content: center; background-color: $color-limit-dark; }
 	.success-icon { width: 64rpx; height: 64rpx; }
-	.success-title { margin-top: 28rpx; font-size: 40rpx; line-height: 48rpx; font-weight: 500; color: $v4-text-primary; }
+	.success-title { margin-top: 36rpx; font-size: 40rpx; line-height: 48rpx; font-weight: 500; color: $v4-text-primary; }
 	.success-desc { margin-top: 8rpx; font-size: 24rpx; line-height: 32rpx; color: $v4-text-2; text-align: center; }
-	.success-card { margin: 0 32rpx; padding: 32rpx 32rpx 12rpx; border-radius: 24rpx; background-color: $v4-white; box-shadow: $v4-card-shadow; }
+	.success-card { margin: 0 32rpx; padding: 32rpx 32rpx 12rpx; border-radius: 12px; background-color: $v4-white; box-shadow: 0 1px 2px rgba(0,0,0,0.04); }
 	.success-goods { flex-direction: row; align-items: center; margin-bottom: 20rpx; }
-	.success-goods-line { padding-bottom: 20rpx; border-bottom: 2rpx solid $v4-divider-light; }
+	.success-goods-line { padding-bottom: 24rpx; border-bottom: 2rpx solid $v4-divider-light; }
 	.success-cover { width: 112rpx; height: 112rpx; border-radius: 16rpx; background-color: $v4-img-bg; }
 	.success-info { flex: 1; }
 	.success-info-padded { margin-left: 24rpx; }
@@ -299,7 +302,7 @@
 	.success-value { flex: 1; margin-left: 24rpx; text-align: right; font-size: 24rpx; line-height: 32rpx; color: $v4-text-primary; }
 	.success-value-strong { font-size: 32rpx; line-height: 40rpx; font-weight: 600; }
 	.success-value-gold { color: $v4-gold; }
-	.success-actions { flex-direction: row; margin: 40rpx 32rpx 0; }
+	.success-actions { flex-direction: row; margin: 48rpx 32rpx 0; }
 	.success-btn { height: 88rpx; }
 	.success-btn-wide { margin-right: 0; }
 	.success-btn-text { font-size: 32rpx; line-height: 42rpx; font-weight: 500; color: $v4-white; }

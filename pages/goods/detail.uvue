@@ -427,7 +427,7 @@
 		task.then((data) => {
 			buying = false
 			showConfirm.value = false
-			handleShopOrderResult(data)
+			handleShopOrderResult(data, false, false, isWenmai.value ? '文脉商品兑换' : '商城实物购买')
 		}).catch((e) => {
 			buying = false
 			const msg = errorMessage(e)

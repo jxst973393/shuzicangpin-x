@@ -246,6 +246,7 @@
 	}
 
 	let promptPayment = false
+	let purchaseSource = ''
 
 	// 加载订单，从购物车进入时仅对仍待付款的实物订单提示支付。
 	async function load(): Promise<void> {
@@ -335,10 +336,12 @@
 			const detailUrl = '/pages/order/shop-detail?id=' + encodeURIComponent(confirmed.id)
 			const isStored = confirmed.kind == 'wenmai'
 			const resultKind = isStored ? 'exchange' : 'pay'
-			const amount = confirmed.total == '' ? '' : (isStored ? `积分 ${confirmed.total}` : `¥${confirmed.total}`)
-			const delivery = isStored ? '平台寄存' : '快递寄送'
-			const desc = !isStored && confirmed.status == 'unshipped' ? '订单已支付，将按快递方式继续处理' : '可在本笔订单中查看最新状态'
-			const q = `kind=${resultKind}&name=` + encodeURIComponent(confirmed.name) + '&image=' + encodeURIComponent(confirmed.image) + '&qty=' + encodeURIComponent(`${confirmed.quantity} 件`) + '&amount=' + encodeURIComponent(amount) + '&delivery=' + encodeURIComponent(delivery) + '&state=' + encodeURIComponent(confirmed.statusText) + '&source=' + encodeURIComponent(isStored ? '文脉专区' : '待付款订单') + '&desc=' + encodeURIComponent(desc) + '&orderUrl=' + encodeURIComponent(detailUrl)
+			const total = parseFloat(confirmed.total)
+			const amount = isNaN(total) ? '' : (isStored ? `${confirmed.total} 文脉` : `¥${total.toFixed(2)}`)
+			const source = purchaseSource != '' ? purchaseSource : (isStored ? '文脉商品兑换' : '待付款订单')
+			const delivery = isStored ? '数字寄存' : (source == '待付款订单' ? '邮寄' : '快递寄送')
+			const desc = !isStored && confirmed.status == 'unshipped' ? (source == '待付款订单' ? '订单已支付，将按邮寄方式继续处理' : '已付款，等待商家发货') : '可在本笔订单中查看最新状态'
+			const q = `kind=${resultKind}&name=` + encodeURIComponent(confirmed.name) + '&image=' + encodeURIComponent(confirmed.image) + '&serial=' + encodeURIComponent(confirmed.displaySerial ?? '') + '&qty=' + encodeURIComponent(`${confirmed.quantity} ${isStored ? '份' : '件'}`) + '&amount=' + encodeURIComponent(amount) + '&delivery=' + encodeURIComponent(delivery) + '&state=' + encodeURIComponent(confirmed.statusText) + '&source=' + encodeURIComponent(source) + '&desc=' + encodeURIComponent(desc) + '&orderUrl=' + encodeURIComponent(detailUrl)
 			uni.redirectTo({ url: `/pages/order/result?${q}` })
 		} catch (e) {
 			fail(e, '支付失败')
@@ -426,6 +429,7 @@
 	// 参数 id
 	onLoad((options: OnLoadOptions) => {
 		orderId = decodeURIComponent(options['id'] ?? '')
+		purchaseSource = decodeURIComponent(options['source'] ?? '')
 		promptPayment = options['pay'] == '1'
 		load()
 		uni.$on('address:selected', (a: any | null) => { if (addressFor != '') onAddressSelected(a as Address) })

@@ -175,7 +175,7 @@
 		if (!agreed.value) { uni.showToast({ title: '请先阅读并同意服务条款和购买须知', icon: 'none' }); return }
 		submitting = true
 		checkoutCart(physical.value, a, couponId.value).then((data) => {
-			handleShopOrderResult(data, true, true)
+			handleShopOrderResult(data, true, true, '购物车实物商品')
 		}).catch((e) => {
 			submitting = false
 			const msg = errorMessage(e)
