@@ -22,6 +22,7 @@
 				<text v-if="profile" class="head-time">{{ item.timeText }}</text>
 			</view>
 			<text v-if="profile" class="more" @click.stop="onMore">···</text>
+			<view v-else-if="detail && item.isSelf" class="edit-pill" @click.stop="emit('manage')"><text class="follow-text">编辑</text></view>
 			<view v-else-if="!item.isSelf" :class="feed ? (item.author.followed ? 'follow follow-done feed-follow-done' : 'follow feed-follow') : (item.author.followed ? 'follow follow-done' : 'follow')" @click.stop="emit('follow', item.author)">
 				<text :class="item.author.followed ? 'follow-text follow-text-done' : 'follow-text'">{{ item.author.followed ? '已关注' : (heartFollow ? '♡ 关注' : '+ 关注') }}</text>
 			</view>
@@ -47,7 +48,7 @@
 			<view class="fill" />
 			<text :class="feed ? 'time feed-time' : 'time'">{{ communityList && item.author.verified && !item.isSelf ? '认证创作者 · ' + item.timeText : item.timeText }}</text>
 		</view>
-		<view v-if="item.topic != null && !discussion" :class="communityList ? 'topic-row community-topic-row' : 'topic-row'">
+		<view v-if="item.topic != null && !discussion" :class="communityList || detail ? 'topic-row community-topic-row' : 'topic-row'">
 			<view :class="feed ? 'topic feed-topic' : 'topic'" @click.stop="emit('topic', item)"><text class="topic-name"># {{ item.topic?.name }}</text></view>
 		</view>
 
@@ -72,7 +73,7 @@
 	import { Post, Author } from '@/types/index.uts'
 
 	// showTimeInHead：设计稿第一条时间在话题行，其余在头部；heartFollow：话题页关注胶囊显示心形「♡ 关注」
-	const props = withDefaults(defineProps<{ item: Post, showTimeInHead?: boolean, profile?: boolean, feed?: boolean, discussion?: boolean, communityList?: boolean, latestTopic?: boolean, heartFollow?: boolean }>(), { showTimeInHead: false, profile: false, feed: false, discussion: false, communityList: false, latestTopic: false, heartFollow: false })
+	const props = withDefaults(defineProps<{ item: Post, showTimeInHead?: boolean, profile?: boolean, feed?: boolean, discussion?: boolean, detail?: boolean, communityList?: boolean, latestTopic?: boolean, heartFollow?: boolean }>(), { showTimeInHead: false, profile: false, feed: false, discussion: false, detail: false, communityList: false, latestTopic: false, heartFollow: false })
 	const emit = defineEmits<{
 		(e: 'open', item: Post): void
 		(e: 'user', author: Author): void
@@ -80,6 +81,8 @@
 		(e: 'like', item: Post): void
 		(e: 'comment', item: Post): void
 		(e: 'topic', item: Post): void
+		(e: 'manage'): void
+		(e: 'detailShare'): void
 	}>()
 
 	// 作者等级展示：后端返回 userLevel/level 时显示真实等级，暂缺时隐藏等级徽章
@@ -90,6 +93,7 @@
 
 	// 分享帖子：拉起系统分享面板（正文摘要）；不支持时复制正文
 	const onShare = () => {
+		if (props.detail) { emit('detailShare'); return }
 		const text = props.item.title != '' ? props.item.title : props.item.content
 		const summary = `${props.item.author.name} 在花藏发布：${text.length > 60 ? text.substring(0, 60) + '…' : text}`
 		uni.shareWithSystem({
@@ -133,6 +137,7 @@
 	.lv-num { font-size: 20rpx; font-weight: 600; font-style: italic; color: $v4-white; line-height: 24rpx; }
 	.verified-icon { margin-left: 10rpx; width: 28rpx; height: 28rpx; }
 	.follow { height: 56rpx; padding: 0 24rpx; border-radius: $radius-pill; border: 1rpx solid $v4-border-strong; background-color: $v4-tag-muted-bg; align-items: center; justify-content: center; }
+	.edit-pill { padding: 0 24rpx; height: 56rpx; border-radius: $radius-pill; justify-content: center; background-color: #F5F5F5; }
 	.follow-done { border-color: $v4-divider-light; background-color: $v4-white; }
 	.follow-text { white-space: nowrap; font-size: 22rpx; color: $v4-text-primary; }
 	.follow-text-done { color: $v4-text-3; }

@@ -283,12 +283,18 @@ export async function getComments(postId: string, page: number, pageSize: number
 	const raw = rawPage(await get(`/api/comment/list?postId=${encodeURIComponent(postId)}&page=${page}&size=${pageSize}`, null))
 	const list: PostComment[] = []
 	raw.items.forEach((x: any) => {
-		list.push(toComment(x))
+		const parent = toComment(x)
+		list.push(parent)
 		const o = asObj(x)
 		let children = o?.get('children')
 		if (children == null) children = o?.get('replies')
 		if (children != null && Array.isArray(children)) {
-			(children as any[]).forEach((c: any) => { list.push(toComment(c)) })
+			(children as any[]).forEach((c: any) => {
+				const reply = toComment(c)
+				reply.rootId = parent.rootId
+				if (reply.replyTo == '') reply.replyTo = parent.nickname
+				list.push(reply)
+			})
 		}
 	})
 	return { list: list, total: raw.total, page: page, pageSize: pageSize } as PageResult<PostComment>

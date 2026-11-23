@@ -347,14 +347,14 @@
 | X_FEED_HOT｜社区 · 热门 | [index](../pages/community/index.uvue) | [社区-08 实拍](UI核对/v4-社区-08.jpg) |
 | C04｜话题 · 复用 Page 1 | [index](../pages/topic/index.uvue) | [社区-04 实拍](UI核对/v4-社区-04.jpg) |
 | C06｜发布 · 复用 Page 1 | [publish](../pages/community/publish.uvue) | [社区-06 实拍](UI核对/v4-社区-06.jpg) |
-| C01｜帖子详情 | [detail](../pages/community/detail.uvue) | 待同状态截图复核 |
-| X_POST_SUNN｜Sunn的动态 | [detail](../pages/community/detail.uvue) | 待同状态截图复核 |
-| X_POST_SELF_01｜本人的看展记录 | [detail](../pages/community/detail.uvue) | 待同状态截图复核 |
-| X_POST_SELF_02｜本人的收藏感受 | [detail](../pages/community/detail.uvue) | 待同状态截图复核 |
+| C01｜帖子详情 | [detail](../pages/community/detail.uvue) | [社区-01 实拍](UI核对/v4-社区-01.jpg) |
+| X_POST_SUNN｜Sunn的动态 | [detail](../pages/community/detail.uvue) | [社区-10 实拍](UI核对/v4-社区-10.jpg) |
+| X_POST_SELF_01｜本人的看展记录 | [detail](../pages/community/detail.uvue) | [社区-11 实拍](UI核对/v4-社区-11.jpg) |
+| X_POST_SELF_02｜本人的收藏感受 | [detail](../pages/community/detail.uvue) | [社区-15 实拍](UI核对/v4-社区-15.jpg) |
 | X_COMMENT_INPUT｜评论 | [detail](../pages/community/detail.uvue) | [社区-16 弹窗对照](UI核对/v4-社区-16.jpg) |
 | X_COMMENT_INPUT｜回复 | [detail](../pages/community/detail.uvue) | [社区-17 弹窗对照](UI核对/v4-社区-17.jpg) |
-| X_POST_XH_EXHIBITION｜小红的看展记录 | [detail](../pages/community/detail.uvue) | 待同状态截图复核 |
-| X_POST_SELF_NEW｜本人新发布的动态 | [detail](../pages/community/detail.uvue) | 待同状态截图复核 |
+| X_POST_XH_EXHIBITION｜小红的看展记录 | [detail](../pages/community/detail.uvue) | [社区-12 实拍](UI核对/v4-社区-12.jpg) |
+| X_POST_SELF_NEW｜本人新发布的动态 | [detail](../pages/community/detail.uvue) | [社区-13 实拍](UI核对/v4-社区-13.jpg) |
 | X_TOPIC_LATEST｜话题 · 最新 | [index](../pages/topic/index.uvue) | [社区-09 实拍](UI核对/v4-社区-09.jpg) |
 | X_AUTHOR_XH｜小红设计师的主页 | [home](../pages/user/home.uvue) | 待同状态截图复核 |
 | X_AUTHOR_EMMA｜Emma的主页 | [home](../pages/user/home.uvue) | 待同状态截图复核 |
@@ -473,3 +473,7 @@
 ### 社区列表三种标签
 
 社区-03、07、08 使用 375 点宽 iOS 模拟器复拍，三栏为原稿、修改前、修改后。核对了昵称旁等级、个人认证、双图高度、关注人数、活动卡和底部导航。测试使用本地帖子与用户资料。热门的「更多」展开为可滚动的活动列表，原稿仅给出收起态。社区-03 两帖间有一枚脱离作者行的 LV.7，实装等级只跟随对应作者，因此第二帖起点比稿件靠上。
+
+### 社区动态详情
+
+社区-01、10、11、12、13、15 已逐图对照本人和他人、已关注和未关注、无评论和嵌套回复状态。[社区-01 滚动下段](UI核对/v4-社区-01下段.jpg)补充了长稿底部。修正了标题、分享、本人管理入口、认证徽章及回复归属。社区-10 原稿互动栏写 86 条评论而回复标题写 213，实装两个位置读取同一份帖子评论数。截图使用本地数据，作者头像、动态计数和时间以接口响应展示。

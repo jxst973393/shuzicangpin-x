@@ -1,12 +1,10 @@
 <template>
 	<!-- 帖子详情（Figma C01 / C02）：帖子正文、全部回复、底部评论输入与分享海报
 	     参数 id：帖子 ID；入口：社区列表点帖子 / 评论按钮 -->
-	<view class="page" :style="{ paddingBottom: (inputBarHeight + bottomPad) + 'px' }">
-		<page-nav :title="postV.isSelf ? '我的动态' : (postV.author.name != '' ? `${postV.author.name} 的动态` : '详情')" :white="true">
+	<view class="page" :style="{ minHeight: windowHeight + 'px', paddingBottom: (inputBarHeight + bottomPad) + 'px' }">
+		<page-nav :title="pageTitle" :paper="true">
 			<template v-slot:right>
-				<text v-if="post != null" :class="postV.favorited ? 'nav-icon nav-icon-on' : 'nav-icon'" @click="onFavorite">{{ postV.favorited ? '★' : '☆' }}</text>
-				<text v-if="post != null && postV.isSelf" class="nav-icon" @click="onMore">···</text>
-				<view v-else-if="post != null" class="nav-share" @click="onMore">
+				<view v-if="post != null" class="nav-share" @click="sharePost">
 					<image class="nav-share-icon" src="/static/images/community/c01-share.svg" mode="aspectFit" />
 				</view>
 			</template>
@@ -17,7 +15,7 @@
 		</view>
 
 		<view v-else>
-			<post-item :item="postV" :show-time-in-head="true" :feed="true" @user="openProfile" @follow="onFollow" @like="onLike" @comment="focusComment" />
+			<post-item :item="postV" :detail="true" @manage="onMore" @detail-share="shareOptions" :feed="true" @user="openProfile" @follow="onFollow" @like="onLike" @comment="focusComment" />
 
 			<!-- 全部回复 -->
 			<view class="comments-head">
@@ -28,19 +26,19 @@
 			<view v-for="c in displayedComments" :key="c.id" :class="isReply(c) ? 'comment comment-reply' : 'comment'">
 				<view v-if="!isReply(c)" class="c-avatar-wrap" @click="openUser(c.userId)">
 					<image v-if="c.avatar != ''" class="c-avatar" :src="c.avatar" mode="aspectFill" />
-					<image class="c-avatar-v" src="/static/images/community/c03-verified.svg" mode="aspectFit" />
+					<image v-if="c.verified == true" class="c-avatar-v" src="/static/images/community/c03-verified.svg" mode="aspectFit" />
 				</view>
 				<view :class="isReply(c) ? 'c-body c-body-reply' : 'c-body'">
 					<view v-if="!isReply(c)" class="c-author-line">
 						<text class="c-name" @click="openUser(c.userId)">{{ c.nickname }}</text>
-						<view class="c-lv-badge">
+						<view v-if="(c.level ?? 0) > 0" class="c-lv-badge">
 							<image class="c-lv-bg" src="/static/images/community/c01-lv-gold.svg" mode="aspectFit" />
-							<text class="c-lv-num">LV.{{ (c.level ?? 0) > 0 ? c.level : 1 }}</text>
+							<text class="c-lv-num">LV.{{ c.level }}</text>
 						</view>
 					</view>
-					<text v-if="isReply(c)" class="c-content">{{ c.nickname }} 回复 {{ c.replyTo != '' ? c.replyTo : '作者' }}：{{ c.content }}</text>
+					<text v-if="isReply(c)" class="reply-content" @click="startReply(c)" @longpress="replyActions(c)">{{ c.nickname }} 回复 {{ c.replyTo != '' ? c.replyTo : '作者' }}：{{ c.content }}</text>
 					<text v-else class="c-content">{{ c.content }}</text>
-					<view class="c-meta">
+					<view v-if="!isReply(c)" class="c-meta">
 						<text class="c-time">{{ c.timeText }}</text>
 						<text class="c-action" @click="startReply(c)">回复</text>
 						<text v-if="isMine(c)" class="c-action" @click="onDeleteComment(c)">删除</text>
@@ -56,7 +54,7 @@
 				<image class="comments-empty-icon" src="/static/images/community/author-empty.svg" mode="aspectFit" />
 				<text class="comments-empty-text">还没有回复，快来说说你的想法</text>
 			</view>
-			<list-status v-else :status="commentStatus" @retry="loadComments(false)" />
+			<list-status v-else-if="commentStatus != 'noMore'" :status="commentStatus" @retry="loadComments(false)" />
 		</view>
 
 		<!-- 底部栏（v4 社区-01）：「说说你的想法…」+ 点赞数 + 评论数；点输入框打开评论弹层 -->
@@ -116,14 +114,24 @@
 	import { SAFE_BOTTOM, rpx } from '@/utils/device.uts'
 
 	const PAGE_SIZE = 20
-	const bottomPad = SAFE_BOTTOM + rpx(12)
+	const bottomPad = SAFE_BOTTOM
 	const sheetBottom = SAFE_BOTTOM + rpx(24)
+	const windowHeight = uni.getWindowInfo().windowHeight
 	const inputBarHeight = rpx(104)
 
+	const fromFeed = ref(false)
 	let postId = ''
 	const post = ref<Post | null>(null)
 	// 模板用的非空数据（模板里禁止 post! 强制解包，iOS 会闪退；只在 post 不为空的 v-if 里使用）
 	const postV = computed((): Post => post.value ?? ({ id: '', author: { id: '', name: '', avatar: '', verified: false, followed: false } as Author, title: '', content: '', images: [] as string[], topic: null, timeText: '', commentCount: 0, likeCount: 0, liked: false, favoriteCount: 0, favorited: false, hot: false, isSelf: false } as Post))
+	// 社区列表显示通用详情标题，作者页显示作者名，自己的帖子显示「我的动态」。
+	const pageTitle = computed((): string => {
+		const p = post.value
+		if (p == null) return '详情'
+		if (p.isSelf) return '我的动态'
+		if (fromFeed.value || p.author.name == '') return '详情'
+		return p.author.name + (/[A-Za-z0-9]$/.test(p.author.name) ? ' 的动态' : '的动态')
+	})
 	// 帖子加载状态（list-status 用）：loading | error
 	const loadStatus = ref('loading')
 
@@ -133,7 +141,17 @@
 	// 评论排序列表：按热度时按点赞数降序展示，按时间保持接口原序
 	const displayedComments = computed((): PostComment[] => {
 		if (!sortByHot.value) return comments.value
-		return comments.value.slice().sort((a: PostComment, b: PostComment): number => b.likeCount - a.likeCount)
+		const score = new Map<string, number>()
+		const order = new Map<string, number>()
+		comments.value.forEach((c: PostComment, i: number) => {
+			if (!order.has(c.rootId)) order.set(c.rootId, i)
+			if (c.id == c.rootId) score.set(c.id, c.likeCount)
+		})
+		return comments.value.slice().sort((a: PostComment, b: PostComment): number => {
+			if (a.rootId == b.rootId) return a.id == b.id ? 0 : (a.id == a.rootId ? -1 : (b.id == b.rootId ? 1 : 0))
+			const diff = (score.get(b.rootId) ?? 0) - (score.get(a.rootId) ?? 0)
+			return diff != 0 ? diff : (order.get(a.rootId) ?? 0) - (order.get(b.rootId) ?? 0)
+		})
 	})
 	// 切换评论排序方式（按热度 / 按时间）
 	const toggleCommentSort = () => { sortByHot.value = !sortByHot.value }
@@ -188,7 +206,7 @@
 			comments.value = reset ? res.list : comments.value.concat(res.list)
 			commentPage++
 			if (comments.value.length == 0) commentStatus.value = 'empty'
-			else commentStatus.value = (res.list.length < PAGE_SIZE || comments.value.length >= res.total) ? 'noMore' : 'more'
+			else commentStatus.value = (res.list.length == 0 || res.page * PAGE_SIZE >= res.total) ? 'noMore' : 'more'
 		} catch (e) {
 			if (id == commentReqId) commentStatus.value = 'error'
 		}
@@ -219,21 +237,31 @@
 
 	// 点赞 / 取消点赞帖子
 	const onLike = (p: Post) => { togglePostLike(p) }
-	// 收藏 / 取消收藏帖子（右上角星标）
+	// 切换帖子收藏状态。
 	const onFavorite = () => { if (post.value != null) togglePostFavorite(post.value!) }
 
-	// 更多操作：分享；本人帖子可删除
+	// 本人帖子管理入口保留收藏及删除操作。
 	const onMore = () => {
 		const p = post.value
 		if (p == null) return
-		const items = p.isSelf ? ['分享', '删除帖子'] : ['分享']
+		const items = [p.favorited ? '取消收藏' : '收藏', '删除帖子']
 		uni.showActionSheet({
 			itemList: items,
 			success: (res) => {
-				if (items[res.tapIndex] == '分享') sharePost()
+				if (res.tapIndex == 0) onFavorite()
 				else confirmDeletePost()
 			}
 		})
+	}
+
+	// 正文操作栏提供分享和收藏，右上分享仍直接打开海报。
+	function shareOptions() {
+		const p = post.value
+		if (p == null) return
+		uni.showActionSheet({ itemList: ['分享', p.favorited ? '取消收藏' : '收藏'], success: (res) => {
+			if (res.tapIndex == 0) sharePost()
+			else onFavorite()
+		} })
 	}
 
 	// 分享帖子：打开分享海报（design/帖子详情分享.png）
@@ -366,6 +394,16 @@
 		})
 	}
 
+	// 子回复长按可点赞或管理自己的评论。
+	function replyActions(c: PostComment) {
+		const items = [c.liked ? '取消点赞' : '点赞']
+		if (isMine(c)) items.push('删除')
+		uni.showActionSheet({ itemList: items, success: (res) => {
+			if (res.tapIndex == 0) onLikeComment(c)
+			else onDeleteComment(c)
+		} })
+	}
+
 	// 下拉刷新：帖子 + 评论第一页
 	async function refreshAll(): Promise<void> {
 		await loadPost()
@@ -375,6 +413,7 @@
 
 	// 参数 id：帖子 ID
 	onLoad((options: OnLoadOptions) => {
+		fromFeed.value = options['from'] == 'feed'
 		postId = options['id'] ?? ''
 		loadPost()
 		loadComments(true)
@@ -390,9 +429,9 @@
 	.nav-icon-on { color: $v4-gold; }
 	.nav-share { width: 64rpx; height: 72rpx; align-items: center; justify-content: center; }
 	.nav-share-icon { width: 48rpx; height: 48rpx; }
-	.comments-head { flex-direction: row; align-items: center; padding: 28rpx 32rpx 12rpx; border-top: 16rpx solid $v4-tag-muted-bg; }
+	.comments-head { flex-direction: row; align-items: center; padding: 28rpx 32rpx 12rpx; border-top: 12rpx solid #F4F4F4; }
 	.comments-title { font-size: 32rpx; font-weight: 500; color: $v4-text-primary; }
-	.comments-sort { font-size: 24rpx; color: $v4-text-3; padding: 8rpx 0 8rpx 16rpx; }
+	.comments-sort { font-size: 24rpx; color: $v4-text-3; padding: 2rpx 0 2rpx 16rpx; }
 	.comments-empty { align-items: center; padding: 64rpx 32rpx; }
 	.comments-empty-icon { width: 64rpx; height: 64rpx; }
 	.comments-empty-text { margin-top: 16rpx; font-size: 24rpx; color: $v4-text-3; }
@@ -402,6 +441,7 @@
 	.c-avatar { width: 64rpx; height: 64rpx; border-radius: 32rpx; background-color: $v4-tag-muted-bg; }
 	.c-avatar-v { position: absolute; right: -6rpx; bottom: -6rpx; width: 30rpx; height: 30rpx; }
 	.c-body { flex: 1; margin-left: 16rpx; }
+	.reply-content { font-size: 24rpx; line-height: 34rpx; color: $v4-text-2; }
 	.c-body-reply { margin-left: 0; padding: 16rpx 20rpx; border-radius: 12rpx; background-color: $v4-subtle-bg; }
 	.c-author-line { flex-direction: row; align-items: center; }
 	.c-name { font-size: 26rpx; font-weight: 500; color: $v4-text-2; }
@@ -411,14 +451,14 @@
 	.c-content { margin-top: 6rpx; font-size: 28rpx; line-height: 40rpx; color: $v4-text-primary; }
 	.c-meta { margin-top: 8rpx; flex-direction: row; align-items: center; }
 	.c-time { font-size: 20rpx; color: $v4-text-3; }
-	.c-action { margin-left: 20rpx; padding: 8rpx 0; font-size: 20rpx; color: $v4-text-2; }
-	.c-like { flex-direction: row; align-items: center; padding: 8rpx 0 8rpx 16rpx; }
+	.c-action { margin-left: 20rpx; padding: 2rpx 0; font-size: 20rpx; color: $v4-text-2; }
+	.c-like { flex-direction: row; align-items: center; padding: 2rpx 0 2rpx 16rpx; }
 	.c-like-icon { width: 26rpx; height: 26rpx; }
 	.c-like-num { margin-left: 10rpx; font-size: 20rpx; color: $v4-text-3; }
 	.c-like-num-on { color: $v4-cinnabar; }
 	.input-bar { position: fixed; left: 0; right: 0; bottom: 0; flex-direction: row; align-items: center; padding: 16rpx 32rpx 0; background-color: $v4-white; border-top: 1rpx solid $v4-divider-light; }
 	.fill { flex: 1; }
-	.fake-input { flex: 1; height: 72rpx; padding: 0 28rpx; border-radius: $radius-pill; background-color: $v4-tag-muted-bg; justify-content: center; }
+	.fake-input { flex: 1; height: 72rpx; padding: 0 28rpx; border-radius: $radius-pill; background-color: #F8F9FA; justify-content: center; }
 	.fake-input-text { font-size: 24rpx; color: $v4-text-3; }
 	.bar-act { flex-direction: row; align-items: center; margin-left: 28rpx; }
 	.bar-icon { width: 40rpx; height: 40rpx; }

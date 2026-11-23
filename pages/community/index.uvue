@@ -186,7 +186,7 @@
 
 	// 进入帖子详情（点帖子或评论按钮）
 	const openDetail = (post: Post) => {
-		uni.navigateTo({ url: `/pages/community/detail?id=${post.id}` })
+		uni.navigateTo({ url: `/pages/community/detail?id=${post.id}&from=feed` })
 	}
 
 	// 发布动态（需要登录）
