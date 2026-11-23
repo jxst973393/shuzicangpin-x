@@ -9,8 +9,9 @@
 			<view class="top-bar">
 				<view class="back" @click="back"><image class="back-img" src="/static/images/community/c04-back.svg" mode="aspectFit" /></view>
 				<view class="top-fill" />
-				<!-- 右上：默认态筛选 + 搜索（C04）；最新态分享（X_TOPIC_LATEST） -->
-				<view v-if="sort == 'default'" class="top-action" @click="changeSort('latest')">
+				<!-- 右上 筛选（切换默认 / 最新）、搜索（v4 C04） -->
+				<view v-if="sort == 'latest'" class="top-action" @click="shareTopic"><image class="filter-icon" src="/static/images/market/temp-icon-download-white.png" mode="aspectFit" /></view>
+				<view v-else class="top-action" @click="changeSort(sort == 'default' ? 'latest' : 'default')">
 					<image class="filter-icon" src="/static/images/community/c04-filter.svg" mode="aspectFit" />
 				</view>
 				<view v-if="sort == 'default'" class="top-action" @click="toSearch">
@@ -35,7 +36,7 @@
 
 		<view :class="sort == 'latest' ? 'body body-latest' : 'body'" :style="sort == 'latest' ? { paddingBottom: (bottomPad + rpx(120)) + 'px' } : {}">
 			<view :class="sort == 'latest' ? 'body-head body-head-latest' : 'body-head'">
-				<text class="body-title">讨论区</text>
+				<text :class="sort == 'latest' ? 'body-title' : 'body-title body-title-default'">讨论区</text>
 				<view class="sort">
 					<text :class="sort == 'default' ? 'sort-item sort-on' : 'sort-item'" @click="changeSort('default')">默认</text>
 					<text :class="sort == 'latest' ? 'sort-item sort-on' : 'sort-item'" @click="changeSort('latest')">最新</text>
@@ -89,6 +90,13 @@
 
 	// 搜索：带上话题名
 	const toSearch = () => { uni.navigateTo({ url: `/pages/search/index?keyword=${encodeURIComponent(topic.value?.name ?? name.value)}` }) }
+	// 分享当前话题标题与简介。
+	const shareTopic = () => { uni.shareWithSystem({ type: 'text', summary: topicTitle.value + ' ' + (topic.value?.desc ?? '') }) }
+	// 打开发布页，预选当前话题。
+	const joinTopic = () => {
+		if (!requireLogin()) return
+		uni.navigateTo({ url: '/pages/community/publish?topicId=' + encodeURIComponent(topic.value?.id ?? topicId) + '&topicName=' + encodeURIComponent(topic.value?.name ?? name.value) })
+	}
 	// 返回
 	const back = () => { uni.navigateBack({}) }
 
@@ -228,4 +236,5 @@
 	.join-bar { position: fixed; left: 0; right: 0; bottom: 0; padding: 20rpx 32rpx 0; background-color: $v4-white; border-top: 1rpx solid $v4-divider-light; }
 	.join-btn { height: 88rpx; border-radius: $radius-pill; background-color: $v4-text-primary; align-items: center; justify-content: center; }
 	.join-btn-text { font-size: 30rpx; font-weight: 500; color: $v4-white; }
+	.body-title-default { color: $v4-text-primary; }
 </style>

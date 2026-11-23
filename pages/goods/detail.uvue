@@ -649,6 +649,7 @@
 	.wenmai-line { height: 96rpx; border-bottom-width: 0; }
 	.wenmai-line-icon { width: 56rpx; height: 56rpx; border-radius: 16rpx; background-color: $v4-gold-soft; }
 	.wenmai-line-title { font-weight: 500; }
+	.shipping-method { font-size: 24rpx; color: $v4-text-primary; }
 	.wenmai-line-sub { font-size: 24rpx; }
 	.wenmai-points { border-top: 1rpx solid $v4-divider-light; }
 	.wenmai-rules { margin-left: 8rpx; font-size: 24rpx; color: $v4-gold; white-space: nowrap; }

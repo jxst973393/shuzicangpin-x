@@ -95,7 +95,7 @@
 		<reason-sheet :show="showReason" :value="form.reason" @close="showReason = false" @confirm="onReason" />
 		<!-- 请完善申请资料（v4 订单与售后-28） -->
 		<view v-if="showCheck" class="mask" @click="showCheck = false">
-			<view class="sheet" @click.stop="">
+			<view class="sheet" :style="{ paddingBottom: SAFE_BOTTOM + 'px' }" @click.stop="">
 				<view class="sheet-head">
 					<view class="sheet-head-info">
 						<text class="sheet-title">请完善申请资料</text>
@@ -127,7 +127,7 @@
 		</view>
 		<!-- 添加凭证图片（v4 订单与售后-29） -->
 		<view v-if="showImgSheet" class="mask" @click="showImgSheet = false">
-			<view class="sheet" @click.stop="">
+			<view class="sheet" :style="{ paddingBottom: SAFE_BOTTOM + 'px' }" @click.stop="">
 				<view class="sheet-head">
 					<text class="sheet-title">添加凭证图片</text>
 					<view class="sheet-head-info" />
@@ -137,8 +137,18 @@
 					<view class="src" @click="pickFrom('camera')"><image class="src-icon" src="/static/images/aftersale/photo-action.svg" mode="aspectFit" /><text class="src-text">拍照</text></view>
 					<view class="src src-gap" @click="pickFrom('album')"><image class="src-icon" src="/static/images/aftersale/album-action.svg" mode="aspectFit" /><text class="src-text">从相册选择</text></view>
 				</view>
-				<text class="sheet-note">已选 {{ localImages.length }} / {{ MAX_IMAGES }}</text>
-				<view class="sheet-btn sheet-btn-light" @click="showImgSheet = false"><text class="sheet-btn-text sheet-btn-text-dark">取消</text></view>
+				<text class="proof-heading">最近图片</text>
+				<scroll-view v-if="recentImages.length > 0" class="proof-scroll" direction="vertical"><view class="proof-grid">
+					<view v-for="img in recentImages" :key="img" class="proof-cell" @click="toggleProof(img)">
+						<image class="proof-photo" :src="img" mode="aspectFill" />
+						<text :class="draftImages.includes(img) ? 'proof-mark proof-mark-on' : 'proof-mark'">{{ draftImages.includes(img) ? '✓' : '' }}</text>
+					</view>
+				</view></scroll-view>
+				<text v-else class="sheet-note">从相册选择或拍摄凭证图片</text>
+				<view class="proof-actions">
+					<view class="sheet-btn sheet-btn-light proof-action" @click="showImgSheet = false"><text class="sheet-btn-text sheet-btn-text-dark">取消</text></view>
+					<view class="sheet-btn proof-action proof-use" @click="useProof"><text class="sheet-btn-text">使用所选 ({{ draftImages.length }})</text></view>
+				</view>
 			</view>
 		</view>
 	</view>
@@ -241,14 +251,38 @@
 
 	// 添加凭证图片弹层（v4 订单与售后-29）：拍照 / 从相册选择
 	const showImgSheet = ref(false)
-	const addImage = () => { showImgSheet.value = true }
-	// 按来源选图
-	const pickFrom = (src: string) => {
+	const recentImages = ref<string[]>([])
+	const draftImages = ref<string[]>([])
+
+	// 打开选择器时复制当前凭证，取消选择不会改动表单。
+	const addImage = () => {
+		draftImages.value = localImages.value.slice()
+		showImgSheet.value = true
+	}
+	// 勾选本次申请中由用户主动提供的图片。
+	const toggleProof = (img: string) => {
+		const index = draftImages.value.indexOf(img)
+		if (index >= 0) draftImages.value.splice(index, 1)
+		else if (draftImages.value.length < MAX_IMAGES) draftImages.value.push(img)
+	}
+	// 确认后把选择结果写回表单。
+	const useProof = () => {
+		localImages.value = draftImages.value.slice()
 		showImgSheet.value = false
+	}
+	// 从系统选择器获取图片，只预览用户授予访问权的照片。
+	const pickFrom = (src: string) => {
+		const remaining = MAX_IMAGES - draftImages.value.length
+		if (remaining <= 0) { uni.showToast({ title: '请先取消一张图片', icon: 'none' }); return }
 		uni.chooseImage({
-			count: MAX_IMAGES - localImages.value.length,
+			count: remaining,
 			sourceType: [src],
-			success: (res) => { localImages.value = localImages.value.concat(res.tempFilePaths) }
+			success: (res) => {
+				res.tempFilePaths.forEach((img: string) => {
+					if (!recentImages.value.includes(img)) recentImages.value.unshift(img)
+					if (!draftImages.value.includes(img) && draftImages.value.length < MAX_IMAGES) draftImages.value.push(img)
+				})
+			}
 		})
 	}
 
@@ -395,4 +429,14 @@
 	.src-icon { width: 36rpx; height: 36rpx; margin-right: 12rpx; }
 	.src-gap { margin-left: 20rpx; }
 	.src-text { font-size: 26rpx; color: $v4-text-primary; }
+	.proof-heading { margin-top: 24rpx; font-size: 28rpx; color: $v4-text-primary; font-weight: 500; }
+	.proof-scroll { height: 450rpx; margin-top: 16rpx; }
+	.proof-grid { flex-direction: row; flex-wrap: wrap; justify-content: flex-start; }
+	.proof-cell { width: 216rpx; height: 216rpx; margin: 4rpx; overflow: hidden; border-radius: 12rpx; }
+	.proof-photo { width: 216rpx; height: 216rpx; }
+	.proof-mark { position: absolute; right: 10rpx; top: 10rpx; width: 32rpx; height: 32rpx; border-radius: 16rpx; border: 2rpx solid $v4-white; background-color: $v2-mask; text-align: center; color: $v4-white; font-size: 20rpx; }
+	.proof-mark-on { background-color: $color-limit-dark; }
+	.proof-actions { flex-direction: row; }
+	.proof-action { flex: 1; }
+	.proof-use { margin-left: 24rpx; }
 </style>

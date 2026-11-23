@@ -1,0 +1,75 @@
+// 安吉滑块协议使用 AES-128-ECB、PKCS#7 填充和 Base64，输入为协议生成的 ASCII 字符串。
+const SBOX: number[] = [
+  99,124,119,123,242,107,111,197,48,1,103,43,254,215,171,118,
+  202,130,201,125,250,89,71,240,173,212,162,175,156,164,114,192,
+  183,253,147,38,54,63,247,204,52,165,229,241,113,216,49,21,
+  4,199,35,195,24,150,5,154,7,18,128,226,235,39,178,117,
+  9,131,44,26,27,110,90,160,82,59,214,179,41,227,47,132,
+  83,209,0,237,32,252,177,91,106,203,190,57,74,76,88,207,
+  208,239,170,251,67,77,51,133,69,249,2,127,80,60,159,168,
+  81,163,64,143,146,157,56,245,188,182,218,33,16,255,243,210,
+  205,12,19,236,95,151,68,23,196,167,126,61,100,93,25,115,
+  96,129,79,220,34,42,144,136,70,238,184,20,222,94,11,219,
+  224,50,58,10,73,6,36,92,194,211,172,98,145,149,228,121,
+  231,200,55,109,141,213,78,169,108,86,244,234,101,122,174,8,
+  186,120,37,46,28,166,180,198,232,221,116,31,75,189,139,138,
+  112,62,181,102,72,3,246,14,97,53,87,185,134,193,29,158,
+  225,248,152,17,105,217,142,148,155,30,135,233,206,85,40,223,
+  140,161,137,13,191,230,66,104,65,153,45,15,176,84,187,22
+]
+
+// 在 AES 有限域中乘二。
+function twice(value: number): number {
+  return ((value << 1) & 255) ^ (value >= 128 ? 27 : 0)
+}
+
+// 将 16 字节挑战密钥展开为 11 组轮密钥。
+function expandKey(key: string): number[] {
+  if (key.length != 16) throw new Error('验证码密钥格式不正确')
+  const bytes: number[] = []
+  for (let i = 0; i < 16; i++) bytes.push(key.charCodeAt(i))
+  let roundConstant = 1
+  while (bytes.length < 176) {
+    const n = bytes.length
+    let word = bytes.slice(n - 4)
+    if (n % 16 == 0) {
+      word = [SBOX[word[1]] ^ roundConstant, SBOX[word[2]], SBOX[word[3]], SBOX[word[0]]]
+      roundConstant = twice(roundConstant)
+    }
+    for (let j = 0; j < 4; j++) bytes.push(bytes[n - 16 + j] ^ word[j])
+  }
+  return bytes
+}
+
+// 加密一个 16 字节块。状态按列存储，末轮省略 MixColumns。
+function encryptBlock(state: number[], keys: number[]): void {
+  for (let i = 0; i < 16; i++) state[i] = state[i] ^ keys[i]
+  for (let round = 1; round <= 10; round++) {
+    const prior = state.slice()
+    for (let col = 0; col < 4; col++) {
+      const start = 4 * col
+      for (let row = 0; row < 4; row++) state[start + row] = SBOX[prior[4 * ((col + row) % 4) + row]]
+      if (round < 10) {
+        const column = state.slice(start, start + 4)
+        const sum = column[0] ^ column[1] ^ column[2] ^ column[3]
+        for (let row = 0; row < 4; row++) state[start + row] = column[row] ^ sum ^ twice(column[row] ^ column[(row + 1) % 4])
+      }
+    }
+    for (let i = 0; i < 16; i++) state[i] = state[i] ^ keys[round * 16 + i]
+  }
+}
+
+// 编码坐标或二次验证凭证；按服务端下发的密钥决定是否加密。
+export function captchaCipher(text: string, key: string): string {
+  if (key == '') return text
+  const keys = expandKey(key)
+  const padding = 16 - text.length % 16
+  const data = new Uint8Array(text.length + padding)
+  for (let pos = 0; pos < data.length; pos += 16) {
+    const block: number[] = []
+    for (let i = pos; i < pos + 16; i++) block.push(i < text.length ? text.charCodeAt(i) : padding)
+    encryptBlock(block, keys)
+    for (let i = 0; i < 16; i++) data[pos + i] = block[i]
+  }
+  return uni.arrayBufferToBase64(data.buffer)
+}

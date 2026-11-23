@@ -253,7 +253,7 @@
 	import { LaunchDetail, IssuerNotice, MarketInfo, Consignment, WantOrder, PageResult, FloorTrend, FloorPoint } from '@/types/index.uts'
 	import { getLaunchDetail } from '@/api/collection.uts'
 	import { descImages, jStr } from '@/utils/json.uts'
-	import { getIssuerNotice, getMarketInfo, getFloorTrend, toggleCollectionFollow, getConsignments, getWantOrders, buyConsignment, pushWant, sellToWant, preLockBatch } from '@/api/market.uts'
+	import { getIssuerNotice, getMarketInfo, getFloorTrend, toggleCollectionFollow, getConsignments, getWantOrders, buyConsignment, pushWant, sellToWant, preLockBatch, cancelPreLock } from '@/api/market.uts'
 	import { requireLogin, requireRealName } from '@/utils/auth.uts'
 	import { followMarketPurchase, handleOrderResult } from '@/utils/order-actions.uts'
 	import { errorMessage } from '@/utils/validate.uts'
@@ -552,7 +552,10 @@
 		preLockBatch(collectionId, num, maxPrice).then((_) => {
 			uni.hideLoading()
 			const i = info.value
-			uni.navigateTo({ url: `/pages/market/batch?id=${collectionId}&name=${encodeURIComponent(i?.name ?? '')}&image=${encodeURIComponent(i?.image ?? '')}&total=${i?.totalSupply ?? 0}` })
+			uni.openDialogPage({ url: `/pages/market/batch?dialog=1&id=${collectionId}&name=${encodeURIComponent(i?.name ?? '')}&image=${encodeURIComponent(i?.image ?? '')}&total=${i?.totalSupply ?? 0}`, fail: (_) => {
+				cancelPreLock(collectionId).catch((_) => {})
+				uni.showToast({ title: '无法打开批量订单，请重试', icon: 'none' })
+			} })
 		}).catch((e) => {
 			uni.hideLoading()
 			const msg = errorMessage(e)
@@ -839,7 +842,7 @@
 	.sc-avail { margin-left: 12rpx; font-size: 24rpx; line-height: 34rpx; color: $v4-text-3; }
 	.sc-box { margin-top: 24rpx; padding: 16rpx 28rpx; border-radius: 24rpx; background-color: $v4-white; }
 	.sc-row { flex-direction: row; justify-content: space-between; align-items: center; height: 60rpx; }
-	.sc-label { font-size: 24rpx; line-height: 34rpx; color: $v4-text-2; }
+	.sc-label { font-size: 24rpx; line-height: 34rpx; color: $v4-text-3; }
 	.sc-value { font-size: 24rpx; line-height: 34rpx; color: $v4-text-primary; }
 	.sc-fee { font-size: 24rpx; line-height: 34rpx; color: $v4-text-primary; }
 	.sc-strong { font-size: 32rpx; font-weight: 600; color: $v4-text-primary; }

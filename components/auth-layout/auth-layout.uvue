@@ -67,7 +67,7 @@
 	.bg-login { height: 720rpx; background-image: linear-gradient(to bottom, $v4-glow-warm, $v4-white); }
 	.back { position: absolute; left: 0; z-index: 10; width: 96rpx; height: 88rpx; align-items: center; justify-content: center; }
 	.close { font-size: 34rpx; color: $v2-text; }
-	.back-login { width: 108rpx; height: 108rpx; }
+	.back-login { width: 108rpx; height: 92rpx; }
 	.close-icon { width: 44rpx; height: 44rpx; }
 	.brand { align-items: center; }
 	.mark { width: 248rpx; height: 124rpx; }

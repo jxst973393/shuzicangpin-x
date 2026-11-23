@@ -1,6 +1,6 @@
 <template>
 	<!-- 登录表单行：kind = phone 手机号 | password 密码（带显隐） | code 验证码（带获取按钮）；switchable 时左侧显示切换按钮 -->
-	<view class="row">
+	<view :class="loginRow ? 'row row-login' : 'row'">
 		<view v-if="switchable" class="switch" @click="emit('switch')">
 			<text class="switch-icon">⇋</text>
 		</view>
@@ -22,7 +22,7 @@
 			<image :class="showPwd ? 'eye-icon' : 'eye-icon eye-icon-closed'" src="/static/images/mine/icon-eye.png" mode="aspectFit" />
 		</view>
 		<view v-if="kind == 'code'" class="code">
-			<code-button :phone="phone" :scene="scene" />
+			<code-button :phone="phone" :scene="scene" @before-send="requestVerification" />
 		</view>
 	</view>
 </template>
@@ -32,17 +32,24 @@
 		modelValue: string
 		kind?: string
 		placeholder?: string
+		loginRow?: boolean
 		groupPhone?: boolean
 		rightText?: string // 右侧文字按钮，如「忘记密码」
 		switchable?: boolean
 		phone?: string
 		scene?: string
-	}>(), { kind: 'phone', placeholder: '', switchable: false, phone: '', scene: 'login', rightText: '', groupPhone: false })
+	}>(), { kind: 'phone', placeholder: '', switchable: false, phone: '', scene: 'login', rightText: '', groupPhone: false, loginRow: false })
 	const emit = defineEmits<{
+		(e: 'before-send', send: (proof: string) => void): void
 		(e: 'right'): void
 		(e: 'update:modelValue', v: string): void
 		(e: 'switch'): void
 	}>()
+
+	// 将取码操作交给所在页面的滑块弹窗。
+	function requestVerification(send: (proof: string) => void) {
+		emit('before-send', send)
+	}
 
 	const showPwd = ref(false)
 	const focused = ref(false)
@@ -72,6 +79,7 @@
 <style lang="scss">
 	/* Figma L02 Field：行高 51px，底线 1px #E5E7EB；输入 14px（已填写 16px Medium #111827），占位 #9CA3AF；右侧文字 12px #999 */
 	.row { flex-direction: row; align-items: center; height: 104rpx; border-bottom: 2rpx solid $v4-border-strong; }
+	.row-login { height: 102rpx; }
 	.switch { width: 112rpx; height: 100%; align-items: center; justify-content: center; border-right: 1rpx solid $color-line-login; margin-right: 36rpx; }
 	.switch-icon { font-size: $font-lg; color: $color-text; }
 	.input { flex: 1; height: 100%; font-size: 32rpx; font-weight: 500; color: $v4-text-primary; }

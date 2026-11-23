@@ -8,7 +8,7 @@
 			<text v-if="isSet" class="sub-title">为账号 {{ maskedPhone }} 设置登录密码，验证码将发送至该手机号</text>
 			<view class="form">
 				<form-row v-if="!isSet" v-model="phone" kind="phone" placeholder="请输入手机号" />
-				<form-row v-model="code" kind="code" placeholder="输入验证码" :phone="phone" scene="reset" />
+				<form-row v-model="code" kind="code" placeholder="输入验证码" :phone="phone" scene="reset" @before-send="openCaptcha" />
 				<form-row v-model="password" kind="password" placeholder="设置新密码（8-20 位字母+数字）" />
 				<form-row v-model="password2" kind="password" placeholder="再次输入新密码" />
 			</view>
@@ -18,10 +18,12 @@
 			<!-- 设置密码可以跳过，直接进入 App -->
 			<text v-if="isSet" class="skip" @click="skip">暂不设置</text>
 		</view>
+		<captcha-slider v-if="showCaptcha" @close="closeCaptcha" @verified="afterCaptcha" />
 	</auth-layout>
 </template>
 
 <script setup lang="uts">
+	import { useSmsVerification } from '@/utils/sms-verification.uts'
 	import { LOGIN_CARD_TOP } from '@/utils/device.uts'
 	import { resetPassword } from '@/api/auth.uts'
 	import { checkPhone, checkSmsCode, checkNewPassword, toast, errorMessage } from '@/utils/validate.uts'
@@ -106,6 +108,15 @@
 		if (isSet.value) phone.value = authState.user?.phone ?? ''
 		else phone.value = options['phone'] ?? ''
 	})
+	const { showCaptcha, openCaptcha, closeCaptcha, afterCaptcha } = useSmsVerification()
+
+	// 手机返回键优先关闭当前拼图。
+	onBackPress((): boolean => {
+		if (!showCaptcha.value) return false
+		closeCaptcha()
+		return true
+	})
+	onHide(() => { closeCaptcha() })
 </script>
 
 <style lang="scss">

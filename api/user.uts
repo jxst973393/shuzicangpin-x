@@ -204,6 +204,12 @@ export async function toggleFollow(userId: string): Promise<boolean> {
 
 /* ---------- 实名认证 / 编辑资料 ---------- */
 
+// 查询当前账号的实名详情；OpenAPI-14 未声明响应字段，缺少时页面仅展示认证状态。
+export async function getRealNameInfo(): Promise<UTSJSONObject | null> {
+	if (MOCK_AUTH) return null
+	return asObj(await get('/api/user/selectAuthInfo', null))
+}
+
 /**
  * 实名认证（KYC）：姓名 + 身份证号
  * 接口：POST /api/user/authenticateRealName { realName, idCard }

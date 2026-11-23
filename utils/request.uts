@@ -72,7 +72,7 @@ function maskToken(t: string): string {
  * 把响应体统一转成 JSON 对象：本来就是对象直接用；是字符串时尝试 JSON.parse；
  * 其他情况（HTML 错误页、纯文本、数组）返回 null，由调用方按错误处理（iOS 上直接对非对象调 get 会抛 TypeError）
  */
-function toBody(raw: any | null): UTSJSONObject | null {
+export function toBody(raw: any | null): UTSJSONObject | null {
 	if (raw == null) return null
 	if (raw instanceof UTSJSONObject) return raw as UTSJSONObject
 	// 字符串：尝试按 JSON 解析；其他对象（iOS 上错误页可能是普通 JS 对象）：序列化后再解析成 UTSJSONObject
@@ -118,6 +118,7 @@ function handleUnauthorized() {
 export function request(url: string, method: RequestMethod, data: UTSJSONObject | null, silent401: boolean = false): Promise<any | null> {
 	return new Promise<any | null>((resolve, reject) => {
 		const token = getToken()
+		const logBody = url != '/api/user/selectAuthInfo' && url != '/api/user/login' && data?.get('captchaVerification') == null
 		const header = {} as UTSJSONObject
 		header['Content-Type'] = 'application/json'
 		if (token != '') header['Authorization'] = `${TOKEN_PREFIX}${token}`
@@ -134,7 +135,7 @@ export function request(url: string, method: RequestMethod, data: UTSJSONObject 
 				// 返回的不是 JSON 对象（HTML 错误页、纯文本、数组等）：404 或网关错误页按「接口不存在」，其余按格式错误
 				if (body == null) {
 					const text = res.data != null ? (typeof res.data == 'string' ? (res.data as string) : (JSON.stringify(res.data) ?? '')) : ''
-					if (API_LOG) console.log(`[API] ${method} ${url}`, data, `[token ${maskToken(token)}]`, '→', res.statusCode, '非 JSON 返回：', text.length > 200 ? text.substring(0, 200) : text)
+					if (API_LOG && logBody) console.log(`[API] ${method} ${url}`, data, `[token ${maskToken(token)}]`, '→', res.statusCode, '非 JSON 返回：', text.length > 200 ? text.substring(0, 200) : text)
 					if (res.statusCode == 404 || looksNotFound(text)) {
 						const key0 = `${method} ${url.split('?')[0]}`
 						if (!missingApis.includes(key0)) missingApis.push(key0)
@@ -146,7 +147,7 @@ export function request(url: string, method: RequestMethod, data: UTSJSONObject 
 					return
 				}
 				const code = codeOf(body)
-				if (API_LOG) console.log(`[API] ${method} ${url}`, data, `[token ${maskToken(token)}]`, '→', res.statusCode, body)
+				if (API_LOG && logBody) console.log(`[API] ${method} ${url}`, data, `[token ${maskToken(token)}]`, '→', res.statusCode, body)
 
 				if (isNotFound(res.statusCode, body)) {
 					const key = `${method} ${url.split('?')[0]}`
@@ -172,7 +173,7 @@ export function request(url: string, method: RequestMethod, data: UTSJSONObject 
 				}
 			},
 			fail: (err) => {
-				if (API_LOG) console.log(`[API] ${method} ${url} 网络失败`, err)
+				if (API_LOG && logBody) console.log(`[API] ${method} ${url} 网络失败`, err)
 				reject(new Error('网络连接失败，请检查网络'))
 			}
 		})

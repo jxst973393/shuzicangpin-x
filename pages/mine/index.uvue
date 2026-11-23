@@ -754,7 +754,7 @@
 	.wallet { width: 168rpx; height: 166rpx; border-radius: 24rpx; background-image: linear-gradient(to bottom, $v4-gold-warm-bg, $v4-gold-mid); align-items: center; justify-content: center; }
 	.wallet-icon-wrap { width: 72rpx; height: 72rpx; border-radius: 36rpx; background-color: $v2-card; align-items: center; justify-content: center; }
 	.wallet-icon { width: 36rpx; height: 36rpx; }
-	.wallet-label { margin-top: 8rpx; font-size: 22rpx; color: $v2-text-2; }
+	.wallet-label { margin-top: 8rpx; font-size: 24rpx; color: $v2-text-2; }
 	.wallet-addr-row { flex-direction: row; align-items: center; margin-top: 2rpx; }
 	.wallet-addr { font-size: 18rpx; color: $v2-text; white-space: nowrap; }
 

@@ -7,8 +7,8 @@
  * 文章流：MOCK_ARTICLE 切换，真实接口 GET /api/article/page?current=&size=（后端暂无，字段约定同公告）
  */
 import { HomeData, Article, CalendarItem, LaunchItem, PageResult, Activity, Zone, CarouselItem, Banner, MarketItem, MarketGoods, MuseumItem, ArticleCategory, SaleItem, DealRecord } from '@/types/index.uts'
-import { MOCK_MALL, MOCK_ARTICLE, FEATURE_GROUP } from '@/config/env.uts'
-import { get } from '@/utils/request.uts'
+import { MOCK_MALL, MOCK_MARKET, MOCK_ARTICLE, FEATURE_GROUP } from '@/config/env.uts'
+import { get, getToken } from '@/utils/request.uts'
 import { asObj, jStr, rawPage, jStrAny } from '@/utils/json.uts'
 import { delay, paginate } from '@/mock/common.uts'
 import { mockHome, mockAllArticles } from '@/mock/home.uts'
@@ -80,6 +80,8 @@ export async function loadLatestNotice(): Promise<Article | null> {
 
 // 首页集市按系列顺序补足六件，跨系列的同一藏品只展示一次。
 export async function loadHomeMarket(): Promise<MarketItem[]> {
+	// 访客可看分类，但服务端要求登录后才返回分类藏品。
+	if (!MOCK_MARKET && getToken() == '') return [] as MarketItem[]
 	const cats = await getMarketCategories()
 	const goods: MarketGoods[] = []
 	const seen = new Set<string>()
@@ -93,6 +95,7 @@ export async function loadHomeMarket(): Promise<MarketItem[]> {
 				goods.push(g)
 			}
 		} catch (e) {
+			if (!MOCK_MARKET && getToken() == '') break
 			console.log('[首页] 集市系列加载失败', cats[i].id)
 		}
 	}

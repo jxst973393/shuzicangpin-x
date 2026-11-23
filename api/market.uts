@@ -98,8 +98,8 @@ export async function getMarketGoods(categoryId: string, marketType: string = '0
 	if (MOCK_MARKET) return await delay<MarketGoods[]>(demo())
 	// 演示分类直接用演示藏品，不请求接口
 	if (categoryId.startsWith('demo')) return fillList<MarketGoods>([] as MarketGoods[], demo)
-	// keyword 为空不带（后端按 null 处理，同帖子接口约定）
-	const q = `categoryId=${categoryId}&marketType=${marketType}${keyword != '' ? `&keyword=${encodeURIComponent(keyword)}` : ''}&sortField=${sortField}&sortOrder=${sortOrder}&current=1&size=200`
+	// OpenAPI-14 将 keyword 列为必传；未搜索时传空字符串。
+	const q = `categoryId=${categoryId}&marketType=${marketType}&keyword=${encodeURIComponent(keyword)}&sortField=${sortField}&sortOrder=${sortOrder}&current=1&size=200`
 	return fillList<MarketGoods>(rawPage(await get(`/api/market/collectionByCategoryId?${q}`, null)).items.map((x: any): MarketGoods => toGoods(x)), demo)
 }
 

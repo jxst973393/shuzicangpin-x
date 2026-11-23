@@ -1,11 +1,11 @@
 <template>
-	<!-- 通用说明弹窗（design/figma/v4 通用弹窗-01 / 02 / 03）：
+	<!-- 通用说明弹窗（新版设计包：操作说明、操作已完成、相关说明）：
 	     01 操作说明：左上标题 + ✕、正文、灰色小字补充、黑色「知道了」
 	     02 操作已完成：done = true，居中黑色对勾 + 标题 + 正文、「知道了」
 	     03 相关说明：sections 分段（小标题 + 正文，正文可换行）、「关闭」
 	     使用：<notice-dialog :show="x" title="操作说明" content="…" sub="…" button-text="知道了" @close="x = false" /> -->
 	<view v-if="show" :class="done ? 'mask' : 'mask mask-sheet'" @click="emit('close')">
-		<view :class="done ? 'panel panel-center' : 'panel panel-sheet'" :style="{ paddingBottom: (done ? rpx(40) : sheetBottom) + 'px' }" @click.stop="">
+		<view :class="done ? 'panel panel-center' : 'panel panel-sheet'" :style="{ minHeight: (done ? rpx(520) : rpx(sections.length > 0 ? 672 : 520) + SAFE_BOTTOM) + 'px', paddingBottom: (done ? rpx(40) : sheetBottom) + 'px' }" @click.stop="">
 			<view v-if="done" class="check"><image class="check-icon" src="/static/images/common/v4-feedback-done.svg" mode="aspectFit" /></view>
 			<view v-if="!done" class="head">
 				<text class="title">{{ title }}</text>
@@ -19,6 +19,7 @@
 				<text class="section-title">{{ s.title }}</text>
 				<text class="section-text">{{ s.text }}</text>
 			</view>
+			<view class="button-space" />
 			<view class="btn" @click="emit('close')"><text class="btn-text">{{ buttonText }}</text></view>
 		</view>
 	</view>
@@ -61,6 +62,7 @@
 	.section { margin-top: 24rpx; }
 	.section-title { font-size: 28rpx; font-weight: 600; color: $v4-text-primary; line-height: 40rpx; }
 	.section-text { margin-top: 24rpx; font-size: 28rpx; line-height: 40rpx; color: $v4-text-2; }
-	.btn { align-self: stretch; margin-top: 60rpx; height: 88rpx; border-radius: $radius-pill; background-color: $v4-text-primary; align-items: center; justify-content: center; }
+	.button-space { flex-grow: 1; min-height: 24rpx; }
+	.btn { align-self: stretch; height: 88rpx; border-radius: $radius-pill; background-color: $v4-text-primary; align-items: center; justify-content: center; }
 	.btn-text { font-size: 32rpx; font-weight: 500; color: $v4-white; }
 </style>

@@ -1,7 +1,7 @@
 <template>
 	<!-- 购物车结算确认：实物、数字和混合订单沿用现有数据及提交路径。 -->
 	<view class="page">
-		<page-nav :title="mixed ? '核对所选商品' : (digital.length :paper="true"> 0 ? '订单确认' : '实物订单确认')" :paper="true" />
+		<page-nav :title="mixed ? '核对所选商品' : (digital.length > 0 ? '订单确认' : '实物订单确认')" :paper="true" />
 		<scroll-view class="scroll" direction="vertical">
 			<list-status v-if="cartState != 'done'" :status="cartState" empty-text="没有已选商品，请返回购物车选择" @retry="load" />
 			<view v-if="digital.length > 0" class="warn">

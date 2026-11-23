@@ -86,7 +86,7 @@ export function handleOrderResult(data: any | null) {
 }
 
 // 集市购买优先按订单主键或订单号跟踪；只有支付链接时沿用收银台。
-export function followMarketPurchase(data: any | null, batch: boolean) {
+export function followMarketPurchase(data: any | null, batch: boolean, replacePage: boolean = true) {
 	const o = asObj(data)
 	const result = typeof data == 'string' ? (data as string).trim() : ''
 	const cashier = result.startsWith('http') ? result : jStrAny(o, ['payUrl', 'url', 'cashierUrl'])
@@ -95,12 +95,13 @@ export function followMarketPurchase(data: any | null, batch: boolean) {
 	if (id == '' && no == '') {
 		if (cashier != '') { handleOrderResult(cashier); return }
 		toast('请在我的订单中查看支付状态')
+		if (!replacePage) { uni.navigateTo({ url: '/pages/order/list' }); return }
 		uni.redirectTo({ url: '/pages/order/list' })
 		return
 	}
 	const path = batch ? '/pages/order/batch' : '/pages/order/detail'
 	const url = `${path}?id=${encodeURIComponent(id)}&no=${encodeURIComponent(no)}&marketResult=1&cashier=${encodeURIComponent(cashier)}`
-	if (batch) uni.redirectTo({ url: url })
+	if (batch && replacePage) uni.redirectTo({ url: url })
 	else uni.navigateTo({ url: url })
 }
 

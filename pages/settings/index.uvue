@@ -2,7 +2,10 @@
 	<!-- 设置（design/figma/v4 我的-24 / 34）：账户与安全 / 消息通知 / 隐私设置 / 通用设置；关于花藏 / 用户协议 / 隐私政策；底部「退出登录」（二次确认）。侧边栏「设置」进入 -->
 	<view class="page">
 		<page-nav title="设置" :paper="true" />
-		<view class="group">
+ 		<view class="group">
+ 
+		<view class="group group-first">
+ 
 			<setting-cell compact title="账户与安全" @select="go('/pages/settings/account')" />
 			<setting-cell compact title="消息通知" @select="toNotify" />
 			<setting-cell compact title="隐私设置" @select="go('/pages/settings/privacy')" />
@@ -56,6 +59,7 @@
 </script>
 
 <style lang="scss">
+ 
 	.page { background-color: $v4-page-bg-warm; padding-bottom: 180rpx; }
 	.group { margin: 20rpx 32rpx 0; background-color: $v4-white; border-radius: 24rpx; overflow: hidden; box-shadow: $v4-card-shadow; }
 	.footer { position: fixed; left: 0; right: 0; bottom: 0; padding: 16rpx 32rpx 0; background-color: $v4-page-bg-warm; }
@@ -65,6 +69,18 @@
 	.dialog { width: 590rpx; padding: 44rpx 40rpx 40rpx; border-radius: 32rpx; background-color: $v4-white; }
 	.dialog-title { color: $v4-text-primary; font-size: 32rpx; line-height: 46rpx; font-weight: 600; text-align: center; }
 	.dialog-note { margin-top: 12rpx; color: $v4-text-2; font-size: 24rpx; line-height: 34rpx; text-align: center; }
+ 
+	.page { flex: 1; background-color: $v4-page-bg-warm; }
+	.group { margin: 24rpx 32rpx 0; background-color: $v2-card; border-radius: 24rpx; overflow: hidden; }
+	.group-first { margin-top: 16rpx; }
+	.footer { margin-top: auto; padding: 0 32rpx; }
+	.logout { height: 88rpx; border-radius: $radius-pill; border: 2rpx solid #e5e7eb; background-color: $v2-card; align-items: center; justify-content: center; }
+	.logout-text { font-size: 32rpx; color: #dc2626; }
+	.mask { position: fixed; left: 0; right: 0; top: 0; bottom: 0; z-index: 400; background-color: rgba(0, 0, 0, 0.35); align-items: center; justify-content: center; }
+	.dialog { width: 590rpx; padding: 44rpx 40rpx 40rpx; border-radius: 32rpx; background-color: #ffffff; }
+	.dialog-title { color: #111827; font-size: 32rpx; line-height: 46rpx; font-weight: 600; text-align: center; }
+	.dialog-note { margin-top: 12rpx; color: #666666; font-size: 24rpx; line-height: 34rpx; text-align: center; }
+ 
 	.dialog-actions { flex-direction: row; margin-top: 40rpx; }
 	.dialog-button { flex: 1; height: 88rpx; border-radius: 44rpx; align-items: center; justify-content: center; }
 	.dialog-cancel { margin-right: 24rpx; border: 2rpx solid $v4-border-strong; }

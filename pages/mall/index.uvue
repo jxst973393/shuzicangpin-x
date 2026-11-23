@@ -407,6 +407,7 @@
 	.section-head { flex-direction: row; align-items: center; padding: 32rpx 32rpx 24rpx; }
 	.section-title { flex: 1; font-size: 32rpx; font-weight: 600; color: $v4-text-primary; }
 	.section-head-recommend { padding: 20rpx 32rpx 12rpx; }
+	.section-title-sm { font-size: 28rpx; }
 	.section-action { flex-direction: row; align-items: center; }
 	.section-more { font-size: 24rpx; color: $v4-text-3; }
 	.section-arrow { width: 24rpx; height: 24rpx; }

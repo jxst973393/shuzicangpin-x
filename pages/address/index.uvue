@@ -58,10 +58,11 @@
 
 <script setup lang="uts">
 	import { Address } from '@/types/index.uts'
-	import { getAddresses, saveAddress, deleteAddress, addressText } from '@/api/shop.uts'
+	import { getAddresses, saveAddress, setDefaultAddress, deleteAddress, addressText } from '@/api/shop.uts'
 	import { checkPhone, errorMessage } from '@/utils/validate.uts'
 	import { SAFE_BOTTOM, rpx } from '@/utils/device.uts'
 
+	const saving = ref(false)
 	const selectMode = ref(false)
 	const bottomPad = SAFE_BOTTOM + rpx(16)
 	// 当前选中 / 正在编辑的地址（列表里高亮）
@@ -162,6 +163,7 @@
 
 	// 保存并使用：校验 → 保存（设为默认）→ 选择模式回传
 	const save = () => {
+		if (saving.value) return
 		if (form.province == '' || form.district == '') {
 			const parts = splitArea(form.region)
 			if (parts.length >= 3) { form.province = parts[0]; form.city = parts[1]; form.district = parts[2] }
@@ -176,18 +178,27 @@
 		const phoneErr = checkPhone(form.phone)
 		if (phoneErr != '') { uni.showToast({ title: phoneErr, icon: 'none' }); return }
 		const a = { id: form.id, province: form.province, city: form.city, district: form.district, region: form.region.trim(), detail: form.detail.trim(), name: form.name.trim(), phone: form.phone, tag: form.tag, isDefault: true } as Address
+		saving.value = true
+		const existingIds = list.value.map((x: Address): string => x.id)
 		saveAddress(a).then(async () => {
+			if (a.id == '') {
+				// 新增接口未约定返回 ID，按新记录与表单内容定位，不能拿旧默认地址代替。
+				const detail = a.detail != '' ? `${a.region} ${a.detail}` : a.region
+				form.id = ''; form.phone = ''; form.name = ''; form.region = ''; form.detail = ''
+				list.value = await getAddresses()
+				const matches = list.value.filter((x: Address): boolean => !existingIds.includes(x.id) && x.name == a.name && x.phone == a.phone && x.province == a.province && x.city == a.city && x.district == a.district && x.region == detail && x.tag == a.tag)
+				if (matches.length != 1) throw new Error('地址已保存，请从已有地址中选择')
+				a.id = matches[0].id
+				if (!matches[0].isDefault) await setDefaultAddress(a.id)
+			}
 			if (selectMode.value) {
-				// 新增地址需要后端生成的 id 才能下单：重新拉列表，取刚保存的默认地址回传
-				await load()
-				const saved = list.value.find((x: Address): boolean => x.isDefault) ?? (list.value.length > 0 ? list.value[0] : a)
-				emitSelected(saved)
+				emitSelected(a)
 				return
 			}
 			uni.showToast({ title: '已保存', icon: 'none' })
 			form.id = ''; form.province = ''; form.city = ''; form.district = ''; form.region = ''; form.detail = ''; form.name = ''; form.phone = ''; form.tag = ''
 			load()
-		}).catch((e) => { uni.showToast({ title: errorMessage(e), icon: 'none' }) })
+		}).catch((e) => { uni.showToast({ title: errorMessage(e), icon: 'none' }) }).finally(() => { saving.value = false })
 	}
 
 	// 参数 select=1：选择地址模式
@@ -218,6 +229,11 @@
 	.list-title { margin-bottom: 4rpx; font-size: 32rpx; line-height: 44rpx; font-weight: 500; color: $v4-text-primary; }
 	.row { flex-direction: row; align-items: center; padding: 24rpx 0; border-bottom: 2rpx solid $v4-divider-light; background-color: $v4-white; }
 	.row-last { border-bottom-width: 0; }
+	.area { flex: 1; flex-direction: row; align-items: center; }
+	.area-text { flex: 1; font-size: 28rpx; color: $v4-text-primary; }
+	.area-placeholder { color: $v4-text-muted; }
+	.area-arrow { font-size: 28rpx; color: $v4-text-3; }
+	.row-on { padding: 20rpx 16rpx; border-bottom-width: 0; border-radius: 16rpx; background-color: $v4-gold-soft; }
 	.radio { width: 40rpx; height: 40rpx; }
 	.row-info { flex: 1; margin-left: 24rpx; }
 	.row-line { flex-direction: row; align-items: center; }

@@ -10,7 +10,7 @@
 			<text class="item">3. 注销后该手机号 30 天内不能重新注册。</text>
 			<text class="phone">验证码将发送至 {{ maskedPhone }}</text>
 			<view class="form">
-				<form-row v-model="code" kind="code" placeholder="输入验证码" :phone="phone" scene="cancel" />
+				<form-row v-model="code" kind="code" placeholder="输入验证码" :phone="phone" scene="cancel" @before-send="openCaptcha" />
 			</view>
 			<view class="agree" @click="agreed = !agreed">
 				<view :class="agreed ? 'check check-on' : 'check'"><text v-if="agreed" class="check-mark">✓</text></view>
@@ -20,10 +20,12 @@
 				<text class="btn-text">{{ loading ? '提交中…' : '确认注销' }}</text>
 			</view>
 		</view>
+		<captcha-slider v-if="showCaptcha" @close="closeCaptcha" @verified="afterCaptcha" />
 	</view>
 </template>
 
 <script setup lang="uts">
+	import { useSmsVerification } from '@/utils/sms-verification.uts'
 	import { cancelAccount } from '@/api/user.uts'
 	import { authState, clearLogin } from '@/utils/auth.uts'
 	import { checkSmsCode, toast, errorMessage } from '@/utils/validate.uts'
@@ -59,6 +61,15 @@
 		if (err != '') { toast(err); return }
 		uni.showModal({ title: '最后确认', content: '注销后不可恢复，确定注销吗？', confirmText: '确定注销', success: (res) => { if (res.confirm) doSubmit() } })
 	}
+	const { showCaptcha, openCaptcha, closeCaptcha, afterCaptcha } = useSmsVerification()
+
+	// 手机返回键优先关闭当前拼图。
+	onBackPress((): boolean => {
+		if (!showCaptcha.value) return false
+		closeCaptcha()
+		return true
+	})
+	onHide(() => { closeCaptcha() })
 </script>
 
 <style lang="scss">

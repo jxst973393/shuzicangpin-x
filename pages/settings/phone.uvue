@@ -7,16 +7,18 @@
 			<text class="tip">当前手机号 {{ maskedPhone }}，更换后需使用新手机号登录。</text>
 			<view class="form">
 				<form-row v-model="phone" kind="phone" placeholder="输入新手机号" />
-				<form-row v-model="code" kind="code" placeholder="输入验证码" :phone="phone" scene="bind" />
+				<form-row v-model="code" kind="code" placeholder="输入验证码" :phone="phone" scene="bind" @before-send="openCaptcha" />
 			</view>
 			<view :class="loading ? 'btn btn-disabled' : 'btn'" @click="submit">
 				<text class="btn-text">{{ loading ? '提交中…' : '确定' }}</text>
 			</view>
 		</view>
+		<captcha-slider v-if="showCaptcha" @close="closeCaptcha" @verified="afterCaptcha" />
 	</view>
 </template>
 
 <script setup lang="uts">
+	import { useSmsVerification } from '@/utils/sms-verification.uts'
 	import { changePhone, getUserInfo } from '@/api/user.uts'
 	import { authState, updateUser } from '@/utils/auth.uts'
 	import { checkPhone, checkSmsCode, toast, errorMessage } from '@/utils/validate.uts'
@@ -54,6 +56,15 @@
 		if (err != '') { toast(err); return }
 		doSubmit()
 	}
+	const { showCaptcha, openCaptcha, closeCaptcha, afterCaptcha } = useSmsVerification()
+
+	// 手机返回键优先关闭当前拼图。
+	onBackPress((): boolean => {
+		if (!showCaptcha.value) return false
+		closeCaptcha()
+		return true
+	})
+	onHide(() => { closeCaptcha() })
 </script>
 
 <style lang="scss">

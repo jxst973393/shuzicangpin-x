@@ -1,0 +1,52 @@
+// 登录前的匿名拼图请求，使用安吉的 repCode/repData 响应，不记录图片、密钥和凭证。
+import { API_LOG, BASE_URL } from '@/config/env.uts'
+import { toBody } from '@/utils/request.uts'
+import { jStr, jObj } from '@/utils/json.uts'
+import { captchaCipher } from '@/utils/captcha-cipher.uts'
+
+export type CaptchaChallenge = { background: string, piece: string, token: string, key: string }
+
+// 仅放行安吉成功码，网络错误、挑战失效和错误坐标均返回失败。
+function captchaPost(path: string, body: UTSJSONObject | null = null): Promise<UTSJSONObject> {
+  return new Promise<UTSJSONObject>((resolve, reject) => {
+    uni.request<UTSJSONObject>({
+      url: BASE_URL + '/api/captcha/' + path, method: 'POST', data: body, dataType: 'json', timeout: 15000,
+      header: { 'Content-Type': 'application/json' },
+      success: (res) => {
+        try {
+          const response = toBody(res.data)
+          const stage = path == 'get' ? '获取拼图' : '校验拼图'
+          const code = jStr(response, 'repCode')
+          if (API_LOG) console.log(`[滑块] ${stage} HTTP ${res.statusCode} repCode=${code == '' ? '缺失' : code}`)
+          if (res.statusCode != 200 || response == null || code != '0000') {
+            const detail = jStr(response, 'repMsg', jStr(response, 'msg'))
+            const reason = detail != '' ? detail : (code != '' ? code : '缺少 repCode')
+            reject(new Error(`${stage}失败（HTTP ${res.statusCode}，${reason}）`))
+            return
+          }
+          resolve(response)
+        } catch (e) { reject(new Error('验证码响应格式异常，请重试')) }
+      },
+      fail: (_) => { reject(new Error('验证码网络请求失败，请重试')) }
+    })
+  })
+}
+
+// 获取本轮图片和临时密钥。底图为 JPEG，拼图块为透明 PNG。
+export async function getCaptcha(): Promise<CaptchaChallenge> {
+  const response = await captchaPost('get')
+  const data = toBody(response.get('repData'))
+  const bg = jStr(data, 'originalImageBase64')
+  const piece = jStr(data, 'jigsawImageBase64')
+  const token = jStr(data, 'token')
+  if (bg == '' || piece == '' || token == '') throw new Error('验证码图片不完整，请换一张')
+  return { background: bg, piece: piece, token: token, key: jStr(data, 'secretKey') } as CaptchaChallenge
+}
+
+// 用实际手势换算后的逻辑坐标提交校验，仅成功时返回业务请求的凭证。
+export async function checkCaptcha(challenge: CaptchaChallenge, x: number): Promise<string> {
+  const point = `{"x":${x},"y":5}`
+  const response = await captchaPost('check', { captchaType: 'blockPuzzle', token: challenge.token, pointJson: captchaCipher(point, challenge.key) } as UTSJSONObject)
+  const proof = jStr(jObj(response, 'repData'), 'captchaVerification')
+  return proof != '' ? proof : captchaCipher(challenge.token + '---' + point, challenge.key)
+}
