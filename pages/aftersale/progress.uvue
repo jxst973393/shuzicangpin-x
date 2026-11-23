@@ -4,7 +4,7 @@
 	     后端暂无售后进度接口：申请提交成功后带参数进入，显示本次提交的信息；参数 type（refund / return / exchange）、qty、amount、reason、orderId -->
 	<view class="page" :style="{ paddingBottom: (bottomPad + rpx(116)) + 'px' }">
 		<view class="glow" />
-		<page-nav title="售后进度" :glow="true" />
+		<page-nav title="售后进度" :transparent="true" />
 		<view class="head">
 			<view class="head-line">
 				<text class="head-title">{{ typeName }}申请已提交</text>
@@ -24,17 +24,19 @@
 			</view>
 		</view>
 
-		<aftersale-order-summary :order-id="orderIdRef" />
+		<aftersale-order-summary :progress-card="true" :order-id="orderIdRef" @total="originalTotal = $event" />
 		<view class="card">
 			<text class="card-title">申请信息</text>
 			<view class="row"><text class="row-label">申请类型</text><text class="row-value">{{ type == 'refund' ? '退款（无需退货）' : typeName }}</text></view>
 			<view class="row"><text class="row-label">申请份数</text><text class="row-value">{{ qty }} 份</text></view>
-			<view v-if="amount != ''" class="row"><text class="row-label">申请金额</text><text class="row-value">¥{{ amount }}</text></view>
+			<view class="row"><text class="row-label">{{ type == 'exchange' ? '原订单金额' : '申请金额' }}</text><text class="row-value">{{ displayAmount }}</text></view>
 			<view v-if="reason != ''" class="row"><text class="row-label">申请原因</text><text class="row-value">{{ reason }}</text></view>
+			<view class="row"><text class="row-label">提交时间</text><text class="row-value">{{ submittedAt }}</text></view>
+			<view class="row"><text class="row-label">售后编号</text><text class="row-value">{{ receiptNo }}</text></view>
 		</view>
 		<view class="hint">
 			<image class="hint-icon" src="/static/images/exchange/info.svg" mode="aspectFit" />
-			<text class="hint-text">退款将原路退回支付账户，预计 1–3 个工作日到账</text>
+			<text class="hint-text">{{ progressHint }}</text>
 		</view>
 
 		<view class="bottom" :style="{ paddingBottom: bottomPad + 'px' }">
@@ -47,14 +49,29 @@
 <script setup lang="uts">
 	import { SAFE_BOTTOM, rpx } from '@/utils/device.uts'
 
-	const bottomPad = SAFE_BOTTOM + rpx(16)
+	const bottomPad = SAFE_BOTTOM
 	const type = ref('refund')
 	const qty = ref('1')
 	const amount = ref('')
 	const reason = ref('')
 	const orderIdRef = ref('')
-	// 当前仅能确认申请已提交。
-	const current = 0
+	const submittedAt = ref('—')
+	const receiptNo = ref('—')
+	const originalTotal = ref('')
+	// 成功提交后等待商家处理。
+	const current = 1
+	// 换货展示原订单金额，退款类展示申请金额。
+	const displayAmount = computed((): string => {
+		if (type.value == 'exchange') return originalTotal.value == '' ? '—' : originalTotal.value
+		const value = parseFloat(amount.value)
+		return isNaN(value) ? '—' : `¥${value.toFixed(2)}`
+	})
+	// 各申请类型的处理说明对应 v4 稿。
+	const progressHint = computed((): string => {
+		if (type.value == 'exchange') return '换货完成前，原订单藏品暂不可寄售或转赠'
+		if (type.value == 'return') return '商家同意后请在 7 天内寄回，逾期申请将自动关闭'
+		return '退款将原路退回支付账户，预计 1–3 个工作日到账'
+	})
 
 	// 类型名称
 	const typeName = computed((): string => type.value == 'refund' ? '退款' : (type.value == 'return' ? '退货退款' : '换货'))
@@ -72,6 +89,8 @@
 	const toShopOrders = () => { uni.redirectTo({ url: '/pages/order/list?tab=aftersale' }) }
 	onLoad((options: OnLoadOptions) => {
 		type.value = options['type'] ?? 'refund'
+		submittedAt.value = decodeURIComponent(options['submittedAt'] ?? '') || '—'
+		receiptNo.value = decodeURIComponent(options['receiptNo'] ?? '') || '—'
 		qty.value = options['qty'] ?? '1'
 		amount.value = options['amount'] ?? ''
 		reason.value = decodeURIComponent(options['reason'] ?? '')
@@ -88,22 +107,22 @@
 	.badge { margin-left: 16rpx; padding: 4rpx 12rpx; border-radius: 6rpx; border: 1rpx solid $v4-consign-border; background-color: $v4-gold-warm-bg; }
 	.badge-text { font-size: 20rpx; color: $v4-consign-text; }
 	.head-sub { margin-top: 8rpx; font-size: 24rpx; line-height: 34rpx; color: $v4-text-2; }
-	.card { margin: 24rpx 32rpx 0; padding: 32rpx; border-radius: 24rpx; background-color: $v4-white; box-shadow: $v4-card-shadow; }
-	.steps { flex-direction: row; padding: 32rpx 12rpx; }
+	.card { margin: 24rpx 32rpx 0; padding: 32rpx; border-radius: 12px; background-color: $v4-white; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04); }
+	.steps { flex-direction: row; padding: 32rpx 32rpx 36rpx; }
 	.step { flex: 1; align-items: center; }
 	.step-top { flex-direction: row; align-items: center; align-self: stretch; }
 	.step-line { flex: 1; height: 4rpx; background-color: $v4-border-strong; }
 	.step-line-on { background-color: $v4-text-primary; }
 	.step-line-hide { background-color: $v4-white; }
-	.step-dot { width: 40rpx; height: 40rpx; border-radius: 20rpx; background-color: $v4-border-strong; align-items: center; justify-content: center; }
+	.step-dot { width: 40rpx; height: 40rpx; border-radius: 20rpx; background-color: #F5F5F5; align-items: center; justify-content: center; }
 	.step-dot-done { background-color: $v3-black; }
-	.step-dot-now { background-color: $v4-gold; }
+	.step-dot-now { background-color: #CF9E63; }
 	.step-num { font-size: 20rpx; color: $v4-text-3; }
 	.step-num-on { color: $v4-white; }
 	.step-label { margin-top: 12rpx; font-size: 20rpx; color: $v4-text-3; }
 	.step-label-on { color: $v4-text-primary; font-weight: 700; }
 	.card-title { font-size: 32rpx; line-height: 44rpx; font-weight: 500; color: $v4-text-primary; margin-bottom: 8rpx; }
-	.row { flex-direction: row; justify-content: space-between; align-items: center; height: 60rpx; }
+	.row { flex-direction: row; justify-content: space-between; align-items: center; height: 56rpx; }
 	.row-label { font-size: 24rpx; color: $v4-text-2; }
 	.row-value { font-size: 26rpx; color: $v4-text-primary; }
 	.hint { margin: 20rpx 40rpx 0; flex-direction: row; align-items: center; }

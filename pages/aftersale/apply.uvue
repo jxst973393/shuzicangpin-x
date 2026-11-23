@@ -164,6 +164,7 @@
 	import { getAftersaleInfo, applyAftersale, AftersaleForm, SHIP_WAYS } from '@/api/aftersale.uts'
 	import { uploadImage } from '@/api/user.uts'
 	import { errorMessage } from '@/utils/validate.uts'
+	import { formatDayKey, formatHourMinute, pad2 } from '@/utils/time.uts'
 	import { SAFE_BOTTOM, rpx } from '@/utils/device.uts'
 
 	const MAX_IMAGES = 3
@@ -304,7 +305,7 @@
 	const preview = (i: number) => { uni.previewImage({ urls: localImages.value, current: i }) }
 
 	// 校验 → 逐张上传图片 → 提交
-	async function doSubmit(): Promise<void> {
+	async function doSubmit(): Promise<string> {
 		const urls: string[] = []
 		for (let i = 0; i < localImages.value.length; i++) {
 			urls.push(await uploadImage(localImages.value[i]))
@@ -313,7 +314,7 @@
 		form.amount = type.value == 'exchange' ? '' : amountText.value
 		// 换货：换新收货地址单独提交（与寄件地址可以不同）
 		form.receiveAddress = type.value == 'exchange' ? receiveAddress.value : ''
-		await applyAftersale(form)
+		return await applyAftersale(form)
 	}
 	const submit = () => {
 		if (submitting) return
@@ -324,11 +325,13 @@
 		if (type.value == 'exchange' && receiveAddress.value == '') { uni.showToast({ title: '请选择换新收货地址', icon: 'none' }); return }
 		submitting = true
 		uni.showLoading({ title: '提交中' })
-		doSubmit().then(() => {
+		doSubmit().then((receiptNo: string) => {
 			uni.hideLoading()
 			submitting = false
 			// 进入售后进度页（v4 订单与售后-18 / 22 / 26）
-			const q = 'type=' + type.value + '&qty=' + `${form.quantity}` + '&amount=' + form.amount + '&reason=' + encodeURIComponent(form.reason) + '&orderId=' + encodeURIComponent(form.orderId)
+			const now = Date.now()
+			const submittedAt = `${formatDayKey(now)} ${formatHourMinute(now)}:${pad2(new Date(now).getSeconds())}`
+			const q = 'submittedAt=' + encodeURIComponent(submittedAt) + '&receiptNo=' + encodeURIComponent(receiptNo) + '&type=' + type.value + '&qty=' + `${form.quantity}` + '&amount=' + form.amount + '&reason=' + encodeURIComponent(form.reason) + '&orderId=' + encodeURIComponent(form.orderId)
 			uni.redirectTo({ url: `/pages/aftersale/progress?${q}` })
 		}).catch((e) => {
 			uni.hideLoading()

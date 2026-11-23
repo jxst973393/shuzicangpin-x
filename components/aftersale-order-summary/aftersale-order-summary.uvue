@@ -1,6 +1,6 @@
 <template>
 	<!-- 售后订单摘要，显示原订单商品和金额。直接位于导航下方时使用 v4 首张卡片间距。 -->
-	<view v-if="order != null" :class="belowNav ? 'card card-below-nav' : 'card'">
+	<view v-if="order != null" :class="belowNav ? 'card card-below-nav' : (progressCard ? 'card progress-card' : 'card')">
 		<view class="head">
 			<view class="seller">
 				<image class="seller-avatar" src="/static/images/common/avatar-default.png" mode="aspectFill" />
@@ -34,7 +34,8 @@
 	import { ShopOrder } from '@/types/index.uts'
 	import { getShopOrder } from '@/api/shop.uts'
 
-	const props = withDefaults(defineProps<{ orderId: string, statusLabel?: string, belowNav?: boolean, showDeliveryStatus?: boolean }>(), { statusLabel: '', belowNav: false, showDeliveryStatus: false })
+	const props = withDefaults(defineProps<{ orderId: string, statusLabel?: string, belowNav?: boolean, showDeliveryStatus?: boolean, progressCard?: boolean }>(), { statusLabel: '', belowNav: false, showDeliveryStatus: false, progressCard: false })
+	const emit = defineEmits<{ (e: 'total', value: string): void }>()
 	const order = ref<ShopOrder | null>(null)
 	type OrderSummary = { name: string, image: string, spec: string, quantity: number, price: string, total: string, kind: string, orderNo: string, statusText: string }
 	const item = computed((): OrderSummary => {
@@ -61,16 +62,21 @@
 	})
 	watch((): string => props.orderId, async (id: string) => {
 		order.value = null
+		emit('total', '')
 		if (id == '') return
 		try {
 			const detail = await getShopOrder(id)
-			if (props.orderId == id && (detail.id == id || detail.orderNo == id)) order.value = detail
+			if (props.orderId == id && (detail.id == id || detail.orderNo == id)) {
+				order.value = detail
+				emit('total', detail.total == '' ? '' : currency.value + detail.total)
+			}
 		} catch (e) {}
 	}, { immediate: true })
 </script>
 
 <style lang="scss">
 	.card { margin: 24rpx 32rpx 0; padding: 32rpx 32rpx 36rpx; border-radius: 24rpx; background-color: $v4-white; box-shadow: $v4-card-shadow; }
+	.progress-card { border-radius: 12px; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04); }
 	.card-below-nav { margin-top: 16rpx; }
 	.head { flex-direction: row; align-items: center; justify-content: space-between; padding-bottom: 24rpx; border-bottom: 2rpx solid $v4-divider-light; }
 	.seller { flex-direction: row; align-items: center; }

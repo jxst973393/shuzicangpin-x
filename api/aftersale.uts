@@ -59,15 +59,16 @@ export async function getAftersaleInfo(orderId: string): Promise<AftersaleInfo> 
 }
 
 // 提交售后申请
-export async function applyAftersale(f: AftersaleForm): Promise<void> {
+export async function applyAftersale(f: AftersaleForm): Promise<string> {
 	if (MOCK_AFTERSALE) {
 		// 假数据：对应的实物订单进入「退款售后」
 		mockMarkAftersale(f.orderId)
 		await delay<boolean>(true, 500)
-		return
+		return ''
 	}
-	await post('/api/aftersale/apply', {
+	const receipt = await post('/api/aftersale/apply', {
 		orderId: f.orderId, type: typeCode(f.type), reason: f.reason, quantity: f.quantity, amount: f.amount,
 		shipWay: f.shipWay, address: f.address, receiveAddress: f.receiveAddress, exchangeSpec: f.exchangeSpec, description: f.description, images: f.images
 	} as UTSJSONObject)
+	return jStrAny(asObj(receipt), ['aftersaleNo', 'afterSaleNo'])
 }
