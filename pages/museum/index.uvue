@@ -54,6 +54,7 @@
 		<view v-if="loadError" class="state" @click="load"><text class="state-text">加载失败，点击重试</text></view>
 		<view v-else-if="slotsLoadError" class="state" @click="load"><text class="state-text">展台信息加载失败，点击重试</text></view>
 
+		<scroll-view class="hall-scroll" direction="vertical">
 		<view class="grid">
 			<view v-for="s in cells" :key="s.key" class="cell" @click="onCell(s)">
 				<image v-if="s.kind != 'locked'" class="cell-glow" src="/static/images/museum/stand-glow.png" mode="aspectFit" />
@@ -64,9 +65,11 @@
 				<view v-if="s.kind == 'item' && s.remain != '' && s.boost != ''" class="cell-clock" @click.stop="openBoost(s)"><image class="clock-icon" src="/static/images/museum/clock.svg" mode="aspectFit" /></view>
 				<view v-if="s.kind == 'item' && s.label != ''" class="serial"><image class="serial-chain" src="/static/images/exchange/chain.svg" mode="aspectFit" /><text class="serial-text">{{ s.label }}</text></view>
 				<view v-else-if="s.kind == 'empty'" class="serial"><text class="serial-text">{{ s.label }}</text></view>
-				<view v-else-if="s.kind == 'locked'" class="label label-dark"><text class="label-text">{{ unlockName != '' ? `持有《${unlockName}》解锁` : '查看解锁方式' }}</text></view>
+				<view v-else-if="s.kind == 'locked'" class="label label-dark"><text class="label-text">{{ lockedCaption }}</text></view>
 			</view>
 		</view>
+		</scroll-view>
+		<view class="hall-safe" :style="{ height: SAFE_BOTTOM + 'px' }" />
 
 		<!-- 收益说明（点已放置的展位） -->
 		<view v-if="detailCell != null" class="mask mask-center" @click="detailCell = null">
@@ -251,6 +254,12 @@
 
 	// 解锁所需藏品名
 	const unlockName = computed((): string => slots.value?.unlockCollectionName ?? '')
+	// 在锁定的展台上显示服务端提供的持有门槛。
+	const lockedCaption = computed((): string => {
+		const need = slots.value?.requiredPerSlot ?? 0
+		if (unlockName.value == '') return '查看解锁方式'
+		return need > 0 ? `持有${need}份《${unlockName.value}》即可解锁` : `持有《${unlockName.value}》解锁`
+	})
 	// 藏品持有量与解锁门槛取自展位接口，缺值时显示通用说明。
 	const sealSubtitle = computed((): string => {
 		const held = slots.value?.heldCount ?? -1
@@ -433,52 +442,54 @@
 </script>
 
 <style lang="scss">
-	.page { flex: 1; position: relative; background-color: $v4-gold-pale; padding-bottom: 60rpx; }
+	.page { flex: 1; position: relative; background-color: $v4-gold-pale; }
 	.paper { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
 	.fill { flex: 1; }
-	.nav { height: 88rpx; flex-direction: row; align-items: center; padding: 0 32rpx 0 20rpx; }
+	.nav { height: 88rpx; flex-direction: row; align-items: center; padding: 0 32rpx; }
 	.back { width: 72rpx; height: 88rpx; align-items: center; justify-content: center; }
 	.back-img { width: 30rpx; height: 42rpx; }
-	.nav-title { font-size: 34rpx; color: $v4-text-primary; font-weight: 500; }
+	.nav-title { margin-left: 6rpx; font-size: 32rpx; color: $v4-text-primary; font-weight: 600; }
 	.nav-link { font-size: 26rpx; color: $v4-tag-muted-text; }
 	.rule-entry { flex-direction: row; align-items: center; }
 	.rule-entry-icon { width: 48rpx; height: 48rpx; margin-left: 8rpx; }
 	.top { flex-direction: row; padding: 12rpx 32rpx 0; }
-	.top-card { flex: 1; min-height: 224rpx; padding: 24rpx; border-radius: 32rpx; background-image: linear-gradient(to bottom, $v4-white, $v4-gold-pale); border: 1rpx solid $v4-gold-mid; }
+	.top-card { flex: 1; min-height: 224rpx; padding: 24rpx; border-radius: 14px; background-image: linear-gradient(to bottom, $v4-white, $v4-gold-pale); border: 1rpx solid $v4-gold-mid; }
 	.top-card-right { margin-left: 20rpx; }
 	.top-row { flex-direction: row; align-items: center; justify-content: space-between; }
-	.top-row-line { margin-top: 12rpx; padding-top: 16rpx; border-top: 1rpx solid $v4-cream-border; }
+	.top-row-line { margin-top: 16rpx; padding-top: 16rpx; border-top: 1rpx solid $v4-cream-border; }
 	.top-label { font-size: 22rpx; color: $v4-text-2; }
 	.points-label { flex-direction: row; align-items: center; }
 	.points-icon { width: 36rpx; height: 36rpx; margin-right: 8rpx; }
 	.top-link { font-size: 20rpx; color: $v4-gold; }
 	.top-num-row { flex-direction: row; align-items: flex-end; }
-	.top-num { margin-top: 12rpx; font-size: 44rpx; font-weight: 700; color: $v4-gold-deep; }
+	.top-num { margin-top: 16rpx; font-size: 44rpx; font-weight: 700; color: $v4-gold-deep; }
 	.top-unit { margin-left: 6rpx; margin-bottom: 6rpx; font-size: 22rpx; color: $v4-gold-deep; }
 	.top-sub { font-size: 20rpx; color: $v4-text-sub; }
 	.top-gain { font-size: 24rpx; font-weight: 700; color: $v4-gold; }
 	.top-count { font-size: 24rpx; font-weight: 500; color: $v4-gold; }
 	.claim { margin-top: 12rpx; height: 44rpx; padding: 0 16rpx; border-radius: $radius-pill; background-color: $v2-dark; justify-content: center; align-self: flex-start; }
 	.claim-text { font-size: 20rpx; color: $color-white; }
-	.place { height: 56rpx; margin-top: 8rpx; padding: 0 22rpx; border-radius: $radius-pill; background-color: $v4-cinnabar-deep; justify-content: center; }
+	.place { height: 56rpx; margin-top: 8rpx; padding: 0 28rpx; border-radius: $radius-pill; background-color: $v4-cinnabar-deep; justify-content: center; }
 	.place-text { font-size: 22rpx; color: $color-white; }
 	.state { align-items: center; padding: 20rpx 0; }
 	.state-text { font-size: $font-sm; color: $v2-text-3; }
-	.grid { flex-direction: row; flex-wrap: wrap; padding: 32rpx 32rpx 0; }
-	.cell { position: relative; width: 228rpx; height: 278rpx; margin-bottom: 72rpx; align-items: center; }
+	.hall-scroll { flex: 1; }
+	.hall-safe { background-color: rgba(255,255,255,0.7); }
+	.grid { flex-direction: row; flex-wrap: wrap; justify-content: flex-start; padding: 36rpx 20rpx 20rpx; }
+	.cell { position: relative; width: 33.33%; height: 278rpx; margin-bottom: 72rpx; align-items: center; }
 	.cell-glow { position: absolute; left: 0; top: 70rpx; width: 228rpx; height: 156rpx; }
-	.stand { position: absolute; left: 0; bottom: -6rpx; width: 228rpx; height: 228rpx; }
-	.stand-locked { position: absolute; left: 8rpx; bottom: 14rpx; width: 212rpx; height: 166rpx; }
-	.cell-img { position: absolute; top: 8rpx; left: 32rpx; width: 164rpx; height: 184rpx; }
-	.cell-plus { position: absolute; top: 92rpx; left: 70rpx; width: 88rpx; height: 88rpx; }
-	.cell-clock { position: absolute; top: 16rpx; right: 12rpx; width: 48rpx; height: 48rpx; border-radius: 24rpx; align-items: center; justify-content: center; background-image: linear-gradient(to bottom, $v4-sell-start, $v4-cinnabar-deep); }
+	.stand { position: absolute; left: 0; bottom: -12rpx; width: 236rpx; height: 228rpx; }
+	.stand-locked { position: absolute; left: 10rpx; bottom: 16rpx; width: 216rpx; height: 166rpx; }
+	.cell-img { position: absolute; top: 12rpx; left: 40rpx; width: 156rpx; height: 172rpx; }
+	.cell-plus { position: absolute; top: 92rpx; left: 74rpx; width: 88rpx; height: 88rpx; }
+	.cell-clock { position: absolute; top: 16rpx; right: 32rpx; width: 48rpx; height: 48rpx; border-radius: 24rpx; align-items: center; justify-content: center; background-image: linear-gradient(to bottom, $v4-sell-start, $v4-cinnabar-deep); }
 	.clock-icon { width: 32rpx; height: 32rpx; }
-	.serial { position: absolute; bottom: 16rpx; left: 9rpx; right: 9rpx; min-height: 36rpx; padding: 4rpx 8rpx; border-radius: $radius-pill; background-color: $v4-cinnabar-deep; border: 1rpx solid $v4-gold-accent; flex-direction: row; align-items: center; justify-content: center; }
+	.serial { position: absolute; bottom: 16rpx; left: 12rpx; right: 12rpx; min-height: 36rpx; padding: 4rpx 8rpx; border-radius: $radius-pill; background-color: $v4-cinnabar-deep; border: 1rpx solid $v4-gold-accent; flex-direction: row; align-items: center; justify-content: center; }
 	.serial-chain { width: 20rpx; height: 20rpx; margin-right: 4rpx; }
 	.serial-text { font-size: 20rpx; color: $color-white; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-	.label { position: absolute; bottom: 12rpx; left: 10rpx; right: 10rpx; padding: 8rpx 12rpx; border-radius: 26rpx; }
+	.label { position: absolute; bottom: -4rpx; left: 16rpx; right: 16rpx; padding: 8rpx 12rpx; border-radius: 26rpx; }
 	.label-dark { background-color: $v4-tag-muted-text; }
-	.label-text { font-size: 20rpx; color: $v4-gold-pale; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.label-text { font-size: 20rpx; line-height: 22rpx; color: $v4-gold-pale; text-align: center; }
 	.mask { position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 300; background-color: $v4-scrim; justify-content: flex-end; }
 	.mask-center { justify-content: center; align-items: center; }
 	.dialog { width: 622rpx; padding: 40rpx; border-radius: 32rpx; background-color: $v2-card; }
