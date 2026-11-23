@@ -7,7 +7,7 @@
  */
 import { fillList, fillPage, orDemo, demoEnabled } from '@/utils/demo.uts'
 import { ProductCategory, ProductItem, ShopGoodsPhase, ShopGoodsDetail, CartItem, Coupon, Address, WenmaiGoods, ShopOrder, PointRecord, PageResult, ArtZoneItem } from '@/types/index.uts'
-import { MOCK_SHOP } from '@/config/env.uts'
+import { FEATURE_AFTERSALE_LIST, MOCK_SHOP } from '@/config/env.uts'
 import { get, post, postText } from '@/utils/request.uts'
 import { asObj, jStr, jNum, jStrAny, jNumAny, jBoolAny, jArrAny, rawPage, parseImages } from '@/utils/json.uts'
 import { parseTime } from '@/utils/time.uts'
@@ -577,8 +577,23 @@ export async function getShopOrders(status: string, page: number, pageSize: numb
 		const start = (page - 1) * pageSize
 		return await delay<PageResult<ShopOrder>>({ list: list.slice(start, start + pageSize), total: list.length, page: page, pageSize: pageSize } as PageResult<ShopOrder>)
 	}
-	// 售后后端暂无对应状态，直接返回空列表
-	if (status == 'aftersale') return { list: [] as ShopOrder[], total: 0, page: page, pageSize: pageSize } as PageResult<ShopOrder>
+	// 商品订单的数值状态只覆盖支付与履约，售后按申请单独分页。
+	if (status == 'aftersale') {
+		if (!FEATURE_AFTERSALE_LIST) return { list: [] as ShopOrder[], total: 0, page: page, pageSize: pageSize } as PageResult<ShopOrder>
+		const raw = rawPage(await get(`/api/aftersale/page?current=${page}&size=${pageSize}`, null))
+		const list = raw.items.map((item: any): ShopOrder => {
+			const o = asObj(item)
+			const order = toShopOrder(item)
+			order.status = 'aftersale'
+			order.aftersaleNo = jStrAny(o, ['afterSaleNo', 'aftersaleNo'])
+			order.aftersaleType = jStr(o, 'afterSaleType')
+			order.aftersaleState = jStr(o, 'afterSaleStatusText')
+			order.aftersaleReason = jStr(o, 'reason')
+			order.aftersaleAmount = jStr(o, 'amount')
+			return order
+		})
+		return { list: list, total: raw.total, page: page, pageSize: pageSize } as PageResult<ShopOrder>
+	}
 	const code = status == '' ? '' : `${SHOP_STATUS_CODES.indexOf(status)}`
 	const raw = rawPage(await get(`/api/product/order/page?current=${page}&size=${pageSize}&status=${code}`, null))
 	return { list: raw.items.map((x: any): ShopOrder => toShopOrder(x)), total: raw.total, page: page, pageSize: pageSize } as PageResult<ShopOrder>

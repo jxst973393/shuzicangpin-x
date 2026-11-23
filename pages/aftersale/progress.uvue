@@ -4,16 +4,16 @@
 	     后端暂无售后进度接口：申请提交成功后带参数进入，显示本次提交的信息；参数 type（refund / return / exchange）、qty、amount、reason、orderId -->
 	<view class="page" :style="{ paddingBottom: (bottomPad + rpx(116)) + 'px' }">
 		<view class="glow" />
-		<page-nav title="售后进度" :transparent="true" />
-		<view class="head">
+		<page-nav :title="materials ? '申请资料' : '售后进度'" :transparent="true" />
+		<view v-if="!materials" class="head">
 			<view class="head-line">
 				<text class="head-title">{{ typeName }}申请已提交</text>
-				<view class="badge"><text class="badge-text">等待处理</text></view>
+				<view class="badge"><text class="badge-text">{{ state }}</text></view>
 			</view>
-			<text class="head-sub">商家将在 48 小时内处理，超时将自动同意申请</text>
+			<text v-if="pending" class="head-sub">商家将在 48 小时内处理，超时将自动同意申请</text>
 		</view>
 
-		<view class="card steps">
+		<view v-if="!materials && pending" class="card steps">
 			<view v-for="(st, i) in steps" :key="st" class="step">
 				<view class="step-top">
 					<view :class="i == 0 ? 'step-line step-line-hide' : (i <= current ? 'step-line step-line-on' : 'step-line')" />
@@ -34,14 +34,14 @@
 			<view class="row"><text class="row-label">提交时间</text><text class="row-value">{{ submittedAt }}</text></view>
 			<view class="row"><text class="row-label">售后编号</text><text class="row-value">{{ receiptNo }}</text></view>
 		</view>
-		<view class="hint">
+		<view v-if="!materials && pending" class="hint">
 			<image class="hint-icon" src="/static/images/exchange/info.svg" mode="aspectFit" />
 			<text class="hint-text">{{ progressHint }}</text>
 		</view>
 
 		<view class="bottom" :style="{ paddingBottom: bottomPad + 'px' }">
 			<view class="btn btn-light" @click="toOrder"><text class="btn-text btn-text-dark">返回订单</text></view>
-			<view class="btn btn-dark" @click="toShopOrders"><text class="btn-text">查看申请资料</text></view>
+			<view v-if="!materials" class="btn btn-dark" @click="toShopOrders"><text class="btn-text">查看申请资料</text></view>
 		</view>
 	</view>
 </template>
@@ -60,6 +60,9 @@
 	const originalTotal = ref('')
 	// 成功提交后等待商家处理。
 	const current = 1
+	const materials = ref(false)
+	const state = ref('等待处理')
+	const pending = computed((): boolean => state.value == '等待处理')
 	// 换货展示原订单金额，退款类展示申请金额。
 	const displayAmount = computed((): string => {
 		if (type.value == 'exchange') return originalTotal.value == '' ? '—' : originalTotal.value
@@ -74,7 +77,7 @@
 	})
 
 	// 类型名称
-	const typeName = computed((): string => type.value == 'refund' ? '退款' : (type.value == 'return' ? '退货退款' : '换货'))
+	const typeName = computed((): string => type.value == 'refund' ? '退款' : (type.value == 'return' ? '退货退款' : (type.value == 'exchange' ? '换货' : '售后')))
 	// 步骤：仅退款 3 步；退货退款 / 换货 4 步
 	const steps = computed((): string[] => {
 		if (type.value == 'refund') return ['提交申请', '商家处理', '退款到账']
@@ -86,8 +89,10 @@
 		if (orderIdRef.value != '') uni.redirectTo({ url: `/pages/order/shop-detail?id=${encodeURIComponent(orderIdRef.value)}` })
 		else uni.navigateBack({})
 	}
-	const toShopOrders = () => { uni.redirectTo({ url: '/pages/order/list?tab=aftersale' }) }
+	const toShopOrders = () => { materials.value = true }
 	onLoad((options: OnLoadOptions) => {
+		materials.value = options['view'] == 'materials'
+		if (options['state'] != null) state.value = decodeURIComponent(options['state'] ?? '') || '状态待更新'
 		type.value = options['type'] ?? 'refund'
 		submittedAt.value = decodeURIComponent(options['submittedAt'] ?? '') || '—'
 		receiptNo.value = decodeURIComponent(options['receiptNo'] ?? '') || '—'

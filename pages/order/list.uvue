@@ -57,7 +57,7 @@
 			</view>
 		</view>
 		<text v-if="searchTerm != '' && listStatus == 'more'" class="search-next" @click="load(false)">继续查找</text>
-		<list-status v-else-if="listStatus != 'noMore' || shown.length == 0" :status="listStatus" :empty-text="searchTerm != '' ? '没有找到相关订单' : '暂无订单'" @retry="load(true)" />
+		<list-status v-else-if="listStatus != 'noMore' || shown.length == 0" :status="listStatus" :empty-text="searchTerm != '' ? '没有找到相关订单' : (tab == 'aftersale' && !FEATURE_AFTERSALE_LIST && !MOCK_SHOP ? '售后列表暂未开放' : '暂无订单')" @retry="load(true)" />
 	</view>
 </template>
 
@@ -69,12 +69,13 @@
 	import { cancelOrder, payOrder, rebuyOrder, shopStatusForDisplay } from '@/utils/order-actions.uts'
 	import { parseTime, formatCountdown } from '@/utils/time.uts'
 	import { openService } from '@/utils/drawer.uts'
-	import { FEATURE_SHOP } from '@/config/env.uts'
+	import { FEATURE_SHOP, FEATURE_AFTERSALE_LIST, MOCK_SHOP } from '@/config/env.uts'
 
 	// 卡片按钮
 	type RowAction = { key: string, label: string, primary: boolean }
 	// 合并后的一行（kind：collection 藏品订单 / shop 实物订单 / transfer 转赠记录；statusColor：red / gold / green / grey）
 	type OrderRow = {
+		aftersaleQuery?: string
 		itemId?: string
 		key: string, kind: string, id: string, source: string, avatar: string, statusText: string, statusColor: string,
 		name: string, image: string, price: string, chip: string, serial: string, qty: number, tag: string,
@@ -167,15 +168,24 @@
 			else { actions.push(act('refund', '取消订单', false)); actions.push(act('contact', '联系商家', false)) }
 		}
 		else if (o.status == 'unreceived') { actions.push(act('detail', '查看物流', false)); actions.push(act('detail', '确认收货', true)) }
-		else if (o.status == 'aftersale') { actions.push(act('detail', '查看申请资料', false)); actions.push(act('detail', '查看进度', true)) }
+		else if (o.status == 'aftersale') { actions.push(act('materials', '查看申请资料', false)); actions.push(act('progress', '查看进度', true)) }
 		else actions.push(act('detail', '查看订单', false))
 		const color = o.status == 'unpaid' ? 'red' : (o.status == 'done' || o.status == 'cancelled' ? 'grey' : 'gold')
 		const seller = o.sellerName ?? ''
 		let statusText = shopStatusForDisplay(o.status, o.statusText)
 		if (isStoredOrder(o) && o.status == 'unshipped') statusText += o.pickupStatus == 'submitted' ? ' · 已申请提货' : ' · 可提货'
 		if (isStoredOrder(o) && o.status == 'unreceived') statusText += ' · 寄存提货'
+		let aftersaleQuery = ''
+		const no = o.aftersaleNo ?? ''
+		if (o.status == 'aftersale') {
+			const type = o.aftersaleType ?? ''
+			const label = type == 'exchange' ? '换货' : (type == 'return' ? '退货退款' : (type == 'refund' ? '仅退款' : '售后'))
+			const state = o.aftersaleState ?? ''
+			statusText = state == '' ? label : `${label} · ${state}`
+			aftersaleQuery = `type=${encodeURIComponent(type)}&orderId=${encodeURIComponent(o.id)}&receiptNo=${encodeURIComponent(no)}&qty=${o.quantity}&amount=${encodeURIComponent(o.aftersaleAmount ?? '')}&reason=${encodeURIComponent(o.aftersaleReason ?? '')}&submittedAt=${encodeURIComponent(o.createTime)}&state=${encodeURIComponent(state)}`
+		}
 		return {
-			key: `s${o.id}`, kind: 'shop', id: o.id, source: seller != '' ? seller : (o.kind == 'wenmai' ? '文脉兑换' : '花藏商城'),
+			key: no == '' ? `s${o.id}` : `a${no}`, aftersaleQuery: aftersaleQuery, kind: 'shop', id: o.id, source: seller != '' ? seller : (o.kind == 'wenmai' ? '文脉兑换' : '花藏商城'),
 			avatar: o.sellerAvatar ?? '',
 			statusText: statusText, statusColor: color,
 			name: o.name, image: o.image, price: o.total == '' ? '' : (o.kind == 'wenmai' ? `${o.total} 文脉` : `¥${o.total}`), chip: o.orderNo, serial: o.displaySerial ?? '', qty: o.quantity, tag: isStoredOrder(o) ? '寄存' : '邮寄',
@@ -283,6 +293,7 @@
 
 	// 点卡片：进对应详情
 	const openRow = (r: OrderRow) => {
+		if ((r.aftersaleQuery ?? '') != '') { uni.navigateTo({ url: `/pages/aftersale/progress?${r.aftersaleQuery}` }); return }
 		if (r.kind == 'collection') {
 			const order = collMap.get(r.key)
 			const batch = order != null && order.orderType == 2 && order.quantity > 1 && order.status == ORDER_DONE
@@ -294,6 +305,10 @@
 
 	// 卡片按钮
 	const onAction = (r: OrderRow, key: string) => {
+		if (key == 'materials' || key == 'progress') {
+			uni.navigateTo({ url: `/pages/aftersale/progress?${r.aftersaleQuery ?? ''}&view=${key}` })
+			return
+		}
 		if (key == 'chooseOwned') { uni.navigateTo({ url: '/pages/mine/index?tab=collections' }); return }
 		if (key == 'receivedItem' && (r.itemId ?? '') != '') {
 			uni.navigateTo({ url: `/pages/collection/mine-detail?id=${encodeURIComponent(r.itemId ?? '')}` })
