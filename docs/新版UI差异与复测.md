@@ -345,7 +345,7 @@
 | C03｜社区 · 全部 | [index](../pages/community/index.uvue) | 待同状态截图复核 |
 | X_FEED_FOLLOW｜社区 · 关注 | [index](../pages/community/index.uvue) | 待同状态截图复核 |
 | X_FEED_HOT｜社区 · 热门 | [index](../pages/community/index.uvue) | 待同状态截图复核 |
-| C04｜话题 · 复用 Page 1 | [index](../pages/topic/index.uvue) | 待同状态截图复核 |
+| C04｜话题 · 复用 Page 1 | [index](../pages/topic/index.uvue) | [社区-04 实拍](UI核对/v4-社区-04.jpg) |
 | C06｜发布 · 复用 Page 1 | [publish](../pages/community/publish.uvue) | [社区-06 实拍](UI核对/v4-社区-06.jpg) |
 | C01｜帖子详情 | [detail](../pages/community/detail.uvue) | 待同状态截图复核 |
 | X_POST_SUNN｜Sunn的动态 | [detail](../pages/community/detail.uvue) | 待同状态截图复核 |
@@ -355,7 +355,7 @@
 | X_COMMENT_INPUT｜回复 | [detail](../pages/community/detail.uvue) | [社区-17 弹窗对照](UI核对/v4-社区-17.jpg) |
 | X_POST_XH_EXHIBITION｜小红的看展记录 | [detail](../pages/community/detail.uvue) | 待同状态截图复核 |
 | X_POST_SELF_NEW｜本人新发布的动态 | [detail](../pages/community/detail.uvue) | 待同状态截图复核 |
-| X_TOPIC_LATEST｜话题 · 最新 | [index](../pages/topic/index.uvue) | 待同状态截图复核 |
+| X_TOPIC_LATEST｜话题 · 最新 | [index](../pages/topic/index.uvue) | [社区-09 实拍](UI核对/v4-社区-09.jpg) |
 | X_AUTHOR_XH｜小红设计师的主页 | [home](../pages/user/home.uvue) | 待同状态截图复核 |
 | X_AUTHOR_EMMA｜Emma的主页 | [home](../pages/user/home.uvue) | 待同状态截图复核 |
 | X_PUBLISH_FILLED｜发布已填写 | [publish](../pages/community/publish.uvue) | [社区-18 实拍](UI核对/v4-社区-18.jpg) |
@@ -465,3 +465,7 @@
 ### 商城与社区分享海报
 
 商城-01 和社区-02 均以 375 点宽模拟器与各自设计稿逐张比对，三栏依次为原稿、修改前、修改后。面板顶部约 y=578，四个操作分别是保存海报、分享至动态、微信好友和 QQ 好友。验证两种来源的海报均能生成临时图片，分享至动态打开预填来源文案与原图的编辑页。测试使用本地样例；二维码按实际地址生成，与稿中示意码不同。微信和 QQ 按钮沿用系统分享，需真机确认目标应用是否可选。
+
+### 社区话题的默认与最新排序
+
+社区-04 与 09 使用 375 点宽 iOS 模拟器复拍。默认态调整了正文内边距和作者行间距，按接口字段展示浏览与分享次数。最新态补上搜索，校正双图高度和悬浮参与按钮。每张对照图依次为设计、修改前和修改后。另有[默认态长图下段](UI核对/v4-社区-04下段.jpg)。测试帖子使用本地样例，未执行关注或发帖。

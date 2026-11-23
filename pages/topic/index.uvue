@@ -13,11 +13,11 @@
 				<view v-if="sort == 'default'" class="top-action" @click="changeSort('latest')">
 					<image class="filter-icon" src="/static/images/community/c04-filter.svg" mode="aspectFit" />
 				</view>
-				<view v-if="sort == 'default'" class="top-action" @click="toSearch">
-					<image class="search-icon" src="/static/images/community/c04-search.svg" mode="aspectFit" />
-				</view>
 				<view v-else class="top-action" @click="shareTopic">
 					<image class="share-icon" src="/static/images/community/author-share.svg" mode="aspectFit" />
+				</view>
+				<view class="top-action" @click="toSearch">
+					<image class="search-icon" src="/static/images/community/c04-search.svg" mode="aspectFit" />
 				</view>
 			</view>
 			<view :class="sort == 'latest' ? 'head head-latest' : 'head'">
@@ -42,15 +42,15 @@
 				</view>
 			</view>
 			<view v-if="sort == displayedSort">
-				<post-item v-for="p in posts" :key="p.id" :item="p" :feed="true" :discussion="sort == 'default'" :heart-follow="true" @open="openDetail" @user="openProfile" @follow="onFollow" @like="onLike" @comment="openDetail" />
+				<post-item v-for="p in posts" :key="p.id" :item="p" :feed="true" :discussion="sort == 'default'" :heart-follow="sort == 'default'" :latest-topic="sort == 'latest'" @open="openDetail" @user="openProfile" @follow="onFollow" @like="onLike" @comment="openDetail" />
 			</view>
 			<list-status :status="listStatus" empty-text="暂无话题讨论" @retry="retryContent" />
 		</view>
 
 		<!-- 最新态底部悬浮「参与话题」按钮（X_TOPIC_LATEST） -->
-		<view v-if="sort == 'latest'" class="join-bar" :style="{ paddingBottom: bottomPad + 'px' }">
+		<view v-if="sort == 'latest'" class="join-bar" :style="{ bottom: (SAFE_BOTTOM + rpx(40)) + 'px' }">
 			<view class="join-btn" @click="joinTopic">
-				<text class="join-btn-text">参与话题</text>
+				<text class="join-btn-text">＋ 参与话题</text>
 			</view>
 		</view>
 
@@ -80,7 +80,14 @@
 		return title == '' ? '话题' : '#' + title
 	})
 	const topicStats = computed((): string => {
-		const stats = topic.value?.views ?? ''
+		const t = topic.value
+		const views = t?.viewCountText ?? ''
+		const count = t?.postCountText ?? ''
+		if (views != '') {
+			const label = views.includes('浏览') ? views : views + '浏览'
+			return sort.value == 'latest' && count != '' ? label + ' · ' + count + '讨论' : label
+		}
+		const stats = t?.views ?? ''
 		if (stats == '' || stats.includes('内容') || stats.includes('关注') || stats.includes('浏览') || stats.includes('讨论')) return stats
 		return stats + '浏览'
 	})
@@ -124,6 +131,7 @@
 			if (id == reqId) listStatus.value = 'error'
 		}
 	}
+	// 重试当前话题及帖子列表。
 	async function retryContent(): Promise<void> {
 		if (topic.value == null) {
 			await loadTopic()
@@ -225,8 +233,8 @@
 	.sort { flex-direction: row; padding: 4rpx; border-radius: $radius-pill; background-color: $v4-tag-muted-bg; }
 	.sort-item { padding: 6rpx 24rpx; border-radius: $radius-pill; font-size: 24rpx; line-height: 36rpx; color: $v4-text-3; }
 	.sort-on { background-color: $v4-text-primary; color: $v4-white; }
-	.join-bar { position: fixed; left: 0; right: 0; bottom: 0; padding: 20rpx 32rpx 0; background-color: $v4-white; border-top: 1rpx solid $v4-divider-light; }
-	.join-btn { height: 88rpx; border-radius: $radius-pill; background-color: $v4-text-primary; align-items: center; justify-content: center; }
+	.join-bar { position: fixed; align-self: center; left: 50%; margin-left: -118rpx; width: 236rpx; }
+	.join-btn { height: 88rpx; border-radius: $radius-pill; background-color: #000000; align-items: center; justify-content: center; }
 	.join-btn-text { font-size: 30rpx; font-weight: 500; color: $v4-white; }
 	.body-title-default { color: $v4-text-primary; }
 </style>

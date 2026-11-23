@@ -40,6 +40,7 @@ function toTopic(item: any): TopicInfo {
 		name: jStrAny(o, ['name', 'title']).replace(/^#/, ''),
 		image: jStrAny(o, ['coverUrl', 'image', 'cover', 'icon']),
 		desc: jStrAny(o, ['description', 'desc']),
+		postCountText: jStr(o, 'postCount'),
 		viewCountText: jStrAny(o, ['viewText', 'viewCount', 'views']),
 		official: jBoolAny(o, ['isOfficial', 'official'], false),
 		views: topicStat(o)

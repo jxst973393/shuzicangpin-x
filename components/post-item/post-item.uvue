@@ -1,7 +1,7 @@
 <template>
 	<!-- 社区帖子（design/figma/v4 社区-03 / 07 / 08：昵称下「个人认证」标签、+ 关注、图片下时间、金色话题标签；前版 v3 动态.png）：作者 / 认证 / 描边关注 + 标题 + 正文 + 三张方图 + 「# 话题」与时间 + 评论 / 点赞 / 分享
 	     profile = true（用户主页，v3 用户信息-动态）：作者名下方显示时间，右侧「···」（复制正文）代替关注按钮 -->
-	<view class="post" @click="emit('open', item)">
+	<view :class="discussion ? 'post discussion-post' : 'post'" @click="emit('open', item)">
 		<view class="head">
 			<view :class="feed && !discussion ? 'avatar-wrap feed-avatar-wrap' : 'avatar-wrap'" @click.stop="emit('user', item.author)">
 				<image :class="feed && !discussion ? 'avatar feed-avatar' : 'avatar'" :src="item.author.avatar != '' ? item.author.avatar : '/static/images/common/avatar-default.png'" mode="aspectFill" />
@@ -34,7 +34,7 @@
 			<image class="single-img" :src="item.images[0]" mode="widthFix" />
 		</view>
 		<view v-else-if="item.images.length > 1" :class="feed ? 'images feed-images' : 'images'">
-			<image v-for="(img, i) in item.images" :key="i" :class="feed ? (item.images.length == 2 ? (i == 0 ? 'img feed-pair feed-gap' : 'img feed-pair') : (i % 3 == 2 ? 'img feed-img' : 'img feed-img feed-gap')) : (i % 3 == 2 ? 'img img-last' : 'img')" :src="img" mode="aspectFill" @click.stop="preview(i)" />
+			<image v-for="(img, i) in item.images" :key="i" :class="feed ? (item.images.length == 2 ? (latestTopic ? (i == 0 ? 'img topic-pair feed-gap' : 'img topic-pair') : (i == 0 ? 'img feed-pair feed-gap' : 'img feed-pair')) : (i % 3 == 2 ? 'img feed-img' : 'img feed-img feed-gap')) : (i % 3 == 2 ? 'img img-last' : 'img')" :src="img" mode="aspectFill" @click.stop="preview(i)" />
 		</view>
 
 		<!-- 话题 + 时间（showTimeInHead 保留参数兼容，时间统一放在这一行右侧） -->
@@ -53,16 +53,16 @@
 
 		<view :class="discussion ? 'actions discussion-actions' : (feed ? 'actions feed-actions' : 'actions')">
 			<view class="action" @click.stop="emit('comment', item)">
-				<image :class="feed ? 'action-icon feed-action-icon' : 'action-icon'" :src="feed ? '/static/images/community/c03-comment.svg' : '/static/images/community/icon-comment.png'" mode="aspectFit" />
-				<text :class="feed ? 'action-num feed-action-num' : 'action-num'">{{ item.commentCount }}</text>
+				<image :class="feed && !discussion ? 'action-icon feed-action-icon' : 'action-icon'" :src="feed ? '/static/images/community/c03-comment.svg' : '/static/images/community/icon-comment.png'" mode="aspectFit" />
+				<text :class="feed && !discussion ? 'action-num feed-action-num' : 'action-num'">{{ item.commentCount }}</text>
 			</view>
 			<view class="action" @click.stop="emit('like', item)">
-				<image :class="feed ? 'action-icon feed-action-icon' : 'action-icon'" :src="item.liked ? '/static/images/community/icon-like-active.png' : (feed ? '/static/images/community/c03-like.svg' : '/static/images/community/icon-like.png')" mode="aspectFit" />
+				<image :class="feed && !discussion ? 'action-icon feed-action-icon' : 'action-icon'" :src="item.liked ? '/static/images/community/icon-like-active.png' : (feed ? '/static/images/community/c03-like.svg' : '/static/images/community/icon-like.png')" mode="aspectFit" />
 				<text :class="feed ? (item.liked ? 'action-num feed-action-num feed-action-num-liked' : 'action-num feed-action-num') : (item.liked ? 'action-num action-num-liked' : 'action-num')">{{ item.likeCount }}</text>
 			</view>
 			<view class="action" @click.stop="onShare">
-				<image :class="feed ? 'action-icon feed-action-icon' : 'action-icon'" :src="feed ? '/static/images/community/c03-share.svg' : '/static/images/community/icon-share.png'" mode="aspectFit" />
-				<text :class="feed ? 'action-num feed-action-num' : 'action-num'">分享</text>
+				<image :class="feed && !discussion ? 'action-icon feed-action-icon' : 'action-icon'" :src="feed ? '/static/images/community/c03-share.svg' : '/static/images/community/icon-share.png'" mode="aspectFit" />
+				<text :class="feed && !discussion ? 'action-num feed-action-num' : 'action-num'">{{ discussion && (item.shareCountText ?? '') != '' ? item.shareCountText : '分享' }}</text>
 			</view>
 		</view>
 	</view>
@@ -72,7 +72,7 @@
 	import { Post, Author } from '@/types/index.uts'
 
 	// showTimeInHead：设计稿第一条时间在话题行，其余在头部；heartFollow：话题页关注胶囊显示心形「♡ 关注」
-	const props = withDefaults(defineProps<{ item: Post, showTimeInHead?: boolean, profile?: boolean, feed?: boolean, discussion?: boolean, heartFollow?: boolean }>(), { showTimeInHead: false, profile: false, feed: false, discussion: false, heartFollow: false })
+	const props = withDefaults(defineProps<{ item: Post, showTimeInHead?: boolean, profile?: boolean, feed?: boolean, discussion?: boolean, latestTopic?: boolean, heartFollow?: boolean }>(), { showTimeInHead: false, profile: false, feed: false, discussion: false, latestTopic: false, heartFollow: false })
 	const emit = defineEmits<{
 		(e: 'open', item: Post): void
 		(e: 'user', author: Author): void
@@ -159,7 +159,9 @@
 	.feed-follow { background-color: $v4-white; border-color: $v4-border-strong; }
 	.feed-follow-done { background-color: $v4-tag-muted-bg; }
 	.feed-content { line-height: 40rpx; }
-	.discussion-content { line-height: 48rpx; }
+	.discussion-post { padding-top: 48rpx; }
+	.discussion-content { margin: 32rpx 16rpx 0; line-height: 48rpx; }
+	.topic-pair { width: 337rpx; height: 220rpx; margin: 0 0 12rpx; border-radius: 16rpx; }
 	.single-wrap { margin: 16rpx 0 12rpx; width: 686rpx; max-height: 720rpx; border-radius: 16rpx; overflow: hidden; background-color: $v4-img-bg; }
 	.single-img { width: 686rpx; border-radius: 16rpx; }
 	.feed-images { flex-wrap: wrap; margin-top: 16rpx; }

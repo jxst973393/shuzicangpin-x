@@ -41,6 +41,7 @@ async function refreshFollowIds(): Promise<void> {
 	}
 }
 
+// 将接口帖子转换为社区列表展示数据。
 export function toPost(item: any): Post {
 	const o = asObj(item)
 	const userId = jStr(o, 'userId')
@@ -62,6 +63,7 @@ export function toPost(item: any): Post {
 		// 话题：topicId + topicName（展示为 #话题名），没有话题为 null
 		topic: jStr(o, 'topicName') != '' ? ({ id: parseInt(jStr(o, 'topicId', '0')), name: jStr(o, 'topicName') } as Topic) : null,
 		timeText: jStrAny(o, ['timeDisplay', 'createTime']),
+		shareCountText: jStr(o, 'shareCount'),
 		commentCount: jNum(o, 'commentCount'),
 		likeCount: jNum(o, 'likeCount'),
 		liked: jBoolAny(o, ['isLiked']),
