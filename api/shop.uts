@@ -6,7 +6,7 @@
  * 若后端实际字段名不同，只需改本文件里的 toXxx 转换函数
  */
 import { fillList, fillPage, orDemo, demoEnabled } from '@/utils/demo.uts'
-import { ProductCategory, ProductItem, WenmaiPhase, ShopGoodsDetail, CartItem, Coupon, Address, WenmaiGoods, ShopOrder, PointRecord, PageResult, ArtZoneItem } from '@/types/index.uts'
+import { ProductCategory, ProductItem, ShopGoodsPhase, ShopGoodsDetail, CartItem, Coupon, Address, WenmaiGoods, ShopOrder, PointRecord, PageResult, ArtZoneItem } from '@/types/index.uts'
 import { MOCK_SHOP } from '@/config/env.uts'
 import { get, post, postText } from '@/utils/request.uts'
 import { asObj, jStr, jNum, jStrAny, jNumAny, jBoolAny, jArrAny, rawPage, parseImages } from '@/utils/json.uts'
@@ -27,12 +27,12 @@ function productImages(o: UTSJSONObject | null): string[] {
 	return one != '' ? [one] : ([] as string[])
 }
 
-// 兑换阶段支持接口日期字符串及秒、毫秒时间戳。
-function toWenmaiPhase(item: any): WenmaiPhase {
+// 商品阶段支持接口日期字符串及秒、毫秒时间戳。
+function toShopGoodsPhase(item: any): ShopGoodsPhase {
 	const o = asObj(item)
 	const start = jStr(o, 'startTime')
 	const numeric = /^\d+$/.test(start) ? parseInt(start) : 0
-	return { name: jStr(o, 'name'), active: jBoolAny(o, ['active']), startTime: numeric > 0 ? (numeric < 100000000000 ? numeric * 1000 : numeric) : parseTime(start) } as WenmaiPhase
+	return { name: jStrAny(o, ['name', 'phaseName']), active: jBoolAny(o, ['active']), startTime: numeric > 0 ? (numeric < 100000000000 ? numeric * 1000 : numeric) : parseTime(start) } as ShopGoodsPhase
 }
 
 // 后端商品详情 → ShopGoodsDetail
@@ -46,7 +46,8 @@ function toGoodsDetail(data: any | null, id: string, kind: string): ShopGoodsDet
 		kind: kind,
 		currentPeriod: jNum(o, 'currentPeriod'), periodCount: jNum(o, 'periodCount'),
 		periodLimit: jNum(o, 'periodLimit', -1), advanceMinutes: jNum(o, 'advanceMinutes'),
-		exchangePhases: jArrAny(o, ['exchangePhases']).map((x: any): WenmaiPhase => toWenmaiPhase(x)).filter((x: WenmaiPhase): boolean => x.name != ''),
+		specName: jStrAny(o, ['specName', 'spec']),
+		phases: jArrAny(o, [kind == 'wenmai' ? 'exchangePhases' : 'salePhases']).map((x: any): ShopGoodsPhase => toShopGoodsPhase(x)).filter((x: ShopGoodsPhase): boolean => x.name != ''),
 		creatorLevel: jNum(o, 'creatorLevel'), creatorVerified: jBoolAny(o, ['creatorVerified']),
 		name: jStrAny(o, ['name', 'goodsName', 'productName', 'title']),
 		desc: jStrAny(o, ['desc', 'description', 'subTitle']),

@@ -3,7 +3,7 @@
 	     physical：人民币价格、配送地址、创作者、链上信息、「立即购买」；wenmai：文脉积分价格、寄存说明、「立即兑换」
 	     数据来自 api/shop.uts（MOCK_SHOP 切换假数据 / 真实接口）；购买 / 兑换结果交给 handleShopOrderResult（进入实物订单详情）
 	     参数 id = 商品 ID，kind = physical | wenmai；入口：文脉专区、商城实体藏品 -->
-	<view :class="isWenmai ? 'page wenmai-page' : 'page'" :style="{ paddingBottom: (bottomPad + (isWenmai && phases.length > 0 ? rpx(388) : (isWenmai ? 132 : 110))) + 'px' }">
+	<view :class="isWenmai ? 'page wenmai-page' : 'page'" :style="{ paddingBottom: (bottomPad + (phases.length > 0 ? rpx(388) : (isWenmai ? 132 : 110))) + 'px' }">
 		<view v-if="detail == null" class="state" :style="{ paddingTop: (statusBarHeight + 200) + 'px' }">
 			<text class="state-text" @click="load">{{ loadError ? '加载失败，点击重试' : '加载中…' }}</text>
 		</view>
@@ -16,7 +16,7 @@
 						<image :class="isWenmai ? 'swiper-img wenmai-cover' : 'swiper-img'" :src="img" mode="aspectFill" @click="preview(i)" />
 					</swiper-item>
 				</swiper>
-				<view v-if="isWenmai && (g.modelUrl ?? '') != ''" class="model-link" @click="openModel">
+				<view v-if="(g.modelUrl ?? '') != ''" class="model-link" @click="openModel">
 					<image class="model-icon" src="/static/images/collection/m04-cube.svg" mode="aspectFit" />
 					<text class="model-label">3D 鉴赏</text>
 				</view>
@@ -30,21 +30,21 @@
 					<text v-if="!isWenmai && g.price != ''" class="price-dec">.{{ priceDec }}</text>
 					<text v-if="isWenmai && g.price != ''" class="unit wenmai-price-unit">文脉</text>
 					<view class="fill" />
-					<text :class="isWenmai ? 'stock wenmai-stock' : 'stock'">库存 {{ g.stock }} {{ isWenmai ? '份' : '件' }}</text>
+					<text :class="isWenmai ? 'stock wenmai-stock' : 'stock'">库存 {{ formatCount(g.stock) }} {{ isWenmai ? '份' : '件' }}</text>
 				</view>
 				<view class="name-line">
 					<text :class="isWenmai ? 'name wenmai-name' : 'name physical-name'">{{ g.name }}</text>
 					<text class="kind-tag">{{ isWenmai ? '文脉兑换' : '实体藏品' }}</text>
 				</view>
 				<text v-if="isWenmai" class="desc wenmai-intro">文脉兑换{{ g.issueType != '' ? ` · ${g.issueType}` : '' }}{{ isDigitalWenmai ? '，兑换后默认寄存' : '' }}</text>
-				<text v-else-if="!isWenmai && descText != ''" class="desc physical-intro">{{ descText }}</text>
+				<text v-else class="desc physical-intro">{{ (g.specName ?? '') != '' ? g.specName : '' }}实物商品 · 查看器物纹饰与工艺细节</text>
 			</view>
 
-			<view v-if="isWenmai && period > 0" class="card period-card" @click="phaseVisible = true">
+			<view v-if="period > 0" class="card period-card" @click="phaseVisible = true">
 				<text v-if="period > 1" class="period-prev">{{ period - 1 }}</text>
 				<text v-if="period > 1" class="period-arrow">›</text>
 				<text class="period-current">{{ period }}</text>
-				<view class="period-info"><text class="period-title">第 {{ period }} 期 · 文脉兑换{{ activePeriod ? '进行中' : '' }}</text><text v-if="(g.periodCount ?? 0) > 0" class="period-sub">共 {{ g.periodCount }} 期 · 查看分期历程</text></view>
+				<view class="period-info"><text class="period-title">第 {{ period }} 期 · {{ isWenmai ? (activePeriod ? '文脉兑换进行中' : '文脉兑换') : (activePeriod ? '当前发售' : '商品发售') }}</text><text v-if="(g.periodCount ?? 0) > 0" class="period-sub">共 {{ g.periodCount }} 期 · {{ isWenmai ? '查看分期历程' : '查看发售历程' }}</text></view>
 				<text class="period-badge">本期 ›</text>
 			</view>
 
@@ -99,17 +99,16 @@
 			<view v-else class="card card-flush">
 				<view class="services" @click="openTerms('buy')">
 					<image class="wenmai-seal" src="/static/images/collection/m04-seal.svg" mode="aspectFit" />
-					<text class="service">购买须知</text>
-					<view class="fill" />
+					<view class="services-list"><text v-if="(g.modelUrl ?? '') != ''" class="service" @click.stop="openModel">3D 体验</text><text class="service">权益详情</text><text class="service" @click.stop="openHandbook">藏品图鉴</text><text class="service">购买须知</text></view>
 					<image class="service-chevron" src="/static/images/goods/icon-chevron.svg" mode="aspectFit" />
 				</view>
 				<view class="stats physical-stats">
 					<view class="stat">
 						<view class="wenmai-stat-line">
-							<text class="stat-value">{{ g.totalSupply > 0 ? g.totalSupply : g.stock }}</text>
+							<text class="stat-value">{{ formatCount(g.stock) }}</text>
 							<text class="wenmai-stat-unit">件</text>
 						</view>
-						<text class="stat-label">{{ g.totalSupply > 0 ? '发行量' : '库存' }}</text>
+						<text class="stat-label">库存</text>
 					</view>
 					<view class="stat-divider" />
 					<view class="stat">
@@ -119,7 +118,7 @@
 					<view class="stat-divider" />
 					<view class="stat"><text class="stat-value">{{ g.issueType != '' ? g.issueType : '实体藏品' }}</text><text class="stat-label">商品类型</text></view>
 					<view class="stat-divider" />
-					<view class="stat"><text class="stat-value">标准款</text><text class="stat-label">规格</text></view>
+					<view class="stat"><text class="stat-value">{{ g.specName || '标准款' }}</text><text class="stat-label">规格</text></view>
 				</view>
 				<view class="line-row physical-delivery">
 					<view class="line-icon"><image class="service-symbol" src="/static/images/goods/icon-truck.svg" mode="aspectFit" /></view>
@@ -143,10 +142,10 @@
 				<view>
 					<image v-if="g.creatorAvatar != ''" class="avatar" :src="g.creatorAvatar" mode="aspectFill" />
 					<view v-else class="avatar avatar-fallback"><text class="avatar-initial">{{ g.creatorName.substring(0, 1) }}</text></view>
-					<image v-if="isWenmai && g.creatorVerified == true" class="creator-verified" src="/static/images/community/author-verified.svg" mode="aspectFit" />
+					<image v-if="g.creatorVerified == true" class="creator-verified" src="/static/images/community/author-verified.svg" mode="aspectFit" />
 				</view>
 				<text class="creator-name">{{ g.creatorName }}</text>
-				<text v-if="isWenmai && (g.creatorLevel ?? 0) > 0" class="creator-level">LV{{ g.creatorLevel }}</text>
+				<text v-if="(g.creatorLevel ?? 0) > 0" class="creator-level">LV{{ g.creatorLevel }}</text>
 				<view class="fill" />
 				<view v-if="g.creatorId != ''" class="creator-btn" @click="toCreator"><text class="creator-btn-text">个人主页 ›</text></view>
 			</view>
@@ -175,7 +174,7 @@
 					<image class="wenmai-nav-icon" src="/static/images/goods/m06-back.svg" mode="aspectFit" />
 				</view>
 				<view class="nav-space" />
-				<view v-if="isWenmai && (g.collectionId ?? '') != ''" class="nav-btn" @click="favorite">
+				<view v-if="(g.collectionId ?? '') != ''" class="nav-btn" @click="favorite">
 					<text class="favorite-icon">{{ g.favorited == true ? '♥' : '♡' }}</text>
 				</view>
 				<view class="nav-btn" @click="share">
@@ -188,14 +187,9 @@
 
 		<!-- 底部：价格 + 立即购买 / 立即兑换 -->
 		<view v-if="detail != null && !showConfirm" :class="isWenmai ? 'bottom wenmai-bottom' : 'bottom bottom-physical'" :style="{ paddingBottom: bottomPad + 'px' }">
-			<view v-if="!isWenmai" class="stock-panel">
-				<text class="stock-title">库存</text>
-				<text class="stock-count">{{ g.stock }}</text>
-				<text class="stock-unit">件</text>
-			</view>
-			<view v-if="isWenmai" class="wenmai-stock-panel">
-				<view class="period-heading"><text class="stock-title">{{ (g.periodLimit ?? -1) >= 0 ? '本期限量兑换' : '库存' }}</text><text class="stock-count">{{ (g.periodLimit ?? -1) >= 0 ? g.periodLimit : g.stock }}</text><text class="stock-unit">份</text><view class="fill" /><text v-if="phases.length > 0" class="phase-link" @click="phaseVisible = true">查看更多 ›</text></view>
-				<text v-if="(g.advanceMinutes ?? 0) > 0" class="period-sub">ⓘ 可提前 {{ g.advanceMinutes }} 分钟兑换</text>
+			<view class="wenmai-stock-panel">
+				<view class="period-heading"><text class="stock-title">{{ (g.periodLimit ?? -1) >= 0 ? (isWenmai ? '本期限量兑换' : '本期限量售卖') : '库存' }}</text><text class="stock-count">{{ formatCount((g.periodLimit ?? -1) >= 0 ? (g.periodLimit ?? 0) : g.stock) }}</text><text class="stock-unit">{{ isWenmai ? '份' : '件' }}</text><view class="fill" /><text v-if="phases.length > 0" class="phase-link" @click="phaseVisible = true">查看更多 ›</text></view>
+				<text v-if="(g.advanceMinutes ?? 0) > 0" class="period-sub">ⓘ 可提前 {{ g.advanceMinutes }} 分钟{{ isWenmai ? '兑换' : '购买' }}</text>
 				<scroll-view v-if="phases.length > 0" class="phase-strip" direction="horizontal" :show-scrollbar="false"><view class="phase-track">
 					<view v-for="(phase, i) in phases" :key="i" :class="phase.active ? 'phase-cell phase-on' : 'phase-cell'">
 						<image v-if="i > 0" class="phase-arrow" :src="phases[i - 1].active ? '/static/images/goods/phase-arrow-gold.svg' : '/static/images/goods/phase-arrow-gray.svg'" mode="scaleToFill" />
@@ -303,13 +297,13 @@
 			</view>
 		</view>
 		<share-poster :show="showPoster" :image="posterImage" :title="detail?.name ?? ''" @close="showPoster = false" />
-		<notice-dialog :show="phaseVisible" title="兑换历程" :sections="phaseNotes" button-text="关闭" @close="phaseVisible = false" />
+		<notice-dialog :show="phaseVisible" :title="isWenmai ? '兑换历程' : '发售历程'" :sections="phaseNotes" button-text="关闭" @close="phaseVisible = false" />
 		<notice-dialog :show="exchangeRulesVisible" title="兑换须知" :sections="EXCHANGE_NOTES" button-text="关闭" @close="exchangeRulesVisible = false" />
 	</view>
 </template>
 
 <script setup lang="uts">
-	import { ShopGoodsDetail, Address, NoticeSection, WenmaiPhase } from '@/types/index.uts'
+	import { ShopGoodsDetail, Address, NoticeSection, ShopGoodsPhase } from '@/types/index.uts'
 	import { formatMonthDayTime } from '@/utils/time.uts'
 	import { toggleCollectionFavorite } from '@/api/collection.uts'
 	import { getShopGoods, addToCart, getAddresses, createShopOrder, exchangeWenmai, addressText, getUsableCoupons, getWenmaiPoints } from '@/api/shop.uts'
@@ -354,16 +348,18 @@
 	// 是否文脉商品
 	const isWenmai = computed((): boolean => kind.value == 'wenmai')
 	const isDigitalWenmai = computed((): boolean => isWenmai.value && (g.value.issueType == '数字凭证' || g.value.issueType == '数字藏品'))
+	// 数量按设计稿分隔千位。
+	const formatCount = (n: number): string => n.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',')
 	const period = computed((): number => g.value.currentPeriod ?? 0)
-	const phases = computed((): WenmaiPhase[] => g.value.exchangePhases ?? ([] as WenmaiPhase[]))
+	const phases = computed((): ShopGoodsPhase[] => g.value.phases ?? ([] as ShopGoodsPhase[]))
 	const phaseVisible = ref(false)
 	const now = ref(Date.now())
 	let clockId = 0
 	let pageVisible = false
 	// 仅根据接口声明的进行中状态标注本期。
-	const activePeriod = computed((): boolean => phases.value.some((p: WenmaiPhase): boolean => p.active))
+	const activePeriod = computed((): boolean => phases.value.some((p: ShopGoodsPhase): boolean => p.active))
 	// 分期历程优先展示开始时间，其次展示接口状态。
-	const phaseNotes = computed((): NoticeSection[] => phases.value.length > 0 ? phases.value.map((p: WenmaiPhase): NoticeSection => ({ title: p.name, text: p.startTime > 0 ? formatMonthDayTime(p.startTime) : (p.active ? '进行中' : '时间待定') } as NoticeSection)) : [{ title: `第 ${period.value} 期`, text: '暂无阶段时间' } as NoticeSection])
+	const phaseNotes = computed((): NoticeSection[] => phases.value.length > 0 ? phases.value.map((p: ShopGoodsPhase): NoticeSection => ({ title: p.name, text: p.startTime > 0 ? formatMonthDayTime(p.startTime) : (p.active ? '进行中' : '时间待定') } as NoticeSection)) : [{ title: `第 ${period.value} 期`, text: '暂无阶段时间' } as NoticeSection])
 	// 超过一天的兑换倒计时仍显示累计小时。
 	function countdown(ms: number): string {
 		const seconds = Math.floor(ms / 1000)
@@ -375,10 +371,10 @@
 	function startClock() {
 		stopClock()
 		now.value = Date.now()
-		if (!pageVisible || !phases.value.some((p: WenmaiPhase): boolean => p.startTime > now.value)) return
+		if (!pageVisible || !phases.value.some((p: ShopGoodsPhase): boolean => p.startTime > now.value)) return
 		clockId = setInterval(() => {
 			now.value = Date.now()
-			if (!phases.value.some((p: WenmaiPhase): boolean => p.startTime > now.value)) stopClock()
+			if (!phases.value.some((p: ShopGoodsPhase): boolean => p.startTime > now.value)) stopClock()
 		}, 1000)
 	}
 	const exchangeRulesVisible = ref(false)
@@ -574,7 +570,7 @@
 		loadError.value = false
 		try {
 			detail.value = await getShopGoods(goodsId, kind.value)
-			if (isWenmai.value) startClock()
+			startClock()
 		} catch (e) {
 			loadError.value = true
 		}
@@ -592,9 +588,9 @@
 	})
 	onShow(() => {
 		pageVisible = true
+		startClock()
 		if (isWenmai.value) {
 			loadWenmaiPoints()
-			startClock()
 		}
 		else if (authState.token != '') loadAddress()
 	})
@@ -611,21 +607,21 @@
 	.swiper { width: 750rpx; height: 700rpx; }
 	.swiper-img { width: 750rpx; height: 700rpx; }
 	.card { margin: 16rpx 24rpx 0; padding: 28rpx; border-radius: 24rpx; background-color: $v4-white; box-shadow: $v4-card-shadow; }
-	.physical-summary { padding: 26rpx 28rpx; }
+	.physical-summary { margin-top: 24rpx; padding: 32rpx; border-radius: 16px; }
 	.card-flush { padding: 0 0 8rpx; overflow: hidden; }
 	.price-line { flex-direction: row; align-items: flex-end; }
 	.yen { font-size: 28rpx; font-weight: 600; color: $v4-cinnabar; margin-bottom: 6rpx; }
 	.price { font-size: 52rpx; line-height: 60rpx; font-weight: 700; color: $v4-cinnabar; }
-	.price-physical { font-size: 52rpx; line-height: 60rpx; }
+	.price-physical { font-size: 68rpx; line-height: 80rpx; }
 	.price-dec { font-size: 28rpx; font-weight: 600; color: $v4-cinnabar; margin-bottom: 6rpx; }
 	.unit { margin-left: 8rpx; font-size: 26rpx; color: $v4-cinnabar; margin-bottom: 8rpx; }
 	.stock { padding: 4rpx 16rpx; border-radius: $radius-pill; background-color: $v4-tag-muted-bg; font-size: 22rpx; color: $v4-text-2; margin-bottom: 8rpx; }
 	.name-line { margin-top: 14rpx; flex-direction: row; align-items: center; }
 	.name { font-size: 36rpx; line-height: 46rpx; font-weight: 500; color: $v4-text-primary; }
-	.physical-name { flex-shrink: 1; font-size: 36rpx; line-height: 46rpx; font-weight: 500; }
+	.physical-name { flex-shrink: 1; font-size: 40rpx; line-height: 52rpx; font-weight: 500; }
 	.kind-tag { margin-left: 12rpx; height: 38rpx; line-height: 38rpx; padding: 0 14rpx; border-radius: 8rpx; background-color: $v4-cream-bg; font-size: 22rpx; color: $v4-gold-deep; white-space: nowrap; }
 	.desc { margin-top: 12rpx; font-size: 24rpx; color: $v4-text-2; }
-	.physical-intro { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.physical-intro { line-height: 36rpx; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 	.services { flex-direction: row; align-items: center; height: 76rpx; padding: 0 24rpx; background-color: $v4-cream-bg; }
 	.service { font-size: 24rpx; font-weight: 500; color: $v4-gold-deep; }
 	.stats { flex-direction: row; padding: 24rpx 0; margin: 0 24rpx; border-bottom: 1rpx solid $v4-divider-light; }
@@ -685,7 +681,7 @@
 	.bottom-num { font-size: 40rpx; font-weight: 700; color: $v4-text-primary; }
 	.physical-price { font-size: 48rpx; }
 	.btn { height: 88rpx; padding: 0 48rpx; border-radius: $radius-pill; background-color: $v4-text-primary; justify-content: center; }
-	.physical-buy { width: 224rpx; padding: 0; align-items: center; }
+	.physical-buy { background-color: #000000; width: 224rpx; padding: 0; align-items: center; }
 	.btn-text { font-size: 30rpx; font-weight: 600; color: $v4-white; }
 	.mask { z-index: 100; position: fixed; left: 0; top: 0; right: 0; bottom: 0; background-color: $v4-scrim; justify-content: flex-end; }
 	.sheet-wrap { flex-direction: column; }
@@ -747,14 +743,14 @@
 	.agree-link { font-size: 24rpx; color: $v4-gold-deep; }
 	.btn-full { background-color: $v3-black; margin-top: 24rpx; align-items: center; }
 
-	.period-card { flex-direction: row; align-items: center; padding: 14rpx 24rpx; }
+	.period-card { flex-direction: row; align-items: center; padding: 14rpx 0 14rpx 24rpx; border-radius: 12px; overflow: hidden; }
 	.period-prev { padding: 4rpx 12rpx; color: $v4-text-3; border: 1rpx solid $v4-border-strong; border-radius: 12px; font-size: 22rpx; }
 	.period-arrow { margin: 0 22rpx 0 8rpx; color: $v4-text-3; }
 	.period-current { background-color: $v4-gold; color: $v4-white; width: 46rpx; line-height: 46rpx; border-radius: 12px; text-align: center; font-size: 24rpx; }
 	.period-info { flex: 1; margin-left: 18rpx; }
 	.period-title { font-size: 26rpx; color: $v4-text-primary; font-weight: 600; }
 	.period-sub { margin-top: 4rpx; font-size: 22rpx; color: $v4-text-3; }
-	.period-badge { padding: 8rpx 16rpx; border-radius: 4px; background-color: $v4-gold-soft; color: $v4-gold-deep; font-size: 24rpx; }
+	.period-badge { padding: 16rpx 24rpx; border-radius: 4px; background-color: $v4-gold-soft; color: $v4-gold-deep; font-size: 24rpx; }
 	.services-list { flex: 1; flex-direction: row; align-items: center; justify-content: space-around; }
 	.nav-solid { background-color: $v4-page-bg-warm; }
 	.creator-verified { position: absolute; bottom: 0; right: 0; width: 28rpx; height: 28rpx; }
