@@ -23,7 +23,7 @@ import { delay } from '@/mock/common.uts'
 export const MUSEUM_MINER_TYPE_ID = '1'
 
 // 展位信息
-export type MuseumSlots = { unlocked: number, total: number, unlockCollectionName: string }
+export type MuseumSlots = { unlocked: number, total: number, unlockCollectionName: string, requiredPerSlot?: number, heldCount?: number }
 
 // 数字字符串保留 4 位小数（去掉多余 0）
 function fmt(v: string): string {
@@ -86,7 +86,7 @@ export async function claimMuseum(): Promise<void> {
 export async function getMuseumSlots(): Promise<MuseumSlots> {
 	if (MOCK_MUSEUM_SLOT) return await delay<MuseumSlots>({ unlocked: 3, total: 12, unlockCollectionName: '传家文玺' } as MuseumSlots)
 	const o = asObj(await get('/api/museum/slots', null))
-	return { unlocked: jNumAny(o, ['unlocked'], 0), total: jNumAny(o, ['total'], 12), unlockCollectionName: jStr(o, 'unlockCollectionName', '传家文玺') } as MuseumSlots
+	return { unlocked: jNumAny(o, ['unlocked'], 0), total: jNumAny(o, ['total'], 12), unlockCollectionName: jStr(o, 'unlockCollectionName'), requiredPerSlot: jNumAny(o, ['requiredPerSlot'], 0), heldCount: jNumAny(o, ['heldCount'], -1) } as MuseumSlots
 }
 
 // 放置一件藏品到空展位

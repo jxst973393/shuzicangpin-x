@@ -98,23 +98,24 @@
 
 		<!-- 解锁展台（点未解锁展位 / 如何解锁） -->
 		<view v-if="showUnlock" class="mask mask-center" @click="showUnlock = false">
-			<view class="dialog" @click.stop="noop">
+			<view class="dialog unlock-dialog" @click.stop="noop">
 				<view class="dialog-head">
 					<text class="dialog-title">解锁展台</text>
 					<view class="dialog-close" @click="showUnlock = false"><image class="close-icon" src="/static/images/museum/dialog-close.svg" mode="aspectFit" /></view>
 				</view>
-				<view v-if="slots != null" class="kv"><text class="kv-label">已解锁展台</text><text class="kv-value kv-strong">{{ slots?.unlocked }} / {{ slots?.total }}</text></view>
+				<view v-if="slots != null" class="kv"><text class="kv-label">已解锁展台</text><view class="unlock-count"><text class="unlock-num">{{ slots?.unlocked }}</text><text class="unlock-total"> / {{ slots?.total }}</text></view></view>
 				<view v-if="slots != null" class="bar"><view class="bar-fill" :style="{ width: unlockWidth + 'rpx' }" /></view>
 				<view v-if="unlockName != ''" class="seal">
-					<view class="seal-icon"><text class="seal-text">玺</text></view>
+					<image class="seal-icon" src="/static/images/museum/stand-seal.png" mode="aspectFit" />
 					<view class="seal-info">
 						<text class="seal-name">《{{ unlockName }}》</text>
-						<text class="seal-sub">持有指定藏品可解锁展台</text>
+						<text class="seal-sub">{{ sealSubtitle }}</text>
 					</view>
 				</view>
-				<view class="notice">
-					<text class="notes">· 展台解锁条件及数量以系统显示为准</text>
-					<text class="notes">· 解锁后的展台可放置已持有藏品，获得积分收益</text>
+				<view class="unlock-notice">
+					<text class="unlock-note">• {{ unlockRule }}</text>
+					<text class="unlock-note">• 解锁后的展台可放置任意已持有藏品，获得积分收益</text>
+					<text v-if="unlockName != ''" class="unlock-note">• 转出或出售《{{ unlockName }}》后，对应展台将重新锁定</text>
 				</view>
 				<view v-if="unlockName != ''" class="dbtns">
 					<view class="dbtn dbtn-half dbtn-light" @click="showUnlock = false"><text class="dbtn-text dbtn-text-dark">取消</text></view>
@@ -126,23 +127,25 @@
 
 		<!-- 规则说明（底部弹层） -->
 		<view v-if="showRule" class="mask" @click="showRule = false">
-			<view class="sheet" :style="{ paddingBottom: bottomPad + 'px' }" @click.stop="noop">
+			<view class="sheet rule-sheet" :style="{ paddingBottom: safePad + 'px', height: ruleHeight + 'px' }" @click.stop="noop">
 				<view class="grip" />
 				<view class="dialog-head">
 					<text class="dialog-title">规则说明</text>
 					<view class="dialog-close" @click="showRule = false"><image class="close-icon" src="/static/images/museum/dialog-close.svg" mode="aspectFit" /></view>
 				</view>
-				<view class="rule-head"><text class="rule-num">1</text><text class="rule-h">积分收益</text></view>
-				<text class="notes">· 已放置展台的藏品可产生文脉积分，以服务端结算为准</text>
-				<text class="notes">· 有效期内的放置增益显示在收益说明中</text>
-				<text class="notes">· 每日预估收益为当前所有展台收益之和，仅供参考</text>
-				<view class="rule-head"><text class="rule-num">2</text><text class="rule-h">展台解锁</text></view>
-				<text v-if="unlockName != ''" class="notes">· 持有《{{ unlockName }}》可解锁展台</text>
-				<text class="notes">· 未解锁展台显示锁定状态，点击可前往购买解锁</text>
-				<view class="rule-head"><text class="rule-num">3</text><text class="rule-h">一键放置</text></view>
-				<text class="notes">· 将符合条件的藏品自动放入空闲展台</text>
-				<text class="notes">· 藏品移出展台后停止累计收益</text>
-				<view class="dbtn dbtn-dark dbtn-top" @click="showRule = false"><text class="dbtn-text">我知道了</text></view>
+				<scroll-view class="rule-body" direction="vertical">
+					<view class="rule-head rule-first"><text class="rule-num">1</text><text class="rule-h">积分收益</text></view>
+					<text class="rule-note">• 已放置展台的藏品每日产生文脉积分收益，次日 0 点结算</text>
+					<text class="rule-note">• 收益 = 基础收益 ×（1 + 放置增益），增益有效期以徽标说明为准</text>
+					<text class="rule-note">• 每日预估收益为当前所有展台收益之和，仅供参考</text>
+					<view class="rule-head"><text class="rule-num">2</text><text class="rule-h">展台解锁</text></view>
+					<text class="rule-note">• {{ unlockRule }}</text>
+					<text class="rule-note">• 未解锁展台显示锁定状态，点击可前往购买解锁</text>
+					<view class="rule-head"><text class="rule-num">3</text><text class="rule-h">一键放置</text></view>
+					<text class="rule-note">• 将尚未放置的藏品按收益从高到低自动放入空闲展台</text>
+					<text class="rule-note">• 已放置的藏品可随时移出或更换，移出后停止收益</text>
+				</scroll-view>
+				<view class="dbtn dbtn-dark rule-btn" @click="showRule = false"><text class="dbtn-text">我知道了</text></view>
 			</view>
 		</view>
 
@@ -191,6 +194,11 @@
 	type MuseumCell = { key: string, kind: string, item: HallItem | null, need: number, name: string, image: string, label: string, daily: string, boost: string, remain: string, expect: string }
 
 	const statusBarHeight = statusBarTop()
+	const safePad = Math.max(SAFE_BOTTOM, rpx(20))
+	const windowHeight = ref(uni.getWindowInfo().windowHeight)
+	// 规则内容在矮屏可独立滚动，底部按钮保持可见。
+	const ruleHeight = computed((): number => Math.min(rpx(776) + safePad, windowHeight.value - statusBarHeight))
+	onResize(() => { windowHeight.value = uni.getWindowInfo().windowHeight })
 	const bottomPad = SAFE_BOTTOM + rpx(20)
 	// 持有文脉积分
 	const points = ref<number | null>(null)
@@ -232,6 +240,20 @@
 
 	// 解锁所需藏品名
 	const unlockName = computed((): string => slots.value?.unlockCollectionName ?? '')
+	// 藏品持有量与解锁门槛取自展位接口，缺值时显示通用说明。
+	const sealSubtitle = computed((): string => {
+		const held = slots.value?.heldCount ?? -1
+		const need = slots.value?.requiredPerSlot ?? 0
+		const rule = need > 0 ? `每 ${need} 份解锁 1 个展台` : '持有指定藏品可解锁展台'
+		return held >= 0 ? `当前持有 ${held} 份 · ${rule}` : rule
+	})
+	// 解锁弹窗与规则面板共用一条服务端门槛说明。
+	const unlockRule = computed((): string => {
+		const need = slots.value?.requiredPerSlot ?? 0
+		if (unlockName.value == '') return '展台解锁条件及数量以系统显示为准'
+		return need > 0 ? `持有 ${need} 份《${unlockName.value}》即可解锁 1 个展台，可累计解锁` : `持有《${unlockName.value}》可解锁展台`
+	})
+
 	// 积分千分位、可收取数值
 	const pointsText = computed((): string => points.value == null ? '—' : `${points.value}`.replace(/\B(?=(\d{3})+(?!\d))/g, ','))
 	const pendingNum = computed((): number => {
@@ -438,14 +460,13 @@
 	.notice { margin-top: 18rpx; padding: 10rpx 24rpx 20rpx; border-radius: 24rpx; background-color: $v4-chip-bg; }
 	.notes { margin-top: 8rpx; font-size: 24rpx; line-height: 34rpx; color: $v4-text-2; }
 	.kv-muted { color: $v4-text-3; }
-	.rule-head { flex-direction: row; align-items: center; margin-top: 20rpx; }
-	.rule-num { width: 36rpx; height: 36rpx; line-height: 36rpx; border-radius: 8rpx; text-align: center; font-size: 22rpx; color: $v4-gold-deep; background-color: $v4-gold-soft; }
+	.rule-head { flex-direction: row; align-items: center; margin-top: 26rpx; }
+	.rule-num { width: 36rpx; height: 36rpx; line-height: 36rpx; border-radius: 3px; text-align: center; font-size: 22rpx; color: $v4-gold-deep; background-color: $v4-gold-soft; }
 	.rule-h { margin-left: 12rpx; font-size: 28rpx; font-weight: 500; color: $v4-text-primary; }
 	.bar { height: 12rpx; border-radius: 6rpx; background-color: $v4-chip-warm; overflow: hidden; }
 	.bar-fill { height: 12rpx; border-radius: 6rpx; background-image: linear-gradient(to right, $v4-gold-mid, $v4-gold); }
-	.seal { flex-direction: row; align-items: center; margin-top: 28rpx; padding: 20rpx; border-radius: 24rpx; background-color: $v4-chip-bg; }
-	.seal-icon { width: 96rpx; height: 96rpx; border-radius: 20rpx; background-image: linear-gradient(to bottom, $v4-sell-start, $v4-cinnabar-deep); align-items: center; justify-content: center; }
-	.seal-text { font-size: 48rpx; color: $color-white; font-weight: 500; }
+	.seal { flex-direction: row; align-items: center; margin-top: 28rpx; padding: 20rpx; border-radius: 10px; background-color: #F9FAFB; }
+	.seal-icon { width: 96rpx; height: 96rpx; border-radius: 8px; }
 	.seal-info { flex: 1; margin-left: 20rpx; }
 	.seal-name { font-size: 28rpx; font-weight: 500; color: $v4-text-primary; }
 	.seal-sub { margin-top: 8rpx; font-size: 22rpx; color: $v4-text-sub; }
@@ -481,4 +502,15 @@
 	.stand-total { font-weight: 700; color: $v4-cinnabar-deep; }
 	.stand-notice { margin-top: 12rpx; padding: 20rpx 20rpx; border-radius: 8px; background-color: #F9FAFB; }
 	.stand-note { margin: 4rpx 0; font-size: 20rpx; line-height: 32rpx; color: #666666; }
+	.unlock-dialog { border-radius: 16px; }
+	.unlock-count { flex-direction: row; align-items: center; }
+	.unlock-num { font-size: 32rpx; font-weight: 700; color: #63392C; }
+	.unlock-total { font-size: 24rpx; color: #888888; }
+	.unlock-notice { margin-top: 28rpx; padding: 16rpx 24rpx; background-color: #F9FAFB; border-radius: 8px; }
+	.unlock-note { margin: 4rpx 0; font-size: 21rpx; line-height: 32rpx; color: #666666; }
+	.rule-sheet { border-top-left-radius: 16px; border-top-right-radius: 16px; }
+	.rule-body { flex: 1; }
+	.rule-first { margin-top: 12rpx; }
+	.rule-note { margin-top: 12rpx; font-size: 24rpx; line-height: 36rpx; color: #666666; }
+	.rule-btn { margin-top: 16rpx; flex-shrink: 0; }
 </style>
