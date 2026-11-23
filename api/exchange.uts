@@ -6,7 +6,7 @@
  *  - 物流详情  GET  /api/exchange/logistics?orderId=
  *  - 取消兑换  POST /api/exchange/cancel { orderId }
  */
-import { ExchangeInfo, LogisticsInfo, LogisticsTrace, Address, ShopOrder } from '@/types/index.uts'
+import { ExchangeCard, ExchangeInfo, LogisticsInfo, LogisticsTrace, Address, ShopOrder } from '@/types/index.uts'
 import { MOCK_EXCHANGE } from '@/config/env.uts'
 import { get, post } from '@/utils/request.uts'
 import { asObj, jStr, jStrAny, jBoolAny, jArrAny, parseImages } from '@/utils/json.uts'
@@ -14,6 +14,20 @@ import { delay } from '@/mock/common.uts'
 import { mockAddOrder, getShopOrder, getAddresses } from '@/api/shop.uts'
 
 const VASE = '/static/images/goods/temp-vase.png'
+
+// 未返回权益列表时保留现有入口；明确返回空数组表示当前没有权益。
+function exchangeCards(o: UTSJSONObject | null): ExchangeCard[] | null {
+	if (o == null || o.get('rightsCards') == null) return null
+	const cards: ExchangeCard[] = []
+	for (const raw of jArrAny(o, ['rightsCards'])) {
+		const c = asObj(raw)
+		const type = jStr(c, 'type')
+		const title = jStr(c, 'title')
+		if (title == '' || type == '') continue
+		cards.push({ id: jStrAny(c, ['id', 'type']), type: type, title: title, desc: jStrAny(c, ['description', 'desc']), used: jBoolAny(c, ['used'], false) } as ExchangeCard)
+	}
+	return cards
+}
 
 // 兑换信息
 export async function getExchangeInfo(itemId: string): Promise<ExchangeInfo> {
@@ -23,6 +37,7 @@ export async function getExchangeInfo(itemId: string): Promise<ExchangeInfo> {
 	const o = asObj(await get(`/api/exchange/info?collectionItemId=${itemId}`, null))
 	return {
 		itemId: itemId,
+		cards: exchangeCards(o),
 		name: jStrAny(o, ['name', 'goodsName']),
 		images: parseImages(o?.get('images') ?? null),
 		specs: jArrAny(o, ['specs', 'specList']).map((x: any): string => `${x}`),

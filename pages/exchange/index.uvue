@@ -58,18 +58,15 @@
 				</view>
 			</view>
 		</view>
-		<pay-password :show="showPwd" title="权益操作验证" goods-name="实物兑换权益卡" :goods-qty="serial" qty-label="藏品编号" :amount="`¥${infoV.freight}`" amount-label="本次邮费" confirm-text="确认兑换" @close="showPwd = false" @confirm="onPwd" />
+
 	</view>
 </template>
 
 <script setup lang="uts">
-	import { ExchangeInfo, Address } from '@/types/index.uts'
-	import { getExchangeInfo, createExchange } from '@/api/exchange.uts'
+	import { ExchangeInfo, ExchangeCheckout, Address } from '@/types/index.uts'
+	import { getExchangeInfo } from '@/api/exchange.uts'
 	import { getAddresses, addressText as formatAddress } from '@/api/shop.uts'
-	import { asObj, jStrAny } from '@/utils/json.uts'
-	import { handleShopOrderResult } from '@/utils/shop.uts'
 	import { requireRealName } from '@/utils/auth.uts'
-	import { errorMessage } from '@/utils/validate.uts'
 	import { SAFE_BOTTOM, rpx } from '@/utils/device.uts'
 
 	const bottomPad = SAFE_BOTTOM + rpx(16)
@@ -86,7 +83,7 @@
 	const addressText = ref('')
 	const addressContact = ref('')
 	let addressId = ''
-	let submitting = false
+	let returning = false
 
 	// 返回
 	const back = () => { uni.navigateBack({}) }
@@ -123,45 +120,19 @@
 	// 权益兑换协议
 	const openAgreement = () => { uni.navigateTo({ url: '/pages/common/agreement?type=exchange' }) }
 
-	// 支付密码弹窗
-	const showPwd = ref(false)
 
 	// 提交兑换：需要实名、地址、规格、勾选协议；结果交给 handleShopOrderResult（进入实物订单详情付运费）
 	const submit = () => {
-		if (submitting) return
+		if (returning || info.value == null) return
 		if (!requireRealName()) return
 		if (addressId == '') { uni.showToast({ title: '请选择收货地址', icon: 'none' }); return }
 		if (!agreed.value) { uni.showToast({ title: '请先勾选同意', icon: 'none' }); return }
-		// 兑换会销毁数字藏品，先输入支付密码确认（docs/产品逻辑.md 第 7 节）
-		showPwd.value = true
-	}
-
-	// 支付密码输入完成：提交兑换
-	const onPwd = (pwd: string) => {
-		showPwd.value = false
-		submitting = true
-		uni.showLoading({ title: '提交中' })
-		createExchange(itemId, spec.value, addressId, pwd).then((data) => {
-			uni.hideLoading()
-			submitting = false
-			uni.$emit('collection:changed', null)
-			// 返回收银台链接时打开支付页；否则进入兑换申请已提交（v4 权益与服务-05）
-			const o = data as any | null
-			if ((typeof o == 'string' && (o as string).startsWith('http')) || jStrAny(asObj(o), ['payUrl', 'url', 'cashierUrl']) != '') { handleShopOrderResult(data, true); return }
-			const i = infoV.value
-			const orderNo = typeof o == 'string' ? o as string : jStrAny(asObj(o), ['orderNo', 'orderId', 'id'])
-			const receipt = asObj(o)
-			const benefit = jStrAny(receipt, ['benefitAmount', 'goodsAmount'])
-			const fee = jStrAny(receipt, ['freight', 'expressFee'], i.freight)
-			const q = `kind=rights&name=${encodeURIComponent(i.name)}&image=${encodeURIComponent(i.images.length > 0 ? i.images[0] : '')}&serial=${encodeURIComponent(serial.value)}&amount=${encodeURIComponent(fee != '' ? '¥' + fee : '')}&delivery=${encodeURIComponent(addressText.value)}&orderNo=${encodeURIComponent(orderNo)}`
-			// 支付与履约状态、时间及金额均取自兑换回执。
-			const details = `&creator=${encodeURIComponent(creator.value)}&benefit=${encodeURIComponent(benefit != '' ? '¥' + benefit : '')}&state=${encodeURIComponent(jStrAny(receipt, ['statusText']))}&badge=${encodeURIComponent(jStrAny(receipt, ['fulfillmentStatusText']))}&time=${encodeURIComponent(jStrAny(receipt, ['applyTime', 'createTime']))}&method=${encodeURIComponent(jStrAny(receipt, ['payMethodText']))}&desc=${encodeURIComponent(jStrAny(receipt, ['statusDesc']))}`
-			uni.redirectTo({ url: `/pages/order/result?${q}${details}` })
-		}).catch((e) => {
-			uni.hideLoading()
-			submitting = false
-			const msg = errorMessage(e)
-			uni.showToast({ title: msg != '' ? msg : '兑换失败', icon: 'none' })
+		// 返回当前选卡页，在该页验证密码并提交。
+		const checkout = { itemId: itemId, addressId: addressId, address: addressText.value, spec: spec.value, info: infoV.value } as ExchangeCheckout
+		returning = true
+		uni.navigateBack({
+			success: () => { uni.$emit('exchange:checkout', checkout) },
+			fail: () => { returning = false }
 		})
 	}
 

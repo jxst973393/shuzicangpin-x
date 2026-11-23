@@ -7,70 +7,147 @@
 	<view class="page">
 		<page-nav title="选择权益卡牌" :paper="true" />
 
-		<view class="card goods">
-			<image class="goods-img" :src="image" mode="aspectFill" />
-			<view class="goods-info">
-				<text class="goods-name">{{ name }}</text>
-				<view class="goods-line">
-					<text class="goods-sub">当前持有</text>
-					<view v-if="serial != ''" class="serial"><image class="chain-icon" src="/static/images/exchange/chain.svg" mode="aspectFit" /><text class="serial-text">{{ serial }}</text></view>
+		<scroll-view class="cards-scroll" direction="vertical">
+			<view class="card goods">
+				<image class="goods-img" :src="image" mode="aspectFill" />
+				<view class="goods-info">
+					<text class="goods-name">{{ name }}</text>
+					<view class="goods-line">
+						<text class="goods-sub">当前持有</text>
+						<text v-if="showPwd && serial != ''" class="goods-sub">· 编号 {{ serial }}</text>
+						<view v-if="!showPwd && serial != ''" class="serial"><image class="chain-icon" src="/static/images/exchange/chain.svg" mode="aspectFit" /><text class="serial-text">{{ serial }}</text></view>
+					</view>
 				</view>
 			</view>
-		</view>
 
-		<text class="count">可用权益卡（{{ availableCount }}）</text>
+			<text class="count">可用权益卡（{{ availableCount }}）</text>
 
-		<view v-for="c in cards" :key="c.id" :class="c.used ? 'rc rc-used' : (selected == c.id ? 'rc rc-on' : 'rc')" @click="pick(c)">
-			<view class="rc-head">
-				<text :class="c.used ? 'rc-title rc-title-used' : (selected == c.id ? 'rc-title rc-title-on' : 'rc-title')">{{ c.title }}</text>
-				<view class="fill" />
-				<image v-if="selected == c.id" class="radio" src="/static/images/exchange/radio-on.svg" mode="aspectFit" />
-				<image v-else class="radio" src="/static/images/exchange/radio-off.svg" mode="aspectFit" />
+			<text v-if="cardError" class="count" @click="loadCards">权益加载失败，点击重试</text>
+			<view v-for="c in cards" :key="c.id" :class="c.used ? 'rc rc-used' : (selected == c.id ? 'rc rc-on' : 'rc')" @click="pick(c)">
+				<view class="rc-head">
+					<text :class="c.used ? 'rc-title rc-title-used' : (selected == c.id ? 'rc-title rc-title-on' : 'rc-title')">{{ c.title }}</text>
+					<view class="fill" />
+					<image v-if="selected == c.id" class="radio" src="/static/images/exchange/radio-on.svg" mode="aspectFit" />
+					<image v-else class="radio" src="/static/images/exchange/radio-off.svg" mode="aspectFit" />
+				</view>
+				<text :class="selected == c.id ? 'rc-desc rc-desc-on' : 'rc-desc'">{{ c.desc }}</text>
+				<view class="rc-foot">
+					<view v-if="serial != ''" class="serial"><image class="chain-icon" src="/static/images/exchange/chain.svg" mode="aspectFit" /><text class="serial-text">{{ serial }}</text></view>
+					<view class="fill" />
+					<text :class="c.used ? 'rc-state' : 'rc-state-ok'">{{ c.used ? '已使用' : (usable(c) ? '可兑换' : '暂不可用') }}</text>
+				</view>
 			</view>
-			<text :class="selected == c.id ? 'rc-desc rc-desc-on' : 'rc-desc'">{{ c.desc }}</text>
-			<view class="rc-foot">
-				<view v-if="serial != ''" class="serial"><image class="chain-icon" src="/static/images/exchange/chain.svg" mode="aspectFit" /><text class="serial-text">{{ serial }}</text></view>
-				<view class="fill" />
-				<text :class="c.used ? 'rc-state' : 'rc-state-ok'">{{ c.used ? '已使用' : '可兑换' }}</text>
-			</view>
-		</view>
 
-		<view class="tip"><image class="tip-icon" src="/static/images/exchange/tip.svg" mode="aspectFit" /><text class="tip-text">确认后需验证交易密码，权益使用后不可撤销</text></view>
+			<view class="tip"><image class="tip-icon" src="/static/images/exchange/tip.svg" mode="aspectFit" /><text class="tip-text">确认后需验证交易密码，权益使用后不可撤销</text></view>
 
-		<view class="fill" />
+		</scroll-view>
 		<view class="bottom" :style="{ paddingBottom: bottomPad + 'px' }">
 			<view class="btn btn-light" @click="back"><text class="btn-text btn-text-dark">取消</text></view>
 			<view :class="selected != '' ? 'btn btn-dark' : 'btn btn-off'" @click="next"><text class="btn-text">继续</text></view>
 		</view>
+		<pay-password :show="showPwd" :rights-dialog="true" title="权益操作验证" :goods-name="selectedTitle" :goods-qty="serial" qty-label="藏品编号" :amount="feeLabel" amount-label="本次邮费" confirm-text="确认兑换" @close="showPwd = false" @confirm="onPwd" />
 	</view>
 </template>
 
 <script setup lang="uts">
-	import { SAFE_BOTTOM, rpx } from '@/utils/device.uts'
+	import { SAFE_BOTTOM } from '@/utils/device.uts'
 
-	// 权益卡：title 名称、desc 说明、used 已使用
-	type RightsCard = { id: string, title: string, desc: string, used: boolean }
+	import { ExchangeCard, ExchangeCheckout } from '@/types/index.uts'
+	import { createExchange, getExchangeInfo } from '@/api/exchange.uts'
+	import { asObj, jStrAny } from '@/utils/json.uts'
+	import { handleShopOrderResult } from '@/utils/shop.uts'
+	import { errorMessage } from '@/utils/validate.uts'
 
-	const bottomPad = SAFE_BOTTOM + rpx(20)
+	const bottomPad = SAFE_BOTTOM
+	let submitting = false
+	const checkout = ref<ExchangeCheckout | null>(null)
+	const showPwd = ref(false)
+	const creator = ref('')
 	let itemId = ''
 	const name = ref('')
 	const image = ref('')
 	const serial = ref('')
-	const cards = ref<RightsCard[]>([])
+	const cards = ref<ExchangeCard[]>([])
 	const selected = ref('')
+	const cardError = ref(false)
+	const current = computed((): ExchangeCard | null => cards.value.find((c: ExchangeCard): boolean => c.id == selected.value) ?? null)
+	const selectedTitle = computed((): string => current.value?.title ?? '')
+	const feeLabel = computed((): string => {
+		const value = checkout.value?.info.freight ?? ''
+		return value == '' ? '' : `¥${value}`
+	})
+	// 当前兑换与寄回托管支持办理，其他类型仅展示已有权益记录。
+	function usable(c: ExchangeCard): boolean { return !c.used && (c.type == 'physical' || c.type == 'custody') }
 	// 可用权益卡数量
-	const availableCount = computed((): number => cards.value.filter((c: RightsCard): boolean => !c.used).length)
+	const availableCount = computed((): number => cards.value.filter((c: ExchangeCard): boolean => usable(c)).length)
 
 	// 返回
 	const back = () => { uni.navigateBack({}) }
 	// 选卡（已使用的不能选）
-	const pick = (c: RightsCard) => { if (!c.used) selected.value = c.id }
+	const pick = (c: ExchangeCard) => { if (usable(c)) selected.value = c.id }
 	// 继续：进入兑换实物
 	const next = () => {
 		if (selected.value == '') { uni.showToast({ title: '请选择权益卡', icon: 'none' }); return }
 		// 实物寄回托管（v4 权益与服务-03）
-		if (selected.value == 'custody') { uni.redirectTo({ url: `/pages/exchange/custody?id=${itemId}&name=${encodeURIComponent(name.value)}&serial=${encodeURIComponent(serial.value)}&image=${encodeURIComponent(image.value)}` }); return }
-		uni.redirectTo({ url: `/pages/exchange/index?id=${itemId}&serial=${encodeURIComponent(serial.value)}` })
+		if (current.value?.type == 'custody') { uni.redirectTo({ url: `/pages/exchange/custody?id=${itemId}&name=${encodeURIComponent(name.value)}&serial=${encodeURIComponent(serial.value)}&image=${encodeURIComponent(image.value)}` }); return }
+		uni.navigateTo({ url: `/pages/exchange/index?id=${itemId}&serial=${encodeURIComponent(serial.value)}&creator=${encodeURIComponent(creator.value)}` })
+	}
+
+	// 接收同一藏品刚确认的地址和规格，密码仅在本页提交。
+	function acceptCheckout(raw: any | null) {
+		if (raw == null) return
+		const draft = raw as ExchangeCheckout
+		if (draft.itemId != itemId || current.value?.type != 'physical') return
+		checkout.value = draft
+		showPwd.value = true
+	}
+
+	// 支付密码输入完成：提交兑换
+	const onPwd = (pwd: string) => {
+		const draft = checkout.value
+		if (submitting || draft == null) return
+		showPwd.value = false
+		submitting = true
+		uni.showLoading({ title: '提交中' })
+		createExchange(itemId, draft.spec, draft.addressId, pwd).then((data) => {
+			uni.hideLoading()
+			submitting = false
+			uni.$emit('collection:changed', null)
+			// 返回收银台链接时打开支付页；否则进入兑换申请已提交（v4 权益与服务-05）
+			const o = data as any | null
+			if ((typeof o == 'string' && (o as string).startsWith('http')) || jStrAny(asObj(o), ['payUrl', 'url', 'cashierUrl']) != '') { handleShopOrderResult(data, true); return }
+			const i = draft.info
+			const orderNo = typeof o == 'string' ? o as string : jStrAny(asObj(o), ['orderNo', 'orderId', 'id'])
+			const receipt = asObj(o)
+			const benefit = jStrAny(receipt, ['benefitAmount', 'goodsAmount'])
+			const fee = jStrAny(receipt, ['freight', 'expressFee'], i.freight)
+			const q = `kind=rights&name=${encodeURIComponent(i.name)}&image=${encodeURIComponent(i.images.length > 0 ? i.images[0] : '')}&serial=${encodeURIComponent(serial.value)}&amount=${encodeURIComponent(fee != '' ? '¥' + fee : '')}&delivery=${encodeURIComponent(draft.address)}&orderNo=${encodeURIComponent(orderNo)}`
+			// 支付与履约状态、时间及金额均取自兑换回执。
+			const details = `&creator=${encodeURIComponent(creator.value)}&benefit=${encodeURIComponent(benefit != '' ? '¥' + benefit : '')}&state=${encodeURIComponent(jStrAny(receipt, ['statusText']))}&badge=${encodeURIComponent(jStrAny(receipt, ['fulfillmentStatusText']))}&time=${encodeURIComponent(jStrAny(receipt, ['applyTime', 'createTime']))}&method=${encodeURIComponent(jStrAny(receipt, ['payMethodText']))}&desc=${encodeURIComponent(jStrAny(receipt, ['statusDesc']))}`
+			uni.redirectTo({ url: `/pages/order/result?${q}${details}` })
+		}).catch((e) => {
+			uni.hideLoading()
+			submitting = false
+			const msg = errorMessage(e)
+			uni.showToast({ title: msg != '' ? msg : '兑换失败', icon: 'none' })
+		})
+	}
+
+	// 权益接口缺失时保留原有功能入口，其他请求错误允许重试。
+	async function loadCards(): Promise<void> {
+		cardError.value = false
+		const fallback: ExchangeCard[] = [
+			{ id: 'physical', type: 'physical', title: '实物兑换权益卡', desc: '查看同款实物兑换服务', used: false } as ExchangeCard,
+			{ id: 'custody', type: 'custody', title: '实物寄回托管', desc: '持有实物可寄回平台文保仓托管', used: false } as ExchangeCard
+		]
+		try {
+			const i = await getExchangeInfo(itemId)
+			cards.value = i.cards ?? fallback
+		} catch (e) {
+			if (errorMessage(e).indexOf('接口不存在') < 0) { cardError.value = true; return }
+			cards.value = fallback
+		}
+		selected.value = cards.value.find((c: ExchangeCard): boolean => usable(c))?.id ?? ''
 	}
 
 	onLoad((options: OnLoadOptions) => {
@@ -78,20 +155,20 @@
 		name.value = decodeURIComponent(options['name'] ?? '')
 		image.value = decodeURIComponent(options['image'] ?? '')
 		serial.value = decodeURIComponent(options['serial'] ?? '')
-		cards.value = [
-			{ id: 'physical', title: '实物兑换权益卡', desc: '查看同款实物兑换服务', used: false } as RightsCard,
-			{ id: 'custody', title: '实物寄回托管', desc: '持有实物可寄回平台文保仓托管', used: false } as RightsCard
-		]
-		selected.value = 'physical'
+		creator.value = decodeURIComponent(options['creator'] ?? '')
+		uni.$on('exchange:checkout', acceptCheckout)
+		loadCards()
 	})
+	onUnload(() => { uni.$off('exchange:checkout', acceptCheckout) })
 </script>
 
 <style lang="scss">
-	.page { background-color: $v4-page-bg-warm; }
+	.cards-scroll { flex: 1; }
+	.page { flex: 1; background-color: $v4-page-bg-warm; }
 	.fill { flex: 1; }
-	.card { margin: 20rpx 32rpx 0; padding: 28rpx; border-radius: 24rpx; background-color: $v4-white; }
+	.card { margin: 8rpx 32rpx 0; padding: 28rpx; border-radius: 12px; background-color: $v4-white; }
 	.goods { flex-direction: row; align-items: center; }
-	.goods-img { width: 112rpx; height: 112rpx; border-radius: 16rpx; background-color: $v4-img-bg; }
+	.goods-img { width: 112rpx; height: 112rpx; border-radius: 8px; background-color: $v4-img-bg; }
 	.goods-info { flex: 1; margin-left: 24rpx; }
 	.goods-name { font-size: 28rpx; font-weight: 500; color: $v4-text-primary; }
 	.goods-line { margin-top: 8rpx; flex-direction: row; align-items: center; }
@@ -100,18 +177,18 @@
 	.chain-icon { width: 24rpx; height: 24rpx; margin-right: 4rpx; }
 	.serial-text { font-size: 22rpx; color: $v4-gold-deep; }
 	.count { margin: 24rpx 40rpx 0; font-size: 24rpx; color: $v4-text-2; }
-	.rc { margin: 24rpx 32rpx 0; padding: 30rpx 36rpx; border-radius: 24rpx; background-color: $v4-tag-muted-bg; border: 4rpx solid $v4-transparent; }
+	.rc { margin: 24rpx 32rpx 0; padding: 32rpx 36rpx; border-radius: 12px; background-color: $v4-tag-muted-bg; border: 4rpx solid $v4-transparent; }
 	.rc-on { background-image: linear-gradient(to right, $v4-ink-dark, $v4-market-brown); border-color: $v4-gold-badge; }
-	.rc-used { background-color: $v4-tag-muted-bg; }
+	.rc-used { opacity: 0.66; background-color: $v4-tag-muted-bg; }
 	.rc-head { flex-direction: row; align-items: center; }
-	.rc-title { font-size: 36rpx; font-weight: 500; color: $v4-text-primary; }
+	.rc-title { font-family: serif; font-size: 38rpx; line-height: 52rpx; font-weight: 500; color: $v4-text-primary; }
 	.rc-title-on { color: $v4-gold-badge; }
 	.rc-title-used { color: $v4-text-3; }
-	.rc-desc { margin-top: 32rpx; font-size: 24rpx; color: $v4-text-3; }
+	.rc-desc { margin-top: 38rpx; font-size: 24rpx; color: $v4-text-3; }
 	.rc-desc-on { color: $v4-text-placeholder; }
 	.rc-foot { margin-top: 4rpx; flex-direction: row; align-items: center; }
 	.rc-state { font-size: 20rpx; color: $v4-text-3; }
-	.rc-state-ok { padding: 4rpx 14rpx; border-radius: $radius-pill; background-color: $v4-gold-soft; font-size: 20rpx; color: $v4-gold-deep; }
+	.rc-state-ok { padding: 4rpx 14rpx; border-radius: 4px; background-color: $v4-gold-soft; font-size: 20rpx; color: $v4-gold-deep; }
 	.radio { width: 44rpx; height: 44rpx; }
 	.tip { margin: 24rpx 40rpx 0; flex-direction: row; align-items: center; }
 	.tip-icon { width: 24rpx; height: 24rpx; margin-right: 12rpx; }
@@ -119,7 +196,7 @@
 	.bottom { flex-direction: row; padding: 20rpx 32rpx 0; background-color: $v4-white; border-top: 1rpx solid $v4-divider-light; }
 	.btn { flex: 1; height: 88rpx; border-radius: $radius-pill; align-items: center; justify-content: center; }
 	.btn-light { margin-right: 24rpx; background-color: $v4-white; border: 1rpx solid $v4-border-strong; }
-	.btn-dark { background-color: $v4-text-primary; }
+	.btn-dark { background-color: $v3-black; }
 	.btn-off { background-color: $v4-login-btn-off; }
 	.btn-text { font-size: 32rpx; font-weight: 500; color: $v4-white; }
 	.btn-text-dark { color: $v4-text-primary; }

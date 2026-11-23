@@ -865,7 +865,13 @@ export type HallItem = {
 }
 
 // 兑换实物信息（GET /api/exchange/info?collectionItemId=，后端暂无）
+export type ExchangeCard = { id: string, type: string, title: string, desc: string, used: boolean }
+
+// 兑换确认页返回选卡页的资料，仅在当前流程中保留。
+export type ExchangeCheckout = { itemId: string, addressId: string, address: string, spec: string, info: ExchangeInfo }
+
 export type ExchangeInfo = {
+	cards?: ExchangeCard[] | null
 	itemId: string
 	name: string
 	images: string[]
