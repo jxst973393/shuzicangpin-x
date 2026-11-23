@@ -3,7 +3,7 @@
 	     藏品订单（api/order.uts）、实物订单（api/shop.uts）、转赠记录（api/transfer.uts）合并成一个列表，按下单时间倒序：
 	       全部 = 藏品订单 + 实物订单；待付款 = 藏品待付款 + 实物待付款；待发货 / 待收货 / 退款售后 = 实物订单；转赠 = 转出 + 接收记录
 	     参数 tab（all / unpaid / unshipped / unreceived / done / aftersale / transfer），兼容旧参数 status=0（待付款）；入口：「我的」我的订单各入口 -->
-	<view class="page">
+	<view class="page" :style="{ minHeight: windowHeight + 'px' }">
 		<page-nav title="我的订单" :paper="true" />
 		<view class="search">
 			<image class="search-icon" src="/static/images/search/v4-search.svg" mode="aspectFit" />
@@ -12,7 +12,7 @@
 		</view>
 		<scroll-view class="tabs" direction="horizontal" :show-scrollbar="false">
 			<view class="tabs-track">
-				<view v-for="t in tabs" :key="t.value" class="tab" @click="switchTab(t.value)">
+				<view v-for="t in visibleTabs" :key="t.value" class="tab" @click="switchTab(t.value)">
 					<text :class="tab == t.value ? 'tab-text tab-text-on' : 'tab-text'">{{ t.label }}</text>
 					<view :class="tab == t.value ? 'tab-line tab-line-on' : 'tab-line'" />
 				</view>
@@ -24,6 +24,7 @@
 				<view class="head">
 					<image v-if="r.avatar != ''" class="src-avatar" :src="r.avatar" mode="aspectFill" />
 					<text class="src">{{ r.source }}</text>
+					<image v-if="r.avatar != ''" class="src-arrow" src="/static/images/market/h05-chevron.svg" mode="aspectFit" />
 					<view class="fill" />
 					<text :class="'status status-' + r.statusColor">{{ r.statusText }}</text>
 				</view>
@@ -56,7 +57,7 @@
 			</view>
 		</view>
 		<text v-if="searchTerm != '' && listStatus == 'more'" class="search-next" @click="load(false)">继续查找</text>
-		<list-status v-else :status="listStatus" :empty-text="searchTerm != '' ? '没有找到相关订单' : '暂无订单'" @retry="load(true)" />
+		<list-status v-else-if="listStatus != 'noMore' || shown.length == 0" :status="listStatus" :empty-text="searchTerm != '' ? '没有找到相关订单' : '暂无订单'" @retry="load(true)" />
 	</view>
 </template>
 
@@ -67,6 +68,7 @@
 	import { getTransferRecords } from '@/api/transfer.uts'
 	import { cancelOrder, payOrder, rebuyOrder, shopStatusForDisplay } from '@/utils/order-actions.uts'
 	import { parseTime, formatCountdown } from '@/utils/time.uts'
+	import { openService } from '@/utils/drawer.uts'
 	import { FEATURE_SHOP } from '@/config/env.uts'
 
 	// 卡片按钮
@@ -79,6 +81,7 @@
 		expiresAt: number
 	}
 
+	const windowHeight = uni.getWindowInfo().windowHeight
 	const PAGE_SIZE = 10
 	const now = ref(Date.now())
 	let clock = 0
@@ -92,6 +95,8 @@
 		{ label: '转赠', value: 'transfer' }
 	]
 	const tab = ref('all')
+	// 全部页展示七个筛选项，其余状态稿省略已完成，兼容已完成直达入口。
+	const visibleTabs = computed((): TabOption[] => tab.value == 'all' || tab.value == 'done' ? tabs : tabs.filter((t: TabOption): boolean => t.value != 'done'))
 	const keyword = ref('')
 	const searchTerm = ref('')
 	const rows = ref<OrderRow[]>([])
@@ -154,21 +159,24 @@
 	// 实物订单 → 行（具体操作在订单详情里完成，按钮都进详情）
 	function fromShop(o: ShopOrder): OrderRow {
 		const actions: RowAction[] = []
-		if (o.status == 'unpaid') { actions.push(act('detail', '取消订单', false)); actions.push(act('detail', '去支付', true)) }
+		if (o.status == 'unpaid') { actions.push(act('detail', '取消订单', false)); actions.push(act('shopPay', '去支付', true)) }
 		else if (o.status == 'unshipped') {
 			if (isStoredOrder(o) && o.pickupStatus == 'submitted') { actions.push(act('detail', '修改收货地址', true)) }
-			else if (isStoredOrder(o)) { actions.push(act('detail', '查看订单', false)); actions.push(act('detail', '申请提货', true)) }
-			else { actions.push(act('detail', '修改地址', false)); actions.push(act('detail', '催发货', true)) }
+			else if (isStoredOrder(o)) { actions.push(act('contact', '联系商家', false)); actions.push(act('detail', '提货', true)) }
+			else { actions.push(act('refund', '取消订单', false)); actions.push(act('contact', '联系商家', false)) }
 		}
 		else if (o.status == 'unreceived') { actions.push(act('detail', '查看物流', false)); actions.push(act('detail', '确认收货', true)) }
 		else if (o.status == 'aftersale') { actions.push(act('detail', '查看申请资料', false)); actions.push(act('detail', '查看进度', true)) }
 		else actions.push(act('detail', '查看订单', false))
 		const color = o.status == 'unpaid' ? 'red' : (o.status == 'done' || o.status == 'cancelled' ? 'grey' : 'gold')
 		const seller = o.sellerName ?? ''
+		let statusText = shopStatusForDisplay(o.status, o.statusText)
+		if (isStoredOrder(o) && o.status == 'unshipped') statusText += o.pickupStatus == 'submitted' ? ' · 已申请提货' : ' · 可提货'
+		if (isStoredOrder(o) && o.status == 'unreceived') statusText += ' · 寄存提货'
 		return {
 			key: `s${o.id}`, kind: 'shop', id: o.id, source: seller != '' ? seller : (o.kind == 'wenmai' ? '文脉兑换' : '花藏商城'),
 			avatar: o.sellerAvatar ?? '',
-			statusText: shopStatusForDisplay(o.status, o.statusText), statusColor: color,
+			statusText: statusText, statusColor: color,
 			name: o.name, image: o.image, price: o.total == '' ? '' : (o.kind == 'wenmai' ? `${o.total} 文脉` : `¥${o.total}`), chip: o.orderNo, serial: o.displaySerial ?? '', qty: o.quantity, tag: isStoredOrder(o) ? '寄存' : '邮寄',
 			address: '', addressLabel: '', time: o.createTime, actions: actions, expiresAt: o.status == 'unpaid' ? o.expireTime : 0
 		} as OrderRow
@@ -285,6 +293,9 @@
 
 	// 卡片按钮
 	const onAction = (r: OrderRow, key: string) => {
+		if (key == 'contact') { openService(); return }
+		if (key == 'refund') { uni.navigateTo({ url: `/pages/aftersale/apply?orderId=${encodeURIComponent(r.id)}&type=refund` }); return }
+		if (key == 'shopPay') { uni.navigateTo({ url: `/pages/order/shop-detail?id=${encodeURIComponent(r.id)}&pay=1` }); return }
 		const c = collMap.get(r.key)
 		if (key == 'cancel' && c != null) { cancelOrder(c, () => { load(true) }); return }
 		if (key == 'pay' && c != null) { payOrder(c); return }
@@ -326,17 +337,18 @@
 	.placeholder { color: $v4-text-3; }
 	.search-clear { font-size: 24rpx; color: $v4-text-3; padding-left: 12rpx; }
 	.search-next { padding: 28rpx; text-align: center; color: $v4-text-2; font-size: 24rpx; }
-	.tabs { width: 750rpx; height: 72rpx; margin-top: 20rpx; }
-	.tabs-track { flex-direction: row; padding: 0 32rpx; height: 72rpx; }
-	.tab { margin-right: 36rpx; align-items: center; justify-content: center; }
+	.tabs { width: 750rpx; height: 72rpx; margin-top: 30rpx; }
+	.tabs-track { flex-direction: row; justify-content: space-between; padding: 0 32rpx; height: 72rpx; }
+	.tab { align-items: center; justify-content: center; }
 	.tab-text { font-size: 28rpx; line-height: 40rpx; color: $v4-text-2; white-space: nowrap; }
 	.tab-text-on { font-weight: 600; color: $v4-text-primary; }
 	.tab-line { margin-top: 12rpx; width: 32rpx; height: 5rpx; border-radius: 3rpx; }
 	.tab-line-on { background-color: $v4-text-primary; }
 	.list { padding: 20rpx 32rpx 0; }
-	.card { margin-bottom: 24rpx; padding: 32rpx; border-radius: 24rpx; background-color: $v4-white; box-shadow: $v4-card-shadow; }
-	.head { flex-direction: row; align-items: center; padding-bottom: 20rpx; border-bottom: 2rpx solid $v4-divider-light; }
+	.card { margin-bottom: 24rpx; padding: 32rpx; border-radius: 12px; background-color: $v4-white; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05); }
+	.head { flex-direction: row; align-items: center; padding-bottom: 28rpx; border-bottom: 2rpx solid $v4-divider-light; }
 	.src-avatar { width: 40rpx; height: 40rpx; border-radius: 20rpx; margin-right: 12rpx; background-color: $v4-surface-muted; }
+	.src-arrow { width: 24rpx; height: 24rpx; margin-left: 8rpx; }
 	.src { font-size: 26rpx; font-weight: 500; color: $v4-text-primary; }
 	.status { font-size: 24rpx; color: $v4-text-3; }
 	.status-grey { color: $v4-text-3; }
@@ -344,8 +356,8 @@
 	.status-gold { color: $v4-gold; }
 	.status-green { color: $v4-success; }
 	.body { margin-top: 24rpx; flex-direction: row; }
-	.img { width: 160rpx; height: 160rpx; border-radius: 16rpx; background-color: $v4-surface-muted; }
-	.info { flex: 1; min-width: 0; margin-left: 24rpx; padding: 8rpx 0 0; justify-content: space-between; }
+	.img { width: 160rpx; height: 160rpx; border-radius: 8px; background-color: $v4-surface-muted; }
+	.info { flex: 1; min-width: 0; margin-left: 24rpx; padding: 0; justify-content: center; }
 	.row { flex-direction: row; justify-content: space-between; align-items: center; }
 	.row-gap { margin-top: 16rpx; }
 	.name { flex: 1; font-size: 28rpx; font-weight: 600; color: $v4-text-primary; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -354,7 +366,7 @@
 	.chip-icon { width: 20rpx; height: 20rpx; margin-right: 4rpx; }
 	.chip-text { flex-shrink: 1; font-size: 20rpx; color: $v4-serial-text; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 	.sub { font-size: 22rpx; color: $v4-text-3; }
-	.tag { padding: 4rpx 12rpx; border-radius: 8rpx; background-color: $v4-gold-soft; }
+	.tag { padding: 4rpx 12rpx; border-radius: 4px; background-color: $v4-gold-soft; }
 	.tag-mail { background-color: $v4-tag-muted-bg; }
 	.tag-green { background-color: $v4-success-soft; }
 	.tag-consign { background-color: $v4-white; border: 1rpx solid $v4-consign-border; }
