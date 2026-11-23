@@ -124,13 +124,13 @@
 	.info { flex: 1; margin-left: 24rpx; }
 	.name { font-size: 28rpx; font-weight: 500; color: $v4-text-primary; }
 	.line { flex-direction: row; align-items: center;  }
-	.tag { margin-right: 10rpx; padding: 4rpx 10rpx; border-radius: 4rpx; background-color: $v3-tile-bg; font-size: 20rpx; color: $v2-text-3; }
+	.tag { margin-right: 10rpx; padding: 4rpx 10rpx; border-radius: 2px; background-color: $v3-tile-bg; font-size: 20rpx; color: $v2-text-3; }
 	.tag-ok { background-color: $v4-ok-bg; color: $v4-ok-text; }
 	.time { font-size: 22rpx; color: $v2-text-3; }
 	.right { align-items: flex-end; }
 	.reward { margin-left: 12rpx; font-size: 32rpx; font-weight: 700; color: #753e2f; }
 	.portrait { width: 80rpx; height: 80rpx; }
-	.verified { position: absolute; right: -4rpx; bottom: -4rpx; width: 30rpx; height: 30rpx; }
+	.verified { position: absolute; right: -4rpx; bottom: -4rpx; width: 36rpx; height: 36rpx; }
 	.level { width: 100rpx; height: 40rpx; margin-left: 8rpx; }
 	.other-level { margin-left: 8rpx; font-size: 20rpx; color: $v4-gold; }
 	.details { flex-direction: row; align-items: center; margin-top: 6rpx; }

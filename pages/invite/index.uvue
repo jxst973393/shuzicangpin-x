@@ -23,9 +23,9 @@
 					<text v-else class="qr-empty">暂无邀请码</text>
 				</view>
 				<view class="code-title-row">
-					<view class="code-line" />
+					<view class="code-line code-line-left" />
 					<text class="code-title">我的专属邀请码</text>
-					<view class="code-line" />
+					<view class="code-line code-line-right" />
 				</view>
 				<text class="code" @click="copy(inviteCode, '邀请码')">{{ inviteCode != '' ? inviteCode : '—' }}</text>
 				<view class="actions">
@@ -54,11 +54,13 @@
 	const bottomPad = SAFE_BOTTOM + rpx(24)
 
 	// 邀请码取用户编号（userCode），二维码取用户信息的 qrCode
-	const inviteCode = authState.user?.uid ?? ''
-	const qrCode = authState.user?.inviteQrCode ?? ''
+	const inviteCode = computed((): string => authState.user?.uid ?? '')
+	const qrCode = computed((): string => authState.user?.inviteQrCode ?? '')
 	const qrFailed = ref(false)
+	// 个人资料更新后重新尝试加载新的二维码。
+	watch(qrCode, () => { qrFailed.value = false })
 	// 邀请链接：后端暂无单独字段，按登录接口返回的邀请链接格式拼接（h5 邀请页 + inviteCode），待后端确认
-	const inviteLink = inviteCode != '' ? `${SHARE_H5_URL}?inviteCode=${inviteCode}` : ''
+	const inviteLink = computed((): string => inviteCode.value != '' ? `${SHARE_H5_URL}?inviteCode=${encodeURIComponent(inviteCode.value)}` : '')
 
 	// 返回上一页
 	const back = () => { uni.navigateBack({}) }
@@ -73,14 +75,14 @@
 	}
 
 	// 预览二维码大图（可长按保存）
-	const previewQr = () => { uni.previewImage({ urls: [qrCode], current: 0 }) }
+	const previewQr = () => { uni.previewImage({ urls: [qrCode.value], current: 0 }) }
 
 	const posterRef = ref<UniElement | null>(null)
 
 	// 截取含当前用户邀请码的海报，并把图片保存到系统相册。
 	function savePoster() {
 		const poster = posterRef.value
-		if (poster == null || inviteCode == '') {
+		if (poster == null || inviteCode.value == '') {
 			uni.showToast({ title: '暂无可保存的邀请码', icon: 'none' })
 			return
 		}
@@ -117,9 +119,11 @@
 	.qr { width: 304rpx; height: 304rpx; }
 	.qr-empty { font-size: 28rpx; color: $v2-text-3; }
 	.code-title-row { flex-direction: row; align-items: center; margin-top: 48rpx; }
-	.code-line { width: 108rpx; height: 2rpx; background-color: $v4-gold; }
+	.code-line { width: 128rpx; height: 2rpx; }
+	.code-line-left { background-image: linear-gradient(to right, rgba(184, 151, 101, 0), #b89765); }
+	.code-line-right { background-image: linear-gradient(to left, rgba(184, 151, 101, 0), #b89765); }
 	.code-title { margin: 0 28rpx; font-size: 28rpx; color: $v4-gold-bright; }
-	.code { margin-top: 16rpx; font-size: 80rpx; font-weight: 700; color: $v4-gold-bright; letter-spacing: 2rpx; }
+	.code { margin-top: 16rpx; font-size: 80rpx; font-family: monospace; font-weight: 600; color: #e5bf85; letter-spacing: 4rpx; transform: translateY(4px); }
 	.actions { flex-direction: row; align-items: center; align-self: stretch; margin-top: 168rpx; margin-left: -24rpx; margin-right: -24rpx; }
 	.action { flex: 1; align-items: center; }
 	.action-split { width: 1rpx; height: 90rpx; background-color: $v4-gold; opacity: 0.5; }

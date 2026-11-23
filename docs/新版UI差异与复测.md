@@ -381,7 +381,7 @@
 | U04｜隐私设置-1 | [privacy](../pages/settings/privacy.uvue) | 待同状态截图复核 |
 | U06｜消息通知 | [settings](../pages/message/settings.uvue) | [已复拍](UI核对/v4-我的-14.jpg) |
 | U09｜通用设置 | [general](../pages/settings/general.uvue) | 已复拍，见设置与通用弹窗对照 |
-| U05｜邀请好友 | [index](../pages/invite/index.uvue) | [我的-13 已复拍](UI核对/v4-我的-13.jpg) |
+| U05｜邀请好友 | [index](../pages/invite/index.uvue) | [U05 独立稿复拍](UI核对/v4-U05-邀请好友.jpg) |
 | X_ACCOUNT_KYC｜实名认证 | [realname](../pages/user/realname.uvue) | [已复拍](UI核对/v4-我的-31.jpg) |
 | X_ACCOUNT_KYC_SUCCESS｜实名认证成功 | [realname](../pages/user/realname.uvue) | [已复拍](UI核对/v4-我的-32.jpg) |
 | U16｜博古架 · 复用 Page 1 藏馆 | [index](../pages/museum/index.uvue) | [藏馆主页实拍](UI核对/v4-藏馆主页.jpg) |
@@ -401,7 +401,7 @@
 | X_RACK_INCOME｜展台收益说明 | [index](../pages/museum/index.uvue) | 待同状态截图复核 |
 | X_RACK_UNLOCK｜解锁展台 | [index](../pages/museum/index.uvue) | 8 |
 | X_RACK_RULES｜规则说明 | [index](../pages/museum/index.uvue) | 待同状态截图复核 |
-| U05-1｜邀请记录 | [rewards](../pages/invite/rewards.uvue) | 待同状态截图复核 |
+| U05-1｜邀请记录（画面标题为「奖励明细」） | [rewards](../pages/invite/rewards.uvue) | [原稿和复拍](UI核对/v4-U05-1-邀请记录.jpg) |
 | U01｜权益兑换邮费支付 | [index](../pages/exchange/index.uvue) | 待同状态截图复核 |
 | X_UTIL_SELECT｜选择权益卡牌 | [cards](../pages/exchange/cards.uvue) | 待同状态截图复核 |
 | X_UTIL_PASSWORD｜权益操作密码 | [pay-password](../components/pay-password/pay-password.uvue) | 待同状态截图复核 |
@@ -594,3 +594,5 @@
 [H17 首页对照](UI核对/v4-首页-H17.jpg) 从左至右为用户选定稿、修改前、修改后、页尾。原稿等比换算为 375 × 961 点，模拟器为 375 × 812 点，按宽度比对。首屏输入本地五场发售和六件集市藏品，第三场现可露出；活动不足时沿用已有合成入口。日历、活动、收藏集市和文章首行的纵向位置分别约为 202、330、446、646 点。另核对文章列表到末尾时的三张缩略图和悬浮导航。图中的日期、商品、活动名称随数据变化。
 
 [首页与发售 03、04、05 对照](UI核对/v4-首页与发售-03至05.jpg) 的前三列为原稿，第四列为模拟器。03 和 04 都把发售日历和活动并排放置，两稿的卡片高度和底部入口不同；05 与选定 H17 的横向布局一致。03、04 已逐图检查并登记为备选，不切换线上首页布局。
+
+U05 海报与 U05-1 奖励明细各使用 375 × 812 点画面复拍。海报的金色编号改为等宽排字，编号标题两侧横线按稿渐隐。用页面打开后才到达的本地资料验证了邀请码和二维码会同时出现。奖励明细入口为「邀请好友 → 邀请记录 → 我的邀请右侧汇总」，认证角标已放大，8 条近 180 天的样例按实际状态计数。两页均未写入真实账户或相册。
