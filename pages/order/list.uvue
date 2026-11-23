@@ -62,9 +62,11 @@
 </template>
 
 <script setup lang="uts">
-	import { CollectionOrder, ShopOrder, TransferRecord, PageResult, TabOption } from '@/types/index.uts'
+	import { MyListing, CollectionOrder, ShopOrder, TransferRecord, PageResult, TabOption } from '@/types/index.uts'
 	import { ORDER_DONE, getOrders, orderStatusText } from '@/api/order.uts'
 	import { getShopOrders, isStoredOrder } from '@/api/shop.uts'
+	import { authState } from '@/utils/auth.uts'
+	import { getMyListings, listingDetailUrl } from '@/api/market.uts'
 	import { getTransferRecords } from '@/api/transfer.uts'
 	import { cancelOrder, payOrder, rebuyOrder, shopStatusForDisplay } from '@/utils/order-actions.uts'
 	import { parseTime, formatCountdown } from '@/utils/time.uts'
@@ -75,6 +77,8 @@
 	type RowAction = { key: string, label: string, primary: boolean }
 	// 合并后的一行（kind：collection 藏品订单 / shop 实物订单 / transfer 转赠记录；statusColor：red / gold / green / grey）
 	type OrderRow = {
+		listingUrl?: string
+		productId?: string
 		aftersaleQuery?: string
 		itemId?: string
 		key: string, kind: string, id: string, source: string, avatar: string, statusText: string, statusColor: string,
@@ -106,6 +110,7 @@
 	let page = 1
 	let reqId = 0
 	// 各数据源是否已加载完
+	let listingDone = false
 	let collDone = false
 	let shopDone = false
 	let outDone = false
@@ -169,10 +174,11 @@
 		}
 		else if (o.status == 'unreceived') { actions.push(act('detail', '查看物流', false)); actions.push(act('detail', '确认收货', true)) }
 		else if (o.status == 'aftersale') { actions.push(act('materials', '查看申请资料', false)); actions.push(act('progress', '查看进度', true)) }
+		else if (o.status == 'done' && (o.productId ?? '') != '' && o.kind == 'shop') actions.push(act('buyProduct', '再买一单', false))
 		else actions.push(act('detail', '查看订单', false))
 		const color = o.status == 'unpaid' ? 'red' : (o.status == 'done' || o.status == 'cancelled' ? 'grey' : 'gold')
 		const seller = o.sellerName ?? ''
-		let statusText = shopStatusForDisplay(o.status, o.statusText)
+		let statusText = o.status == 'done' ? '交易完成' : shopStatusForDisplay(o.status, o.statusText)
 		if (isStoredOrder(o) && o.status == 'unshipped') statusText += o.pickupStatus == 'submitted' ? ' · 已申请提货' : ' · 可提货'
 		if (isStoredOrder(o) && o.status == 'unreceived') statusText += ' · 寄存提货'
 		let aftersaleQuery = ''
@@ -185,7 +191,7 @@
 			aftersaleQuery = `type=${encodeURIComponent(type)}&orderId=${encodeURIComponent(o.id)}&receiptNo=${encodeURIComponent(no)}&qty=${o.quantity}&amount=${encodeURIComponent(o.aftersaleAmount ?? '')}&reason=${encodeURIComponent(o.aftersaleReason ?? '')}&submittedAt=${encodeURIComponent(o.createTime)}&state=${encodeURIComponent(state)}`
 		}
 		return {
-			key: no == '' ? `s${o.id}` : `a${no}`, aftersaleQuery: aftersaleQuery, kind: 'shop', id: o.id, source: seller != '' ? seller : (o.kind == 'wenmai' ? '文脉兑换' : '花藏商城'),
+			key: no == '' ? `s${o.id}` : `a${no}`, aftersaleQuery: aftersaleQuery, productId: o.productId, kind: 'shop', id: o.id, source: seller != '' ? seller : (o.kind == 'wenmai' ? '文脉兑换' : '花藏商城'),
 			avatar: o.sellerAvatar ?? '',
 			statusText: statusText, statusColor: color,
 			name: o.name, image: o.image, price: o.total == '' ? '' : (o.kind == 'wenmai' ? `${o.total} 文脉` : `¥${o.total}`), chip: o.orderNo, serial: o.displaySerial ?? '', qty: o.quantity, tag: isStoredOrder(o) ? '寄存' : '邮寄',
@@ -213,7 +219,7 @@
 	async function load(reset: boolean): Promise<void> {
 		const s = listStatus.value
 		if (!reset && (s == 'loading' || s == 'noMore' || s == 'empty')) return
-		if (reset) { page = 1; collDone = false; shopDone = false; outDone = false; inDone = false; collMap.clear() }
+		if (reset) { page = 1; collDone = false; shopDone = false; outDone = false; inDone = false; listingDone = false; collMap.clear() }
 		const id = ++reqId
 		const t = tab.value
 		listStatus.value = 'loading'
@@ -244,7 +250,7 @@
 			} catch (e) { if (id != reqId) return; failed++; shopDone = true }
 		} else shopDone = true
 		// 转赠：转出 + 接收
-		if (t == 'transfer') {
+		if (t == 'all' || t == 'transfer') {
 			if (!outDone) {
 				tried++
 				try {
@@ -264,6 +270,23 @@
 				} catch (e) { if (id != reqId) return; failed++; inDone = true }
 			}
 		} else { outDone = true; inDone = true }
+		if (t == 'all' && !listingDone) {
+			tried++
+			try {
+				const listings = await getMyListings(1, page, PAGE_SIZE)
+				if (id != reqId) return
+				listings.list.forEach((l: MyListing) => {
+					add.push({
+						key: `listing${l.id}`, kind: 'listing', id: l.id, listingUrl: listingDetailUrl(l, 'selling'),
+						source: authState.user?.nickname ?? '我的挂售', avatar: authState.user?.avatar ?? '',
+						statusText: '寄售中', statusColor: 'gold', name: l.itemName || l.collectionName,
+						image: l.image, price: l.price == '' ? '' : `¥${l.price}`, chip: l.consignNo ?? '', serial: l.displaySerial, qty: 1,
+						tag: '寄售', time: l.listTime, address: '', addressLabel: '', expiresAt: 0, actions: [act('cancelListing', '取消挂售', false)]
+					} as OrderRow)
+				})
+				listingDone = listings.list.length < PAGE_SIZE || page * PAGE_SIZE >= listings.total
+			} catch (e) { if (id != reqId) return; failed++; listingDone = true }
+		} else listingDone = true
 		if (id != reqId) return
 		const merged = (reset ? ([] as OrderRow[]) : rows.value.slice()).concat(add)
 		// 按时间倒序
@@ -271,7 +294,7 @@
 		rows.value = merged
 		page++
 		if (tried > 0 && failed == tried && rows.value.length == 0) { listStatus.value = 'error'; return }
-		const exhausted = collDone && shopDone && outDone && inDone
+		const exhausted = listingDone && collDone && shopDone && outDone && inDone
 		listStatus.value = exhausted ? (shown.value.length == 0 ? 'empty' : 'noMore') : 'more'
 	}
 
@@ -293,6 +316,7 @@
 
 	// 点卡片：进对应详情
 	const openRow = (r: OrderRow) => {
+		if (r.kind == 'listing') { uni.navigateTo({ url: r.listingUrl ?? '' }); return }
 		if ((r.aftersaleQuery ?? '') != '') { uni.navigateTo({ url: `/pages/aftersale/progress?${r.aftersaleQuery}` }); return }
 		if (r.kind == 'collection') {
 			const order = collMap.get(r.key)
@@ -305,6 +329,8 @@
 
 	// 卡片按钮
 	const onAction = (r: OrderRow, key: string) => {
+		if (key == 'cancelListing') { uni.navigateTo({ url: `${r.listingUrl ?? ''}&cancel=1` }); return }
+		if (key == 'buyProduct') { uni.navigateTo({ url: `/pages/goods/detail?id=${encodeURIComponent(r.productId ?? '')}&kind=physical` }); return }
 		if (key == 'materials' || key == 'progress') {
 			uni.navigateTo({ url: `/pages/aftersale/progress?${r.aftersaleQuery ?? ''}&view=${key}` })
 			return

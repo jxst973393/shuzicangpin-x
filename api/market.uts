@@ -302,6 +302,12 @@ function toListing(item: any): MyListing {
 	} as MyListing
 }
 
+// 挂售详情通过参数读取列表内的记录，交易页与全部订单共用该入口。
+export function listingDetailUrl(l: MyListing, status: string): string {
+	const q = `id=${encodeURIComponent(l.id)}&name=${encodeURIComponent(l.itemName != '' ? l.itemName : l.collectionName)}&serial=${encodeURIComponent(l.displaySerial)}&image=${encodeURIComponent(l.image)}&price=${encodeURIComponent(l.price)}&listTime=${encodeURIComponent(l.listTime)}&sellTime=${encodeURIComponent(l.sellTime)}&status=${status}&walletName=${encodeURIComponent(l.walletName ?? '')}&settlementText=${encodeURIComponent(l.settlementText ?? '')}&consignNo=${encodeURIComponent(l.consignNo ?? '')}`
+	return `/pages/market/listing?${q}`
+}
+
 // 我的挂售：type 1 寄售中 2 已出售
 export async function getMyListings(type: number, page: number, pageSize: number): Promise<PageResult<MyListing>> {
 	const demo = (): PageResult<MyListing> => {

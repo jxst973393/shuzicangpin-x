@@ -111,6 +111,7 @@
 		payout.value = wallet != '' && settlement != '' ? `${wallet} · ${settlement}` : wallet + settlement
 		consignNo.value = decodeURIComponent(options['consignNo'] ?? '')
 		listingStatus.value = options['status'] ?? ''
+		showCancel.value = !sold.value && itemId != '' && options['cancel'] == '1'
 	})
 </script>
 
