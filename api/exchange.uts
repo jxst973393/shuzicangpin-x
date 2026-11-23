@@ -38,6 +38,8 @@ export async function getExchangeInfo(itemId: string): Promise<ExchangeInfo> {
 	return {
 		itemId: itemId,
 		cards: exchangeCards(o),
+		warehouseName: jStr(o, 'warehouseName'),
+		warehouseAddress: jStr(o, 'warehouseAddress'),
 		name: jStrAny(o, ['name', 'goodsName']),
 		images: parseImages(o?.get('images') ?? null),
 		specs: jArrAny(o, ['specs', 'specList']).map((x: any): string => `${x}`),

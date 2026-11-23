@@ -5,7 +5,25 @@
 	     点支付先弹「权益操作验证」密码（权益与服务-04），成功进兑换申请已提交（权益与服务-05）
 	     数据见 api/exchange.uts；参数 id = 藏品编号 ID、serial（可选）；入口：选择权益卡牌「继续」 -->
 	<view class="page">
-		<image class="cover" :src="infoV.images.length > 0 ? infoV.images[0] : ''" mode="aspectFill" />
+		<view class="stage" :style="{ paddingTop: stageTop + 'px' }">
+			<image class="stage-light" src="/static/images/exchange/exhibit-texture.jpg" mode="scaleToFill" />
+			<view class="stage-nav">
+				<image class="stage-icon" src="/static/images/collection/u08-back.svg" mode="aspectFit" />
+				<text class="stage-title">{{ collectionName != '' ? collectionName : infoV.name }}</text>
+				<image class="stage-icon" src="/static/images/market/v4-filter.svg" mode="aspectFit" />
+				<image class="stage-icon" src="/static/images/market/v4-search.svg" mode="aspectFit" />
+			</view>
+			<view class="stage-content">
+				<view class="stage-info">
+					<view class="stage-line">
+						<view v-if="serial != ''" class="serial"><image class="chain-icon" src="/static/images/exchange/chain.svg" mode="aspectFit" /><text class="serial-text">{{ serial }}</text></view>
+						<text v-if="series != ''" class="stage-tag">{{ series }}</text>
+					</view>
+					<text v-if="holdDate != ''" class="stage-time">获得时间 {{ holdDate }}</text>
+				</view>
+				<view v-if="storyCover != ''" class="stage-story"><image class="stage-thumb" :src="storyCover" mode="aspectFill" /><text class="stage-caption">藏品故事</text></view>
+			</view>
+		</view>
 		<view class="mask" />
 		<view class="sheet-wrap">
 			<view class="guarantee">
@@ -67,9 +85,14 @@
 	import { getExchangeInfo } from '@/api/exchange.uts'
 	import { getAddresses, addressText as formatAddress } from '@/api/shop.uts'
 	import { requireRealName } from '@/utils/auth.uts'
-	import { SAFE_BOTTOM, rpx } from '@/utils/device.uts'
+	import { SAFE_BOTTOM, rpx, statusBarTop } from '@/utils/device.uts'
 
-	const bottomPad = SAFE_BOTTOM + rpx(16)
+	const bottomPad = SAFE_BOTTOM + rpx(24)
+	const stageTop = statusBarTop()
+	const collectionName = ref('')
+	const series = ref('')
+	const holdDate = ref('')
+	const storyCover = ref('')
 	let itemId = ''
 	// 藏品编号、创作者名（选择权益卡牌页带过来）
 	const serial = ref('')
@@ -141,6 +164,10 @@
 		itemId = options['id'] ?? ''
 		serial.value = decodeURIComponent(options['serial'] ?? '')
 		creator.value = decodeURIComponent(options['creator'] ?? '')
+		collectionName.value = decodeURIComponent(options['collectionName'] ?? '')
+		series.value = decodeURIComponent(options['series'] ?? '')
+		holdDate.value = decodeURIComponent(options['holdTime'] ?? '').slice(0, 10)
+		storyCover.value = decodeURIComponent(options['image'] ?? '')
 		load()
 		uni.$on('address:selected', (a: any | null) => {
 			showAddress(a as Address)
@@ -151,33 +178,45 @@
 
 <style lang="scss">
 	.page { flex: 1; background-color: $v4-viewer-bg; }
-	.cover { position: absolute; left: 0; top: 0; width: 750rpx; height: 600rpx; }
+	.stage { flex: 1; background-color: #20443D; }
+	.stage-light { position: absolute; left: 0; top: 0; width: 750rpx; height: 700rpx; }
+	.stage-nav { flex-direction: row; align-items: center; height: 72rpx; padding: 0 24rpx 0 36rpx; }
+	.stage-icon { width: 44rpx; height: 44rpx; margin: 0 8rpx; }
+	.stage-title { flex: 1; margin-left: 12rpx; font-size: 32rpx; font-weight: 600; color: $v4-white; }
+	.stage-content { margin: 10rpx 32rpx; flex-direction: row; align-items: flex-start; }
+	.stage-info { flex: 1; }
+	.stage-line { flex-direction: row; align-items: center; }
+	.stage-tag { margin-left: 12rpx; padding: 6rpx 12rpx; border-radius: 4px; color: #85D5BB; background-color: #145749; font-size: 24rpx; }
+	.stage-time { align-self: flex-start; margin-top: 12rpx; padding: 4rpx 12rpx; color: $v4-white; background-color: #18332E; font-size: 24rpx; }
+	.stage-story { align-items: center; padding: 12rpx; border-radius: 12px; background-color: #18332E; }
+	.stage-thumb { width: 80rpx; height: 80rpx; border-radius: 6px; }
+	.stage-caption { margin-top: 8rpx; font-size: 22rpx; color: $v4-white; }
 	.mask { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background-color: $v4-scrim; }
 	.sheet-wrap { position: absolute; left: 0; right: 0; bottom: 0; }
-	.guarantee { flex-direction: row; align-items: center; justify-content: space-between; padding: 20rpx 28rpx 44rpx; margin-bottom: -24rpx; border-top-left-radius: 36rpx; border-top-right-radius: 36rpx; background-color: $v4-gold-pale; }
+	.guarantee { flex-direction: row; align-items: center; justify-content: space-between; padding: 20rpx 28rpx 44rpx; margin-bottom: -24rpx; border-top-left-radius: 18px; border-top-right-radius: 18px; background-color: $v4-gold-pale; }
 	.guarantee-item { flex-direction: row; align-items: center; }
 	.guarantee-icon { width: 26rpx; height: 26rpx; margin-right: 6rpx; }
 	.guarantee-text { font-size: 22rpx; line-height: 30rpx; color: $v4-brown-deep; font-weight: 500; white-space: nowrap; }
-	.sheet { padding: 16rpx 32rpx 0; border-top-left-radius: 32rpx; border-top-right-radius: 32rpx; background-color: $v4-page-bg-warm; }
+	.sheet { padding: 16rpx 32rpx 0; border-top-left-radius: 16px; border-top-right-radius: 16px; background-color: $v4-page-bg-warm; }
 	.sheet-grabber { width: 72rpx; height: 8rpx; border-radius: 4rpx; align-self: center; margin-bottom: 24rpx; background-color: $v4-border-strong; }
 	.state { padding: 120rpx 0; align-items: center; }
 	.state-text { font-size: 26rpx; color: $v4-text-3; }
 	.head { flex-direction: row; align-items: center; }
 	.head-info { flex: 1; }
 	.title { font-size: 32rpx; font-weight: 500; color: $v4-text-primary; }
-	.sub { margin-top: 8rpx; font-size: 22rpx; color: $v4-text-3; }
+	.sub { margin-top: 12rpx; font-size: 22rpx; color: $v4-text-3; }
 	.close { width: 44rpx; height: 44rpx; align-items: center; justify-content: center; }
 	.close-icon { width: 32rpx; height: 32rpx; }
-	.address { margin-top: 24rpx; flex-direction: row; align-items: center; padding: 28rpx; border-radius: 24rpx; background-color: $v4-white; }
+	.address { min-height: 78rpx; margin-top: 28rpx; flex-direction: row; align-items: center; padding: 28rpx; border-radius: 12px; background-color: $v4-white; }
 	.address-icon { width: 36rpx; height: 36rpx; }
 	.address-copy { flex: 1; margin: 0 20rpx; }
 	.address-contact { font-size: 28rpx; font-weight: 500; color: $v4-text-primary; margin-bottom: 4rpx; }
 	.address-text { font-size: 24rpx; color: $v4-text-2; }
 	.address-empty { color: $v4-text-3; }
 	.arrow { width: 24rpx; height: 24rpx; }
-	.card { margin-top: 24rpx; padding: 28rpx; border-radius: 24rpx; background-color: $v4-white; }
+	.card { margin-top: 24rpx; padding: 28rpx 28rpx 22rpx; border-radius: 12px; background-color: $v4-white; }
 	.goods { flex-direction: row; align-items: center; margin-bottom: 12rpx; padding-bottom: 20rpx; border-bottom: 1rpx solid $v4-chip-warm; }
-	.goods-img { width: 112rpx; height: 112rpx; border-radius: 16rpx; background-color: $v4-img-bg; }
+	.goods-img { width: 112rpx; height: 112rpx; border-radius: 8px; background-color: $v4-img-bg; }
 	.goods-info { flex: 1; margin-left: 24rpx; }
 	.goods-name { font-size: 28rpx; font-weight: 500; color: $v4-text-primary; }
 	.goods-meta { margin-top: 8rpx; flex-direction: row; align-items: center; flex-wrap: wrap; }
@@ -188,16 +227,16 @@
 	.row { flex-direction: row; align-items: center; justify-content: space-between; height: 56rpx; }
 	.label { font-size: 24rpx; color: $v4-text-2; }
 	.value { font-size: 24rpx; color: $v4-text-primary; }
-	.value-red { font-size: 28rpx; font-weight: 700; color: $v4-cinnabar; }
-	.warn { margin-top: 24rpx; padding: 20rpx 24rpx; border-radius: 16rpx; background-color: $v4-gold-soft; flex-direction: row; align-items: center; }
+	.value-red { font-size: 30rpx; font-weight: 600; color: #E04545; }
+	.warn { margin-top: 28rpx; padding: 20rpx 24rpx; border-radius: 8px; background-color: $v4-gold-soft; flex-direction: row; align-items: center; }
 	.warn-icon { width: 24rpx; height: 24rpx; margin-right: 16rpx; }
 	.warn-text { flex: 1; font-size: 24rpx; line-height: 34rpx; color: $v4-gold-deep; }
-	.agree { margin-top: 24rpx; flex-direction: row; align-items: center; }
-	.check { width: 24rpx; height: 24rpx; border-radius: 6rpx; border: 1rpx solid $v4-text-3; align-items: center; justify-content: center; margin-right: 12rpx; }
+	.agree { margin-top: 32rpx; flex-direction: row; align-items: center; }
+	.check { width: 24rpx; height: 24rpx; border-radius: 3px; border: 1rpx solid $v4-text-3; align-items: center; justify-content: center; margin-right: 12rpx; }
 	.check-on { background-color: $v4-text-primary; border-color: $v4-text-primary; }
 	.check-mark { font-size: 18rpx; color: $v4-white; }
 	.agree-text { font-size: 22rpx; color: $v4-text-2; }
 	.agree-link { font-size: 22rpx; color: $v4-gold; }
-	.btn { margin-top: 24rpx; height: 88rpx; border-radius: $radius-pill; background-color: $v4-text-primary; align-items: center; justify-content: center; }
+	.btn { margin-top: 24rpx; height: 88rpx; border-radius: $radius-pill; background-color: $v3-black; align-items: center; justify-content: center; }
 	.btn-text { font-size: 32rpx; font-weight: 500; color: $v4-white; }
 </style>

@@ -7,14 +7,14 @@
 	     参数 id（藏品编号 ID）、name、serial、image；入口：选择权益卡牌「实物寄回托管」 -->
 	<view class="page">
 		<view class="glow" />
-		<page-nav title="寄回托管订单" :glow="true" />
+		<page-nav title="寄回托管订单" :transparent="true" />
 		<scroll-view class="scroll" direction="vertical">
 			<view class="head">
 				<view class="head-line">
 					<text class="head-title">待补充寄回资料</text>
 					<text class="head-tag">待提交</text>
 				</view>
-				<text class="head-desc">资料可暂存本机，寄回服务开放后可提交</text>
+				<text class="head-desc">完成资料登记并寄出后，平台文保仓将验收入库</text>
 			</view>
 
 			<view class="card steps">
@@ -66,27 +66,34 @@
 			<view class="card">
 				<view class="addr-line">
 					<image class="addr-icon" src="/static/images/exchange/custody-truck.svg" mode="aspectFit" />
-					<text class="addr-title">寄回地址 · 集市文保仓</text>
+					<text class="addr-title">寄回地址 · {{ warehouseName != '' ? warehouseName : '集市文保仓' }}</text>
 					<view class="fill" />
+					<text v-if="warehouseAddress != ''" class="copy" @click="copyAddress">复制</text>
 				</view>
-				<text class="addr-text">{{ RETURN_ADDRESS }}</text>
+				<text class="addr-text">{{ warehouseAddress != '' ? warehouseAddress : '寄回地址待平台通知' }}</text>
 			</view>
 			<view class="scroll-pad" />
 		</scroll-view>
 		<view class="bottom" :style="{ paddingBottom: bottomPad + 'px' }">
 			<view class="btn btn-light" @click="toMine"><text class="btn-text btn-text-dark">回我的</text></view>
-			<view class="btn btn-dark" @click="save"><text class="btn-text">保存草稿</text></view>
+			<view class="btn btn-dark" @click="save"><text class="btn-text">保存资料</text></view>
 		</view>
 	</view>
 </template>
 
 <script setup lang="uts">
-	import { SAFE_BOTTOM, rpx } from '@/utils/device.uts'
+	import { SAFE_BOTTOM } from '@/utils/device.uts'
 
-	const bottomPad = SAFE_BOTTOM + rpx(20)
+	const bottomPad = SAFE_BOTTOM
 	const STEPS = ['NFC 验真', '填写资料', '寄出藏品', '验收入库']
 	// 寄回地址：后端下发前显示待通知
-	const RETURN_ADDRESS = '寄回地址待平台通知'
+	const warehouseName = ref('')
+	const warehouseAddress = ref('')
+
+	// 复制平台提供的寄回资料。
+	const copyAddress = () => {
+		if (warehouseAddress.value != '') uni.setClipboardData({ data: warehouseAddress.value })
+	}
 
 	let itemId = ''
 	const name = ref('')
@@ -145,6 +152,8 @@
 
 	onLoad((options: OnLoadOptions) => {
 		itemId = options['id'] ?? ''
+		warehouseName.value = decodeURIComponent(options['warehouseName'] ?? '')
+		warehouseAddress.value = decodeURIComponent(options['warehouseAddress'] ?? '')
 		name.value = decodeURIComponent(options['name'] ?? '')
 		serial.value = decodeURIComponent(options['serial'] ?? '')
 		image.value = decodeURIComponent(options['image'] ?? '')
@@ -160,12 +169,12 @@
 	.scroll { flex: 1; }
 	.scroll-pad { height: 40rpx; }
 	.fill { flex: 1; }
-	.head { padding: 12rpx 40rpx 0; }
+	.head { padding: 8rpx 40rpx 0; }
 	.head-line { flex-direction: row; align-items: center; }
 	.head-title { font-size: 40rpx; line-height: 56rpx; font-weight: 500; color: $v4-text-primary; }
 	.head-tag { margin-left: 16rpx; padding: 4rpx 12rpx; border-radius: 6rpx; border: 1rpx solid $v4-consign-border; background-color: $v4-gold-warm-bg; font-size: 20rpx; color: $v4-consign-text; }
 	.head-desc { margin-top: 8rpx; font-size: 24rpx; line-height: 34rpx; color: $v4-text-2; }
-	.card { margin: 24rpx 32rpx 0; padding: 28rpx; border-radius: 24rpx; background-color: $v4-white; }
+	.card { margin: 24rpx 32rpx 0; padding: 28rpx; border-radius: 12px; background-color: $v4-white; }
 	.steps { flex-direction: row; }
 	.step { flex: 1; align-items: center; }
 	.dot { width: 44rpx; height: 44rpx; border-radius: 22rpx; background-color: $v4-surface-muted; align-items: center; justify-content: center; }
@@ -176,7 +185,7 @@
 	.step-name { margin-top: 12rpx; font-size: 20rpx; line-height: 28rpx; color: $v4-text-3; }
 	.step-name-on { color: $v4-text-primary; font-weight: 500; }
 	.goods { flex-direction: row; align-items: center; }
-	.goods-img { width: 112rpx; height: 112rpx; margin-right: 24rpx; border-radius: 16rpx; background-color: $v4-img-bg; }
+	.goods-img { width: 112rpx; height: 112rpx; margin-right: 24rpx; border-radius: 8px; background-color: $v4-img-bg; }
 	.goods-info { flex: 1; }
 	.goods-name { font-size: 28rpx; font-weight: 500; color: $v4-text-primary; }
 	.goods-line { margin-top: 8rpx; flex-direction: row; flex-wrap: wrap; align-items: center; }
@@ -195,6 +204,7 @@
 	.thumb { width: 64rpx; height: 64rpx; border-radius: 8rpx; margin-right: 12rpx; background-color: $v4-img-bg; }
 	.cam { width: 64rpx; height: 64rpx; border-radius: 8rpx; background-color: $v4-chip-bg; align-items: center; justify-content: center; }
 	.cam-icon { width: 32rpx; height: 32rpx; }
+	.copy { font-size: 24rpx; color: $v4-gold; }
 	.addr-line { flex-direction: row; align-items: center; }
 	.addr-icon { width: 32rpx; height: 32rpx; margin-right: 12rpx; }
 	.addr-title { font-size: 28rpx; font-weight: 500; color: $v4-text-primary; }
@@ -202,7 +212,7 @@
 	.bottom { flex-direction: row; padding: 20rpx 32rpx 0; background-color: $v4-white; border-top: 2rpx solid $v4-divider-light; }
 	.btn { flex: 1; height: 88rpx; border-radius: $radius-pill; align-items: center; justify-content: center; }
 	.btn-light { margin-right: 24rpx; background-color: $v4-white; border: 2rpx solid $v4-border-strong; }
-	.btn-dark { background-color: $v4-text-primary; }
+	.btn-dark { background-color: $v3-black; }
 	.btn-text { font-size: 32rpx; font-weight: 500; color: $v4-white; }
 	.btn-text-dark { color: $v4-text-primary; }
 </style>

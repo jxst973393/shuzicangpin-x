@@ -872,6 +872,8 @@ export type ExchangeCheckout = { itemId: string, addressId: string, address: str
 
 export type ExchangeInfo = {
 	cards?: ExchangeCard[] | null
+	warehouseName?: string
+	warehouseAddress?: string
 	itemId: string
 	name: string
 	images: string[]

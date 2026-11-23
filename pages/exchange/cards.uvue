@@ -64,6 +64,8 @@
 	const showPwd = ref(false)
 	const creator = ref('')
 	let itemId = ''
+	let exhibitQuery = ''
+	let warehouseQuery = ''
 	const name = ref('')
 	const image = ref('')
 	const serial = ref('')
@@ -89,8 +91,8 @@
 	const next = () => {
 		if (selected.value == '') { uni.showToast({ title: '请选择权益卡', icon: 'none' }); return }
 		// 实物寄回托管（v4 权益与服务-03）
-		if (current.value?.type == 'custody') { uni.redirectTo({ url: `/pages/exchange/custody?id=${itemId}&name=${encodeURIComponent(name.value)}&serial=${encodeURIComponent(serial.value)}&image=${encodeURIComponent(image.value)}` }); return }
-		uni.navigateTo({ url: `/pages/exchange/index?id=${itemId}&serial=${encodeURIComponent(serial.value)}&creator=${encodeURIComponent(creator.value)}` })
+		if (current.value?.type == 'custody') { uni.redirectTo({ url: `/pages/exchange/custody?id=${itemId}&name=${encodeURIComponent(name.value)}&serial=${encodeURIComponent(serial.value)}&image=${encodeURIComponent(image.value)}${warehouseQuery}` }); return }
+		uni.navigateTo({ url: `/pages/exchange/index?id=${itemId}&serial=${encodeURIComponent(serial.value)}&creator=${encodeURIComponent(creator.value)}${exhibitQuery}` })
 	}
 
 	// 接收同一藏品刚确认的地址和规格，密码仅在本页提交。
@@ -142,6 +144,7 @@
 		]
 		try {
 			const i = await getExchangeInfo(itemId)
+			warehouseQuery = `&warehouseName=${encodeURIComponent(i.warehouseName ?? '')}&warehouseAddress=${encodeURIComponent(i.warehouseAddress ?? '')}`
 			cards.value = i.cards ?? fallback
 		} catch (e) {
 			if (errorMessage(e).indexOf('接口不存在') < 0) { cardError.value = true; return }
@@ -156,6 +159,7 @@
 		image.value = decodeURIComponent(options['image'] ?? '')
 		serial.value = decodeURIComponent(options['serial'] ?? '')
 		creator.value = decodeURIComponent(options['creator'] ?? '')
+		exhibitQuery = `&collectionName=${encodeURIComponent(name.value)}&image=${encodeURIComponent(image.value)}&series=${encodeURIComponent(decodeURIComponent(options['series'] ?? ''))}&holdTime=${encodeURIComponent(decodeURIComponent(options['holdTime'] ?? ''))}`
 		uni.$on('exchange:checkout', acceptCheckout)
 		loadCards()
 	})

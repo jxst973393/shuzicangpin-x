@@ -77,7 +77,7 @@
 		{ "path": "pages/topic/index", "style": { "navigationStyle": "custom", "navigationBarTextStyle": "white", "enablePullDownRefresh": true } },
 		{ "path": "pages/transfer/records", "style": { "navigationStyle": "custom", "enablePullDownRefresh": true } },
 		{ "path": "pages/transfer/detail", "style": { "navigationStyle": "custom" } },
-		{ "path": "pages/exchange/index", "style": { "navigationStyle": "custom" } },
+		{ "path": "pages/exchange/index", "style": { "navigationStyle": "custom", "navigationBarTextStyle": "white" } },
 		{ "path": "pages/exchange/logistics", "style": { "navigationStyle": "custom" } },
 		{ "path": "pages/search/index", "style": { "navigationStyle": "custom" } },
 		{ "path": "pages/verify/index", "style": { "navigationStyle": "custom" } },
