@@ -2,7 +2,7 @@
  * 登录注册接口（已对接真实接口，MOCK_AUTH = false；改为 true 可切回 mock 演示）
  *
  * 后端接口（docs/api/openapi.json「dream/用户端/用户」）：
- *  - 发送验证码  POST /api/user/sendMsg        { phone, captchaType }
+ *  - 发送验证码  POST /api/user/sendMsg        { phone, captchaType, captchaVerification }
  *  - 登录注册    POST /api/user/login          { phone, code, password, loginType: 1 密码 | 2 验证码, inviteCode? }
  *               密码登录也必须带验证码；成功返回 data.tokenInfo.tokenValue（Sa-Token，tokenName 为 Authorization）
  *               免注册：验证码登录时未注册手机号自动注册（验证码类型 login）；登录后如未设置密码，引导去设置
@@ -90,26 +90,28 @@ function basicUser(loginData: any | null, phone: string): UserInfo {
 }
 
 // 发送短信验证码，scene：login 登录 | reset 找回 / 设置登录密码 | pay 设置支付密码
-export async function sendSmsCode(phone: string, scene: string, proof: string = ''): Promise<boolean> {
+export async function sendSmsCode(phone: string, scene: string, proof: string): Promise<boolean> {
+	if (proof.trim() == '') throw new Error('请先完成滑块验证')
 	if (MOCK_AUTH) return await mockSendSms(phone, scene)
-	const body = { phone: phone, captchaType: captchaTypeOf(scene) } as UTSJSONObject
-	if (proof != '') body['captchaVerification'] = proof
+	const body = { phone: phone, captchaType: captchaTypeOf(scene), captchaVerification: proof } as UTSJSONObject
 	await post('/api/user/sendMsg', body)
 	return true
 }
 
 // 密码登录：后端要求同时校验验证码（login 类型），code 必传
-export async function loginByPassword(phone: string, password: string, code: string, proof: string = ''): Promise<LoginResult> {
+export async function loginByPassword(phone: string, password: string, code: string, inviteCode: string = ''): Promise<LoginResult> {
 	if (MOCK_AUTH) return await mockLoginByPassword(phone, password, code)
 	const body = { phone: phone, password: password, code: code, loginType: LOGIN_TYPE_PASSWORD } as UTSJSONObject
-	if (proof != '') body['captchaVerification'] = proof
+	if (inviteCode != '') body['inviteCode'] = inviteCode
 	return await doLogin(body)
 }
 
 // 验证码登录（免注册：未注册手机号自动注册；接口要求 password 字段必传，传空字符串）
-export async function loginBySms(phone: string, code: string): Promise<LoginResult> {
+export async function loginBySms(phone: string, code: string, inviteCode: string = ''): Promise<LoginResult> {
 	if (MOCK_AUTH) return await mockLoginBySms(phone, code)
-	return await doLogin({ phone: phone, code: code, password: '', loginType: LOGIN_TYPE_SMS } as UTSJSONObject)
+	const body = { phone: phone, code: code, password: '', loginType: LOGIN_TYPE_SMS } as UTSJSONObject
+	if (inviteCode != '') body['inviteCode'] = inviteCode
+	return await doLogin(body)
 }
 
 // 一键登录预取号：拿到脱敏手机号用于展示，不可用时页面降级到账号登录（SDK 未接入，目前总是不可用）

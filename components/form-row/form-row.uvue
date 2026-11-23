@@ -22,9 +22,7 @@
 			<image :class="showPwd ? 'eye-icon' : 'eye-icon eye-icon-closed'" src="/static/images/mine/icon-eye.png" mode="aspectFit" />
 		</view>
 		<view v-if="kind == 'code'" class="code">
-			<slot name="code-action">
-				<code-button :phone="phone" :scene="scene" />
-			</slot>
+			<code-button :phone="phone" :scene="scene" @before-send="requestVerification" />
 		</view>
 	</view>
 </template>
@@ -42,10 +40,16 @@
 		scene?: string
 	}>(), { kind: 'phone', placeholder: '', switchable: false, phone: '', scene: 'login', rightText: '', groupPhone: false, loginRow: false })
 	const emit = defineEmits<{
+		(e: 'before-send', send: (proof: string) => void): void
 		(e: 'right'): void
 		(e: 'update:modelValue', v: string): void
 		(e: 'switch'): void
 	}>()
+
+	// 将取码操作交给所在页面的滑块弹窗。
+	function requestVerification(send: (proof: string) => void) {
+		emit('before-send', send)
+	}
 
 	const showPwd = ref(false)
 	const focused = ref(false)

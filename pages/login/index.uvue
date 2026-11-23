@@ -28,12 +28,16 @@
 	// 模板用的非空数据（模板里禁止 info! 强制解包，iOS 会闪退；只在 info 不为空的 v-if 里使用）
 	const infoV = computed((): OneKeyPreLogin => info.value ?? ({ available: false, maskedPhone: '', operator: '' } as OneKeyPreLogin))
 	let redirect = ''
+	let inviteCode = ''
 	// logo 距顶部：设计稿 534rpx，矮屏按比例收缩
 	const mainTop = LOGIN_CARD_TOP + rpx(26)
 
 	// 转到账号登录（密码/验证码），带上 redirect
 	function toAccount() {
-		const q = redirect != '' ? `?redirect=${encodeURIComponent(redirect)}` : ''
+		const params: string[] = []
+		if (redirect != '') params.push(`redirect=${encodeURIComponent(redirect)}`)
+		if (inviteCode != '') params.push(`inviteCode=${encodeURIComponent(inviteCode)}`)
+		const q = params.length > 0 ? '?' + params.join('&') : ''
 		uni.redirectTo({ url: `/pages/login/account${q}` })
 	}
 
@@ -73,6 +77,7 @@
 
 	onLoad((options: OnLoadOptions) => {
 		redirect = options['redirect'] ?? ''
+		inviteCode = options['inviteCode'] ?? ''
 		init()
 	})
 </script>

@@ -1,0 +1,31 @@
+// 页面级短信验证弹窗。每次通过只恢复一次取码操作，取消或离页时丢弃。
+import { ref } from 'vue'
+
+// 同一个页面内的短信按钮共用一次性待发送操作。
+export function useSmsVerification() {
+	const showCaptcha = ref(false)
+	let pending: ((proof: string) => void) | null = null
+
+	// 在页面根层打开拼图，避免被输入行裁剪。
+	function openCaptcha(send: (proof: string) => void) {
+		if (showCaptcha.value) return
+		uni.hideKeyboard()
+		pending = send
+		showCaptcha.value = true
+	}
+
+	// 关闭时清空回调，旧凭证不能用于下次发送。
+	function closeCaptcha() {
+		showCaptcha.value = false
+		pending = null
+	}
+
+	// 校验通过后将凭证交给最初的短信按钮。
+	function afterCaptcha(proof: string) {
+		const send = pending
+		closeCaptcha()
+		if (send != null && proof != '') send(proof)
+	}
+
+	return { showCaptcha, openCaptcha, closeCaptcha, afterCaptcha }
+}

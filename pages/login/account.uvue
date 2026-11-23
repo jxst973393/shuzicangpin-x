@@ -1,17 +1,13 @@
 <template>
-	<!-- 账号登录（design/figma/v4 登录-02~05：品牌下方直接表单、未填写时灰色按钮、底部切换链接；免注册）：验证码登录为默认方式（design/登录2.png），未注册手机号自动注册；密码登录（按 v4 设计稿只填手机号 + 密码，code 传空；后端接口文档标 code 必填，若后端校验需后端放开密码登录的验证码） -->
+	<!-- 账号登录：先验证拼图获取短信，密码方式另填密码，验证码方式可自动注册。 -->
 	<auth-layout v-model:agreed="agreed" :design-login="true">
 		<view class="card">
 			<view class="form">
 				<form-row :login-row="true" v-model="phone" kind="phone" group-phone placeholder="请输入手机号" />
 				<!-- 密码登录（登录-02 / 04）：密码行右侧「忘记密码」 -->
 				<form-row :login-row="true" v-if="mode == 'password'" v-model="password" kind="password" placeholder="请输入登录密码" right-text="忘记密码" @right="toReset" />
-				<!-- 验证码登录（登录-03 / 05）：右侧获取验证码 -->
-				<form-row :login-row="true" v-else v-model="code" kind="code" placeholder="请输入验证码" :phone="phone" scene="login">
-					<template v-slot:code-action>
-						<code-button :phone="phone" scene="login" :defer-send="true" @before-send="openCaptcha" />
-					</template>
-				</form-row>
+				<!-- 两种登录方式均提交短信码，取码前进行拼图验证。 -->
+				<form-row :login-row="true" v-model="code" kind="code" placeholder="请输入验证码" :phone="phone" scene="login" @before-send="openCaptcha" />
 			</view>
 			<view class="btn" :class="{ 'btn-disabled': loading || !filled, 'btn-filled': filled }" @click="submit">
 				<text class="btn-text">{{ loading ? '登录中…' : (filled ? '登录并继续' : '立即登录') }}</text>
@@ -26,6 +22,7 @@
 </template>
 
 <script setup lang="uts">
+	import { useSmsVerification } from '@/utils/sms-verification.uts'
 	import { loginByPassword, loginBySms } from '@/api/auth.uts'
 	import { afterLogin } from '@/utils/auth.uts'
 	import { checkPhone, checkSmsCode, checkLoginPassword, toast, errorMessage, askAgreement } from '@/utils/validate.uts'
@@ -36,30 +33,9 @@
 	const phone = ref('')
 	const password = ref('')
 	const code = ref('')
-	const showCaptcha = ref(false)
-	let pendingAction: ((proof: string) => void) | null = null
+	const { showCaptcha, openCaptcha, closeCaptcha, afterCaptcha } = useSmsVerification()
 	let redirect = ''
-
-	// 验证期间仅保留一次待执行操作。
-	function openCaptcha(resume: (proof: string) => void) {
-		if (showCaptcha.value) return
-		uni.hideKeyboard()
-		pendingAction = resume
-		showCaptcha.value = true
-	}
-
-	// 关闭时清空待执行操作，重新点击时重新开始。
-	function closeCaptcha() {
-		showCaptcha.value = false
-		pendingAction = null
-	}
-
-	// 服务端通过后消费一次凭证，继续原操作。
-	function afterCaptcha(proof: string) {
-		const action = pendingAction
-		closeCaptcha()
-		if (action != null) action(proof)
-	}
+	let inviteCode = ''
 
 	// 切换密码登录 / 验证码登录（左侧 ⇋ 按钮和右侧文字链接都会调用）
 	const switchMode = () => {
@@ -68,18 +44,24 @@
 
 	// 去找回密码页（带上已输入的手机号）
 	// 是否已填写（手机号 + 密码 / 验证码），决定按钮是否可点的样式
-	const filled = computed((): boolean => phone.value.replace(/\s/g, '').length == 11 && (mode.value == 'password' ? password.value != '' : code.value != ''))
+	const filled = computed((): boolean => phone.value.replace(/\s/g, '').length == 11 && code.value.length == 6 && (mode.value != 'password' || password.value != ''))
 	// 回到一键登录
-	const toOneKey = () => { uni.redirectTo({ url: '/pages/login/index' }) }
+	const toOneKey = () => {
+		const params: string[] = []
+		if (redirect != '') params.push(`redirect=${encodeURIComponent(redirect)}`)
+		if (inviteCode != '') params.push(`inviteCode=${encodeURIComponent(inviteCode)}`)
+		const query = params.length > 0 ? '?' + params.join('&') : ''
+		uni.redirectTo({ url: '/pages/login/index' + query })
+	}
 	const toReset = () => { uni.navigateTo({ url: `/pages/login/reset?phone=${phone.value}` }) }
 
 	// 调用密码/验证码登录接口；成功后交给 afterLogin：保存登录态，未设置密码时提示设置，然后跳回
-	async function doLogin(proof: string = ''): Promise<void> {
+	async function doLogin(): Promise<void> {
 		loading.value = true
 		try {
 			const res = mode.value == 'password'
-				? await loginByPassword(phone.value, password.value, '', proof)
-				: await loginBySms(phone.value, code.value)
+				? await loginByPassword(phone.value, password.value, code.value, inviteCode)
+				: await loginBySms(phone.value, code.value, inviteCode)
 			afterLogin(res.token, res.user, redirect, mode.value == 'password')
 		} catch (e) {
 			const msg = errorMessage(e)
@@ -88,33 +70,19 @@
 		loading.value = false
 	}
 
-	// 密码登录先弹滑块；短信登录只在获取短信时弹出。
-	function startLogin() {
+	// 点击「立即登录」：校验表单 → 未勾选协议先弹窗确认 → 登录
+	const submit = () => {
 		if (loading.value || showCaptcha.value) return
-		if (mode.value == 'password') {
-			const currentPhone = phone.value
-			const currentPassword = password.value
-			openCaptcha((proof: string) => {
-				if (mode.value == 'password' && phone.value == currentPhone && password.value == currentPassword) doLogin(proof)
-			})
+		let err = checkPhone(phone.value)
+		// 两种模式均需要短信码；密码模式额外校验密码。
+		if (err == '' && mode.value == 'password') err = checkLoginPassword(password.value)
+		if (err == '') err = checkSmsCode(code.value)
+		if (err != '') { toast(err); return }
+		if (!agreed.value) {
+			askAgreement(() => { agreed.value = true; doLogin() })
 			return
 		}
 		doLogin()
-	}
-
-	// 点击「立即登录」：校验表单 → 未勾选协议先弹窗确认 → 登录
-	const submit = () => {
-		if (loading.value) return
-		let err = checkPhone(phone.value)
-		// 密码登录：只校验密码（v4 设计稿密码登录不填验证码，code 传空）；验证码登录：校验验证码
-		if (err == '' && mode.value == 'password') err = checkLoginPassword(password.value)
-		if (err == '' && mode.value == 'sms') err = checkSmsCode(code.value)
-		if (err != '') { toast(err); return }
-		if (!agreed.value) {
-			askAgreement(() => { agreed.value = true; startLogin() })
-			return
-		}
-		startLogin()
 	}
 
 	// 找回密码成功后回到本页：带回手机号，切到密码登录，清空旧密码
@@ -127,6 +95,7 @@
 	// 读取入口参数并监听找回密码页的回传。
 	onLoad((options: OnLoadOptions) => {
 		redirect = options['redirect'] ?? ''
+		inviteCode = options['inviteCode'] ?? ''
 		if (options['mode'] == 'password') mode.value = 'password'
 		uni.$on('auth:reset-done', onResetDone)
 	})

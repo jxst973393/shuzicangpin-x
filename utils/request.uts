@@ -118,7 +118,7 @@ function handleUnauthorized() {
 export function request(url: string, method: RequestMethod, data: UTSJSONObject | null, silent401: boolean = false): Promise<any | null> {
 	return new Promise<any | null>((resolve, reject) => {
 		const token = getToken()
-		const logBody = data?.get('captchaVerification') == null
+		const logBody = url != '/api/user/login' && data?.get('captchaVerification') == null
 		const header = {} as UTSJSONObject
 		header['Content-Type'] = 'application/json'
 		if (token != '') header['Authorization'] = `${TOKEN_PREFIX}${token}`
