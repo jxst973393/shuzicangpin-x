@@ -154,7 +154,7 @@
 		<!-- 藏品订单确认（design/藏品订单.png） -->
 		<order-pay-sheet :show="showPay" :name="payName" :image="payImage" :serial="buyingItem?.displaySerial ?? ''" :price="buyingItem?.price ?? ''" :submitting="paySubmitting" @close="showPay = false" @confirm="onPayConfirm" />
 		<!-- 批量下单弹窗 -->
-		<batch-sheet :show="showBatch" :name="info?.name ?? ''" :image="info?.image ?? ''" :floor-price="floorPrice" :total-supply="info?.totalSupply ?? 0" :max-num="consignments.length" @close="showBatch = false" @confirm="onBatchConfirm" />
+		<batch-sheet :show="showBatch" :name="info?.name ?? ''" :image="info?.image ?? ''" :listings="consignments" :total-supply="m.totalSupply" :max-num="listedCount" @close="showBatch = false" @confirm="onBatchConfirm" />
 		<!-- 发布求购弹窗 -->
 		<want-sheet :show="showWant" :name="info?.name ?? ''" :image="info?.image ?? ''" :floor-price="floorPrice" :creator="info?.creatorName ?? ''" :top-want="maxWant" :on-sale="listedCount" @close="showWant = false" @confirm="onWantConfirm" />
 		<!-- 确认出售（Figma X_WANTED_SELL）：藏品卡 + 编号牌 + 费用明细 + 收款账户 -->

@@ -24,7 +24,7 @@
 				<view class="label-line"><text class="label">最高单价</text><text class="hint">输入可接受的最高单价</text></view>
 				<view class="box">
 					<text class="yen">¥</text>
-					<input class="input" type="digit" :value="price" placeholder="0.00" placeholder-class="placeholder" @input="onPrice" />
+					<input class="input" type="digit" :value="price" placeholder="0.00" placeholder-class="placeholder" @focus="editingPrice = true" @blur="finishPrice" @input="onPrice" />
 					<text class="unit">/ 份</text>
 				</view>
 				<view class="label-line"><text class="label">下单数量</text><text v-if="maxNum > 0" class="hint">当前 {{ maxNum }} 件在售</text></view>
@@ -45,16 +45,17 @@
 </template>
 
 <script setup lang="uts">
-	import { SAFE_BOTTOM, rpx, sheetBodyMax } from '@/utils/device.uts'
+	import { Consignment } from '@/types/index.uts'
+	import { SAFE_BOTTOM, sheetBodyMax } from '@/utils/device.uts'
 
 	const props = withDefaults(defineProps<{
 		show: boolean
 		name: string
 		image?: string
-		floorPrice?: string
+		listings: Consignment[]
 		totalSupply?: number
 		maxNum?: number // 最多可下单数量（当前寄售数），0 表示不限
-	}>(), { image: '', floorPrice: '', totalSupply: 0, maxNum: 0 })
+	}>(), { image: '', totalSupply: 0, maxNum: 0 })
 	const emit = defineEmits<{
 		(e: 'close'): void
 		(e: 'confirm', maxPrice: string, num: number): void
@@ -62,16 +63,22 @@
 	// 弹层中间内容区最大高度（px），超出在 scroll-view 内滑动
 	const bodyMax = sheetBodyMax()
 
-	const bottomPad = SAFE_BOTTOM + rpx(20)
+	const bottomPad = SAFE_BOTTOM
 	const price = ref('')
 	const num = ref('1')
+	const editingPrice = ref(false)
 
-	// 按钮上的「已匹配 N 份」：已填单价时为下单数量（不超过在售数），未填单价不显示
+	// 仅显示当前报价内已查到的挂单数量；不完整的列表不足以确定匹配数时等待预锁单。
 	const matched = computed((): number => {
 		const p = parseFloat(price.value)
 		const n = parseInt(num.value)
 		if (isNaN(p) || p <= 0 || isNaN(n) || n <= 0) return 0
-		return props.maxNum > 0 ? Math.min(n, props.maxNum) : n
+		if (editingPrice.value) return 0
+		const eligible = props.listings.filter((item: Consignment): boolean => {
+			const amount = parseFloat(item.price)
+			return amount > 0 && amount <= p
+		}).length
+		return eligible >= n ? n : (props.listings.length >= props.maxNum ? eligible : 0)
 	})
 
 	// 单价输入：数字 + 最多两位小数
@@ -80,6 +87,12 @@
 		const dot = v.indexOf('.')
 		if (dot >= 0) v = v.substring(0, dot + 1) + v.substring(dot + 1).replace(/\./g, '').substring(0, 2)
 		price.value = v
+	}
+	// 结束输入时将有效价格显示到分。
+	const finishPrice = () => {
+		editingPrice.value = false
+		const amount = parseFloat(price.value)
+		if (amount > 0) price.value = amount.toFixed(2)
 	}
 	// 数量输入：只保留数字
 	const onNum = (e: UniInputEvent) => { num.value = e.detail.value.replace(/\D/g, '').substring(0, 3) }
@@ -110,14 +123,14 @@
 
 	// 每次打开重置
 	watch((): boolean => props.show, (v: boolean) => {
-		if (v) { price.value = ''; num.value = '1' }
+		if (v) { editingPrice.value = false; price.value = ''; num.value = '1' }
 	})
 </script>
 
 <style lang="scss">
 	/* 尺寸按 Figma H08 / X_BATCH_PARAMS 标注换算（1px = 2rpx）：弹层 #FAFAF9、上 8px 左右 16px、模块间距 12px；卡片白底、内边距 14px、圆角 12px */
 	.mask { position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 300; background-color: $v4-scrim; justify-content: flex-end; }
-	.sheet { background-color: $v4-page-bg-warm; border-top-left-radius: 32rpx; border-top-right-radius: 32rpx; padding: 16rpx 32rpx 0; }
+	.sheet { background-color: $v4-page-bg-warm; border-top-left-radius: 16px; border-top-right-radius: 16px; padding: 16rpx 32rpx 0; }
 	.grip { align-self: center; width: 72rpx; height: 8rpx; border-radius: 4rpx; background-color: $v4-border-strong; margin-bottom: 24rpx; }
 	.head { flex-direction: row; justify-content: space-between; align-items: center; }
 	.title { font-size: 32rpx; line-height: 44rpx; font-weight: 500; color: $v4-text-primary; }
@@ -125,27 +138,27 @@
 	.close { width: 44rpx; height: 44rpx; }
 	.close-icon { width: 44rpx; height: 44rpx; }
 	/* 藏品：封面 84px 圆角 10px，间距 12px；名称 16px Medium，与限量标签间距 8px */
-	.info { flex-direction: row; align-items: center; margin-top: 24rpx; padding: 28rpx; border-radius: 24rpx; background-color: $v4-white; }
-	.img { width: 168rpx; height: 168rpx; border-radius: 20rpx; background-color: $v4-img-bg; }
+	.info { flex-direction: row; align-items: center; margin-top: 24rpx; padding: 28rpx; border-radius: 12px; background-color: $v4-white; }
+	.img { width: 168rpx; height: 168rpx; border-radius: 10px; background-color: $v4-img-bg; }
 	.info-right { flex: 1; margin-left: 24rpx; }
 	.name { font-size: 32rpx; line-height: 44rpx; font-weight: 500; color: $v4-text-primary; }
 	.supply { margin-top: 16rpx; flex-direction: row; }
 	/* 条件：标题 14px Medium + 右侧 12px 灰；输入框 48px #F8F9FA 圆角 8px，¥ 与金额 16px SemiBold，单位 12px 灰；行距 10px */
-	.form-card { margin-top: 24rpx; background-color: $v4-white; padding: 28rpx; border-radius: 24rpx; }
+	.form-card { margin-top: 24rpx; background-color: $v4-white; padding: 28rpx; border-radius: 12px; }
 	.label-line { flex-direction: row; justify-content: space-between; align-items: center; }
 	.label { font-size: 28rpx; line-height: 40rpx; font-weight: 500; color: $v4-text-primary; }
 	.hint { font-size: 24rpx; line-height: 34rpx; color: $v4-text-3; }
-	.box { flex-direction: row; align-items: center; margin-top: 20rpx; margin-bottom: 20rpx; height: 96rpx; padding: 0 28rpx; border-radius: 16rpx; background-color: $v4-subtle-bg; }
+	.box { flex-direction: row; align-items: center; margin-top: 20rpx; margin-bottom: 20rpx; height: 96rpx; padding: 0 28rpx; border-radius: 8px; background-color: $v4-subtle-bg; }
 	.yen { font-size: 32rpx; font-weight: 600; color: $v4-text-primary; margin-right: 12rpx; }
 	.input { flex: 1; height: 88rpx; font-size: 32rpx; font-weight: 600; color: $v4-text-primary; }
 	.unit { font-size: 24rpx; color: $v4-text-3; }
 	.placeholder { color: $v4-text-3; }
 	/* 数量：减 / 加为 48px 方块，中间输入框，间距 10px；图标 18px 线条 */
 	.stepper { flex-direction: row; align-items: center; margin-top: 20rpx; }
-	.step { width: 96rpx; height: 96rpx; border-radius: 16rpx; background-color: $v4-subtle-bg; align-items: center; justify-content: center; }
-	.step-minus { width: 30rpx; height: 3rpx; border-radius: 2rpx; background-color: $v4-text-primary; }
-	.step-vbar { position: absolute; width: 3rpx; height: 30rpx; border-radius: 2rpx; background-color: $v4-text-primary; }
-	.step-box { flex: 1; flex-direction: row; align-items: center; height: 96rpx; margin: 0 20rpx; padding: 0 28rpx; border-radius: 16rpx; background-color: $v4-subtle-bg; }
+	.step { width: 96rpx; height: 96rpx; border-radius: 8px; background-color: $v4-subtle-bg; align-items: center; justify-content: center; }
+	.step-minus { width: 24rpx; height: 2rpx; border-radius: 2rpx; background-color: $v4-text-primary; }
+	.step-vbar { position: absolute; width: 2rpx; height: 24rpx; border-radius: 2rpx; background-color: $v4-text-primary; }
+	.step-box { flex: 1; flex-direction: row; align-items: center; height: 96rpx; margin: 0 20rpx; padding: 0 28rpx; border-radius: 8px; background-color: $v4-subtle-bg; }
 	.step-input { flex: 1; height: 88rpx; text-align: center; font-size: 32rpx; font-weight: 600; color: $v4-text-primary; }
 	.note { margin-top: 20rpx; flex-direction: row; align-items: center; }
 	.note-icon { margin-right: 12rpx; font-size: 24rpx; color: $v4-text-3; }
