@@ -5,7 +5,7 @@
 	     通过原生读卡及现有验真服务校验标签绑定的藏品编号
 	     参数 id（藏品编号 ID）、name、serial、image；入口：寄回托管订单「实物标签」 -->
 	<view class="page">
-		<view class="nav" :style="{ paddingTop: statusBarHeight + 'px' }">
+		<view class="nav">
 			<text class="nav-title">NFC 验真</text>
 			<view class="fill" />
 			<view class="close" @click="back"><image class="close-icon" src="/static/images/market/h04-close.svg" mode="aspectFit" /></view>
@@ -39,9 +39,8 @@
 	import { verifyCode } from '@/api/verify.uts'
 	import { MOCK_VERIFY } from '@/config/env.uts'
 	import { isNfcAvailable, startNfcRead, stopNfcRead, NfcReadResult } from '@/uni_modules/hc-nfc'
-	import { statusBarTop, SAFE_BOTTOM, rpx } from '@/utils/device.uts'
+	import { SAFE_BOTTOM, rpx } from '@/utils/device.uts'
 
-	const statusBarHeight = statusBarTop()
 	const bottomPad = SAFE_BOTTOM + rpx(28)
 	let itemId = ''
 	const name = ref('')
@@ -116,31 +115,31 @@
 <style lang="scss">
 	.page { flex: 1; background-color: $v4-white; align-items: center; }
 	.fill { flex: 1; }
-	.nav { align-self: stretch; flex-direction: row; align-items: center; height: 88rpx; padding: 0 32rpx; box-sizing: content-box; }
+	.nav { align-self: stretch; flex-direction: row; align-items: center; height: 108rpx; padding: 4rpx 32rpx 0; box-sizing: border-box; }
 	.nav-title { font-size: 32rpx; font-weight: 500; color: $v4-text-primary; }
 	.close { padding: 12rpx 0 12rpx 16rpx; }
 	.close-icon { width: 44rpx; height: 44rpx; }
-	.nfc-illustration { width: 400rpx; height: 400rpx; margin-top: 20rpx; }
+	.nfc-illustration { width: 400rpx; height: 400rpx; }
 	.ring-outer { margin-top: 24rpx; width: 388rpx; height: 388rpx; border-radius: 194rpx; border: 4rpx solid $v4-gold-pale; align-items: center; justify-content: center; }
 	.ring-inner { width: 300rpx; height: 300rpx; border-radius: 150rpx; border: 4rpx solid $v4-gold-mid; align-items: center; justify-content: center; }
 	.phone-bg { width: 208rpx; height: 208rpx; border-radius: 104rpx; background-color: $v4-gold-soft; align-items: center; justify-content: center; }
 	.phone { width: 76rpx; height: 132rpx; border-radius: 16rpx; border: 6rpx solid $v4-serial-text; justify-content: flex-end; align-items: center; padding-bottom: 10rpx; }
 	.phone-bar { width: 24rpx; height: 6rpx; border-radius: 3rpx; background-color: $v4-serial-text; }
-	.title { margin: 32rpx 32rpx 0; font-size: 40rpx; line-height: 56rpx; font-weight: 500; color: $v4-text-primary; text-align: center; }
+	.title { margin: 32rpx 32rpx 0; font-size: 42rpx; line-height: 56rpx; font-weight: 500; color: $v4-text-primary; text-align: center; }
 	.match { margin: 24rpx 32rpx 0; flex-direction: row; flex-wrap: wrap; justify-content: center; align-items: center; }
 	.match-text { font-size: 24rpx; color: $v4-text-2; }
 	.serial { height: 36rpx; margin-left: 20rpx; padding: 0 8rpx; flex-direction: row; align-items: center; border-radius: $radius-pill; border: 1.5rpx solid $v4-serial-border; background-color: $v4-serial-bg; }
 	.serial-icon { width: 24rpx; height: 24rpx; margin-right: 4rpx; }
 	.serial-text { font-size: 20rpx; color: $v4-serial-text; }
-	.sub { margin: 24rpx 32rpx 0; font-size: 24rpx; line-height: 34rpx; color: $v4-text-2; text-align: center; }
-	.pills { margin-top: 24rpx; flex-direction: row; }
-	.pill { margin: 0 8rpx; padding: 6rpx 12rpx; border-radius: 8rpx; background-color: $v4-tag-muted-bg; font-size: 20rpx; color: $v4-text-3; }
+	.sub { margin: 28rpx 32rpx 0; font-size: 24rpx; line-height: 34rpx; color: $v4-text-2; text-align: center; }
+	.pills { margin-top: 28rpx; flex-direction: row; }
+	.pill { margin: 0 8rpx; padding: 6rpx 14rpx; border-radius: 8rpx; background-color: $v4-tag-muted-bg; font-size: 20rpx; color: $v4-text-3; }
 	.pill-on { color: $v4-text-primary; }
 	.pill-ok { background-color: $v4-ok-bg; color: $v4-ok-text; }
 	.btns { align-self: stretch; flex-direction: row; padding: 20rpx 32rpx 0; }
 	.btn { flex: 1; height: 88rpx; border-radius: $radius-pill; align-items: center; justify-content: center; }
 	.btn-light { margin-right: 24rpx; border: 2rpx solid $v4-border-strong; }
-	.btn-dark { background-color: $v4-text-primary; }
+	.btn-dark { background-color: $v3-black; }
 	.btn-off { background-color: $v4-login-btn-off; }
 	.btn-text { font-size: 32rpx; font-weight: 500; color: $v4-white; }
 	.btn-text-dark { color: $v4-text-primary; }
