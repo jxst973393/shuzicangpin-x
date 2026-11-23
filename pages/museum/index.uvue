@@ -61,7 +61,7 @@
 				<image v-else class="stand" src="/static/images/museum/stand.png" mode="aspectFit" />
 				<image v-if="s.image != ''" class="cell-img" :src="s.image" mode="aspectFit" />
 				<image v-if="s.kind == 'empty'" class="cell-plus" src="/static/images/museum/plus.svg" mode="aspectFit" />
-				<view v-if="s.kind == 'item' && s.remain != '' && s.boost != ''" class="cell-clock"><image class="clock-icon" src="/static/images/museum/clock.svg" mode="aspectFit" /></view>
+				<view v-if="s.kind == 'item' && s.remain != '' && s.boost != ''" class="cell-clock" @click.stop="openBoost(s)"><image class="clock-icon" src="/static/images/museum/clock.svg" mode="aspectFit" /></view>
 				<view v-if="s.kind == 'item' && s.label != ''" class="serial"><image class="serial-chain" src="/static/images/exchange/chain.svg" mode="aspectFit" /><text class="serial-text">{{ s.label }}</text></view>
 				<view v-else-if="s.kind == 'empty'" class="serial"><text class="serial-text">{{ s.label }}</text></view>
 				<view v-else-if="s.kind == 'locked'" class="label label-dark"><text class="label-text">{{ unlockName != '' ? `持有《${unlockName}》解锁` : '查看解锁方式' }}</text></view>
@@ -70,27 +70,29 @@
 
 		<!-- 收益说明（点已放置的展位） -->
 		<view v-if="detailCell != null" class="mask mask-center" @click="detailCell = null">
-			<view class="dialog" @click.stop="noop">
-				<view class="dialog-head">
+			<view class="dialog income-dialog" @click.stop="noop">
+				<view class="dialog-head income-head">
 					<text class="dialog-title">收益说明</text>
 					<view class="dialog-close" @click="detailCell = null"><image class="close-icon" src="/static/images/museum/dialog-close.svg" mode="aspectFit" /></view>
 				</view>
-				<view class="goods">
-					<image v-if="detailV.image != ''" class="goods-img" :src="detailV.image" mode="aspectFill" />
+				<view :class="boostOnly ? 'goods' : 'goods stand-goods'">
+					<image v-if="detailV.image != ''" :class="boostOnly ? 'goods-img boost-img' : 'goods-img stand-img'" :src="detailV.image" mode="aspectFill" />
 					<view class="goods-info">
-						<text class="goods-name">{{ detailV.name }}</text>
-						<view v-if="detailV.label != ''" class="goods-serial"><image class="chain-icon" src="/static/images/exchange/chain.svg" mode="aspectFit" /><text class="goods-serial-text">{{ detailV.label }}</text></view>
+						<text class="goods-name">{{ detailV.name }}{{ !boostOnly ? ` · ${detailPosition} 号展台` : '' }}</text>
+						<view v-if="boostOnly && detailV.label != ''" class="goods-serial"><image class="chain-icon" src="/static/images/exchange/chain.svg" mode="aspectFit" /><text class="goods-serial-text">{{ detailV.label }}</text></view>
+						<text v-if="!boostOnly && detailV.boost != ''" class="stand-bonus">加成 {{ detailV.boost }}</text>
 					</view>
 				</view>
-				<view v-if="detailV.daily != '--'" class="kv kv-line"><text class="kv-label">基础收益</text><text class="kv-value">{{ detailV.daily }}</text></view>
-				<view v-if="detailV.boost != ''" class="kv kv-line"><text class="kv-label">放置增益</text><text class="kv-value kv-boost">{{ detailV.boost }}</text></view>
-				<view v-if="detailV.remain != ''" class="kv kv-line"><text class="kv-label kv-muted">增益剩余</text><text class="kv-value">{{ detailV.remain }} 天</text></view>
-				<view v-if="detailV.expect != ''" class="kv"><text class="kv-label kv-strong">预计收益</text><text class="kv-value kv-red">{{ detailV.expect }}</text></view>
-				<view class="notice">
-					<text class="notes">· 基础收益和放置增益以服务端结算为准</text>
-					<text class="notes">· 藏品移出展台后停止累计收益</text>
+				<view v-if="detailV.daily != '--'" :class="boostOnly ? 'kv kv-line boost-row' : 'kv stand-row'"><text class="kv-label">基础收益</text><text class="kv-value">{{ detailV.daily }}{{ boostOnly ? '' : ' 积分 / 天' }}</text></view>
+				<view v-if="detailV.boost != ''" :class="boostOnly ? 'kv kv-line boost-row' : 'kv stand-row'"><text class="kv-label">放置增益</text><text :class="boostOnly ? 'kv-value kv-boost boost-pill' : 'kv-value'">{{ detailV.boost }}</text></view>
+				<view v-if="detailV.remain != ''" :class="boostOnly ? 'kv kv-line boost-row' : 'kv stand-row'"><text class="kv-label">{{ boostOnly ? '增益时间' : '增益剩余' }}</text><text class="kv-value">{{ boostOnly ? '剩余 ' : '' }}{{ detailV.remain }} 天</text></view>
+				<view v-if="detailV.expect != ''" :class="boostOnly ? 'kv boost-total' : 'kv stand-row'"><text class="kv-label kv-strong">预计收益</text><text :class="boostOnly ? 'kv-value kv-red' : 'kv-value stand-total'">{{ detailV.expect }}{{ boostOnly ? '' : ' 积分' }}</text></view>
+				<view v-if="!boostOnly" class="stand-notice">
+					<text class="stand-note">• 基础收益按藏品等级发放，每日 0 点结算至文脉积分</text>
+					<text class="stand-note">• 「加成」徽标来自节令活动，有效期内收益额外提升</text>
+					<text class="stand-note">• 藏品移出展台后停止累计收益</text>
 				</view>
-				<view class="dbtn dbtn-dark dbtn-top" @click="detailCell = null"><text class="dbtn-text">知道了</text></view>
+				<view v-if="!boostOnly" class="dbtn dbtn-dark dbtn-top" @click="detailCell = null"><text class="dbtn-text">知道了</text></view>
 			</view>
 		</view>
 
@@ -193,6 +195,7 @@
 	// 持有文脉积分
 	const points = ref<number | null>(null)
 	// 弹层：收益说明（选中的展位）/ 解锁展台 / 规则说明 / 选择藏品
+	const boostOnly = ref(false)
 	const detailCell = ref<MuseumCell | null>(null)
 	const showUnlock = ref(false)
 	const showRule = ref(false)
@@ -242,6 +245,8 @@
 	})
 	// 收益说明弹层用的非空数据（模板不强制解包）
 	const EMPTY_CELL = { key: '', kind: '', item: null, need: 0, name: '', image: '', label: '', daily: '', boost: '', remain: '', expect: '' } as MuseumCell
+	// 展台序号按页面当前展位顺序显示。
+	const detailPosition = computed((): number => cells.value.findIndex((c: MuseumCell): boolean => c.key == detailCell.value?.key) + 1)
 	const detailV = computed((): MuseumCell => detailCell.value ?? EMPTY_CELL)
 	// 积分明细 / 去购买解锁（进集市找解锁藏品）
 	const toPoints = () => { uni.navigateTo({ url: '/pages/wenmai/points' }) }
@@ -344,7 +349,14 @@
 	const onCell = (s: MuseumCell) => {
 		if (s.kind == 'empty') { openPick(); return }
 		if (s.kind == 'locked') { showUnlock.value = true; return }
+		boostOnly.value = false
 		detailCell.value = s
+	}
+
+	// 展位时钟打开增益明细，展位本身仍打开含完整说明的弹窗。
+	const openBoost = (cell: MuseumCell) => {
+		boostOnly.value = true
+		detailCell.value = cell
 	}
 
 	onShow(() => { load() })
@@ -417,10 +429,11 @@
 	.kv { flex-direction: row; justify-content: space-between; align-items: center; min-height: 68rpx; }
 	.kv-line { border-bottom: 1rpx solid $v4-divider-light; }
 	.placed-caption { color: $v4-text-3; }
-	.kv-label { font-size: 26rpx; color: $v4-text-2; }
+	.kv-label { font-size: 26rpx; color: #666666; }
 	.kv-value { font-size: 28rpx; color: $v4-text-primary; }
 	.kv-strong { font-weight: 500; color: $v4-text-primary; }
 	.kv-boost { padding: 4rpx 12rpx; border-radius: 8rpx; background-color: $v4-err-red; color: $color-white; font-size: 24rpx; }
+	.boost-pill { border-radius: 4px; font-weight: 600; background-image: linear-gradient(to right, #BE523A, #A41C1B); }
 	.kv-red { font-size: 36rpx; font-weight: 700; color: $v4-cinnabar-deep; }
 	.notice { margin-top: 18rpx; padding: 10rpx 24rpx 20rpx; border-radius: 24rpx; background-color: $v4-chip-bg; }
 	.notes { margin-top: 8rpx; font-size: 24rpx; line-height: 34rpx; color: $v4-text-2; }
@@ -456,4 +469,16 @@
 	.pick-sub { margin-top: 6rpx; font-size: 24rpx; color: $v4-text-sub; }
 	.radio { width: 44rpx; height: 44rpx; margin-left: 12rpx; }
 	.pick-empty { padding: 60rpx 0; text-align: center; font-size: 24rpx; color: $v2-text-3; }
+	.income-dialog { border-radius: 16px; }
+	.income-head { margin-bottom: 32rpx; }
+	.boost-img { border-radius: 8px; }
+	.boost-row { min-height: 90rpx; }
+	.boost-total { min-height: 100rpx; }
+	.stand-goods { padding: 20rpx; border-radius: 10px; background-image: linear-gradient(to right, #FBF1E1, #F1E0C5); }
+	.stand-img { width: 96rpx; height: 96rpx; border-radius: 8px; }
+	.stand-bonus { margin-top: 6rpx; align-self: flex-start; padding: 2rpx 8rpx; border-radius: 4px; background-color: $v4-cinnabar-deep; color: white; font-size: 20rpx; }
+	.stand-row { min-height: 56rpx; }
+	.stand-total { font-weight: 700; color: $v4-cinnabar-deep; }
+	.stand-notice { margin-top: 12rpx; padding: 20rpx 20rpx; border-radius: 8px; background-color: #F9FAFB; }
+	.stand-note { margin: 4rpx 0; font-size: 20rpx; line-height: 32rpx; color: #666666; }
 </style>
