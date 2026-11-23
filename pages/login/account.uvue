@@ -9,7 +9,7 @@
 				<!-- 两种登录方式均提交短信码，取码前进行拼图验证。 -->
 				<form-row :login-row="true" v-model="code" kind="code" placeholder="请输入验证码" :phone="phone" scene="login" @before-send="openCaptcha" />
 			</view>
-			<view class="btn" :class="{ 'btn-disabled': loading || !filled, 'btn-filled': filled }" @click="submit">
+			<view class="btn" :class="{ 'btn-disabled': loading || !filled, 'btn-filled': filled, 'btn-filled-password': filled && mode == 'password' }" @click="submit">
 				<text class="btn-text">{{ loading ? '登录中…' : (filled ? '登录并继续' : '立即登录') }}</text>
 			</view>
 			<view class="links">
@@ -119,7 +119,8 @@
 	/* Figma L02 / L03 / X_LOGIN_*：品牌下 36px 为输入区（每行 51px，底线 1px #E5E7EB），36px 后按钮 44px，16px 后切换链接 12px #666 */
 	.btn { margin-top: 72rpx; height: 88rpx; border-radius: 999rpx; background-color: $color-limit-dark; align-items: center; justify-content: center; }
 	.btn-disabled { background-color: $v4-login-btn-off; }
-	.btn-filled { margin-top: 72rpx; }
+	.btn-filled { margin-top: 80rpx; }
+	.btn-filled-password { margin-top: 84rpx; }
 	.btn-text { font-size: 32rpx; line-height: 44rpx; color: $v4-white; font-weight: 500; }
 	.links { flex-direction: row; justify-content: center; margin-top: 32rpx; }
 	.link { margin: 0 24rpx; font-size: 24rpx; line-height: 34rpx; color: $v4-text-2; }

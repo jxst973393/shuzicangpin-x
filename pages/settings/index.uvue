@@ -64,9 +64,9 @@
 	.logout { height: 88rpx; border-radius: $radius-pill; border: 2rpx solid $v4-border-strong; background-color: $v4-white; align-items: center; justify-content: center; }
 	.logout-text { font-size: 32rpx; color: $v4-danger; }
 	.mask { position: fixed; left: 0; right: 0; top: 0; bottom: 0; z-index: 400; background-color: $v4-scrim; align-items: center; justify-content: center; }
-	.dialog { width: 590rpx; padding: 44rpx 40rpx 40rpx; border-radius: 32rpx; background-color: $v4-white; }
+	.dialog { width: 590rpx; padding: 48rpx 40rpx 36rpx; border-radius: 32rpx; background-color: $v4-white; }
 	.dialog-title { color: $v4-text-primary; font-size: 32rpx; line-height: 46rpx; font-weight: 600; text-align: center; }
-	.dialog-note { margin-top: 12rpx; color: $v4-text-2; font-size: 24rpx; line-height: 34rpx; text-align: center; }
+	.dialog-note { margin-top: 16rpx; color: $v4-text-2; font-size: 24rpx; line-height: 34rpx; text-align: center; }
  
 	.page { flex: 1; background-color: $v4-page-bg-warm; }
 	.group { margin: 24rpx 32rpx 0; background-color: $v2-card; border-radius: 24rpx; overflow: hidden; }
@@ -75,9 +75,9 @@
 	.logout { height: 88rpx; border-radius: $radius-pill; border: 2rpx solid #e5e7eb; background-color: $v2-card; align-items: center; justify-content: center; }
 	.logout-text { font-size: 32rpx; color: #dc2626; }
 	.mask { position: fixed; left: 0; right: 0; top: 0; bottom: 0; z-index: 400; background-color: rgba(0, 0, 0, 0.35); align-items: center; justify-content: center; }
-	.dialog { width: 590rpx; padding: 44rpx 40rpx 40rpx; border-radius: 32rpx; background-color: #ffffff; }
+	.dialog { width: 590rpx; padding: 48rpx 40rpx 36rpx; border-radius: 32rpx; background-color: #ffffff; }
 	.dialog-title { color: #111827; font-size: 32rpx; line-height: 46rpx; font-weight: 600; text-align: center; }
-	.dialog-note { margin-top: 12rpx; color: #666666; font-size: 24rpx; line-height: 34rpx; text-align: center; }
+	.dialog-note { margin-top: 16rpx; color: #666666; font-size: 24rpx; line-height: 34rpx; text-align: center; }
  
 	.dialog-actions { flex-direction: row; margin-top: 40rpx; }
 	.dialog-button { flex: 1; height: 88rpx; border-radius: 44rpx; align-items: center; justify-content: center; }
