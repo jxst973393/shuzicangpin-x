@@ -56,8 +56,13 @@
 			</view>
 			<view v-if="name != '' || rows.length > 0" class="success-card">
 				<view v-if="kind == 'marketBatch'" class="batch-summary">
-					<text class="success-name">藏品{{ quantity != '' ? `（${quantity}）` : '' }}</text>
-					<text v-if="name != ''" class="batch-summary-name">{{ name }}</text>
+					<text class="success-name batch-heading">藏品{{ quantity != '' ? `（${quantity}）` : '' }}</text>
+					<view v-for="(item, i) in batchItems" :key="i" class="batch-line">
+						<text class="batch-name">{{ item.name == '' ? name : item.name }}</text>
+						<view v-if="item.serial != ''" class="batch-serial"><image class="success-chain" src="/static/images/exchange/chain.svg" mode="aspectFit" /><text class="success-serial-text">{{ item.serial }}</text></view>
+						<text v-if="item.price != ''" class="batch-price">¥{{ item.price }} / 份</text>
+					</view>
+					<text v-if="batchItems.length == 0 && name != ''" class="batch-summary-name">{{ name }}</text>
 				</view>
 				<view v-else-if="name != ''" :class="rows.length > 0 ? 'success-goods success-goods-line' : 'success-goods'">
 					<image v-if="image != ''" class="success-cover" :src="image" mode="aspectFill" />
@@ -71,7 +76,7 @@
 				</view>
 				<view v-for="r in rows" :key="r.label" class="success-row">
 					<text class="success-label">{{ r.label }}</text>
-					<text :class="r.strong ? 'success-value success-value-strong' : (r.gold ? (marketResult ? 'success-value row-green' : 'success-value success-value-gold') : 'success-value')">{{ r.value }}</text>
+					<text :class="r.strong ? 'success-value success-value-strong' : (r.gold ? (marketResult ? 'success-value success-value-done' : 'success-value success-value-gold') : 'success-value')">{{ r.value }}</text>
 				</view>
 			</view>
 			<view class="success-actions" :style="{ paddingBottom: successBottomPad + 'px' }">
@@ -131,6 +136,8 @@
 </template>
 
 <script setup lang="uts">
+	import { takeMarketResultItems } from '@/utils/order-actions.uts'
+	import { CollectionOrderLine } from '@/types/index.uts'
 	import { SAFE_BOTTOM, rpx, statusBarTop } from '@/utils/device.uts'
 
 	// 明细行（strong 加粗金额、gold 金色状态）
@@ -151,6 +158,7 @@
 	const image = ref('')
 	const serial = ref('')
 	const quantity = ref('')
+	const batchItems = ref<CollectionOrderLine[]>([])
 	const rows = ref<ResultRow[]>([])
 	const rightsOrderRows = ref<ResultRow[]>([])
 	let orderUrl = ''
@@ -196,6 +204,7 @@
 		desc.value = param(options, 'desc')
 		quantity.value = param(options, 'qty')
 		// 集市购买成功说明（Figma X_SUCCESS_MARKET / X_SUCCESS_BATCH）：「数字藏品已交付至你的藏品库」/「N 件数字藏品已交付至你的藏品库」
+		if (k == 'marketBatch') batchItems.value = takeMarketResultItems(param(options, 'resultId'))
 		const batchCount = parseInt(quantity.value)
 		if (marketResult.value) desc.value = k == 'marketBatch' && !isNaN(batchCount) && batchCount > 0 ? `${batchCount} 件数字藏品已交付至你的藏品库` : '数字藏品已交付至你的藏品库'
 		if (k == 'rights' && desc.value == '') desc.value = '请以订单中的支付和发货状态为准'
@@ -252,7 +261,6 @@
 	.head { align-items: center; padding: 72rpx 32rpx 40rpx; }
 	.check { width: 104rpx; height: 104rpx; border-radius: 52rpx; background-color: $v3-black; align-items: center; justify-content: center; }
 	.check-text { font-size: 48rpx; color: $color-white; font-weight: 700; }
-	.row-green { color: $v4-success; }
 	.title { margin-top: 32rpx; font-size: 36rpx; font-weight: 700; color: $v2-text; }
 	.desc { margin-top: 12rpx; font-size: 24rpx; color: $v2-text-2; }
 	.card { margin: 0 24rpx; padding: 28rpx; border-radius: $v2-radius-lg; background-color: $v2-card; }
@@ -301,13 +309,19 @@
 	.success-label { font-size: 24rpx; line-height: 32rpx; color: $v4-text-2; }
 	.success-value { flex: 1; margin-left: 24rpx; text-align: right; font-size: 24rpx; line-height: 32rpx; color: $v4-text-primary; }
 	.success-value-strong { font-size: 32rpx; line-height: 40rpx; font-weight: 600; }
+	.success-value-done { color: $v4-success; }
 	.success-value-gold { color: $v4-gold; }
 	.success-actions { flex-direction: row; margin: 48rpx 32rpx 0; }
 	.success-btn { height: 88rpx; }
 	.success-btn-wide { margin-right: 0; }
 	.success-btn-text { font-size: 32rpx; line-height: 42rpx; font-weight: 500; color: $v4-white; }
 	.success-btn-ink { color: $v4-text-primary; }
-	.batch-summary { padding-bottom: 20rpx; margin-bottom: 20rpx; border-bottom: 2rpx solid $v4-divider-light; }
+	.batch-summary { padding-bottom: 16rpx; margin-bottom: 20rpx; border-bottom: 2rpx solid $v4-divider-light; }
+	.batch-heading { margin-bottom: 16rpx; }
+	.batch-line { flex-direction: row; align-items: center; min-height: 64rpx; }
+	.batch-name { flex: 1; font-size: 28rpx; color: $v4-text-primary; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.batch-serial { flex-direction: row; align-items: center; border: 1rpx solid $v4-chain-border; border-radius: 20rpx; padding: 0 8rpx; }
+	.batch-price { margin-left: 16rpx; font-size: 26rpx; color: $v4-text-primary; }
 	.batch-summary-name { margin-top: 20rpx; font-size: 28rpx; line-height: 36rpx; color: $v4-text-primary; }
 	.rights-page { flex: 1; background-image: linear-gradient(to bottom, $v4-glow-warm, $v4-page-bg-warm); }
 	.rights-nav { flex-direction: row; align-items: center; }

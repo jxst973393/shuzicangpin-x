@@ -265,7 +265,11 @@ export type HandbookItem = {
 
 /* ---------- 藏品订单 ---------- */
 // 订单状态：0 待支付 1 已完成 2 已取消（查询参数里已取消传 4，见 api/order.uts）
+// 已成交订单中的逐份藏品明细；仅展示订单返回的数据。
+export type CollectionOrderLine = { name: string, serial: string, price: string }
+
 export type CollectionOrder = {
+	items?: CollectionOrderLine[]
 	id: string
 	orderNo: string
 	orderType: number // 1 一级购买（首发）2 二级购买（市场）

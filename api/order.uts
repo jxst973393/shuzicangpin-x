@@ -7,10 +7,10 @@
  * 注意：后端只有藏品订单（待支付 / 已完成 / 已取消），设计稿里的待发货、待收货、退款售后、转赠暂无接口
  */
 import { fillList, fillPage, orDemo } from '@/utils/demo.uts'
-import { CollectionOrder, PageResult } from '@/types/index.uts'
+import { CollectionOrder, CollectionOrderLine, PageResult } from '@/types/index.uts'
 import { MOCK_MINE } from '@/config/env.uts'
 import { get, post } from '@/utils/request.uts'
-import { asObj, jStr, jStrAny, jNum, rawPage } from '@/utils/json.uts'
+import { asObj, jArr, jStr, jStrAny, jNum, rawPage } from '@/utils/json.uts'
 import { delay } from '@/mock/common.uts'
 
 // 订单状态（返回字段 status）
@@ -34,6 +34,19 @@ export function orderStatusText(status: number): string {
 	return '状态待确认'
 }
 
+// 读取成交明细，老订单没有逐份信息时保留汇总展示。
+function orderLines(o: UTSJSONObject | null): CollectionOrderLine[] {
+	const lines: CollectionOrderLine[] = []
+	for (const item of jArr(o, 'items')) {
+		const row = asObj(item)
+		const name = jStrAny(row, ['itemName', 'collectionName'])
+		const serial = jStrAny(row, ['displaySerial', 'serialNo'])
+		const price = jStrAny(row, ['price', 'unitPrice'])
+		if (name != '' || serial != '' || price != '') lines.push({ name, serial, price } as CollectionOrderLine)
+	}
+	return lines
+}
+
 // 后端订单 → CollectionOrder（字段见接口说明）
 function toOrder(item: any): CollectionOrder {
 	const o = asObj(item)
@@ -42,6 +55,7 @@ function toOrder(item: any): CollectionOrder {
 		id: jStr(o, 'id'),
 		orderNo: jStr(o, 'orderNo'),
 		orderType: jNum(o, 'orderType', 1),
+		items: orderLines(o),
 		collectionId: jStr(o, 'collectionId'),
 		collectionName: jStr(o, 'collectionName'),
 		collectionImage: jStr(o, 'collectionImage'),

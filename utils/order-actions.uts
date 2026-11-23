@@ -2,7 +2,7 @@
  * 订单操作（订单列表、订单详情共用）：取消订单、去支付、再买一单；下单结果处理（藏品详情、藏品集市共用）
  * 「继续操作订单」接口的 type 取值未确认前（api/order.uts 的 ORDER_ACTION_CONFIRMED 为 false），只提示不调接口
  */
-import { CollectionOrder } from '@/types/index.uts'
+import { CollectionOrder, CollectionOrderLine } from '@/types/index.uts'
 import { keepOrder, ORDER_DONE, ORDER_ACTION_CONFIRMED, ORDER_ACTION_PAY, ORDER_ACTION_CANCEL } from '@/api/order.uts'
 import { toast, errorMessage } from '@/utils/validate.uts'
 import { asObj, jStrAny } from '@/utils/json.uts'
@@ -105,13 +105,29 @@ export function followMarketPurchase(data: any | null, batch: boolean, replacePa
 	else uni.navigateTo({ url: url })
 }
 
+// 成交详情已由订单页取得，结果页按订单 ID 领取本次明细。
+let resultOrderId = ''
+let resultItems: CollectionOrderLine[] = []
+
+// 只取当前已确认订单的明细，并在读取后释放。
+export function takeMarketResultItems(orderId: string): CollectionOrderLine[] {
+	if (orderId == '' || resultOrderId != orderId) return []
+	const lines = resultItems
+	resultItems = []
+	resultOrderId = ''
+	return lines
+}
+
 // 只用已确认完成的二级购买订单生成支付结果页。
 export function showMarketPurchaseResult(order: CollectionOrder, batch: boolean): boolean {
 	if (order.id == '' || order.orderType != 2 || order.status != ORDER_DONE) return false
 	const path = batch ? '/pages/order/batch' : '/pages/order/detail'
 	const detail = `${path}?id=${encodeURIComponent(order.id)}`
-	const amount = order.totalAmount != '' ? '¥' + order.totalAmount : ''
-	const url = `/pages/order/result?kind=${batch ? 'marketBatch' : 'marketSingle'}&name=${encodeURIComponent(order.collectionName)}&image=${encodeURIComponent(order.collectionImage)}&amount=${encodeURIComponent(amount)}&qty=${encodeURIComponent(`${order.quantity} 份`)}&orderUrl=${encodeURIComponent(detail)}`
+	const total = Number(order.totalAmount)
+	const amount = order.totalAmount != '' && isFinite(total) ? `¥${total.toFixed(2)}` : ''
+	resultOrderId = order.id
+	resultItems = batch ? (order.items ?? []) : []
+	const url = `/pages/order/result?kind=${batch ? 'marketBatch' : 'marketSingle'}&resultId=${encodeURIComponent(order.id)}&serial=${encodeURIComponent(order.displaySerial ?? '')}&name=${encodeURIComponent(order.collectionName)}&image=${encodeURIComponent(order.collectionImage)}&amount=${encodeURIComponent(amount)}&qty=${encodeURIComponent(`${order.quantity} 份`)}&orderUrl=${encodeURIComponent(detail)}`
 	uni.redirectTo({ url: url })
 	return true
 }
