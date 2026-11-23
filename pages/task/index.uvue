@@ -23,10 +23,12 @@
 				<image class="sign-info" src="/static/images/task/cal-info.svg" mode="aspectFit" />
 			</view>
 			<view class="month-row">
+				<text class="month-arrow" @click="changeMonth(-1)">‹</text>
 				<text class="month">{{ monthTitle }}</text>
+				<text class="month-arrow" @click="changeMonth(1)">›</text>
 				<view class="fill" />
-				<text class="month-sum">本月已签</text>
-				<text class="month-sum-num">{{ signedMonthCount }}</text>
+				<text class="month-sum">{{ monthOffset == 0 ? '本月已签' : '已确认' }}</text>
+				<text class="month-sum-num">{{ signedMonthCount == 0 && monthOffset != 0 ? '—' : signedMonthCount.toString() }}</text>
 				<text class="month-sum">/ {{ daysInMonth }} 天</text>
 			</view>
 			<view class="weeks">
@@ -35,9 +37,9 @@
 			<view class="days">
 				<view v-for="c in cells" :key="c.key" class="cell">
 					<view v-if="c.day > 0" :class="c.signed ? (c.today ? 'dot dot-today' : 'dot dot-signed') : (c.today ? 'dot dot-now' : 'dot')">
-						<text :class="c.signed ? 'dot-text dot-text-on' : 'dot-text'">{{ c.day }}</text>
-						<text v-if="c.signed" class="dot-mark">✓</text>
-					</view>
+						<text :class="c.signed && c.today ? 'dot-text dot-text-on' : 'dot-text'">{{ c.day }}</text>
+						</view>
+					<view v-if="c.signed" :class="c.today ? 'dot-mark dot-mark-today' : 'dot-mark'"><text :class="c.today ? 'check check-today' : 'check'">✓</text></view>
 				</view>
 			</view>
 			<view :class="infoV.todaySigned || signing ? 'sign-btn sign-btn-done' : 'sign-btn'" @click="onSign">
@@ -58,9 +60,10 @@
 				</view>
 				<view :class="infoV.todaySigned ? 'tbtn tbtn-done' : 'tbtn tbtn-gold'" @click="onSign"><text :class="infoV.todaySigned ? 'tbtn-text tbtn-text-done' : 'tbtn-text tbtn-text-dark'">{{ infoV.todaySigned ? '已完成' : '去签到' }}</text></view>
 			</view>
-			<view v-for="t in shownTasks" :key="t.id" class="task">
+			<view v-for="(t, i) in shownTasks" :key="t.id" class="task">
+				<view v-if="i + 1 < shownTasks.length" class="task-divider" />
 				<view class="task-icon"><image class="task-glyph" :src="taskIcon(t.name, t.link)" mode="aspectFit" /></view>
-				<view class="task-info">
+				<view :class="t.status == 2 ? 'task-info task-muted' : 'task-info'">
 					<view class="task-name-row">
 						<text class="task-name">{{ t.name }}</text>
 						<view v-if="t.reward > 0" :class="rewardChipClass(t)">
@@ -71,7 +74,7 @@
 					<text v-if="t.desc != '' || t.target > 0" class="task-desc">{{ t.desc }}{{ t.desc != '' && t.target > 0 ? ' · ' : '' }}{{ t.target > 0 ? `${t.progress}/${t.target}` : '' }}</text>
 				</view>
 				<view :class="t.status == 2 ? 'tbtn tbtn-done' : (t.status == 1 ? 'tbtn tbtn-gold' : 'tbtn tbtn-dark')" @click="onTask(t)">
-					<text :class="t.status == 2 ? 'tbtn-text tbtn-text-done' : (t.status == 1 ? 'tbtn-text tbtn-text-dark' : 'tbtn-text')">{{ t.status == 2 ? '已领取' : (t.status == 1 ? '领取' : '去完成') }}</text>
+					<text :class="t.status == 2 ? 'tbtn-text tbtn-text-done' : (t.status == 1 ? 'tbtn-text tbtn-text-dark' : 'tbtn-text')">{{ t.status == 2 ? '已领取' : (t.status == 1 ? '领取' : (t.link == '/pages/invite/index' ? '去邀请' : '去完成')) }}</text>
 				</view>
 			</view>
 			<list-status v-if="taskStatus == 'loading' || taskStatus == 'error'" :status="taskStatus" @retry="loadTasks" />
@@ -83,6 +86,7 @@
 <script setup lang="uts">
 	import { SignDay, SignInfo, TaskItem } from '@/types/index.uts'
 	import { getSignInfo, doSign, getTasks, claimTask } from '@/api/task.uts'
+	import { formatDayKey } from '@/utils/time.uts'
 	import { taskIcon, rewardKind, rewardLabel, rewardIcon } from '@/utils/task-icons.uts'
 	import { toast, errorMessage } from '@/utils/validate.uts'
 
@@ -99,26 +103,31 @@
 	type DayCell = { key: string, day: number, signed: boolean, today: boolean }
 	const WEEK: string[] = ['日', '一', '二', '三', '四', '五', '六']
 	const now = new Date()
-	const daysInMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate()
-	// 本月已签天数：优先按接口下发的已签日期统计，若今日已签则至少 1 天
-	const signedMonthCount = computed((): number => {
-		const n = infoV.value.days.filter((d: SignDay): boolean => d.signed).length
-		if (n > 0) return n
-		return infoV.value.todaySigned ? Math.max(1, Math.min(infoV.value.continuousDays, daysInMonth)) : 0
-	})
-	const monthTitle = `${now.getFullYear()}年${now.getMonth() + 1}月`
-	// 当月日历：服务端只明确返回今天是否已签到。
+	const monthOffset = ref(0)
+	const monthStart = computed((): Date => new Date(now.getFullYear(), now.getMonth() + monthOffset.value, 1))
+	const daysInMonth = computed((): number => new Date(monthStart.value.getFullYear(), monthStart.value.getMonth() + 1, 0).getDate())
+	const monthTitle = computed((): string => `${monthStart.value.getFullYear()}年${monthStart.value.getMonth() + 1}月`)
+	// 左右箭头查看月份，当前月之后没有签到记录。
+	function changeMonth(step: number) {
+		monthOffset.value = Math.min(0, monthOffset.value + step)
+	}
+	// 以明确日期为准；今日已签时，连续签到天数也能确定相应日期。
 	const cells = computed((): DayCell[] => {
+		const recorded = new Set<string>(infoV.value.signedDates ?? ([] as string[]))
+		const first = monthStart.value
+		const today = formatDayKey(now.getTime())
+		const start = formatDayKey(new Date(now.getFullYear(), now.getMonth(), now.getDate() - Math.max(1, infoV.value.continuousDays) + 1).getTime())
 		const list: DayCell[] = []
-		const first = new Date(now.getFullYear(), now.getMonth(), 1).getDay()
-		for (let i = 0; i < first; i++) list.push({ key: `e${i}`, day: 0, signed: false, today: false } as DayCell)
-		const today = now.getDate()
-		for (let d = 1; d <= daysInMonth; d++) {
-			const signed = d == today && infoV.value.todaySigned
-			list.push({ key: `d${d}`, day: d, signed: signed, today: d == today } as DayCell)
+		for (let i = 0; i < first.getDay(); i++) list.push({ key: `e${i}`, day: 0, signed: false, today: false } as DayCell)
+		for (let d = 1; d <= daysInMonth.value; d++) {
+			const key = formatDayKey(new Date(first.getFullYear(), first.getMonth(), d).getTime())
+			const signed = recorded.has(key) || (infoV.value.todaySigned && key >= start && key <= today)
+			list.push({ key: key, day: d, signed: signed, today: key == today } as DayCell)
 		}
 		return list
 	})
+	// 数量与所选月份内点亮的日期一致。
+	const signedMonthCount = computed((): number => cells.value.filter((d: DayCell): boolean => d.signed).length)
 	// 奖励明细：任务奖励明细（v4 U14）
 	const toDetail = () => { uni.navigateTo({ url: '/pages/task/rewards' }) }
 
@@ -221,36 +230,42 @@
 	.nav-link { font-size: 26rpx; color: $v4-text-2; padding: 0 14rpx; }
 	.state { padding: 120rpx 0; align-items: center; }
 	.state-text { font-size: 26rpx; color: $v4-text-3; }
-	.sign { position: relative; margin: 16rpx 24rpx 0; padding: 36rpx 28rpx 28rpx; border-radius: 24rpx; overflow: hidden; background-color: $v4-white; box-shadow: $v4-card-shadow; }
+	.sign { position: relative; margin: 8rpx 32rpx 0; padding: 40rpx 32rpx 32rpx; border-radius: 16px; overflow: hidden; background-color: $v4-white; box-shadow: $v4-card-shadow; }
 	.sign-halo { position: absolute; top: 0; left: 0; right: 0; height: 280rpx; background-image: linear-gradient(to bottom, $v4-glow-warm, $v4-white); }
 	.sign-head { flex-direction: row; align-items: center; }
 	.sign-title { font-size: 36rpx; font-weight: 700; color: $v4-text-primary; }
 	.sign-num { margin: 0 8rpx; font-size: 40rpx; font-weight: 700; color: $v4-gold; }
 	.sign-info { width: 28rpx; height: 28rpx; margin-left: 16rpx; }
-	.month-row { flex-direction: row; align-items: center; margin-top: 24rpx; }
-	.month { font-size: 28rpx; font-weight: 600; color: $v4-text-primary; }
+	.month-row { flex-direction: row; align-items: center; margin-top: 28rpx; }
+	.month-arrow { width: 34rpx; font-size: 32rpx; text-align: center; color: $v4-text-3; }
+	.month { margin: 0 12rpx; font-size: 28rpx; font-weight: 600; color: $v4-text-primary; }
 	.month-sum { font-size: 22rpx; color: $v4-text-2; }
 	.month-sum-num { margin: 0 6rpx; font-size: 24rpx; font-weight: 600; color: $v4-gold; }
-	.weeks { flex-direction: row; margin-top: 20rpx; }
+	.weeks { flex-direction: row; margin-top: 24rpx; }
 	.week { flex: 1; text-align: center; font-size: 22rpx; color: $v2-text-3; }
-	.days { flex-direction: row; flex-wrap: wrap; margin-top: 8rpx; }
+	.days { flex-direction: row; flex-wrap: wrap; margin-top: 18rpx; }
 	.cell { width: 14.28%; height: 84rpx; align-items: center; justify-content: center; }
 	.dot { width: 68rpx; height: 68rpx; border-radius: 34rpx; background-color: $v4-chip-warm; align-items: center; justify-content: center; }
-	.dot-signed { background-color: $v2-gold-light; }
+	.dot-signed { background-color: #F2E1C7; }
 	.dot-today { background-image: linear-gradient(to bottom right, $v4-gold-accent, $v4-gold); }
 	.dot-now { border: 2rpx solid $v2-gold; }
 	.dot-text { font-size: 28rpx; color: $v4-text-primary; }
 	.dot-text-on { font-weight: 700; color: $color-white; }
-	.dot-mark { position: absolute; right: -4rpx; bottom: -4rpx; width: 24rpx; height: 24rpx; line-height: 24rpx; text-align: center; border-radius: 12rpx; background-color: $color-white; font-size: 15rpx; color: $v4-gold; }
+	.dot-mark { position: absolute; left: 50%; bottom: 4rpx; margin-left: 14rpx; width: 22rpx; height: 22rpx; border-radius: 6px; align-items: center; justify-content: center; background-color: $v4-gold; border: 1px solid $color-white; }
+	.dot-mark-today { background-color: $color-white; }
+	.check { font-size: 14rpx; line-height: 16rpx; color: $color-white; }
+	.check-today { color: $v4-gold; }
 	.sign-btn { margin-top: 24rpx; height: 88rpx; border-radius: $radius-pill; background-color: $v3-black; align-items: center; justify-content: center; }
 	.sign-btn-done { background-color: $v4-chip-warm; }
 	.sign-btn-text { font-size: 28rpx; font-weight: 700; color: $color-white; }
 	.sign-btn-text-done { color: $v4-text-placeholder; font-weight: 500; }
-	.tasks { margin: 20rpx 24rpx 0; padding: 36rpx 28rpx 4rpx; border-radius: 24rpx; background-color: $v4-white; box-shadow: $v4-card-shadow; }
+	.tasks { margin: 28rpx 32rpx 0; padding: 40rpx 32rpx 8rpx; border-radius: 16px; background-color: $v4-white; box-shadow: $v4-card-shadow; }
 	.tasks-title { font-size: 36rpx; font-weight: 700; color: $v4-text-primary; margin-bottom: 12rpx; }
 	.tasks-empty { padding: 32rpx 0; text-align: center; font-size: 24rpx; color: $v2-text-3; }
-	.task { flex-direction: row; align-items: center; padding: 28rpx 0; min-height: 136rpx; border-bottom: 1rpx solid $v4-divider-light; }
-	.task-icon { width: 80rpx; height: 80rpx; border-radius: 24rpx; background-image: linear-gradient(to bottom right, $v4-gold-pale, $v4-gold-soft); align-items: center; justify-content: center; }
+	.task { flex-direction: row; align-items: center; min-height: 138rpx; position: relative; }
+	.task-divider { position: absolute; left: 104rpx; right: 0; bottom: 0; height: 1px; background-color: $v4-divider-light; }
+	.task-muted { opacity: 0.6; }
+	.task-icon { width: 80rpx; height: 80rpx; border-radius: 12px; background-image: linear-gradient(to bottom right, $v4-gold-pale, $v4-gold-soft); align-items: center; justify-content: center; }
 	.task-glyph { width: 40rpx; height: 40rpx; }
 	.task-info { flex: 1; margin: 0 20rpx 0 24rpx; }
 	.task-name-row { flex-direction: row; flex-wrap: wrap; align-items: center; }
@@ -262,8 +277,8 @@
 	.chip-text { font-size: 20rpx; color: $v4-gold-deep; }
 	.chip-text-collection { color: $v4-tag-muted-text; }
 	.chip-text-coupon { color: $v4-danger; }
-	.task-desc { margin-top: 6rpx; font-size: 22rpx; color: $v2-text-3; }
-	.tbtn { min-width: 136rpx; height: 64rpx; padding: 0 20rpx; border-radius: $radius-pill; align-items: center; justify-content: center; }
+	.task-desc { margin-top: 6rpx; font-size: 20rpx; color: $v2-text-3; }
+	.tbtn { width: 136rpx; height: 64rpx; border-radius: $radius-pill; align-items: center; justify-content: center; }
 	.tbtn-gold { background-image: linear-gradient(to right, $v4-gold-bright, $v4-gold-accent); }
 	.tbtn-dark { background-color: $v3-black; }
 	.tbtn-done { background-color: $v4-chip-warm; }

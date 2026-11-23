@@ -362,6 +362,7 @@ export type SignDay = {
 
 // 签到信息（GET /api/sign/info，字段文档未写，见 api/task.uts 的解析）
 export type SignInfo = {
+	signedDates?: string[] // 已知签到日期，缺少完整历史时仅展示可确认的日期
 	points: number // 我的积分
 	continuousDays: number // 已连续签到天数
 	todaySigned: boolean // 今天是否已签到

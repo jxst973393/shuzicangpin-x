@@ -9,7 +9,7 @@
 import { SignInfo, SignDay, TaskItem } from '@/types/index.uts'
 import { MOCK_MINE, MOCK_PENDING } from '@/config/env.uts'
 import { get, post } from '@/utils/request.uts'
-import { asObj, jNum, jStr, jStrAny, jNumAny, jBoolAny, jArrAny, rawPage } from '@/utils/json.uts'
+import { asObj, jNum, jStr, jStrAny, jNumAny, jBoolAny, jArr, jArrAny, rawPage } from '@/utils/json.uts'
 import { delay } from '@/mock/common.uts'
 
 // 后端没返回签到格时的默认奖励（与设计稿一致：+1 +1 +3 +3 +3 +3 +9）
@@ -21,10 +21,18 @@ function toSignInfo(data: any | null): SignInfo {
 	const continuous = jNumAny(o, ['continuousDays', 'continueDays', 'signDays', 'continuous', 'days'])
 	const todaySigned = jBoolAny(o, ['todaySign', 'todaySigned', 'isSign', 'isSignToday', 'signed'])
 	const raw = jArrAny(o, ['list', 'signList', 'rewards', 'dayList', 'records'])
+	const dates = new Set<string>()
+	// 只接受带完整年月日的记录，避免把七天奖励序号当作月内日期。
+	function addDate(date: string) {
+		const day = date.slice(0, 10)
+		if (/^\d{4}-\d{2}-\d{2}$/.test(day)) dates.add(day)
+	}
+	jArr(o, 'signedDates').forEach((v: any) => { if (typeof v == 'string') addDate(v as string) })
 	const days: SignDay[] = []
 	if (raw.length > 0) {
 		raw.forEach((item: any, i: number) => {
 			const d = asObj(item)
+			if (jBoolAny(d, ['signed', 'isSign', 'status'])) addDate(jStrAny(d, ['signDate', 'date']))
 			days.push({
 				reward: jNumAny(d, ['reward', 'points', 'integral', 'score'], DEFAULT_REWARDS[i % 7]),
 				signed: jBoolAny(d, ['signed', 'isSign', 'status']),
@@ -44,6 +52,7 @@ function toSignInfo(data: any | null): SignInfo {
 		points: jNumAny(o, ['points', 'integral', 'score', 'totalPoints', 'userPoints']),
 		continuousDays: continuous,
 		todaySigned: todaySigned,
+		signedDates: Array.from(dates),
 		days: days
 	} as SignInfo
 }

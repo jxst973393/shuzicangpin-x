@@ -384,7 +384,7 @@
 | X_ACCOUNT_KYC_SUCCESS｜实名认证成功 | [realname](../pages/user/realname.uvue) | [已复拍](UI核对/v4-我的-32.jpg) |
 | U16｜博古架 · 复用 Page 1 藏馆 | [index](../pages/museum/index.uvue) | 9 |
 | U16｜博古架 · 增益弹窗 | [index](../pages/museum/index.uvue) | 8 |
-| U14｜任务中心 | [index](../pages/task/index.uvue) | 待同状态截图复核 |
+| U14｜任务中心 | [index](../pages/task/index.uvue) | [U14 与我的-25 同状态原稿，模拟器首屏及滚动页尾](UI核对/v4-U14-我的-25-任务中心.jpg) |
 | U14｜任务中心-奖励明细 | [rewards](../pages/task/rewards.uvue) | [七条已领取任务三栏对照](UI核对/v4-U14-任务奖励明细.jpg) |
 | U15｜藏品图鉴 | [index](../pages/handbook/index.uvue) | [U15 和我的-27 两张原稿、首屏及滚动页尾](UI核对/v4-U15-我的-27-藏品图鉴.jpg)；两张稿为同一状态。[同一张网络彩色封面的点亮与未点亮效果](UI核对/v4-图鉴彩色封面灰度复测.jpg)。 |
 | U17｜榜单 | [index](../pages/rank/index.uvue) | [我的-30 藏品榜三栏复拍](UI核对/v4-我的-30.jpg) |
