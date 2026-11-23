@@ -31,6 +31,15 @@
 - 现有接口的阶段类型只定义公开售卖与优先购。后端阶段名称明确为优先抢时展示该名称。两个阶段同为公售时保留两段。提前分钟数来自优先场与下一公售场的开售时差。
 - 可买的公售状态、仅一场、有四场以上需横滑，以及实际发售切换，仍需对应测试场次确认。此次未下单。
 
+## 设置与通用弹窗的 375 点复测
+
+左为新版稿，右为 iOS 模拟器。自上而下是通用设置、退出确认、操作说明、相关说明和完成提示。独立弹窗按卡片边缘对齐，底部弹层截去系统安全区。
+
+![设置和弹窗对照](UI核对/设置与通用弹窗-375.jpg)
+
+- 通用设置通过 dev 运行入口复拍。黑色开启轨道在设计稿为 44 × 26 点，运行图为 44 × 27 点，左边缘同为 301 点。页面只保留设计图上的清理缓存、视频自动播放和图片高清模式。移除了仅存本机偏好、其他模块未读取的上传开关。
+- 另四张使用独立模拟器的临时渲染样例，打开现有组件并传入设计稿文案。退出操作没有执行。三个通用弹窗的黑色主按钮实测高度均为 44 点，底部弹层按钮宽 335 点、居中弹窗按钮宽 272 点，与设计稿一致。真实业务入口及 Android、HarmonyOS 待复核。
+
 ## 179 个状态的核对记录
 
 入口、几何测量及需准备的业务条件见[逐张离线记录](新设计稿逐张离线核对.md)。下表按当前源码重新检查实现文件、图中可对应的静态文字和样式。动态内容、遮挡、键盘、安全区和滚动仍需同状态运行截图。
@@ -175,7 +184,7 @@
 | U04｜隐私设置 | [privacy](../pages/settings/privacy.uvue) | 待同状态截图复核 |
 | U04｜隐私设置-1 | [privacy](../pages/settings/privacy.uvue) | 待同状态截图复核 |
 | U06｜消息通知 | [settings](../pages/message/settings.uvue) | 待同状态截图复核 |
-| U09｜通用设置 | [general](../pages/settings/general.uvue) | 待同状态截图复核 |
+| U09｜通用设置 | [general](../pages/settings/general.uvue) | 已复拍，见设置与通用弹窗对照 |
 | U05｜邀请好友 | [index](../pages/invite/index.uvue) | 待同状态截图复核 |
 | X_ACCOUNT_KYC｜实名认证 | [realname](../pages/user/realname.uvue) | 待同状态截图复核 |
 | X_ACCOUNT_KYC_SUCCESS｜实名认证成功 | [realname](../pages/user/realname.uvue) | 待同状态截图复核 |
@@ -188,7 +197,7 @@
 | X_POINTS｜文脉积分记录 | [points](../pages/wenmai/points.uvue) | 待同状态截图复核 |
 | X_RACK_SELECT｜选择放入此展位的藏品 | [index](../pages/museum/index.uvue) | 待同状态截图复核 |
 | X_UTIL_PROFILE_EDIT｜编辑昵称 | [account](../pages/settings/account.uvue) | 待同状态截图复核 |
-| X_LOGOUT_CONFIRM｜退出登录确认 | [index](../pages/settings/index.uvue) | 待同状态截图复核 |
+| X_LOGOUT_CONFIRM｜退出登录确认 | [index](../pages/settings/index.uvue) | 已复拍，见设置与通用弹窗对照 |
 | P02｜我的 · 订单与动态 | [index](../pages/mine/index.uvue) | 1、2、3 |
 | P04｜我的 · 藏品展示 | [index](../pages/mine/index.uvue) | 1、2、3 |
 | U08｜我的藏品详情 · 优化版 | [mine-detail](../pages/collection/mine-detail.uvue) | 待同状态截图复核 |
@@ -206,9 +215,9 @@
 | H11｜消息 | [index](../pages/message/index.uvue) | 待同状态截图复核 |
 | X_MESSAGES_CHAT｜私信 | [chat](../pages/message/chat.uvue) | 待同状态截图复核 |
 | X_MESSAGES_CHAT_MORE｜私信 · 更多功能 | [chat](../pages/message/chat.uvue) | 待同状态截图复核 |
-| X_UTIL_INFO｜操作说明 | [notice-dialog](../components/notice-dialog/notice-dialog.uvue) | 待同状态截图复核 |
-| X_CONTEXT_INFO｜相关说明 | [notice-dialog](../components/notice-dialog/notice-dialog.uvue) | 待同状态截图复核 |
-| X_ACTION_FEEDBACK｜操作提示 | [notice-dialog](../components/notice-dialog/notice-dialog.uvue) | 待同状态截图复核 |
+| X_UTIL_INFO｜操作说明 | [notice-dialog](../components/notice-dialog/notice-dialog.uvue) | 已复拍，见设置与通用弹窗对照 |
+| X_CONTEXT_INFO｜相关说明 | [notice-dialog](../components/notice-dialog/notice-dialog.uvue) | 已复拍，见设置与通用弹窗对照 |
+| X_ACTION_FEEDBACK｜操作提示 | [notice-dialog](../components/notice-dialog/notice-dialog.uvue) | 已复拍，见设置与通用弹窗对照 |
 | X_PASSWORD_PAY｜输入支付密码 · 未输入 | [pay-keypad](../components/pay-keypad/pay-keypad.uvue) | 待同状态截图复核 |
 | X_PASSWORD_PAY_TYPING｜输入支付密码 · 输入中 | [pay-keypad](../components/pay-keypad/pay-keypad.uvue) | 待同状态截图复核 |
 | L01｜一键登录 | [index](../pages/login/index.uvue) | 待同状态截图复核 |

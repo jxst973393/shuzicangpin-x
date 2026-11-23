@@ -63,6 +63,6 @@
 	.section-title { font-size: 28rpx; font-weight: 600; color: $v4-text-primary; line-height: 40rpx; }
 	.section-text { margin-top: 24rpx; font-size: 28rpx; line-height: 40rpx; color: $v4-text-2; }
 	.button-space { flex-grow: 1; min-height: 24rpx; }
-	.btn { align-self: stretch; height: 88rpx; border-radius: $radius-pill; background-color: $v4-text-primary; align-items: center; justify-content: center; }
+	.btn { align-self: stretch; height: 88rpx; border-radius: $radius-pill; background-color: #000000; align-items: center; justify-content: center; }
 	.btn-text { font-size: 32rpx; font-weight: 500; color: $v4-white; }
 </style>

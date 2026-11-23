@@ -1,14 +1,13 @@
 <template>
-	<!-- 通用设置（design/figma/v4 我的-20）：清理缓存；视频自动播放、图片高清模式（开关，本机保存）；发布时自动上传视频 -->
+	<!-- 通用设置（design/figma/v4 我的-20）：清理缓存；视频自动播放、图片高清模式（开关，本机保存） -->
 	<view class="page" :style="{ minHeight: pageHeight + 'px' }">
 		<page-nav title="通用设置" :paper="true" />
-		<view class="group">
+		<view class="group group-first">
 			<setting-cell compact title="清理缓存" :value="cacheText" :last="true" @select="onClearCache" />
 		</view>
 		<view class="group">
 			<setting-cell compact title="视频自动播放" desc="移动网络下不自动播放视频" :is-switch="true" :checked="autoPlay" @change="onAutoPlay" />
-			<setting-cell compact title="图片高清模式" desc="Wi-Fi 下浏览原图" :is-switch="true" :checked="hdImage" @change="onHdImage" />
-			<setting-cell compact title="非 Wi-Fi 下发布时自动上传视频" :is-switch="true" :checked="autoUpload" :last="true" @change="onAutoUpload" />
+			<setting-cell compact title="图片高清模式" desc="Wi-Fi 下浏览原图" :is-switch="true" :checked="hdImage" :last="true" @change="onHdImage" />
 		</view>
 	</view>
 </template>
@@ -20,8 +19,6 @@
 
 	// 缓存大小文字（如 123M）
 	const cacheText = ref('')
-	// 发布时自动上传视频（本机保存）
-	const autoUpload = ref(getPref('auto_upload_video', false))
 
 	// 计算缓存大小：本地存储占用（KB），清理时保留登录信息与偏好设置
 	function refreshCacheSize() {
@@ -59,16 +56,11 @@
 		setPref('hd_image', v)
 	}
 
-	// 切换自动上传视频
-	const onAutoUpload = (v: boolean) => {
-		autoUpload.value = v
-		setPref('auto_upload_video', v)
-	}
-
 	onLoad((_) => { refreshCacheSize() })
 </script>
 
 <style lang="scss">
 	.page { background-color: $v4-page-bg-warm; }
-	.group { margin: 24rpx 32rpx 0; background-color: $v2-card; border-radius: 24rpx; overflow: hidden; }
+	.group { margin: 22rpx 32rpx 0; background-color: $v2-card; border-radius: 24rpx; overflow: hidden; }
+	.group-first { margin-top: 16rpx; }
 </style>

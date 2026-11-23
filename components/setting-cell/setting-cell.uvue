@@ -10,8 +10,8 @@
 		<text v-if="!isSwitch && value != ''" class="value">{{ value }}</text>
 		<image v-if="!isSwitch && compact" class="arrow-icon" src="/static/images/goods/icon-chevron.svg" mode="aspectFit" />
 		<text v-else-if="!isSwitch" class="arrow">›</text>
-		<!-- 开关颜色只能写在属性里（无法用 scss 变量），与 $v3-black 保持一致（v4 设计稿黑色开关） -->
-		<switch v-if="isSwitch" :class="compact ? 'switch switch-compact' : 'switch'" :checked="checked" :disabled="disabled" color="#000000" @change="onSwitch" />
+		<!-- Vapor 通过选中轨道类控制颜色，保留原生开关的交互与禁用状态。 -->
+		<switch v-if="isSwitch" :class="compact ? 'switch switch-compact' : 'switch'" :checked="checked" :disabled="disabled" switch-active-class="track-on" activeBackgroundColor="#000000" @change="onSwitch" />
 	</view>
 </template>
 
@@ -57,5 +57,6 @@
 	.title-compact { color: $v4-text-primary; }
 	.desc-compact { font-size: 24rpx; color: $v4-text-3; }
 	.arrow-icon { width: 24rpx; height: 24rpx; }
-	.switch-compact { transform: scale(0.85); }
+	.switch-compact { transform: scale(0.85); margin-right: -12rpx; }
+	.track-on { background-color: #000000; }
 </style>
