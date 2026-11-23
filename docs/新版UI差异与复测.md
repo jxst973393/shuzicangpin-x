@@ -386,7 +386,7 @@
 | U16｜博古架 · 增益弹窗 | [index](../pages/museum/index.uvue) | 8 |
 | U14｜任务中心 | [index](../pages/task/index.uvue) | 待同状态截图复核 |
 | U14｜任务中心-奖励明细 | [rewards](../pages/task/rewards.uvue) | 待同状态截图复核 |
-| U15｜藏品图鉴 | [index](../pages/handbook/index.uvue) | 待同状态截图复核 |
+| U15｜藏品图鉴 | [index](../pages/handbook/index.uvue) | [U15 和我的-27 两张原稿、首屏及滚动页尾](UI核对/v4-U15-我的-27-藏品图鉴.jpg)；两张稿为同一状态。 |
 | U17｜榜单 | [index](../pages/rank/index.uvue) | [我的-30 藏品榜三栏复拍](UI核对/v4-我的-30.jpg) |
 | X_POINTS｜文脉积分记录 | [points](../pages/wenmai/points.uvue) | 待同状态截图复核 |
 | X_RACK_SELECT｜选择放入此展位的藏品 | [index](../pages/museum/index.uvue) | 待同状态截图复核 |
