@@ -90,25 +90,59 @@
 		offset.value = 0
 	}
 
+	// 原生端将本轮图片写入应用缓存供 image 解码，网页端直接使用 data URI。
+	function imageSource(raw: string, fallbackType: string, suffix: string): string {
+		const comma = raw.indexOf(',')
+		const encoded = raw.startsWith('data:') && comma >= 0 ? raw.substring(comma + 1) : raw
+		const png = encoded.startsWith('iVBOR')
+		const type = png ? 'png' : (encoded.startsWith('/9j/') ? 'jpeg' : fallbackType)
+		// #ifdef APP
+		const root = uni.env.CACHE_PATH
+		const path = root + (root.endsWith('/') ? '' : '/') + `hc-puzzle-${Date.now()}-${generation}-${suffix}.${type}`
+		try {
+			uni.getFileSystemManager().writeFileSync(path, encoded, 'base64')
+		} catch (e) {
+			throw new Error('无法加载验证码图片缓存，请换一张')
+		}
+		return path
+		// #endif
+		// #ifndef APP
+		return `data:image/${type};base64,${encoded}`
+		// #endif
+	}
+
+	// 释放已显示的图片，包含写入第二张失败时留下的第一张。
+	function clearPictures() {
+		// #ifdef APP
+		for (const path of [background.value, piece.value]) {
+			if (path != '') {
+				try { uni.getFileSystemManager().unlinkSync(path) } catch (e) {}
+			}
+		}
+		// #endif
+		background.value = ''
+		piece.value = ''
+	}
+
 	// 换图时立即废弃旧挑战，避免慢响应覆盖用户正在操作的拼图。
 	async function refresh(): Promise<void> {
 		const id = ++generation
 		cancelDrag()
 		checking = false
 		challenge = null
-		background.value = ''
-		piece.value = ''
+		clearPictures()
 		failed.value = false
 		hint.value = '正在获取拼图…'
 		try {
 			const result = await getCaptcha()
 			if (generation != id) return
+			background.value = imageSource(result.background, 'jpeg', 'bg')
+			piece.value = imageSource(result.piece, 'png', 'piece')
 			challenge = result
-			background.value = result.background
-			piece.value = result.piece
 			hint.value = '拖动滑块对齐缺口'
 		} catch (e) {
 			if (generation != id) return
+			clearPictures()
 			failed.value = true
 			hint.value = errorMessage(e)
 		}
@@ -129,7 +163,7 @@
 		emit('close')
 	}
 	onMounted(() => { refresh() })
-	onUnmounted(() => { generation++ })
+	onUnmounted(() => { generation++; clearPictures() })
 </script>
 
 <style lang="scss">

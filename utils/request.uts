@@ -72,7 +72,7 @@ function maskToken(t: string): string {
  * 把响应体统一转成 JSON 对象：本来就是对象直接用；是字符串时尝试 JSON.parse；
  * 其他情况（HTML 错误页、纯文本、数组）返回 null，由调用方按错误处理（iOS 上直接对非对象调 get 会抛 TypeError）
  */
-function toBody(raw: any | null): UTSJSONObject | null {
+export function toBody(raw: any | null): UTSJSONObject | null {
 	if (raw == null) return null
 	if (raw instanceof UTSJSONObject) return raw as UTSJSONObject
 	// 字符串：尝试按 JSON 解析；其他对象（iOS 上错误页可能是普通 JS 对象）：序列化后再解析成 UTSJSONObject

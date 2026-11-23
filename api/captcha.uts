@@ -1,5 +1,6 @@
 // 登录前的匿名拼图请求，使用安吉的 repCode/repData 响应，不记录图片、密钥和凭证。
-import { BASE_URL } from '@/config/env.uts'
+import { API_LOG, BASE_URL } from '@/config/env.uts'
+import { toBody } from '@/utils/request.uts'
 import { jStr, jObj } from '@/utils/json.uts'
 import { captchaCipher } from '@/utils/captcha-cipher.uts'
 
@@ -8,14 +9,19 @@ export type CaptchaChallenge = { background: string, piece: string, token: strin
 // 仅放行安吉成功码，网络错误、挑战失效和错误坐标均返回失败。
 function captchaPost(path: string, body: UTSJSONObject): Promise<UTSJSONObject> {
   return new Promise<UTSJSONObject>((resolve, reject) => {
-    uni.request<string>({
-      url: BASE_URL + '/api/captcha/' + path, method: 'POST', data: body, dataType: 'text', timeout: 15000,
+    uni.request<UTSJSONObject>({
+      url: BASE_URL + '/api/captcha/' + path, method: 'POST', data: body, dataType: 'json', timeout: 15000,
       header: { 'Content-Type': 'application/json' },
       success: (res) => {
         try {
-          const response = JSON.parseObject(res.data ?? '')
-          if (res.statusCode != 200 || response == null || jStr(response, 'repCode') != '0000') {
-            reject(new Error(jStr(response, 'repMsg', '验证服务暂不可用，请换一张重试')))
+          const response = toBody(res.data)
+          const stage = path == 'get' ? '获取拼图' : '校验拼图'
+          const code = jStr(response, 'repCode')
+          if (API_LOG) console.log(`[滑块] ${stage} HTTP ${res.statusCode} repCode=${code == '' ? '缺失' : code}`)
+          if (res.statusCode != 200 || response == null || code != '0000') {
+            const detail = jStr(response, 'repMsg', jStr(response, 'msg'))
+            const reason = detail != '' ? detail : (code != '' ? code : '缺少 repCode')
+            reject(new Error(`${stage}失败（HTTP ${res.statusCode}，${reason}）`))
             return
           }
           resolve(response)
@@ -29,12 +35,12 @@ function captchaPost(path: string, body: UTSJSONObject): Promise<UTSJSONObject> 
 // 获取本轮图片和临时密钥。底图为 JPEG，拼图块为透明 PNG。
 export async function getCaptcha(): Promise<CaptchaChallenge> {
   const response = await captchaPost('get', { captchaType: 'blockPuzzle', ts: Date.now() } as UTSJSONObject)
-  const data = jObj(response, 'repData')
+  const data = toBody(response.get('repData'))
   const bg = jStr(data, 'originalImageBase64')
   const piece = jStr(data, 'jigsawImageBase64')
   const token = jStr(data, 'token')
   if (bg == '' || piece == '' || token == '') throw new Error('验证码图片不完整，请换一张')
-  return { background: 'data:image/jpeg;base64,' + bg, piece: 'data:image/png;base64,' + piece, token: token, key: jStr(data, 'secretKey') } as CaptchaChallenge
+  return { background: bg, piece: piece, token: token, key: jStr(data, 'secretKey') } as CaptchaChallenge
 }
 
 // 用实际手势换算后的逻辑坐标提交校验，仅成功时返回业务请求的凭证。
