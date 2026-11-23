@@ -873,6 +873,7 @@ export type TransferShipment = {
 }
 
 export type TransferRecord = {
+	creatorAvatar?: string
 	counterpartAvatar?: string
 	counterpartLevel?: number
 	counterpartVerified?: boolean

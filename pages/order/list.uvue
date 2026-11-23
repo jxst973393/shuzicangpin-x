@@ -75,6 +75,7 @@
 	type RowAction = { key: string, label: string, primary: boolean }
 	// 合并后的一行（kind：collection 藏品订单 / shop 实物订单 / transfer 转赠记录；statusColor：red / gold / green / grey）
 	type OrderRow = {
+		itemId?: string
 		key: string, kind: string, id: string, source: string, avatar: string, statusText: string, statusColor: string,
 		name: string, image: string, price: string, chip: string, serial: string, qty: number, tag: string,
 		address: string, addressLabel: string, time: string, actions: RowAction[],
@@ -185,10 +186,10 @@
 	// 转赠记录 → 行
 	function fromTransfer(t: TransferRecord): OrderRow {
 		const out = t.direction == 'out'
-		const actions: RowAction[] = out ? [act('records', '转赠记录', false), act('detail', '继续转赠', true)] : [act('detail', '查看藏品', false)]
+		const actions: RowAction[] = out ? [act('records', '转赠记录', false), act('chooseOwned', '继续转赠', true)] : [act('receivedItem', '查看藏品', false)]
 		return {
 			key: `t${t.direction}${t.id}`, kind: 'transfer', id: t.id, source: t.creatorName != '' ? t.creatorName : (out ? '转赠' : '接收'),
-			avatar: '',
+			avatar: t.creatorAvatar ?? '', itemId: t.itemId,
 			statusText: out ? '已转赠' : '已接收', statusColor: out ? 'gold' : 'green',
 			name: t.collectionName, image: t.image, price: t.price != '' ? `¥${t.price}` : '', chip: t.displaySerial, serial: t.displaySerial, qty: 1, tag: out ? '转赠' : '受赠',
 			address: t.counterpartAddress, addressLabel: out ? '接收地址' : '转赠地址', time: t.time, actions: actions, expiresAt: 0
@@ -293,6 +294,11 @@
 
 	// 卡片按钮
 	const onAction = (r: OrderRow, key: string) => {
+		if (key == 'chooseOwned') { uni.navigateTo({ url: '/pages/mine/index?tab=collections' }); return }
+		if (key == 'receivedItem' && (r.itemId ?? '') != '') {
+			uni.navigateTo({ url: `/pages/collection/mine-detail?id=${encodeURIComponent(r.itemId ?? '')}` })
+			return
+		}
 		if (key == 'contact') { openService(); return }
 		if (key == 'refund') { uni.navigateTo({ url: `/pages/aftersale/apply?orderId=${encodeURIComponent(r.id)}&type=refund` }); return }
 		if (key == 'shopPay') { uni.navigateTo({ url: `/pages/order/shop-detail?id=${encodeURIComponent(r.id)}&pay=1` }); return }
@@ -374,7 +380,7 @@
 	.tag-text-mail { color: $v4-text-2; }
 	.tag-text-green { color: $v4-success; }
 	.tag-text-consign { color: $v4-consign-text; }
-	.addr { flex-direction: row; align-items: center; margin-top: 20rpx; padding: 16rpx 20rpx; border-radius: 12rpx; background-color: $v4-tag-muted-bg; }
+	.addr { flex-direction: row; align-items: center; margin-top: 24rpx; padding: 0 24rpx; height: 72rpx; border-radius: 8px; background-color: #f8f9fa; }
 	.addr-label { font-size: 24rpx; color: $v4-text-3; }
 	.addr-value { flex: 1; margin-left: 16rpx; font-size: 24rpx; color: $v4-text-primary; }
 	.addr-copy { width: 24rpx; height: 24rpx; margin-left: 8rpx; }

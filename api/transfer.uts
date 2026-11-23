@@ -41,7 +41,7 @@ function toRecord(item: any, direction: string): TransferRecord {
 		} as TransferShipment,
 		counterpartName: jStrAny(o, direction == 'out' ? ['receiverNickName', 'toUserName'] : ['senderNickName', 'fromUserName']),
 		counterpartAddress: jStrAny(o, direction == 'out' ? ['receiverAddress', 'toAddress'] : ['senderAddress', 'fromAddress']),
-		creatorName: jStr(o, 'creatorName'),
+		creatorName: jStr(o, 'creatorName'), creatorAvatar: jStr(o, 'creatorAvatar'),
 		collectionName: jStrAny(o, ['collectionName', 'itemName']),
 		itemId: jStrAny(o, ['collectionItemId', 'itemId']),
 		displaySerial: jStr(o, 'displaySerial'),

@@ -156,7 +156,10 @@
 			</template>
 		</view>
 		<!-- 余额支付密码：数字键盘版（v4 通用密码输入-01 / 02） -->
-		<pay-keypad :show="showPayPwd" :amount="order?.total ?? ''" method="钱包余额" @close="showPayPwd = false" @confirm="onPayPwd" />
+		<pay-password v-if="!checkoutPayment" :show="showPayPwd" :shop-dialog="true" :goods-name="ov.name" :order-no="ov.orderNo"
+			:goods-qty="`${ov.quantity} 份 · ${isDeposit ? '寄存' : '邮寄'}`" :amount="ov.total == '' ? '' : unit + ov.total" amount-label="需付款" confirm-text="确认支付"
+			@close="showPayPwd = false" @confirm="onPayPwd" />
+		<pay-keypad v-else :show="showPayPwd" :amount="order?.total ?? ''" method="钱包余额" @close="showPayPwd = false" @confirm="onPayPwd" />
 	</view>
 </template>
 
@@ -328,6 +331,7 @@
 
 	// 支付密码框（真实接口支付需要交易密码）
 	const showPayPwd = ref(false)
+	const checkoutPayment = ref(false)
 
 	// 去支付：演示数据直接成功；真实接口返回收银台链接时打开支付页
 	const onPay = () => {
@@ -475,6 +479,7 @@
 		sourceProductId.value = decodeURIComponent(options['productId'] ?? '')
 		purchaseView.value = options['view'] == 'purchase'
 		promptPayment = options['pay'] == '1'
+		checkoutPayment.value = promptPayment && purchaseSource != ''
 		load()
 		uni.$on('address:selected', (a: any | null) => { if (addressFor != '') onAddressSelected(a as Address) })
 	})

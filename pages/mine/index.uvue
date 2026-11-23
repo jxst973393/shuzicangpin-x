@@ -553,6 +553,7 @@
 	/* ---------- Tab / 吸顶 ---------- */
 	const tabsRef = ref<UniElement | null>(null)
 	const tabsFixed = ref(false)
+	let revealCollections = false
 	let tabsTop = -1
 	let scrollTop = 0
 
@@ -563,6 +564,10 @@
 			if (el == null) return
 			el.getBoundingClientRectAsync()!.then((rect: DOMRect) => {
 				tabsTop = rect.top + scrollTop
+				if (revealCollections) {
+					revealCollections = false
+					uni.pageScrollTo({ scrollTop: Math.max(0, tabsTop - navHeight.value), duration: 0 })
+				}
 			})
 		}, 100)
 	}
@@ -655,7 +660,13 @@
 	})
 
 	// 监听藏品变化（转赠 / 开启后刷新藏品库），页面卸载时移除
-	onLoad((_) => { uni.$on('collection:changed', onCollectionChanged) })
+	onLoad((options: OnLoadOptions) => {
+		if (options['tab'] == 'collections') {
+			tab.value = 'collections'
+			revealCollections = true
+		}
+		uni.$on('collection:changed', onCollectionChanged)
+	})
 	onUnload(() => { uni.$off('collection:changed', onCollectionChanged) })
 	onPullDownRefresh(() => { refreshAll() })
 
