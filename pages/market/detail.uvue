@@ -249,7 +249,7 @@
 	import { LaunchDetail, IssuerNotice, MarketInfo, Consignment, WantOrder, PageResult, FloorTrend, FloorPoint } from '@/types/index.uts'
 	import { getLaunchDetail } from '@/api/collection.uts'
 	import { descImages, jStr } from '@/utils/json.uts'
-	import { getIssuerNotice, getMarketInfo, getFloorTrend, toggleCollectionFollow, getConsignments, getWantOrders, buyConsignment, pushWant, sellToWant, preLockBatch } from '@/api/market.uts'
+	import { getIssuerNotice, getMarketInfo, getFloorTrend, toggleCollectionFollow, getConsignments, getWantOrders, buyConsignment, pushWant, sellToWant, preLockBatch, cancelPreLock } from '@/api/market.uts'
 	import { requireLogin, requireRealName } from '@/utils/auth.uts'
 	import { followMarketPurchase, handleOrderResult } from '@/utils/order-actions.uts'
 	import { errorMessage } from '@/utils/validate.uts'
@@ -548,7 +548,10 @@
 		preLockBatch(collectionId, num, maxPrice).then((_) => {
 			uni.hideLoading()
 			const i = info.value
-			uni.navigateTo({ url: `/pages/market/batch?id=${collectionId}&name=${encodeURIComponent(i?.name ?? '')}&image=${encodeURIComponent(i?.image ?? '')}&total=${i?.totalSupply ?? 0}` })
+			uni.openDialogPage({ url: `/pages/market/batch?dialog=1&id=${collectionId}&name=${encodeURIComponent(i?.name ?? '')}&image=${encodeURIComponent(i?.image ?? '')}&total=${i?.totalSupply ?? 0}`, fail: (_) => {
+				cancelPreLock(collectionId).catch((_) => {})
+				uni.showToast({ title: '无法打开批量订单，请重试', icon: 'none' })
+			} })
 		}).catch((e) => {
 			uni.hideLoading()
 			const msg = errorMessage(e)
@@ -855,7 +858,7 @@
 	.ss-check-wrap { margin-bottom: 32rpx; align-items: center; }
 	.ss-check-bg { width: 128rpx; height: 128rpx; border-radius: 64rpx; background-color: #ECFDF5; align-items: center; justify-content: center; }
 	.ss-check { font-size: 56rpx; color: #059669; }
-	.ss-title { font-size: 40rpx; line-height: 56rpx; font-weight: 600; color: $v4-text-primary; }
+	.ss-title { font-size: 36rpx; line-height: 56rpx; font-weight: 600; color: $v4-text-primary; }
 	.ss-desc { margin-top: 8rpx; font-size: 24rpx; line-height: 34rpx; color: $v4-text-3; text-align: center; }
 	.ss-goods { flex-direction: row; align-items: center; margin-top: 32rpx; padding: 24rpx; border-radius: 16rpx; background-color: $v4-subtle-bg; }
 	.ss-img { width: 96rpx; height: 96rpx; border-radius: 12rpx; background-color: $v4-img-bg; }

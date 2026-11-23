@@ -2,7 +2,7 @@
 	<!-- 我的钱包（design/figma/v4 我的-04）：钱包卡片竖排（第一张深色，其余浅金）：图标 + 名称 + 状态标签、说明、右侧 管理 / 立即开通；底部说明
 	     后端 2026-10-08 确认：展示「平台钱包」（文脉积分，只能兑换）+「汇付钱包」（人民币支付 / 收款）；卡号、余额后端未返回，不显示 -->
 	<view class="page">
-		<page-nav title="我的钱包" neutral />
+		<page-nav title="我的钱包" :paper="true" />
 
 		<view v-if="status == 'error'" class="state">
 			<list-status status="error" @retry="load" />
@@ -141,7 +141,7 @@
 </script>
 
 <style lang="scss">
-	.page { flex: 1; background-color: $v4-home-bg; padding-bottom: 60rpx; }
+	.page { flex: 1; background-color: #F7F6F5; padding-bottom: 60rpx; }
 	.state { padding-top: 80rpx; }
 	.list { padding: 24rpx 32rpx 0; }
 	.wallet { position: relative; padding-top: 24rpx; margin-bottom: 36rpx; }

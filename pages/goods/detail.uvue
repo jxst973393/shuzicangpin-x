@@ -474,7 +474,7 @@
 
 <style lang="scss">
 	/* v4 商城-03 实物藏品详情 / 商城-06 文脉藏品详情：大图 + 白色圆角卡片 */
-	.page { background-color: $v2-bg; }
+	.page { background-color: $v4-page-bg-warm; }
 	.fill { flex: 1; }
 	.state { align-items: center; }
 	.state-text { font-size: 26rpx; color: $v2-text-3; }
@@ -556,7 +556,7 @@
 	.physical-buy { width: 224rpx; padding: 0; align-items: center; }
 	.btn-text { font-size: 30rpx; font-weight: 700; color: $color-white; }
 	.mask { position: fixed; left: 0; top: 0; right: 0; bottom: 0; background-color: $v2-mask; justify-content: flex-end; }
-	.sheet { padding: 16rpx 32rpx 0; border-top-left-radius: 32rpx; border-top-right-radius: 32rpx; background-color: $v4-home-bg; }
+	.sheet { padding: 16rpx 32rpx 0; border-top-left-radius: 32rpx; border-top-right-radius: 32rpx; background-color: $v4-page-bg-warm; }
 	.checkout-grip { align-self: center; width: 72rpx; height: 8rpx; border-radius: 4rpx; background-color: #e5e7eb; }
 	.sheet-head { flex-direction: row; align-items: center; margin-top: 16rpx; }
 	.sheet-title { font-size: 32rpx; font-weight: 500; line-height: 44rpx; color: $v2-text; }

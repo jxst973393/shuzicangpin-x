@@ -3,7 +3,7 @@
 	     数据：api/invite.uts getInvitees（显示接口提供的实名和奖励数据）；奖励状态细分（持仓中、待首购等）后端暂无字段
 	     入口：邀请好友页「奖励明细」 -->
 	<view class="page">
-		<page-nav title="奖励明细" :neutral="true" />
+		<page-nav title="奖励明细" :paper="true" />
 		<view class="seg">
 			<view v-for="t in TABS" :key="t.value" :class="tab == t.value ? 'seg-item seg-on' : 'seg-item'" @click="tab = t.value">
 				<text :class="tab == t.value ? 'seg-text seg-text-on' : 'seg-text'">{{ t.label }}</text>
@@ -76,7 +76,7 @@
 </script>
 
 <style lang="scss">
-	.page { background-color: $v4-home-bg; flex: 1; padding-bottom: 60rpx; }
+	.page { background-color: $v4-page-bg-warm; flex: 1; padding-bottom: 60rpx; }
 	.seg { flex-direction: row; margin: 28rpx 40rpx 2rpx; padding: 6rpx; border-radius: $radius-pill; background-color: #f1f1ef; }
 	.seg-item { flex: 1; height: 60rpx; flex-direction: row; border-radius: $radius-pill; align-items: center; justify-content: center; }
 	.seg-on { background-color: $v2-card; }

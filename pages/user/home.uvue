@@ -508,7 +508,7 @@
 	.lv { margin-left: 10rpx; height: 32rpx; padding: 0 10rpx; border-radius: $radius-pill; background-color: $v2-gold-light; justify-content: center; }
 	.lv-text { font-size: 18rpx; font-weight: 700; font-style: italic; color: $v2-dark; }
 	.cert { margin-top: 8rpx; align-self: flex-start; padding: 2rpx 12rpx; border-radius: 6rpx; background-color: $v3-up; }
-	.cert-text { font-size: 20rpx; color: $color-white; }
+	.cert-text { font-size: 24rpx; color: $color-white; }
 	.author-cert { flex-direction: row; align-items: center; background-image: linear-gradient(to right, #fd9b54, #e63b23); }
 	.author-star { width: 32rpx; height: 32rpx; margin-right: 6rpx; }
 	.lit { height: 52rpx; padding: 0 22rpx; border-radius: $radius-pill; background-color: $v2-gold-bg; justify-content: center; }

@@ -624,7 +624,7 @@
 
 <style lang="scss">
 	/* 新版（design/v2 M04）：暖灰底 + 白色圆角卡片 */
-	.page { background-color: $v2-bg; padding-bottom: 360rpx; }
+	.page { background-color: $v4-page-bg-warm; padding-bottom: 360rpx; }
 	.nav { position: fixed; top: 0; left: 0; right: 0; z-index: 90; }
 	.nav-bar { height: 88rpx; flex-direction: row; align-items: center; padding: 0 12rpx; }
 	.nav-solid { background-color: $v2-card; }
@@ -708,7 +708,7 @@
 
 	/* 底部 */
 	.bottom { position: fixed; left: 0; right: 0; bottom: 0; z-index: 80; background-color: $v2-card; box-shadow: $v2-shadow-card; }
-	.phase-mask { position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 300; background-color: $color-sheet-mask; align-items: center; justify-content: center; }
+	.phase-mask { position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 300; background-color: $v4-scrim; align-items: center; justify-content: center; }
 	.phase-pop { width: 630rpx; padding: 40rpx; border-radius: 32rpx; background-color: $v2-card; }
 	.phase-head { flex-direction: row; align-items: flex-start; margin-bottom: 20rpx; }
 	.phase-head-info { flex: 1; }
@@ -740,7 +740,7 @@
 	.phase-btn-gold { background-color: $v3-wallet-bg; }
 	.phase-btn-spaced { margin-left: 24rpx; }
 	.phase-btn-remind { color: $v3-wallet-text; }
-	.phase-btn-text { font-size: 28rpx; font-weight: 700; color: $v2-text; }
+	.phase-btn-text { font-size: 32rpx; font-weight: 700; color: $v2-text; }
 	.bar { flex-direction: row; align-items: center; padding: 20rpx 32rpx 0; }
 	/* 价格不参与压缩、不换行；主按钮占剩余宽度，文字过长时省略 */
 	.bar-price { flex-direction: row; align-items: flex-end; flex-shrink: 0; margin-right: 8rpx; }

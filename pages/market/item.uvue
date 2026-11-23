@@ -176,7 +176,7 @@
 </script>
 
 <style lang="scss">
-	.page { flex: 1; background-color: $v4-home-bg; }
+	.page { flex: 1; background-color: $v4-page-bg-warm; }
 	.status-shade { position: absolute; top: 0; left: 0; right: 0; z-index: 10; background-color: rgba(0, 0, 0, 0.62); }
 	.scroll { flex: 1; }
 	.fill { flex: 1; }
@@ -212,7 +212,7 @@
 	.owner-tag { margin-left: 10rpx; padding: 2rpx 12rpx; border-radius: 6rpx; background-color: $v2-gold-bg; font-size: 20rpx; color: $v3-wallet-text; }
 	.owner-link { font-size: 24rpx; color: $v2-text-3; }
 	.title { font-size: 32rpx; font-weight: 700; color: $v2-text; }
-	.title-sm { font-size: 30rpx; font-weight: 700; color: $v2-text; }
+	.title-sm { font-size: 32rpx; font-weight: 700; color: $v2-text; }
 	.detail-img { margin-top: 24rpx; width: 622rpx; border-radius: $v2-radius-card; }
 	.detail-text { margin-top: 20rpx; font-size: 26rpx; line-height: 44rpx; color: $v2-text-2; }
 	.notice { margin-top: 16rpx; font-size: 22rpx; line-height: 38rpx; color: $v2-text-2; }
@@ -226,5 +226,5 @@
 	.bar-label { font-size: 24rpx; color: $v2-text-2; }
 	.bar-price { margin-left: 8rpx; font-size: 40rpx; font-weight: 700; color: $v2-text; }
 	.buy { width: 224rpx; height: 88rpx; border-radius: $radius-pill; background-color: $v3-black; align-items: center; justify-content: center; }
-	.buy-text { font-size: 30rpx; color: $color-white; }
+	.buy-text { font-size: 32rpx; color: $color-white; }
 </style>

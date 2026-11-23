@@ -1,7 +1,7 @@
 <template>
 	<!-- H12 / H13：百科与筛选。沿用集市分类及藏品数据，创作者随接口返回展示。 -->
 	<view class="page">
-		<page-nav title="藏品百科" :neutral="true">
+		<page-nav title="藏品百科" :paper="true">
 			<template v-slot:right>
 				<image class="nav-img" src="/static/images/market/h12-filter.svg" mode="aspectFit" @click="showFilter = true" />
 				<image class="nav-img" src="/static/images/market/h12-search.svg" mode="aspectFit" @click="searching = !searching" />
@@ -184,7 +184,7 @@
 </script>
 
 <style lang="scss">
-	.page { flex: 1; background-color: $v4-home-bg; padding-bottom: 48rpx; }
+	.page { flex: 1; background-color: $v4-page-bg-warm; padding-bottom: 48rpx; }
 	.nav-img { width: 48rpx; height: 48rpx; margin-left: 24rpx; }
 	.search { padding: 8rpx 32rpx; }
 	.search-input { height: 72rpx; padding: 0 24rpx; border-radius: $radius-pill; background-color: $v2-card; font-size: $font-sm; }

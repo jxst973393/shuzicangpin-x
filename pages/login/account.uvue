@@ -3,11 +3,11 @@
 	<auth-layout v-model:agreed="agreed" :design-login="true">
 		<view class="card">
 			<view class="form">
-				<form-row v-model="phone" kind="phone" group-phone placeholder="请输入手机号" />
+				<form-row :login-row="true" v-model="phone" kind="phone" group-phone placeholder="请输入手机号" />
 				<!-- 密码登录（登录-02 / 04）：密码行右侧「忘记密码」 -->
-				<form-row v-if="mode == 'password'" v-model="password" kind="password" placeholder="请输入登录密码" right-text="忘记密码" @right="toReset" />
+				<form-row :login-row="true" v-if="mode == 'password'" v-model="password" kind="password" placeholder="请输入登录密码" right-text="忘记密码" @right="toReset" />
 				<!-- 验证码登录（登录-03 / 05）：右侧获取验证码 -->
-				<form-row v-else v-model="code" kind="code" placeholder="请输入验证码" :phone="phone" scene="login">
+				<form-row :login-row="true" v-else v-model="code" kind="code" placeholder="请输入验证码" :phone="phone" scene="login">
 					<template v-slot:code-action>
 						<code-button :phone="phone" scene="login" :defer-send="LOGIN_CAPTCHA_PREVIEW" @before-send="openCaptcha" />
 					</template>

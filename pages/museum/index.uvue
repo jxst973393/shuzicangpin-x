@@ -363,7 +363,7 @@
 	.top-card-right { margin-left: 20rpx; }
 	.top-row { flex-direction: row; align-items: center; justify-content: space-between; }
 	.top-row-line { margin-top: 12rpx; padding-top: 16rpx; border-top: 1rpx solid #ecd9b8; }
-	.top-label { font-size: 22rpx; color: #666666; }
+	.top-label { font-size: 24rpx; color: #666666; }
 	.points-label { flex-direction: row; align-items: center; }
 	.points-icon { width: 36rpx; height: 36rpx; margin-right: 8rpx; }
 	.top-link { font-size: 20rpx; color: #b38947; }
@@ -374,7 +374,7 @@
 	.claim { margin-top: 12rpx; height: 44rpx; padding: 0 16rpx; border-radius: $radius-pill; background-color: $v2-dark; justify-content: center; align-self: flex-start; }
 	.claim-text { font-size: 20rpx; color: $color-white; }
 	.place { height: 56rpx; margin-top: 8rpx; padding: 0 22rpx; border-radius: $radius-pill; background-color: #8b1d19; justify-content: center; }
-	.place-text { font-size: 22rpx; color: $color-white; }
+	.place-text { font-size: 24rpx; color: $color-white; }
 	.state { align-items: center; padding: 20rpx 0; }
 	.state-text { font-size: $font-sm; color: $v2-text-3; }
 	.grid { flex-direction: row; flex-wrap: wrap; padding: 32rpx 32rpx 0; }

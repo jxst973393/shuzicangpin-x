@@ -320,8 +320,8 @@
 
 <style lang="scss">
 	.host { flex: 1; }
-	.mask { position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 290; background-color: $color-sheet-mask; justify-content: flex-end; }
-	.panel { background-color: $v4-home-bg; }
+	.mask { position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 290; background-color: $v4-scrim; justify-content: flex-end; }
+	.panel { background-color: $v4-page-bg-warm; }
 	.panel-page { flex: 1; }
 	/* Figma H03 Sheet：#FAFAF9 底、顶部圆角 16px、上 8px 左右 16px、模块间距 12px；把手 36×4px #E5E7EB */
 	.panel-sheet { flex-shrink: 0; background-color: $v4-page-bg-warm; border-top-left-radius: 32rpx; border-top-right-radius: 32rpx; }

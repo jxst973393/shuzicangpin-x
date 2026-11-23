@@ -5,7 +5,7 @@
 	     权益卡接口后端暂无：目前只有「实物兑换权益卡」（藏品支持兑换实物时显示），其他卡等接口（见缺失接口清单）
 	     入口：我的藏品详情「兑换实物」；继续 → 兑换实物（权益与服务-01） -->
 	<view class="page">
-		<page-nav title="选择权益卡牌" />
+		<page-nav title="选择权益卡牌" :paper="true" />
 
 		<view class="card goods">
 			<image class="goods-img" :src="image" mode="aspectFill" />
@@ -82,7 +82,7 @@
 </script>
 
 <style lang="scss">
-	.page { flex: 1; background-color: #f8f8f7; }
+	.page { flex: 1; background-color: $v4-page-bg-warm; }
 	.fill { flex: 1; }
 	.card { margin: 20rpx 32rpx 0; padding: 28rpx; border-radius: 24rpx; background-color: $v2-card; }
 	.goods { flex-direction: row; align-items: center; }

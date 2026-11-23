@@ -100,7 +100,7 @@
 </script>
 
 <style lang="scss">
-	.page { flex: 1; background-color: $v4-home-bg; }
+	.page { flex: 1; background-color: $v4-page-bg-warm; }
 	.glow { position: absolute; left: 0; right: 0; top: 0; height: 600rpx; background-image: linear-gradient(to bottom, #FDECD3, $v4-home-bg); }
 	.status-head { padding: 24rpx 40rpx 16rpx; }
 	.status-title { font-size: 40rpx; line-height: 56rpx; font-weight: 500; color: $v3-navy; }

@@ -1,7 +1,7 @@
 <template>
 	<!-- 购物车结算确认：实物、数字和混合订单沿用现有数据及提交路径。 -->
 	<view class="page">
-		<page-nav :title="mixed ? '核对所选商品' : (digital.length > 0 ? '订单确认' : '实物订单确认')" :neutral="true" />
+		<page-nav :title="mixed ? '核对所选商品' : (digital.length > 0 ? '订单确认' : '实物订单确认')" :paper="true" />
 		<scroll-view class="scroll" direction="vertical">
 			<list-status v-if="cartState != 'done'" :status="cartState" empty-text="没有已选商品，请返回购物车选择" @retry="load" />
 			<view v-if="digital.length > 0" class="warn">
@@ -206,7 +206,7 @@
 </script>
 
 <style lang="scss">
-	.page { flex: 1; background-color: $v4-home-bg; }
+	.page { flex: 1; background-color: $v4-page-bg-warm; }
 	.scroll { flex: 1; }
 	.fill { flex: 1; }
 	.warn { flex-direction: row; align-items: center; margin: 12rpx 32rpx 0; padding: 18rpx 24rpx; border-radius: 16rpx; background-color: $v3-wallet-bg; }

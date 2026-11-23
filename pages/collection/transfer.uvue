@@ -5,7 +5,7 @@
 	     接收人是本人时弹「接收人信息未通过校验」（转赠-04）；确认后弹支付密码（转赠-07）；成功进转赠已完成（转赠-08）
 	     参数 id = 藏品编号 ID（后端 transferCollection 的 userCode 目前只认花藏号，其他方式见缺失接口清单） -->
 	<view class="page">
-		<page-nav title="转赠" :neutral="true" />
+		<page-nav title="转赠" :paper="true" />
 
 		<scroll-view class="scroll" direction="vertical">
 			<view class="card card-first">
@@ -227,7 +227,7 @@
 </script>
 
 <style lang="scss">
-	.page { flex: 1; background-color: $v4-home-bg; }
+	.page { flex: 1; background-color: $v4-page-bg-warm; }
 	.scroll { flex: 1; padding-bottom: 24rpx; }
 	.fill { flex: 1; }
 	.card { margin: 24rpx 32rpx 0; padding: 32rpx; border-radius: 24rpx; background-color: $v2-card; }

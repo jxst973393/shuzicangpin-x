@@ -3,7 +3,7 @@
 	     数据：余额 / 明细走现有代币接口 getUserTokenList、getUserTokenLog（见 api/shop.uts）；获取 / 消耗在前端按正负筛选
 	     入口：文脉专区「积分记录」、我的「文脉」、兑换完成页 -->
 	<view class="page">
-		<page-nav title="文脉积分记录" neutral />
+		<page-nav title="文脉积分记录" :paper="true" />
 		<view class="head">
 			<text class="head-label">{{ nickname != '' ? `当前账户 · ${nickname}` : '当前账户' }}</text>
 			<view class="head-line"><text class="head-value">{{ pointsText }}</text><text v-if="points != null" class="head-unit">文脉</text></view>
@@ -101,7 +101,7 @@
 </script>
 
 <style lang="scss">
-	.page { flex: 1; background-color: $v4-home-bg; padding-bottom: 40rpx; }
+	.page { flex: 1; background-color: $v4-page-bg-warm; padding-bottom: 40rpx; }
 	.head { margin: 8rpx 32rpx 0; padding: 32rpx 36rpx; border-radius: 24rpx; background-image: linear-gradient(to right, #1e2023, #45331c); }
 	.head-label { font-size: 24rpx; line-height: 34rpx; color: #9ca3af; }
 	.head-line { flex-direction: row; align-items: flex-end; margin-top: 8rpx; }

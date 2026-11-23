@@ -164,7 +164,7 @@
 	.page { flex: 1; background-color: $v4-viewer-bg; }
 	.cover { position: absolute; left: 0; top: 0; width: 750rpx; height: 600rpx; }
 	.mask { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background-color: $v2-mask; }
-	.sheet { position: absolute; left: 0; right: 0; bottom: 0; padding: 16rpx 32rpx 0; border-top-left-radius: 32rpx; border-top-right-radius: 32rpx; background-color: #f8f8f7; }
+	.sheet { position: absolute; left: 0; right: 0; bottom: 0; padding: 16rpx 32rpx 0; border-top-left-radius: 32rpx; border-top-right-radius: 32rpx; background-color: $v4-page-bg-warm; }
 	.sheet-grabber { width: 72rpx; height: 8rpx; border-radius: 4rpx; align-self: center; margin-bottom: 24rpx; background-color: #e5e7eb; }
 	.state { padding: 120rpx 0; align-items: center; }
 	.state-text { font-size: 26rpx; color: $v2-text-3; }

@@ -1,13 +1,15 @@
 <template>
 	<!-- 批量订单确认（Figma H09｜批量订单确认 45:1731）：标题 + 已为你匹配 N 件挂单；藏品卡（图 + 名称 + 限量）+ 藏品清单（名称 + 编号胶囊 + 单价 + ×）；
 	     购买最低 / 最高单价、支付总额；汇付钱包；协议；「确认支付 · ¥」
-	     设计稿为市场详情上的底部弹层，这里做成独立页面（预锁单需在离开时取消，页面生命周期更可靠），样式按弹层卡片
+	     从市场详情打开底部弹层，保留预锁单的页面生命周期
 	     × 去掉不要的（调用筛选接口）；未支付离开本页时取消预锁单
 	     参数 id = 藏品 ID，name / image / total 展示用；入口：市场详情「批量购买」弹窗「下一步」 -->
-	<view class="page" :style="{ paddingBottom: (bottomPad + 140) + 'px' }">
-		<page-nav title="" :paper="true" />
+	<view class="backdrop" @click="closeConfirm">
+		<view class="page" :style="{ height: panelHeight + 'px' }" @click.stop="">
+		<view class="grip" />
+		<scroll-view class="body" direction="vertical">
 		<view class="head">
-			<text class="title">批量订单确认</text>
+			<view class="heading"><text class="title">批量订单确认</text><view class="close" @click="closeConfirm"><image class="cross" src="/static/images/market/h04-close.svg" mode="aspectFit" /></view></view>
 			<text class="sub">已为你匹配 {{ items.length }} 件挂单</text>
 		</view>
 
@@ -63,8 +65,10 @@
 			<text class="agree-link" @click.stop="openPolicy('privacy')">《隐私政策》</text>
 		</view>
 
+		</scroll-view>
 		<view class="bottom" :style="{ paddingBottom: bottomPad + 'px' }">
 			<view :class="pricesReady && !updating && !paying && !ordered && !walletLoading ? 'btn' : 'btn btn-disabled'" @click="pay"><text class="btn-text">{{ pricesReady ? `确认支付 · ¥${totalText}` : '等待确认价格' }}</text></view>
+		</view>
 		</view>
 	</view>
 </template>
@@ -78,6 +82,8 @@
 	import { SAFE_BOTTOM, rpx } from '@/utils/device.uts'
 
 	const bottomPad = SAFE_BOTTOM + rpx(20)
+	const panelHeight = Math.min(rpx(1432), uni.getWindowInfo().windowHeight - uni.getWindowInfo().statusBarHeight)
+	let isDialog = false
 	let collectionId = ''
 	const name = ref('')
 	const image = ref('')
@@ -128,6 +134,13 @@
 	// 已下单（支付成功或已生成订单）后离开不再取消预锁
 	const ordered = ref(false)
 	const paying = ref(false)
+
+	// 关闭确认页时，卸载钩子会释放尚未成交的预锁单。
+	function closeConfirm() {
+		if (paying.value || updating.value) return
+		if (isDialog) uni.closeDialogPage({})
+		else uni.navigateBack({})
+	}
 
 	// 只用已锁定挂单返回的有效报价。缺价时不显示合计，也不提交。
 	const prices = computed((): number[] => items.value.map((it: PreLockItem): number => Number(it.price)))
@@ -193,7 +206,8 @@
 			uni.hideLoading()
 			paying.value = false
 			ordered.value = true
-			followMarketPurchase(data, true)
+			if (isDialog) uni.closeDialogPage({ success: (_) => { followMarketPurchase(data, true, false) } })
+			else followMarketPurchase(data, true)
 		}).catch((e) => {
 			uni.hideLoading()
 			paying.value = false
@@ -204,6 +218,7 @@
 
 	// 参数：id 藏品 ID；name / image 展示用
 	onLoad((options: OnLoadOptions) => {
+		isDialog = options['dialog'] == '1'
 		collectionId = options['id'] ?? ''
 		name.value = decodeURIComponent(options['name'] ?? '')
 		image.value = decodeURIComponent(options['image'] ?? '')
@@ -220,7 +235,13 @@
 
 <style lang="scss">
 	/* 尺寸按 Figma H09 标注换算（1px = 2rpx）：#FAFAF9 底、左右 16px、模块间距 10px；卡片白底、内边距 14px、圆角 12px */
-	.page { background-color: $v4-page-bg-warm; }
+	.backdrop { flex: 1; justify-content: flex-end; background-color: $v4-scrim; }
+	.page { background-color: $v4-page-bg-warm; border-top-left-radius: 32rpx; border-top-right-radius: 32rpx; }
+	.grip { align-self: center; width: 64rpx; height: 8rpx; margin: 16rpx 0; border-radius: 4rpx; background-color: $v4-border-strong; }
+	.body { flex: 1; }
+	.heading { flex-direction: row; align-items: center; justify-content: space-between; }
+	.close { width: 44rpx; height: 44rpx; align-items: center; justify-content: center; }
+	.cross { width: 36rpx; height: 36rpx; }
 	.head { padding: 0 32rpx 4rpx; }
 	.title { font-size: 32rpx; line-height: 44rpx; font-weight: 500; color: $v4-text-primary; }
 	.sub { margin-top: 4rpx; font-size: 24rpx; line-height: 34rpx; color: $v4-text-3; }
@@ -266,7 +287,7 @@
 	.check-icon { width: 32rpx; height: 32rpx; margin-right: 12rpx; }
 	.agree-text { font-size: 24rpx; line-height: 34rpx; color: $v4-text-2; }
 	.agree-link { font-size: 24rpx; line-height: 34rpx; color: $v4-gold; }
-	.bottom { position: fixed; left: 0; right: 0; bottom: 0; padding: 8rpx 32rpx 0; background-color: $v4-page-bg-warm; }
+	.bottom { padding: 8rpx 32rpx 0; background-color: $v4-page-bg-warm; }
 	.btn { height: 88rpx; border-radius: 999rpx; background-color: $color-limit-dark; align-items: center; justify-content: center; }
 	.btn-disabled { opacity: 0.4; }
 	.btn-text { font-size: 32rpx; line-height: 44rpx; color: $v4-white; font-weight: 500; }
