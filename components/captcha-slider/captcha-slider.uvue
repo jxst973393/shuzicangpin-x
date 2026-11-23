@@ -31,7 +31,11 @@
 	import { errorMessage } from '@/utils/validate.uts'
 
 	const emit = defineEmits<{ (e: 'close'): void, (e: 'verified', proof: string): void }>()
-	const travel = rpx(540) * (310 - 47) / 310
+	// 后端原图为 620 × 310，透明拼图宽 94；页面按 540rpx 等比展示。
+	const sourceWidth = 620
+	const pieceWidth = 94
+	const displayWidth = rpx(540)
+	const travel = displayWidth * (sourceWidth - pieceWidth) / sourceWidth
 	const background = ref('')
 	const piece = ref('')
 	const offset = ref(0)
@@ -60,7 +64,7 @@
 		offset.value = Math.max(0, Math.min(travel, touch.clientX - startX))
 	}
 
-	// 松手后将位置折算到协议的 310 点画布，丢弃已关闭或换图的旧回调。
+	// 松手后将位置折算到原图的 620 像素宽度，丢弃已关闭或换图的旧回调。
 	async function finishDrag(event: UniTouchEvent): Promise<void> {
 		if (fingerId == -1 || !event.changedTouches.some((item: UniTouch): boolean => item.identifier == fingerId)) return
 		moveDrag(event)
@@ -71,7 +75,7 @@
 		checking = true
 		hint.value = '正在验证…'
 		try {
-			const proof = await checkCaptcha(current, Math.round(offset.value * 310 / rpx(540)))
+			const proof = await checkCaptcha(current, Math.round(offset.value * sourceWidth / displayWidth))
 			if (id == generation) emit('verified', proof)
 		} catch (e) {
 			if (id == generation) {
