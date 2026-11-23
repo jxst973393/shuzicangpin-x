@@ -1,5 +1,5 @@
 <template>
-	<!-- 商品卡（design/v2 M02 花藏推荐）：方图（左上角销售状态角标）+ 名称 + 类型标签 / 价格 + 作者行 -->
+	<!-- 商品卡（design/figma/v4 商城-02 花藏推荐）：方图（左上角销售状态角标）+ 名称 + 类型标签 / 价格 + 作者行 -->
 	<view class="card" @click="emit('select', item)">
 		<image class="cover" :src="item.cover" mode="aspectFill" />
 		<view v-if="badgeText != ''" class="badge"><text class="badge-text">{{ badgeText }}</text></view>
@@ -27,8 +27,8 @@
 	const props = defineProps<{ item: Goods }>()
 	const emit = defineEmits<{ (e: 'select', item: Goods): void }>()
 
-	// 图片左上角销售状态：后端给了状态文字（如「10-06 20:00 开售」）显示「即将发售」，否则显示「正在热卖」
-	const badgeText = computed((): string => props.item.statusText != '' ? '即将发售' : '正在热卖')
+	// 图片左上角销售状态：优先使用商品的发售状态文案
+	const badgeText = computed((): string => props.item.statusText != '' ? props.item.statusText : '正在热卖')
 
 	// 商品类型标签文字：physical 实物产品 | digital 数字凭证 | heirloom 传家宝；其他值原样显示（如首发角标「优先购」）
 	const typeText = computed((): string => {
@@ -39,9 +39,9 @@
 		return t
 	})
 
-	// 类型标签样式：即将发售用青绿态，实体用浅暖金描边态，其余中性描边态
+	// 类型标签样式：传家宝用青绿态，实体用浅暖金描边态，其余中性描边态
 	const typeClass = computed((): string => {
-		if (props.item.statusText != '') return 'type type-teal'
+		if (props.item.type == 'heirloom') return 'type type-teal'
 		if (props.item.type == 'physical') return 'type type-gold'
 		return 'type'
 	})
@@ -53,12 +53,12 @@
 	.badge { position: absolute; left: 16rpx; top: 16rpx; height: 40rpx; padding: 0 16rpx; border-radius: 999rpx; background-color: $v4-cover-badge; justify-content: center; }
 	.badge-text { font-size: 20rpx; color: $v4-white; white-space: nowrap; }
 	.body { padding: 16rpx 18rpx 20rpx; }
-	.name { font-size: 28rpx; font-weight: 500; color: $v4-text-primary; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.name { font-size: 28rpx; font-weight: 400; color: $v4-text-primary; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 	.row { flex-direction: row; align-items: center; justify-content: space-between; margin-top: 12rpx; }
 	.type { padding: 2rpx 10rpx; border-radius: 8rpx; border: 1rpx solid $v4-divider-light; font-size: 20rpx; color: $v4-text-2; background-color: $v4-tag-muted-bg; white-space: nowrap; }
 	.type-gold { border-color: $v4-cream-border; color: $v4-gold-deep; background-color: $v4-gold-soft; }
 	.type-teal { border-color: $v4-teal-bg; color: $v4-teal-text; background-color: $v4-teal-bg; }
-	.author { flex-direction: row; align-items: center; margin-top: 16rpx; }
+	.author { flex-direction: row; align-items: center; margin-top: 16rpx; border-top: 1rpx solid $v4-divider-light; padding-top: 16rpx; }
 	.avatar { width: 36rpx; height: 36rpx; border-radius: 18rpx; background-color: $v4-img-bg; }
 	.author-name { margin-left: 10rpx; max-width: 170rpx; font-size: 24rpx; color: $v4-text-2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 	.author-v { width: 26rpx; height: 26rpx; margin-left: 8rpx; }

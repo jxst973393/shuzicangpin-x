@@ -11,29 +11,28 @@ import { MOCK_MALL } from '@/config/env.uts'
 import { delay, paginate } from '@/mock/common.uts'
 import { mockMallHome, mockAllGoods } from '@/mock/mall.uts'
 import { getLaunchList, getCarousels } from '@/api/collection.uts'
-import { formatMonthDayTime } from '@/utils/time.uts'
 import { demoEnabled } from '@/utils/demo.uts'
 
-// 首发藏品 → 商城商品卡（首发列表没有作者字段，作者留空，卡片不显示作者行）
+// 首发藏品 → 商城商品卡（有作者数据时显示作者行）
 function launchToGoods(it: LaunchItem): Goods {
 	const now = Date.now()
 	return {
 		id: it.id,
-		statusText: it.buyTime > now ? `${formatMonthDayTime(it.buyTime)} 开售` : '',
+		statusText: it.saleStatusText != '' ? it.saleStatusText : (it.buyTime > now ? '即将发售' : '正在热卖'),
 		name: it.name,
 		cover: it.cover,
 		type: it.tag,
 		limitTotal: it.totalSupply,
 		price: it.price,
-		priceType: 'cash',
+		priceType: it.priceType,
 		isNew: it.buyTime > now,
-		author: { id: '', name: '', avatar: '', verified: false, followed: false } as Author
+		author: it.author
 	} as Goods
 }
 
 // 轮播 → 商城 Banner
 function carouselToBanner(c: CarouselItem): Banner {
-	return { id: parseInt(c.id), image: c.image, title: c.title, subtitle: '', link: c.link } as Banner
+	return { id: parseInt(c.id), image: c.image, title: c.title, subtitle: c.description, link: c.link } as Banner
 }
 
 /**

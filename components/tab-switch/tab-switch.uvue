@@ -1,7 +1,7 @@
 <template>
 	<!-- 文字 Tab（design/v2）：选中深色加粗 + 深色短下划线。center 为居中均分样式（我的页） -->
 	<view :class="center ? 'tabs tabs-center' : 'tabs'">
-		<view v-for="t in tabs" :key="t.value" :class="center ? 'tab tab-center' : 'tab'" @click="select(t)">
+		<view v-for="t in tabs" :key="t.value" :class="center ? 'tab tab-center' : (mallSpacing ? 'tab tab-mall' : 'tab')" @click="select(t)">
 			<text :class="textClass(t)">{{ t.label }}</text>
 			<view v-if="modelValue == t.value" :class="goldIndicator ? 'line line-gold' : 'line'" />
 		</view>
@@ -11,7 +11,7 @@
 <script setup lang="uts">
 	import { TabOption } from '@/types/index.uts'
 
-	const props = withDefaults(defineProps<{ tabs: TabOption[], modelValue: string, center?: boolean, goldIndicator?: boolean }>(), { center: false, goldIndicator: false })
+	const props = withDefaults(defineProps<{ tabs: TabOption[], modelValue: string, center?: boolean, mallSpacing?: boolean, goldIndicator?: boolean }>(), { center: false, mallSpacing: false, goldIndicator: false })
 	const emit = defineEmits<{
 		(e: 'update:modelValue', v: string): void
 		(e: 'change', v: string): void
@@ -37,6 +37,7 @@
 	.tabs { flex-direction: row; align-items: flex-end; height: 68rpx; }
 	.tabs-center { justify-content: center; }
 	.tab { margin-right: 48rpx; height: 68rpx; justify-content: center; align-items: center; }
+	.tab-mall { width: 112rpx; margin-right: 24rpx; }
 	.tab-center { flex: 1; margin-right: 0; }
 	.text { white-space: nowrap; font-size: 28rpx; color: $v4-text-3; }
 	.text-active { font-size: 30rpx; color: $v4-text-primary; font-weight: 700; }

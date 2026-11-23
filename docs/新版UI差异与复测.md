@@ -310,7 +310,7 @@
 | X_AFTERSALE_VALIDATION｜申请校验 | [apply](../pages/aftersale/apply.uvue) | 待同状态截图复核 |
 | X_AFTERSALE_IMAGE｜选择凭证图 | [apply](../pages/aftersale/apply.uvue) | 待同状态截图复核 |
 | X_PAY_PERSONAL｜确认原笔订单支付 | [pay-password](../components/pay-password/pay-password.uvue) | 待同状态截图复核 |
-| M02｜商城 | [index](../pages/mall/index.uvue) | 11 |
+| M02｜商城 | [index](../pages/mall/index.uvue) | [商城-02 首屏及推荐列表](UI核对/v4-商城-02.jpg) |
 | M05｜文脉专区 | [index](../pages/wenmai/index.uvue) | [商城-05 首屏与页尾复拍](UI核对/v4-商城-05.jpg) |
 | M04｜数字藏品详情 | [detail](../pages/collection/detail.uvue) | 已对照优先购不可买状态，见上方截图 |
 | M03｜实物藏品详情 | [detail](../pages/goods/detail.uvue) | [商城-03 首屏、中段及页尾](UI核对/v4-商城-03.jpg) |
@@ -555,3 +555,7 @@
 ### 商城-03 实物商品详情
 
 [原稿、修改前首屏和修改后滚动截图](UI核对/v4-商城-03.jpg)均按 375 点宽比对。实物详情现在使用商品销售阶段展示本期配额、提前购买时间及倒计时。商品参数使用实际库存，期配额取独立字段。复测覆盖配送地址、创作者标识、藏品故事、链上信息和购买栏。仅有关联藏品 ID、模型地址时分别提供收藏、3D 入口。滚动截图使用本地测试商品和地址。正式接口的分期字段及模型仍待确认。
+
+### 商城-02 商城首页
+
+同一台 375 点宽 iOS 模拟器上，修改前轮播只显示指示点，修改后图片、标题、副标题均可见。按原图核对了双专区缩略图、精选卡片间距、推荐分类和两列列表。长设计图中的底部导航在实际设备上固定于可视窗口。对照图从左到右为 v4 原稿、修改前、修改后、修改后列表底部。商品、轮播及创作者资料由本地样例接口提供。

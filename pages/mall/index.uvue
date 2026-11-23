@@ -10,8 +10,8 @@
 			<!-- 轮播：数据单独存放，加载完成后才创建 swiper（uvue 的 swiper 不响应创建后的条目变化）；后端无数据时不显示 -->
 			<view v-if="bannersReady && banners.length > 0" class="banner">
 				<swiper :key="bannerKey" class="banner-swiper" :circular="true" :autoplay="true" :interval="4000" @change="onBannerChange">
-					<swiper-item v-for="b in banners" :key="b.id">
-						<view class="banner-item" @click="onBanner(b)">
+					<swiper-item v-for="b in banners" :key="b.id" class="banner-item">
+						<view class="banner-item" @click="openLink(b.link, b.title)">
 							<image class="banner-img" :src="b.image" mode="aspectFill" />
 							<view v-if="b.title != ''" class="banner-text">
 								<view class="banner-pill"><text class="banner-pill-text">特展限时上线</text></view>
@@ -92,7 +92,7 @@
 				</view>
 			</view>
 			<view ref="tabsRef" class="tabs">
-				<tab-switch v-model="category" :tabs="categories" @change="onCategoryChange" />
+				<tab-switch :mall-spacing="true" v-model="category" :tabs="categories" @change="onCategoryChange" />
 			</view>
 
 			<!-- 两列商品卡 -->
@@ -109,7 +109,7 @@
 
 		<!-- 吸顶分类副本 -->
 		<view v-if="tabsFixed" class="tabs tabs-fixed" :style="{ top: navHeight + 'px', right: sideSpace + 'px' }">
-			<tab-switch v-model="category" :tabs="categories" @change="onCategoryChange" />
+			<tab-switch :mall-spacing="true" v-model="category" :tabs="categories" @change="onCategoryChange" />
 		</view>
 
 		<!-- 顶部导航：侧边栏 + 「花藏」标题 + 购物车 + 搜索 -->
@@ -133,6 +133,7 @@
 <script setup lang="uts">
 	import { handleDrawerSelect, openMessages } from '@/utils/drawer.uts'
 	import { MallHome, Goods, PageResult, TabOption, Banner, WenmaiZoneItem, ArtZoneItem } from '@/types/index.uts'
+	import { openLink } from '@/utils/link.uts'
 	import { openShop } from '@/utils/shop.uts'
 	import { errorMessage } from '@/utils/validate.uts'
 	import { baseMall, loadMallBanners, loadMallFeatured, loadMallWenmai, loadMallArt, loadCartCount, getGoodsList } from '@/api/mall.uts'
@@ -145,7 +146,7 @@
 	const mockContent = MOCK_MALL || demoEnabled()
 	// 顶部上边距、导航高度：随 iPhone Duo 展开 / 合上变化（普通手机按状态栏高度）
 	const statusBarHeight = computed((): number => duoState.top)
-	const navHeight = computed((): number => duoState.top + rpx(108))
+	const navHeight = computed((): number => duoState.top + rpx(98))
 	// 底部导航占位（px）：普通手机为底部导航高度；iPhone Duo 导航在右侧，只留安全区
 	const tabbarSpace = computed((): number => tabbarSpaceOf())
 	// iPhone Duo 右侧竖列宽度（px），普通手机为 0：页面内容和吸顶元素右侧让出这一列
@@ -367,7 +368,7 @@
 
 	/* 导航 */
 	.nav { position: fixed; top: 0; left: 0; right: 0; z-index: 90; background-color: $v4-page-bg-warm; }
-	.nav-bar { height: 108rpx; flex-direction: row; align-items: center; padding: 0 32rpx; }
+	.nav-bar { height: 98rpx; flex-direction: row; align-items: center; padding: 0 32rpx; }
 	.nav-title { flex: 1; white-space: nowrap; font-size: 40rpx; font-weight: 600; color: $v4-text-primary; }
 	.nav-btn { width: 44rpx; height: 44rpx; margin-right: 32rpx; overflow: visible; }
 	.icon-cart { width: 44rpx; height: 44rpx; }
@@ -379,7 +380,7 @@
 	.banner { margin: 0 32rpx; height: 296rpx; border-radius: 32rpx; overflow: hidden; }
 	.banner-swiper { width: 686rpx; height: 296rpx; }
 	.banner-item { width: 686rpx; height: 296rpx; }
-	.banner-img { position: absolute; left: 0; top: 0; width: 686rpx; height: 296rpx; }
+	.banner-img { width: 686rpx; height: 296rpx; }
 	.banner-text { position: absolute; left: 40rpx; top: 52rpx; width: 440rpx; }
 	.banner-pill { align-self: flex-start; margin-bottom: 12rpx; padding: 4rpx 18rpx; border-radius: $radius-pill; background-color: $v4-tile-cta-bg; border: 1rpx solid $v4-gold-bright; }
 	.banner-pill-text { font-size: 20rpx; color: $v4-gold-bright; font-weight: 500; }
@@ -392,34 +393,34 @@
 	/* 专区 */
 	.fill { flex: 1; }
 	.zones { flex-direction: row; justify-content: space-between; padding: 32rpx 32rpx 0; }
-	.zone { width: 332rpx; padding: 24rpx; border-radius: 24rpx; background-color: $v4-white; box-shadow: $v4-card-shadow; }
+	.zone { width: 332rpx; padding: 28rpx 24rpx; border-radius: 24rpx; background-color: $v4-white; box-shadow: $v4-card-shadow; }
 	.zone-head { flex-direction: row; align-items: center; }
 	.zone-title { font-size: 28rpx; font-weight: 600; color: $v4-text-primary; white-space: nowrap; }
 	.zone-sub { margin-left: 12rpx; font-size: 22rpx; color: $v4-text-3; white-space: nowrap; }
 	.zone-state { margin-top: 24rpx; font-size: 22rpx; color: $v4-text-3; line-height: 32rpx; }
 	.zone-arrow { width: 24rpx; height: 24rpx; flex-shrink: 0; }
-	.zone-thumbs { flex-direction: row; justify-content: space-between; margin-top: 20rpx; }
+	.zone-thumbs { flex-direction: row; justify-content: space-between; margin-top: 24rpx; }
 	.thumb { width: 134rpx; }
 	.thumb-img { width: 134rpx; height: 132rpx; border-radius: 16rpx; background-color: $v4-img-bg; }
 	.thumb-name { margin-top: 8rpx; font-size: 22rpx; color: $v4-text-2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 	/* 分区标题 */
-	.section-head { flex-direction: row; align-items: center; padding: 32rpx 32rpx 24rpx; }
+	.section-head { flex-direction: row; align-items: center; padding: 32rpx 32rpx 28rpx; }
 	.section-title { flex: 1; font-size: 32rpx; font-weight: 600; color: $v4-text-primary; }
-	.section-head-recommend { padding: 20rpx 32rpx 12rpx; }
-	.recommend-title { color: #1A1A1A; }
+	.section-head-recommend { padding: 36rpx 32rpx 24rpx; }
+	.recommend-title { font-size: 28rpx; color: #1A1A1A; }
 	.section-title-sm { font-size: 28rpx; }
 	.section-action { flex-direction: row; align-items: center; }
 	.section-more { font-size: 24rpx; color: $v4-text-3; }
 	.section-arrow { width: 24rpx; height: 24rpx; }
 
 	/* 花藏精选 */
-	.featured { width: 100%; height: 416rpx; }
-	.featured-track { flex-direction: row; padding: 4rpx 32rpx 16rpx; }
+	.featured { margin: 0 32rpx; height: 416rpx; }
+	.featured-track { flex-direction: row; padding: 4rpx 0 16rpx; }
 	.featured-card { width: 296rpx; margin-right: 20rpx; border-radius: 24rpx; background-color: $v4-white; overflow: hidden; box-shadow: $v4-card-shadow; }
 	.featured-img { width: 296rpx; height: 264rpx; background-color: $v4-img-bg; }
 	.featured-body { padding: 16rpx 20rpx 20rpx; }
-	.featured-name { font-size: 28rpx; font-weight: 600; color: $v4-text-primary; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.featured-name { font-size: 24rpx; line-height: 34rpx; font-weight: 600; color: $v4-text-primary; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 	.featured-row { flex-direction: row; align-items: center; justify-content: space-between; margin-top: 12rpx; }
 	.type-tag { max-width: 142rpx; padding: 2rpx 10rpx; border-radius: 8rpx; border: 1rpx solid $v4-divider-light; font-size: 20rpx; color: $v4-text-2; background-color: $v4-tag-muted-bg; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 	.type-tag-gold { border-color: $v4-cream-border; color: $v4-gold-deep; background-color: $v4-gold-soft; }

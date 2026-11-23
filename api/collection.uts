@@ -7,7 +7,7 @@
  *  - 收藏藏品  POST /api/collection/favorite { collectionId }（后端待补，MOCK_PENDING 切换）→ { favorited }
  *  - 我的藏品：编号列表 getCollectionByGroupPage、编号详情 getCollectionItemInfo、转赠 transferCollection、开启 openCollection（见文件后半部分）
  */
-import { LaunchItem, LaunchDetail, SalePhase, CarouselItem, OwnedItem, OwnedItemDetail, PageResult } from '@/types/index.uts'
+import { Author, LaunchItem, LaunchDetail, SalePhase, CarouselItem, OwnedItem, OwnedItemDetail, PageResult } from '@/types/index.uts'
 import { MOCK_MALL, MOCK_PENDING } from '@/config/env.uts'
 import { get, post } from '@/utils/request.uts'
 import { asObj, jStr, jNum, jStrAny, jNumAny, jBoolAny, jArr, rawPage, parseImages } from '@/utils/json.uts'
@@ -26,6 +26,12 @@ export const BTN_NO_PRIORITY = 5
 function toItem(item: any): LaunchItem {
 	const o = asObj(item)
 	return {
+		author: {
+			id: jStr(o, 'creatorId'), name: jStr(o, 'creatorName'), avatar: jStr(o, 'creatorAvatar'),
+			verified: jBoolAny(o, ['creatorVerified', 'creatorAuth']) || jNumAny(o, ['creatorAuthState']) == 1, followed: false
+		} as Author,
+		priceType: jStr(o, 'priceType', 'cash'),
+		saleStatusText: jStrAny(o, ['saleStatusText', 'stateName']),
 		id: jStr(o, 'id'),
 		name: jStr(o, 'name'),
 		cover: jStrAny(o, ['coverUrl', 'collectionCoverUrl', 'collectionImage', 'image']),
@@ -96,7 +102,7 @@ function mockList(): LaunchItem[] {
 	const now = Date.now()
 	const list: LaunchItem[] = []
 	for (let i = 0; i < 8; i++) {
-		list.push({ id: `${i + 1}`, name: '西汉九鼎-青铜器', cover: i % 2 == 0 ? '/static/images/mall/goods-bronze-cup.png' : '/static/images/mall/goods-niuzun.png', totalSupply: 20034, price: '188.00', tag: i % 3 == 0 ? '优先购' : '', buyTime: now + (i - 2) * 3600 * 1000 } as LaunchItem)
+		list.push({ saleStatusText: '', author: { id: '', name: '', avatar: '', verified: false, followed: false } as Author, priceType: 'cash', id: `${i + 1}`, name: '西汉九鼎-青铜器', cover: i % 2 == 0 ? '/static/images/mall/goods-bronze-cup.png' : '/static/images/mall/goods-niuzun.png', totalSupply: 20034, price: '188.00', tag: i % 3 == 0 ? '优先购' : '', buyTime: now + (i - 2) * 3600 * 1000 } as LaunchItem)
 	}
 	return list
 }
