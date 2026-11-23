@@ -239,7 +239,7 @@
 			load(true)
 			// 寄售已发布（v4 藏品集市与市场-24）
 			const n = it.itemName != '' ? it.itemName : props.name
-			const q = 'kind=consign&name=' + encodeURIComponent(n) + '&image=' + encodeURIComponent(props.image) + '&serial=' + encodeURIComponent(it.displaySerial) + '&amount=' + encodeURIComponent('¥' + consignPrice.value) + '&delivery=' + encodeURIComponent('数字寄存') + '&state=' + encodeURIComponent('寄售中') + '&desc=' + encodeURIComponent('藏品已锁定，在售期间不可转赠或提货')
+			const q = 'kind=consign&name=' + encodeURIComponent(n) + '&image=' + encodeURIComponent(props.image) + '&serial=' + encodeURIComponent(it.displaySerial) + '&amount=' + encodeURIComponent('¥' + parseFloat(consignPrice.value).toFixed(2)) + '&delivery=' + encodeURIComponent('数字寄存') + '&state=' + encodeURIComponent('寄售中') + '&desc=' + encodeURIComponent('藏品已锁定，在售期间不可转赠或提货')
 			uni.navigateTo({ url: `/pages/order/result?${q}` })
 		}).catch((e) => {
 			uni.hideLoading()

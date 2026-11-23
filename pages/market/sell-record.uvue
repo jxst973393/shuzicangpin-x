@@ -4,8 +4,9 @@
 	     底部 返回求购列表 / 我的记录
 	     参数（encodeURIComponent）：name、image、serial、amount、qty、account、time、state
 	     入口：出售成功页（kind=sell）「我的记录」 -->
-	<view class="page">
-		<page-nav title="求购出售处理记录" :warm="true" />
+	<view class="page" :style="{ minHeight: pageHeight + 'px', paddingBottom: (bottomPad + rpx(136)) + 'px' }">
+		<view class="glow" />
+		<page-nav title="求购出售处理记录" :transparent="true" />
 
 		<view class="head">
 			<view class="head-line">
@@ -33,13 +34,13 @@
 			<view v-if="account != ''" class="row"><text class="label">收款账户</text><text class="value">{{ account }}</text></view>
 		</view>
 
-		<view class="card">
+		<view class="card status-card">
 			<text class="card-title">处理进度</text>
-			<view v-if="time != ''" class="row"><text class="label">提交出售</text><text class="value">{{ time }}</text></view>
+			<view class="row"><text class="label">提交出售</text><text class="value">{{ time == '' ? '—' : time }}</text></view>
 			<view class="row"><text class="label">当前状态</text><text class="value value-gold">{{ state }}</text></view>
 		</view>
 
-		<view class="fill" />
+
 		<view class="btns" :style="{ paddingBottom: bottomPad + 'px' }">
 			<view class="btn btn-light" @click="back"><text class="btn-text btn-text-dark">返回求购列表</text></view>
 			<view class="btn btn-dark" @click="toMine"><text class="btn-text">我的记录</text></view>
@@ -50,7 +51,10 @@
 <script setup lang="uts">
 	import { SAFE_BOTTOM, rpx } from '@/utils/device.uts'
 
-	const bottomPad = SAFE_BOTTOM + rpx(16)
+	const bottomPad = SAFE_BOTTOM
+	const pageHeight = ref(uni.getWindowInfo().windowHeight)
+	// 窗口变化时保持底色铺满。
+	onResize(() => { pageHeight.value = uni.getWindowInfo().windowHeight })
 	const name = ref('')
 	const image = ref('')
 	const serial = ref('')
@@ -85,14 +89,14 @@
 <style lang="scss">
 	/* 尺寸按 Figma X_ORDER_WANTED_SELL 换算（1px = 2rpx）：暖米底 #FAFAF9，卡片白底圆角 12px，内边距 16px，行高 58rpx */
 	.page { background-color: $v4-page-bg-warm; }
-	.fill { flex: 1; }
-	.head { padding: 32rpx 40rpx 24rpx; }
+	.glow { position: absolute; top: 0; left: 0; right: 0; height: 600rpx; background-image: linear-gradient(to bottom, $v4-glow-warm, $v4-page-bg-warm); }
+	.head { padding: 24rpx 40rpx 16rpx; }
 	.head-line { flex-direction: row; align-items: center; }
 	.title { font-size: 40rpx; line-height: 56rpx; font-weight: 500; color: $v4-text-primary; }
 	.tag { margin-left: 16rpx; padding: 4rpx 16rpx; border-radius: 8rpx; border: 1.5rpx solid $v4-gold; font-size: 22rpx; line-height: 32rpx; color: $v4-gold; }
-	.desc { margin-top: 12rpx; font-size: 24rpx; line-height: 36rpx; color: $v4-text-2; }
-	.card { margin: 24rpx 32rpx 0; padding: 28rpx 32rpx; border-radius: 24rpx; background-color: $v4-white; }
-	.goods { flex-direction: row; align-items: center; }
+	.desc { margin-top: 8rpx; font-size: 24rpx; line-height: 34rpx; color: $v4-text-2; }
+	.card { margin: 24rpx 32rpx 0; padding: 24rpx 32rpx; border-radius: 12px; box-shadow: 0 1px 2px rgba(0,0,0,0.04); background-color: $v4-white; }
+	.goods { padding: 32rpx; flex-direction: row; align-items: center; }
 	.goods-img { width: 112rpx; height: 112rpx; border-radius: 16rpx; background-color: $v4-img-bg; }
 	.goods-info { flex: 1; }
 	.goods-info-padded { margin-left: 24rpx; }
@@ -101,14 +105,15 @@
 	.serial { align-self: flex-start; margin-top: 8rpx; height: 36rpx; flex-direction: row; align-items: center; padding: 0 12rpx; border-radius: 999rpx; border: 1.5rpx solid $v4-chain-border; background-image: linear-gradient(to right, $v4-chain-start, $v4-chain-end); }
 	.serial-icon { width: 24rpx; height: 24rpx; margin-right: 4rpx; }
 	.serial-text { font-size: 22rpx; line-height: 32rpx; font-weight: 500; color: $v4-gold-deep; white-space: nowrap; }
+	.status-card { padding-top: 32rpx; }
 	.card-title { font-size: 32rpx; line-height: 44rpx; font-weight: 500; color: $v4-text-primary; margin-bottom: 8rpx; }
-	.row { flex-direction: row; align-items: center; justify-content: space-between; height: 60rpx; }
+	.row { flex-direction: row; align-items: center; justify-content: space-between; height: 56rpx; }
 	.label { font-size: 24rpx; line-height: 34rpx; color: $v4-text-2; }
 	.value { font-size: 24rpx; line-height: 34rpx; color: $v4-text-primary; }
 	.value-strong { font-size: 32rpx; line-height: 44rpx; font-weight: 600; }
 	.value-gold { color: $v4-gold; }
 	/* 底部按钮：白底分隔线，高 44px，间距 12px */
-	.btns { flex-direction: row; padding: 20rpx 32rpx 0; background-color: $v4-white; border-top: 1rpx solid $v4-border-strong; }
+	.btns { position: fixed; bottom: 0; left: 0; right: 0; flex-direction: row; padding: 20rpx 32rpx 0; background-color: $v4-white; border-top: 1rpx solid $v4-border-strong; }
 	.btn { flex: 1; height: 88rpx; border-radius: 999rpx; align-items: center; justify-content: center; }
 	.btn-light { margin-right: 24rpx; background-color: $v4-white; border: 2rpx solid $v4-border-strong; }
 	.btn-dark { background-color: $color-limit-dark; }
