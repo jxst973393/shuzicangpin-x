@@ -699,6 +699,7 @@ export type Coupon = {
 	amount: string // 面额
 	threshold: string // 满多少可用
 	expireTime: string
+	usedAt?: string // 用户券实际核销时间
 	couponId: string // 券模板 ID（领券中心领取用）；id 为用户券 ID（下单传 couponId 用）
 	received: boolean // 领券中心：是否已领取
 	discount: string // 下单可用券：按订单金额预估的优惠

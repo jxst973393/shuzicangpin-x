@@ -221,6 +221,7 @@ function toCoupon(item: any): Coupon {
 		amount: jStrAny(o, ['amount', 'faceValue', 'discountAmount', 'reduceAmount', 'value']),
 		threshold: jStrAny(o, ['threshold', 'minAmount', 'fullAmount', 'useThreshold'], '0'),
 		expireTime: jStrAny(o, ['expireTime', 'endTime', 'validEndTime']),
+		usedAt: jStrAny(o, ['useTime', 'usedTime', 'usedAt']),
 		couponId: jStrAny(o, ['couponId', 'id']),
 		received: couponReceivedUp(o),
 		discount: jStrAny(o, ['discount', 'discountAmount', 'estimateDiscount', 'preferentialAmount'])

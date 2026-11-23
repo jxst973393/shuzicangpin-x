@@ -169,6 +169,16 @@
 
 [我的-14 原稿、修改前与修改后](UI核对/v4-我的-14.jpg)。新增「订阅藏品上新」与作者上新说明，设置页返回前台时读取系统通知授权状态。按稿调整三行高度、卡片圆角、分割线与底部提示。截图使用模拟授权状态和本地订阅回执（发售日历开、活动开、藏品关）；旧回执缺藏品字段时显示「暂不可用」。实际系统权限和推送送达仍待真机联调。
 
+### 优惠券的三个状态
+
+| 我的 → 卡券 | 375 点 iOS 模拟器对照 |
+|---|---|
+| [我的-06 可使用](UI核对/v4-我的-06.jpg) | 两张券分别展示数字券、实体券标签，有效期只显示到日期，券面右侧保留去使用按钮。 |
+| [我的-10 已使用](UI核对/v4-我的-10.jpg) | 日期取用户券的核销时间。回执无核销日期时省略日期行。 |
+| [我的-11 已过期](UI核对/v4-我的-11.jpg) | 四张灰色券面保留原有效期。底部说明从当前券面额和门槛生成，多种面额时显示通用说明。 |
+
+三个状态使用本地样例 2 / 1 / 4 张，商品封面使用项目现有样例。实际封面、数量和核销日期以服务端回执为准。
+
 历史代码基线为 main 的 ca6f734，默认 dev。核对 13 个导出包的同名最新稿，排除两张备选首页及一张透明素材。每张设计稿的原文件已与上轮提取件按 SHA-256 比对。
 
 ## 历史对照记录
@@ -339,9 +349,9 @@
 | C05｜话题选择 | [topic-sheet](../components/topic-sheet/topic-sheet.uvue) | 待同状态截图复核 |
 | X_PUBLISH_LEAVE_CONFIRM｜保留当前发布 | [publish](../pages/community/publish.uvue) | 待同状态截图复核 |
 | P06｜我的钱包 | [index](../pages/wallet/index.uvue) | 13 |
-| U03｜优惠券 · 可使用 | [index](../pages/coupon/index.uvue) | 待同状态截图复核 |
-| U03｜优惠券 · 已使用 | [index](../pages/coupon/index.uvue) | 待同状态截图复核 |
-| U03｜优惠券 · 已过期 | [index](../pages/coupon/index.uvue) | 待同状态截图复核 |
+| U03｜优惠券 · 可使用 | [index](../pages/coupon/index.uvue) | [已复拍](UI核对/v4-我的-06.jpg) |
+| U03｜优惠券 · 已使用 | [index](../pages/coupon/index.uvue) | [已复拍](UI核对/v4-我的-10.jpg) |
+| U03｜优惠券 · 已过期 | [index](../pages/coupon/index.uvue) | [已复拍](UI核对/v4-我的-11.jpg) |
 | P01｜侧边栏 | [side-drawer](../components/side-drawer/side-drawer.uvue) | 待同状态截图复核 |
 | U07｜我的个人主页 | [home](../pages/user/home.uvue) | 待同状态截图复核 |
 | U07｜我的个人主页-1 | [home](../pages/user/home.uvue) | 待同状态截图复核 |

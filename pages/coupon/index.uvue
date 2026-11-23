@@ -1,7 +1,7 @@
 <template>
-	<!-- 优惠券（design/figma/v4 我的-06 / 10 / 11，前版 design/优惠券.png）：分段 Tab，未使用 / 已使用 / 已过期 / 领券中心（领取）；券面 = 商品图 + 类型标签 + 名称 + 有效期，右侧黑色面额块「去使用」
+	<!-- 优惠券（design/figma/v4 我的-06 / 10 / 11，前版 design/优惠券.png）：分段 Tab，未使用 / 已使用 / 已过期；券面 = 商品图 + 类型标签 + 名称 + 有效期，右侧黑色面额块「去使用」
 	     数据来自 api/shop.uts（MOCK_SHOP 切换假数据 / 真实接口）。入口：侧边栏 / 我的「卡券」 -->
-	<view class="page">
+	<view class="page" :style="{ minHeight: windowHeight + 'px' }">
 		<page-nav title="优惠券" :paper="true" />
 		<view class="seg">
 			<view v-for="t in tabs" :key="t.value" :class="tab == t.value ? 'seg-item seg-on' : 'seg-item'" @click="switchTab(t.value)">
@@ -9,14 +9,14 @@
 			</view>
 		</view>
 		<view v-for="c in coupons" :key="c.id" class="coupon">
-			<view :class="tab == 'unused' ? 'left' : 'left left-off'">
-				<image v-if="c.image != ''" class="img" :src="c.image" mode="aspectFill" />
+			<view class="left">
+				<image v-if="c.image != ''" :class="tab == 'unused' ? 'img' : 'img img-off'" :src="c.image" mode="aspectFill" />
 				<view class="info">
 					<view class="name-line">
 						<text v-if="c.kind == 'digital' || c.kind == 'physical'" :class="c.kind == 'physical' ? 'tag tag-gold' : 'tag'">{{ c.kind == 'digital' ? '数字券' : '实体券' }}</text>
-						<text class="name">{{ c.name }}</text>
+						<text :class="tab == 'unused' ? 'name' : 'name name-off'">{{ c.name }}</text>
 					</view>
-					<text v-if="c.expireTime != ''" class="expire">有效期至 {{ c.expireTime }}</text>
+					<text v-if="dateLabel(c) != ''" class="expire">{{ dateLabel(c) }}</text>
 				</view>
 			</view>
 			<view :class="tab == 'unused' ? 'right' : 'right right-off'" @click="use(c)">
@@ -28,7 +28,7 @@
 			<image class="notch notch-bottom" src="/static/images/coupon/u03-notch.svg" mode="aspectFit" />
 		</view>
 		<text v-if="tab == 'unused' && coupons.length > 0" class="note">下单时满足使用门槛即可抵扣，每笔订单限用一张。</text>
-		<text v-if="tab == 'expired' && coupons.length > 0" class="note">以上优惠券均已过期，不可选用或抵扣。</text>
+		<text v-if="tab == 'expired' && coupons.length > 0" class="note">{{ expiredNote }}</text>
 		<list-status v-if="status != 'done'" :status="status" @retry="load" />
 		<text v-else-if="coupons.length == 0" class="coupon-empty">{{ emptyText }}</text>
 	</view>
@@ -38,6 +38,9 @@
 	import { Coupon, TabOption } from '@/types/index.uts'
 	import { getCoupons } from '@/api/shop.uts'
 
+	const windowHeight = ref(uni.getWindowInfo().windowHeight)
+	// 横竖屏切换后券列表背景仍铺满窗口。
+	onResize(() => { windowHeight.value = uni.getWindowInfo().windowHeight })
 	const unusedCount = ref(0)
 	const usedCount = ref(0)
 	const expiredCount = ref(0)
@@ -57,8 +60,30 @@
 	})
 	let requestId = 0
 
+	// 券面金额去掉整元后的 .00。
 	const moneyText = (v: string): string => v.endsWith('.00') ? v.substring(0, v.length - 3) : v
+	// 按回执门槛生成券面说明。
 	const thresholdText = (v: string): string => v == '' || moneyText(v) == '0' ? '无门槛' : `满${moneyText(v)}元可用`
+
+	// 已核销的券展示使用日期，其余状态展示有效期。
+	function dateLabel(c: Coupon): string {
+		const used = tab.value == 'used'
+		const value = used ? (c.usedAt ?? '') : c.expireTime
+		if (value == '') return ''
+		const date = /^\d{4}[-./]\d{2}[-./]\d{2}/.test(value) ? value.substring(0, 10).replace(/[-/]/g, '.') : value
+		return used ? `已于 ${date} 使用` : `有效期至 ${date}`
+	}
+	// 所有过期券面额和门槛一致时，在查阅说明中列出对应数值。
+	const expiredNote = computed((): string => {
+		const prefix = '以上优惠券均已过期，不可选用或抵扣。'
+		const list = coupons.value
+		if (list.length == 0) return prefix
+		const amount = moneyText(list[0].amount)
+		const threshold = moneyText(list[0].threshold)
+		if (amount == '' || threshold == '' || !list.every((c: Coupon): boolean => moneyText(c.amount) == amount && moneyText(c.threshold) == threshold)) return prefix + '券面保留原有效期、面额与使用门槛供查阅。'
+		const limit = threshold == '0' ? '无门槛' : `满 ${threshold} 元门槛`
+		return `${prefix}券面保留原有效期、¥${amount} 面额与${limit}供查阅。`
+	})
 
 	// 更新对应状态的卡券数量
 	function setCount(k: string, n: number) {
@@ -67,10 +92,20 @@
 		else if (k == 'expired') expiredCount.value = n
 	}
 
+	const countRequests = new Map<string, number>()
+	// 每个标签独立更新数量，快速切换也能收到上一页的计数。
+	async function fetchCoupons(k: string): Promise<Coupon[]> {
+		const version = (countRequests.get(k) ?? 0) + 1
+		countRequests.set(k, version)
+		const list = await getCoupons(k)
+		if (countRequests.get(k) == version) setCount(k, list.length)
+		return list
+	}
+
 	// 预加载其余 Tab 数量（失败忽略）
 	async function loadOtherCounts(): Promise<void> {
-		try { usedCount.value = (await getCoupons('used')).length } catch (e) {}
-		try { expiredCount.value = (await getCoupons('expired')).length } catch (e) {}
+		try { await fetchCoupons('used') } catch (e) {}
+		try { await fetchCoupons('expired') } catch (e) {}
 	}
 
 	// 切换 Tab 后重新加载
@@ -87,10 +122,9 @@
 		status.value = 'loading'
 		coupons.value = []
 		try {
-			const list = await getCoupons(selected)
+			const list = await fetchCoupons(selected)
 			if (id != requestId) return
 			coupons.value = list
-			setCount(selected, list.length)
 			status.value = 'done'
 		} catch (e) {
 			if (id == requestId) status.value = 'error'
@@ -115,33 +149,34 @@
 <style lang="scss">
 	.page { background-color: $v4-page-bg-warm; padding-bottom: 40rpx; }
 	.coupon-empty { padding: 108rpx 32rpx; text-align: center; font-size: 24rpx; color: $v2-text-2; }
-	.seg { flex-direction: row; margin: 8rpx 32rpx 0; padding: 6rpx; border-radius: $radius-pill; background-color: $v4-surface-muted; }
+	.seg { flex-direction: row; margin: 16rpx 32rpx 0; padding: 6rpx; border-radius: $radius-pill; background-color: #F5F5F4; }
 	.seg-item { flex: 1; height: 60rpx; border-radius: $radius-pill; align-items: center; justify-content: center; }
 	.seg-on { background-color: $v2-card; }
 	.seg-text { font-size: 24rpx; color: $v2-text-2; }
 	.seg-text-on { color: $v3-navy; font-weight: 500; }
-	.coupon { position: relative; flex-direction: row; height: 192rpx; margin: 24rpx 32rpx 0; border-radius: 24rpx; overflow: hidden; background-color: $v2-card; }
+	.coupon { position: relative; flex-direction: row; height: 192rpx; margin: 24rpx 32rpx 0; border-radius: 12px; overflow: hidden; background-color: $v2-card; }
 	.left { flex: 1; flex-direction: row; align-items: center; padding: 0 24rpx; }
-	.left-off { opacity: 0.6; }
-	.img { width: 128rpx; height: 128rpx; margin-right: 24rpx; border-radius: 16rpx; background-color: $v4-home-bg; }
+	.img-off { opacity: 0.6; }
+	.img { width: 128rpx; height: 128rpx; margin-right: 24rpx; border-radius: 8px; background-color: $v4-home-bg; }
 	.info { flex: 1; }
 	.name-line { flex-direction: row; align-items: center; }
-	.tag { margin-right: 12rpx; padding: 0 12rpx; height: 40rpx; line-height: 40rpx; border-radius: 8rpx; background-color: $v4-surface-muted; font-size: 20rpx; color: $v2-text-2; }
-	.tag-gold { background-color: $v3-wallet-bg; color: $v4-serial-text; }
+	.tag { margin-right: 12rpx; padding: 0 12rpx; height: 40rpx; line-height: 40rpx; border-radius: 4px; background-color: #F5F5F4; font-size: 20rpx; color: $v2-text-2; }
+	.tag-gold { background-color: $v4-gold-soft; color: $v4-serial-text; }
 	.name { flex: 1; font-size: 28rpx; font-weight: 500; color: $v3-navy; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-	.expire { margin-top: 12rpx; font-size: 24rpx; color: $v2-text-3; }
-	.right { width: 208rpx; background-color: $v4-ink-dark; align-items: center; justify-content: center; }
-	.right-off { background-color: $v4-text-sub; }
-	.amount-line { flex-direction: row; align-items: flex-end; }
+	.name-off { color: #666666; }
+	.expire { margin-top: 12rpx; font-size: 24rpx; color: $v4-text-3; }
+	.right { width: 208rpx; background-image: linear-gradient(to right, #1E2023, #121316); align-items: center; justify-content: center; }
+	.right-off { background-image: linear-gradient(to right, #838485, #7E7E7F); }
+	.amount-line { transform: scaleX(0.88); flex-direction: row; align-items: flex-end; }
 	.yen { font-size: 24rpx; color: $v4-gold-soft; margin: 0 4rpx 6rpx 0; }
 	.amount { font-size: 48rpx; color: $v4-gold-soft; font-weight: 600; }
 	.threshold { margin-top: 2rpx; font-size: 20rpx; color: $v4-text-muted; }
-	.use { margin-top: 8rpx; height: 56rpx; padding: 0 24rpx; border-radius: $radius-pill; background-color: $v3-wallet-bg; justify-content: center; }
+	.use { margin-top: 8rpx; height: 56rpx; padding: 0 24rpx; border-radius: $radius-pill; background-color: $v4-gold-soft; justify-content: center; }
 	.use-off { height: 36rpx; padding: 0 16rpx; border: 2rpx solid $v4-text-muted; background-color: transparent; }
 	.use-text { font-size: 24rpx; color: $v4-serial-text; }
 	.use-text-off { font-size: 20rpx; color: $v4-border-strong; }
 	.notch { position: absolute; right: 196rpx; width: 24rpx; height: 24rpx; }
 	.notch-top { top: -12rpx; }
 	.notch-bottom { bottom: -12rpx; }
-	.note { margin: 24rpx 32rpx 0; padding: 20rpx 24rpx; border-radius: 16rpx; background-color: $v4-surface-muted; font-size: 24rpx; line-height: 34rpx; color: $v2-text-2; }
+	.note { margin: 24rpx 32rpx 0; padding: 20rpx 24rpx; border-radius: 8px; background-color: #F5F5F4; font-size: 24rpx; line-height: 34rpx; color: $v2-text-2; }
 </style>
