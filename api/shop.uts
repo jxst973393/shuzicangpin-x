@@ -547,13 +547,15 @@ function toShopOrder(x: any): ShopOrder {
 		// 后端以订单号查详情 / 支付 / 取消，id 优先用 orderNo
 		id: jStrAny(o, ['orderNo', 'id', 'orderId']), orderNo: jStr(o, 'orderNo'), kind: jStr(o, 'kind', 'shop'), status: st, statusText: jStr(o, 'statusText', shopStatusText(st)),
 		name: items.length > 1 ? `${name} 等${items.length}件` : name, image: jStrAny(first, ['productCover', 'productImage', 'mainImage', 'image', 'cover'], jStr(o, 'productCover')), spec: jStr(first, 'spec'),
-		price: jStrAny(first, ['price', 'productPrice', 'unitPrice']), quantity: qty, freight: jStrAny(o, ['freight', 'freightAmount'], '0.00'), total: jStrAny(o, ['payAmount', 'totalAmount', 'total']),
+		price: jStrAny(first, ['price', 'productPrice', 'unitPrice']), quantity: qty, freight: jStrAny(o, ['freight', 'freightAmount']), total: jStrAny(o, ['payAmount', 'totalAmount', 'total']),
 		address: addr, receiver: receiver, createTime: jStr(o, 'createTime'), payTime: jStr(o, 'payTime'),
 		shipTime: jStrAny(o, ['shipTime', 'deliveryTime']), doneTime: jStrAny(o, ['doneTime', 'finishTime', 'receiveTime']), payWay: jStr(o, 'payWay'),
 		expireTime: jNumAny(o, ['expireTimestamp'], 0),
 		sellerName: jStrAny(o, ['sellerName', 'shopName', 'merchantName', 'creatorName']),
 		sellerAvatar: jStrAny(o, ['sellerAvatar', 'shopAvatar', 'merchantAvatar', 'creatorAvatar']),
 		displaySerial: jStrAny(first, ['displaySerial', 'serial', 'serialNo'], jStrAny(o, ['displaySerial', 'serial'])),
+		expectedShipTime: jStrAny(o, ['expectedShipTime', 'expectShipTime']),
+		expressCompany: jStrAny(o, ['expressCompany', 'company']), trackingNo: jStrAny(o, ['trackingNo', 'expressNo']),
 		deliveryTime: jStrAny(o, ['estimatedDelivery', 'expectDeliveryTime', 'deliveryTip'])
 	} as ShopOrder
 }

@@ -2,7 +2,7 @@
 	<!-- 物流详情 / 代发货（design/figma/v4 订单与售后-16 物流跟踪样式：快递卡 + 黑点时间线；前版 design/转赠-(1).png）：发货预计 + 收货地址、藏品卡（状态、取消订单 / 联系商家）、
 	     快递公司 + 单号（复制、拨打）、途径点时间线。数据见 api/exchange.uts（MOCK_EXCHANGE 切换）
 	     参数 orderId；入口：兑换实物提交成功 -->
-	<view :class="tracking ? 'page page-tracking' : 'page'">
+	<view :class="tracking ? 'page page-tracking' : 'page'" :style="{ minHeight: pageHeight + 'px' }">
 		<view v-if="tracking" class="tracking-head" :style="{ paddingTop: statusBarHeight + 'px' }">
 			<view class="grip" />
 			<view class="tracking-head-row">
@@ -91,7 +91,7 @@
 </template>
 
 <script setup lang="uts">
-	import { LogisticsInfo } from '@/types/index.uts'
+	import { LogisticsInfo, LogisticsTrace } from '@/types/index.uts'
 	import { getLogistics, cancelExchange } from '@/api/exchange.uts'
 	import { openService } from '@/utils/drawer.uts'
 	import { errorMessage } from '@/utils/validate.uts'
@@ -101,6 +101,9 @@
 	const orderNo = ref('')
 	const tracking = ref(false)
 	const statusBarHeight = statusBarTop()
+	// 短轨迹或空状态时也保持全屏背景。
+	const pageHeight = ref(uni.getWindowInfo().windowHeight)
+	onResize((_) => { pageHeight.value = uni.getWindowInfo().windowHeight })
 	const back = () => { uni.navigateBack({}) }
 	const info = ref<LogisticsInfo | null>(null)
 	// 模板用的非空数据（模板里禁止 info! 强制解包，iOS 会闪退；只在 info 不为空的 v-if 里使用）
@@ -205,14 +208,14 @@
 	.trace-on { color: $v4-text-primary; font-weight: 600; }
 	.page-tracking { background-color: $v4-white; }
 	.tracking-head { margin: 0 32rpx; }
-	.grip { align-self: center; width: 72rpx; height: 8rpx; border-radius: 4rpx; background-color: $v4-border-strong; }
+	.grip { margin-top: 16rpx; align-self: center; width: 72rpx; height: 8rpx; border-radius: 4rpx; background-color: $v4-border-strong; }
 	.tracking-head-row { margin-top: 32rpx; flex-direction: row; align-items: center; }
 	.tracking-head-info { flex: 1; }
 	.tracking-title { font-size: 32rpx; line-height: 44rpx; font-weight: 500; color: $v4-text-primary; }
 	.tracking-sub { margin-top: 4rpx; font-size: 24rpx; line-height: 34rpx; color: $v4-text-3; }
 	.tracking-close { padding: 12rpx 0 12rpx 16rpx; }
 	.tracking-close-icon { width: 44rpx; height: 44rpx; }
-	.tracking-express { flex-direction: row; align-items: center; margin: 32rpx 32rpx 0; padding: 24rpx; border-radius: 16rpx; background-color: $v4-chip-bg; }
+	.tracking-express { flex-direction: row; align-items: center; margin: 32rpx 32rpx 0; padding: 32rpx 24rpx; border-radius: 8px; background-color: #F8F9FA; }
 	.tracking-icon { width: 64rpx; height: 64rpx; margin-right: 24rpx; border-radius: 32rpx; background-color: $v4-gold-soft; align-items: center; justify-content: center; }
 	.tracking-icon-img { width: 36rpx; height: 36rpx; }
 	.tracking-company { font-size: 28rpx; font-weight: 500; color: $v4-text-primary; }
@@ -223,11 +226,11 @@
 	.tracking-phone-text { font-size: 24rpx; color: $v4-text-primary; white-space: nowrap; }
 	.tracking-trace { margin: 32rpx 32rpx 0; }
 	.trace-tracking { padding-bottom: 0; }
-	.tracking-marker { width: 24rpx; padding-top: 8rpx; align-items: center; align-self: stretch; }
+	.tracking-marker { width: 32rpx; padding-top: 8rpx; align-items: center; align-self: stretch; }
 	.tracking-dot { width: 16rpx; height: 16rpx; border-radius: 8rpx; background-color: $v4-border-strong; }
-	.tracking-dot-on { width: 24rpx; height: 24rpx; border-radius: 12rpx; border: 4rpx solid $v4-gold-soft; background-color: $v3-black; }
-	.tracking-line { position: absolute; top: 28rpx; bottom: -8rpx; left: 11rpx; width: 2rpx; background-color: $v4-border-strong; }
-	.tracking-event { flex: 1; margin-left: 24rpx; padding-bottom: 30rpx; }
+	.tracking-dot-on { width: 32rpx; height: 32rpx; border-radius: 8px; border: 4rpx solid $v4-gold-soft; background-color: $v3-black; }
+	.tracking-line { position: absolute; top: 28rpx; bottom: -8rpx; left: 15rpx; width: 2rpx; background-color: $v4-border-strong; }
+	.tracking-event { flex: 1; margin-left: 24rpx; padding-bottom: 42rpx; }
 	.tracking-event-head { flex-direction: row; align-items: center; flex-wrap: wrap; }
 	.tracking-status { margin-right: 16rpx; font-size: 28rpx; color: $v4-text-2; }
 	.tracking-status-on { font-weight: 500; color: $v4-text-primary; }

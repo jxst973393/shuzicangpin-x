@@ -1015,6 +1015,9 @@ export type ShopOrder = {
 	sellerName?: string // 卖家/店铺名称（后端补 sellerName/shopName 后自动展示）
 	sellerAvatar?: string // 卖家/店铺头像（后端补 sellerAvatar/shopAvatar 后自动展示）
 	displaySerial?: string // 链上编号（后端补 displaySerial/serial 后自动展示编号牌）
+	expectedShipTime?: string // 预计发货时间
+	expressCompany?: string // 承运公司
+	trackingNo?: string // 运单号
 	deliveryTime?: string // 预计送达时间（后端补 deliveryTime/estimatedDelivery 后自动展示）
 	shipTime: string // 发货时间
 	doneTime: string // 成交时间
