@@ -26,13 +26,13 @@ let keysLogged = false
  * 是否已设置登录密码：取到字段时 true / false（兼容 true、1、"1"、"true"），取不到返回 null
  * 返回 null 时登录后不弹设置密码提示，避免字段不对导致每次登录都提示
  */
-function passwordFlagOf(o: UTSJSONObject | null): boolean | null {
+function passwordFlagOf(o: UTSJSONObject | null, keys: string[]): boolean | null {
 	if (o == null) return null
-	for (let i = 0; i < PASSWORD_FLAG_KEYS.length; i++) {
-		const v = o.get(PASSWORD_FLAG_KEYS[i])
+	for (let i = 0; i < keys.length; i++) {
+		const v = o.get(keys[i])
 		if (v == null) continue
 		if (typeof v == 'boolean') return v as boolean
-		const s = jStr(o, PASSWORD_FLAG_KEYS[i])
+		const s = jStr(o, keys[i])
 		return s == '1' || s == 'true'
 	}
 	return null
@@ -53,7 +53,9 @@ export function toUserInfo(data: any | null): UserInfo {
 	return {
 		id: jStr(o, 'id'),
 		phone: phone,
-		hasPassword: passwordFlagOf(o),
+		hasPassword: passwordFlagOf(o, PASSWORD_FLAG_KEYS),
+		hasPayPassword: passwordFlagOf(o, ['hasPayPassword']),
+		hasAssetPassword: passwordFlagOf(o, ['hasAssetPassword']),
 		followCount: jNum(o, 'followCount'),
 		followerCount: jNum(o, 'followerCount'),
 		followed: jStrAny(o, ['isFollowed', 'followed', 'isFollow']) == 'true' || jStrAny(o, ['isFollowed', 'followed', 'isFollow']) == '1',

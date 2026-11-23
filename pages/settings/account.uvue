@@ -1,8 +1,8 @@
 <template>
 	<!-- 账号与安全（design/figma/v4 我的-05、编辑昵称弹层 我的-33）：
 	     基本资料：头像（进编辑资料）、昵称（底部弹层直接修改）、花藏号（复制）；账号安全：手机号、实名认证、登录密码、支付密码；单独一块「账号注销」
-	     设计稿的「资产管理密码」项目里没有对应功能，未放 -->
-	<view class="page">
+	     资产管理密码展示接口返回的状态，管理功能待后端接入 -->
+	<view class="page" :style="{ minHeight: windowHeight + 'px' }">
 		<page-nav title="账号与安全" :paper="true" />
 		<view v-if="user != null">
 			<text class="section">基本资料</text>
@@ -34,7 +34,7 @@
 				</view>
 			</view>
 
-			<text class="section">账号安全</text>
+			<text class="section security-section">账号安全</text>
 			<view class="group">
 				<view class="row row-line" @click="onPhone">
 					<text class="row-title">手机号</text><view class="fill" />
@@ -53,9 +53,14 @@
 					<text class="row-value">{{ loginPwdText }}</text>
 					<image class="arrow" src="/static/images/market/h14-arrow.svg" mode="aspectFit" />
 				</view>
-				<view class="row" @click="go('/pages/settings/pay-password')">
+				<view class="row row-line" @click="go('/pages/settings/pay-password')">
 					<text class="row-title">支付密码</text><view class="fill" />
-					<text class="row-value">设置 / 重置</text>
+					<text class="row-value">{{ passwordStatus(userV.hasPayPassword ?? null, '设置 / 重置') }}</text>
+					<image class="arrow" src="/static/images/market/h14-arrow.svg" mode="aspectFit" />
+				</view>
+				<view class="row" @click="assetPasswordInfo">
+					<text class="row-title">资产管理密码</text><view class="fill" />
+					<text class="row-value">{{ passwordStatus(userV.hasAssetPassword ?? null, '暂未开放') }}</text>
 					<image class="arrow" src="/static/images/market/h14-arrow.svg" mode="aspectFit" />
 				</view>
 			</view>
@@ -78,7 +83,7 @@
 					<view class="sheet-close" @click="showNick = false"><image class="sheet-close-icon" src="/static/images/market/h04-close.svg" mode="aspectFit" /></view>
 				</view>
 				<view class="nick-box">
-					<input v-model="nick" class="nick-input" maxlength="16" :focus="true" placeholder="请输入昵称" placeholder-class="placeholder" />
+					<input v-model="nick" class="nick-input" maxlength="16" placeholder="请输入昵称" placeholder-class="placeholder" />
 					<text class="nick-count">{{ nick.length }}/16</text>
 					<view v-if="nick != ''" class="nick-clear" @click="nick = ''"><image class="nick-clear-icon" src="/static/images/market/h04-close.svg" mode="aspectFit" /></view>
 				</view>
@@ -119,6 +124,17 @@
 		const set = u.hasPassword != null ? u.hasPassword == true : isPasswordMarked(u.phone)
 		return set ? '修改' : '未设置'
 	})
+
+	// 账号资料不足一屏时也保持整页背景。
+	const windowHeight = ref(uni.getWindowInfo().windowHeight)
+	onResize(() => { windowHeight.value = uni.getWindowInfo().windowHeight })
+	// 密码设置状态只展示已知的服务端值。
+	function passwordStatus(flag: boolean | null, fallback: string): string {
+		if (flag == null) return fallback
+		return flag ? '已设置' : '未设置'
+	}
+	// 资产管理密码为独立凭证，等待对应管理接口。
+	const assetPasswordInfo = () => { uni.showToast({ title: '资产管理密码管理暂未开放', icon: 'none' }) }
 
 	const bottomPad = SAFE_BOTTOM
 	// 编辑昵称弹层
@@ -181,12 +197,13 @@
 	.page { background-color: $v4-page-bg-warm; }
 	.fill { flex: 1; }
 	.section { margin: 16rpx 40rpx 0; font-size: 24rpx; line-height: 34rpx; color: $v4-text-3; }
-	.group { margin: 24rpx 32rpx 0; padding: 0 28rpx 0 32rpx; background-color: $v2-card; border-radius: 24rpx; }
+	.security-section { margin-top: 24rpx; }
+	.group { margin: 24rpx 32rpx 0; padding: 0 28rpx 0 32rpx; background-color: $v2-card; border-radius: 12px; box-shadow: 0 1px 2px rgba(0,0,0,0.04); }
 	.row { flex-direction: row; align-items: center; height: 102rpx; }
 	.row-avatar { height: 132rpx; }
 	.row-line { border-bottom: 2rpx solid $v4-divider-light; }
 	.row-title { font-size: 28rpx; color: $v4-text-primary; }
-	.row-value { font-size: 24rpx; color: $v2-text-3; }
+	.row-value { font-size: 24rpx; color: $v4-text-3; }
 	.nickname-value { max-width: 320rpx; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 	.row-gold { color: $v2-gold; }
 	.avatar-wrap { width: 72rpx; height: 72rpx; }
@@ -202,24 +219,24 @@
 	.danger { flex-direction: row; align-items: center; min-height: 126rpx; margin-top: 24rpx; margin-bottom: 24rpx; }
 	.danger-title { font-size: 28rpx; color: $v4-danger; }
 	.danger-sub { margin-top: 4rpx; font-size: 24rpx; color: $v4-text-3; }
-	.mask { position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 300; background-color: $v4-scrim; justify-content: flex-end; }
-	.sheet { padding: 16rpx 32rpx 0; background-color: $v2-card; border-top-left-radius: 32rpx; border-top-right-radius: 32rpx; }
+	.mask { position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 300; background-color: rgba(0,0,0,0.35); justify-content: flex-end; }
+	.sheet { padding: 16rpx 32rpx 0; background-color: $v2-card; border-top-left-radius: 16px; border-top-right-radius: 16px; }
 	.grip { align-self: center; width: 72rpx; height: 8rpx; border-radius: 4rpx; background-color: $v4-border-strong; }
 	.sheet-head { flex-direction: row; align-items: center; justify-content: space-between; height: 92rpx; }
 	.sheet-title { font-size: 32rpx; font-weight: 700; color: $v4-text-primary; }
 	.sheet-close { width: 48rpx; height: 48rpx; align-items: center; justify-content: center; }
-	.sheet-close-icon { width: 32rpx; height: 32rpx; }
-	.nick-box { flex-direction: row; align-items: center; height: 96rpx; padding: 0 28rpx; border-radius: 20rpx; background-color: $v4-chip-bg; }
+	.sheet-close-icon { width: 44rpx; height: 44rpx; }
+	.nick-box { flex-direction: row; align-items: center; height: 96rpx; padding: 0 28rpx; border-radius: 10px; background-color: #F8F9FA; }
 	.nick-input { flex: 1; height: 88rpx; font-size: 28rpx; color: $v2-text; }
-	.placeholder { color: $v2-text-3; }
-	.nick-count { font-size: 22rpx; color: $v2-text-3; }
+	.placeholder { color: $v4-text-3; }
+	.nick-count { font-size: 22rpx; color: $v4-text-3; }
 	.nick-clear { margin-left: 12rpx; width: 28rpx; height: 44rpx; align-items: center; justify-content: center; }
 	.nick-clear-icon { width: 20rpx; height: 20rpx; opacity: 0.75; }
-	.nick-tip { margin-top: 24rpx; font-size: 24rpx; color: $v2-text-3; }
+	.nick-tip { margin-top: 24rpx; font-size: 24rpx; color: $v4-text-3; }
 	.sheet-btns { flex-direction: row; margin-top: 48rpx; }
 	.sbtn { flex: 1; height: 88rpx; border-radius: $radius-pill; align-items: center; justify-content: center; }
 	.sbtn-light { margin-right: 24rpx; background-color: $v2-card; border: 1rpx solid $v2-line; }
 	.sbtn-dark { background-color: $v3-black; }
-	.sbtn-text { font-size: 30rpx; font-weight: 700; color: $color-white; }
+	.sbtn-text { font-size: 30rpx; font-weight: 500; color: $color-white; }
 	.sbtn-text-dark { color: $v2-text; }
 </style>

@@ -201,6 +201,8 @@ export type UserInfo = {
 	inviteQrCode: string // 邀请二维码 URL（qrCode）
 	invitePoster: string // 邀请海报 URL
 	// 是否已设置登录密码：true 已设置 | false 未设置（登录后提示设置）| null 后端未返回该字段（不提示）
+	hasPayPassword?: boolean | null // 支付密码设置状态，旧回执可能缺少
+	hasAssetPassword?: boolean | null // 资产管理密码设置状态
 	hasPassword: boolean | null
 	nickname: string
 	level: number

@@ -147,6 +147,15 @@
 
 隐私数据为模拟器本地样例。旧回执省略商品展示字段时，该行显示「暂不可用」。真实保存及系统权限跳转待真机联调。
 
+### 账号安全与昵称编辑
+
+| 入口 | v4 与 375 点 iOS 模拟器对照 |
+|---|---|
+| 设置 → 账户与安全 | [我的-05](UI核对/v4-我的-05.jpg)。补齐资产管理密码行，支付与资产密码的设置状态按回执显示。修正卡片圆角、账号安全分组上间距和整屏背景。 |
+| 账户与安全 → 昵称 | [我的-33](UI核对/v4-我的-33.jpg)。打开弹层时保留账号页背景和底部双按钮。点击输入框开始编辑。修正蒙层透明度、弹层圆角和输入框底色。 |
+
+复拍使用临时用户资料，未执行保存、注销或密码操作。资产管理密码设置及重置接口仍待提供。
+
 历史代码基线为 main 的 ca6f734，默认 dev。核对 13 个导出包的同名最新稿，排除两张备选首页及一张透明素材。每张设计稿的原文件已与上轮提取件按 SHA-256 比对。
 
 ## 历史对照记录
@@ -327,7 +336,7 @@
 | U10｜他人个人主页 · 商城 | [home](../pages/user/home.uvue) | 待同状态截图复核 |
 | U10｜他人个人主页 · 发售藏品 | [home](../pages/user/home.uvue) | 待同状态截图复核 |
 | U13｜设置 | [index](../pages/settings/index.uvue) | [已复拍](UI核对/v4-我的-24.jpg) |
-| U02｜账号与安全 | [account](../pages/settings/account.uvue) | 10 |
+| U02｜账号与安全 | [account](../pages/settings/account.uvue) | [已复拍](UI核对/v4-我的-05.jpg) |
 | U04｜隐私设置 | [privacy](../pages/settings/privacy.uvue) | [已复拍](UI核对/v4-我的-12.jpg) |
 | U04｜隐私设置-1 | [privacy](../pages/settings/privacy.uvue) | 待同状态截图复核 |
 | U06｜消息通知 | [settings](../pages/message/settings.uvue) | 待同状态截图复核 |
@@ -343,7 +352,7 @@
 | U17｜榜单 | [index](../pages/rank/index.uvue) | 待同状态截图复核 |
 | X_POINTS｜文脉积分记录 | [points](../pages/wenmai/points.uvue) | 待同状态截图复核 |
 | X_RACK_SELECT｜选择放入此展位的藏品 | [index](../pages/museum/index.uvue) | 待同状态截图复核 |
-| X_UTIL_PROFILE_EDIT｜编辑昵称 | [account](../pages/settings/account.uvue) | 待同状态截图复核 |
+| X_UTIL_PROFILE_EDIT｜编辑昵称 | [account](../pages/settings/account.uvue) | [已复拍](UI核对/v4-我的-33.jpg) |
 | X_LOGOUT_CONFIRM｜退出登录确认 | [index](../pages/settings/index.uvue) | 已复拍，见设置与通用弹窗对照 |
 | P02｜我的 · 订单与动态 | [index](../pages/mine/index.uvue) | 1、2、3 |
 | P04｜我的 · 藏品展示 | [index](../pages/mine/index.uvue) | 1、2、3 |
