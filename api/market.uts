@@ -287,13 +287,16 @@ export async function cancelConsign(itemId: string): Promise<void> {
 function toListing(item: any): MyListing {
 	const o = asObj(item)
 	return {
-		id: jStrAny(o, ['id', 'collectionItemId']),
+		id: jStrAny(o, ['collectionItemId', 'id']),
 		collectionId: jStr(o, 'collectionId'),
 		collectionName: jStr(o, 'collectionName'),
 		itemName: jStr(o, 'itemName'),
 		displaySerial: jStr(o, 'displaySerial'),
 		image: jStrAny(o, ['image', 'coverUrl']),
 		price: jStrAny(o, ['mailingPrice', 'unitPrice', 'price']),
+		walletName: walletOf(o),
+		settlementText: jStr(o, 'settlementText'),
+		consignNo: jStr(o, 'consignNo'),
 		listTime: jStr(o, 'mailingTime'),
 		sellTime: jStr(o, 'sellTime')
 	} as MyListing

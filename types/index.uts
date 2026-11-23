@@ -661,6 +661,9 @@ export type MyListing = {
 	price: string // 挂售价 mailingPrice
 	listTime: string // 挂售时间 mailingTime
 	sellTime: string // 售出时间
+	walletName?: string
+	settlementText?: string
+	consignNo?: string
 }
 
 // 我的求购（GET /api/controller/getPurchasePage?markeStatus=2 求购中 / 3 已完成）

@@ -1,9 +1,9 @@
 <template>
 	<!-- 挂售详情（design/figma/v4 订单与售后-04：浅金头部 寄售中 / 已出售 + 说明、挂售信息、底部提示 + 描边取消挂售；前版 design/挂售详情.png）：藏品图 + 名称 / 编号，挂售价格 / 挂售时间 / 售出时间；寄售中可「取消挂售」
 	     后端没有单条详情接口，字段由「我的交易」页通过参数传入：id name serial image price listTime sellTime -->
-	<view class="page" :style="{ paddingBottom: (bottomPad + rpx(116)) + 'px' }">
+	<view class="page" :style="{ minHeight: windowHeight + 'px', paddingBottom: (bottomPad + rpx(116)) + 'px' }">
 		<view class="glow" />
-		<page-nav title="挂售详情" :glow="true" />
+		<page-nav title="挂售详情" :glow="true" :transparent="!navSolid" />
 		<view class="status-head">
 			<text class="status-title">{{ sold ? '已出售' : '寄售中' }}</text>
 			<text class="status-sub">{{ sold ? '款项状态以收款钱包为准' : '已在藏品集市挂售，买家下单后将自动成交' }}</text>
@@ -29,10 +29,12 @@
 				</view>
 			</view>
 		</view>
-		<view class="block">
+		<view class="block summary">
 			<text class="block-title">挂售信息</text>
 			<view v-if="price != ''" class="row"><text class="label">挂售价格</text><text class="price">¥{{ price }}</text></view>
 			<view v-if="listTime != ''" class="row"><text class="label">挂售时间</text><text class="value">{{ listTime }}</text></view>
+			<view v-if="payout != ''" class="row"><text class="label">收款方式</text><text class="value">{{ payout }}</text></view>
+			<view v-if="consignNo != ''" class="row"><text class="label">挂售编号</text><text class="number">{{ consignNo }}</text><text class="copy" @click="copyConsignNo">复制</text></view>
 			<view v-if="sold && sellTime != ''" class="row"><text class="label">售出时间</text><text class="value">{{ sellTime }}</text></view>
 		</view>
 		<view v-if="!sold" class="tip"><text class="tip-text">取消挂售后，藏品将退回你的藏品库，可重新定价上架。</text></view>
@@ -49,7 +51,11 @@
 	import { SAFE_BOTTOM, rpx } from '@/utils/device.uts'
 	import { authState } from '@/utils/auth.uts'
 
-	const bottomPad = SAFE_BOTTOM + rpx(20)
+	// 页面滚动时为固定导航补上背景。
+	const navSolid = ref(false)
+	onPageScroll((e: OnPageScrollOptions) => { navSolid.value = e.scrollTop > rpx(8) })
+	const bottomPad = SAFE_BOTTOM
+	const windowHeight = uni.getWindowInfo().windowHeight
 	let itemId = ''
 	const name = ref('')
 	const serial = ref('')
@@ -57,6 +63,10 @@
 	const price = ref('')
 	const listTime = ref('')
 	const sellTime = ref('')
+	const payout = ref('')
+	const consignNo = ref('')
+	// 复制当前记录的挂售编号。
+	const copyConsignNo = () => { uni.setClipboardData({ data: consignNo.value }) }
 	const listingStatus = ref('')
 	const sold = computed((): boolean => listingStatus.value == 'sold' || sellTime.value != '')
 	const sellerName = computed((): string => authState.user?.nickname ?? '')
@@ -64,6 +74,7 @@
 		const avatar = authState.user?.avatar ?? ''
 		return avatar != '' ? avatar : '/static/images/common/avatar-default.png'
 	})
+	// 打开当前卖家的主页。
 	const openProfile = () => { if (sellerName.value != '') uni.navigateTo({ url: '/pages/user/home' }) }
 	const itemLabel = computed((): string => `${name.value != '' ? name.value : '这件藏品'}${serial.value != '' ? ' ' + serial.value : ''}`)
 	const showCancel = ref(false)
@@ -95,6 +106,10 @@
 		price.value = options['price'] ?? ''
 		listTime.value = decodeURIComponent(options['listTime'] ?? '')
 		sellTime.value = decodeURIComponent(options['sellTime'] ?? '')
+		const wallet = decodeURIComponent(options['walletName'] ?? '')
+		const settlement = decodeURIComponent(options['settlementText'] ?? '')
+		payout.value = wallet != '' && settlement != '' ? `${wallet} · ${settlement}` : wallet + settlement
+		consignNo.value = decodeURIComponent(options['consignNo'] ?? '')
 		listingStatus.value = options['status'] ?? ''
 	})
 </script>
@@ -105,7 +120,8 @@
 	.status-head { padding: 24rpx 40rpx 16rpx; }
 	.status-title { font-size: 40rpx; line-height: 56rpx; font-weight: 500; color: $v4-text-primary; }
 	.status-sub { margin-top: 8rpx; font-size: 24rpx; line-height: 34rpx; color: $v4-text-2; }
-	.block { margin: 24rpx 32rpx 0; padding: 32rpx; background-color: $v4-white; border-radius: 24rpx; box-shadow: $v4-card-shadow; }
+	.block { margin: 24rpx 32rpx 0; padding: 32rpx; background-color: $v4-white; border-radius: 12px; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05); }
+	.summary { padding-bottom: 20rpx; }
 	.block-title { margin-bottom: 16rpx; font-size: 32rpx; line-height: 44rpx; font-weight: 500; color: $v4-text-primary; }
 	.card-head { flex-direction: row; align-items: center; justify-content: space-between; padding-bottom: 24rpx; border-bottom: 2rpx solid $v4-divider-light; }
 	.card-label { font-size: 28rpx; font-weight: 500; color: $v4-text-primary; }
@@ -115,7 +131,7 @@
 	.card-status { font-size: 24rpx; color: $v4-gold; }
 	.card-status-sold { color: $v4-text-3; }
 	.card { flex-direction: row; align-items: center; padding-top: 24rpx; }
-	.img { width: 160rpx; height: 160rpx; margin-right: 24rpx; border-radius: 16rpx; background-color: $v4-img-bg; }
+	.img { width: 160rpx; height: 160rpx; margin-right: 24rpx; border-radius: 8px; background-color: $v4-img-bg; }
 	.info { flex: 1; }
 	.goods-row { flex-direction: row; align-items: center; justify-content: space-between; }
 	.goods-meta { margin-top: 8rpx; }
@@ -123,13 +139,15 @@
 	.sub { font-size: 24rpx; color: $v4-text-3; }
 	.serial { align-self: flex-start; margin-top: 8rpx; height: 36rpx; padding: 0 10rpx; flex-direction: row; align-items: center; border-radius: $radius-pill; border: 1.5rpx solid $v4-chain-border; background-image: linear-gradient(to right, $v4-chain-start, $v4-chain-end); }
 	.chain { width: 24rpx; height: 24rpx; margin-right: 4rpx; }
-	.serial-text { font-size: 22rpx; line-height: 32rpx; font-weight: 500; color: $v4-gold-deep; }
-	.tag { padding: 4rpx 14rpx; border-radius: 8rpx; border: 1.5rpx solid $v4-consign-border; font-size: 22rpx; line-height: 30rpx; color: $v4-consign-text; }
+	.serial-text { font-size: 20rpx; line-height: 32rpx; font-weight: 500; color: $v4-gold-deep; }
+	.tag { padding: 4rpx 12rpx; border-radius: 4px; border: 1.5rpx solid $v4-consign-border; font-size: 22rpx; line-height: 30rpx; color: $v4-consign-text; }
 	.row { flex-direction: row; align-items: center; justify-content: space-between; min-height: 64rpx; }
 	.label { font-size: 24rpx; color: $v4-text-2; }
 	.value { font-size: 26rpx; color: $v4-text-primary; }
+	.number { flex: 1; text-align: right; font-size: 26rpx; color: $v4-text-primary; }
+	.copy { margin-left: 20rpx; font-size: 24rpx; color: $v4-gold; }
 	.price { font-size: 32rpx; font-weight: 600; color: $v4-text-primary; }
-	.tip { margin: 24rpx 32rpx 0; padding: 20rpx 24rpx; border-radius: 16rpx; background-color: $v4-gold-soft; }
+	.tip { margin: 24rpx 32rpx 0; padding: 20rpx 24rpx; border-radius: 8px; background-color: $v4-gold-soft; }
 	.tip-text { font-size: 24rpx; line-height: 34rpx; color: $v4-gold-deep; }
 	.bottom { position: fixed; left: 0; right: 0; bottom: 0; padding: 20rpx 32rpx 0; background-color: $v4-white; border-top: 2rpx solid $v4-divider-light; }
 	.btn { height: 88rpx; border-radius: $radius-pill; background-color: $v4-white; border: 2rpx solid $v4-border-strong; align-items: center; justify-content: center; }

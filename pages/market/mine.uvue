@@ -95,7 +95,7 @@
 	// 寄售记录 → 挂售详情（无详情接口，字段通过参数传入）
 	const toListing = (l: MyListing) => {
 		const status = tab.value == 'sold' ? 'sold' : 'selling'
-		const q = `id=${l.id}&name=${encodeURIComponent(l.itemName != '' ? l.itemName : l.collectionName)}&serial=${encodeURIComponent(l.displaySerial)}&image=${encodeURIComponent(l.image)}&price=${l.price}&listTime=${encodeURIComponent(l.listTime)}&sellTime=${encodeURIComponent(l.sellTime)}&status=${status}`
+		const q = `id=${l.id}&name=${encodeURIComponent(l.itemName != '' ? l.itemName : l.collectionName)}&serial=${encodeURIComponent(l.displaySerial)}&image=${encodeURIComponent(l.image)}&price=${l.price}&listTime=${encodeURIComponent(l.listTime)}&sellTime=${encodeURIComponent(l.sellTime)}&status=${status}&walletName=${encodeURIComponent(l.walletName ?? '')}&settlementText=${encodeURIComponent(l.settlementText ?? '')}&consignNo=${encodeURIComponent(l.consignNo ?? '')}`
 		uni.navigateTo({ url: `/pages/market/listing?${q}` })
 	}
 
