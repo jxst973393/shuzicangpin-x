@@ -69,15 +69,16 @@ function wikiKind(o: UTSJSONObject | null): string {
 // 后端集市藏品 → MarketGoods
 function toGoods(item: any): MarketGoods {
 	const o = asObj(item)
+	const price = jStrAny(o, ['floorPrice', 'price'])
 	return {
 		id: jStr(o, 'id'),
 		name: jStr(o, 'name'),
 		image: jStrAny(o, ['image', 'coverUrl']),
-		price: jStrAny(o, ['floorPrice', 'price']),
+		price: price,
 		totalSupply: jNumAny(o, ['totalSupply', 'limitNum'], 0),
 		kindLabel: wikiKind(o),
 		hot: jBoolAny(o, ['isHot']),
-		delisted: jBoolAny(o, ['delisted', 'isDelisted']),
+		delisted: jBoolAny(o, ['delisted', 'isDelisted'], price == ''),
 		volume: jStrAny(o, ['totalTradeCount', 'totalVolume', 'dealCount', 'volume']),
 		change: formatChange(jStrAny(o, ['changeRate24h', 'dayChange', 'change24h', 'riseRate'])),
 		dayVolume: jStrAny(o, ['tradeCount24h', 'dayVolume', 'dealCount24h', 'volume24h']),

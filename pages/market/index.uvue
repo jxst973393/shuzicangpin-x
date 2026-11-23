@@ -1,7 +1,7 @@
 <template>
 	<!-- 藏品集市（Figma H15 列表 47:1595 / H16 宫格 47:1789）：系列 Tab、专区胶囊、列表（藏品 / 成交量 / 地板价）与宫格可切换；
 	     已退市（地板价为空）的藏品：缩略图半透明、名称灰色、红橙「已退市」标签。入口：首页收藏集市、底部导航等 -->
-	<view class="page">
+	<view class="page" :style="{ minHeight: pageHeight + 'px' }">
 		<page-nav title="藏品集市" :paper="true">
 			<template v-slot:right>
 				<image class="nav-img" src="/static/images/market/v4-filter.svg" mode="aspectFit" @click="chooseSort" />
@@ -43,10 +43,10 @@
 				</view>
 			</view>
 			<view v-for="(g, i) in sortedGoods" :key="g.id" :class="i + 1 == sortedGoods.length ? 'row row-last' : 'row'" @click="openDetail(g)">
-				<image :class="g.price == '' ? 'row-img row-img-off' : 'row-img'" :src="g.image" mode="aspectFill" />
+				<image :class="isDelisted(g) ? 'row-img row-img-off' : 'row-img'" :src="g.image" mode="aspectFill" />
 				<view class="row-name">
-					<text :class="g.price == '' ? 'row-title row-title-off' : 'row-title'">{{ g.name }}</text>
-					<view v-if="g.price == ''" class="delist delist-row"><text class="delist-text">已退市</text></view>
+					<text :class="isDelisted(g) ? 'row-title row-title-off' : 'row-title'">{{ g.name }}</text>
+					<view v-if="isDelisted(g)" class="delist delist-row"><text class="delist-text">已退市</text></view>
 					<text v-else-if="g.delistSoon" class="delist-soon">即将退市</text>
 					<limit-tag v-else-if="g.totalSupply > 0" :count="g.totalSupply" />
 				</view>
@@ -54,20 +54,20 @@
 					<view class="vol-line"><text class="vol-label">总成交</text><text class="vol-value">{{ g.volume != '' ? g.volume : '—' }}</text></view>
 					<view class="vol-line"><text class="vol-label vol-label-day">日成交</text><text class="vol-value vol-value-day">{{ g.dayVolume != '' ? g.dayVolume : '—' }}</text></view>
 				</view>
-				<text :class="g.price == '' ? 'row-price row-price-off' : 'row-price'">{{ priceText(g.price) }}</text>
+				<text :class="isDelisted(g) ? 'row-price row-price-off' : 'row-price'">{{ isDelisted(g) ? '—' : priceText(g.price) }}</text>
 			</view>
 		</view>
 
 		<!-- v4 H16：封面、限量角标、藏品名称和地板价。 -->
 		<view v-else class="grid">
 			<view v-for="(g, i) in sortedGoods" :key="g.id" :class="i % 2 == 1 ? 'card card-right' : 'card'" @click="openDetail(g)">
-				<view :class="g.price == '' ? 'cover cover-off' : 'cover'">
+				<view :class="isDelisted(g) ? 'cover cover-off' : 'cover'">
 					<image v-if="g.image != ''" class="card-img" :src="g.image" mode="aspectFill" />
 					<view v-if="g.totalSupply > 0" class="card-limit"><limit-tag :count="g.totalSupply" /></view>
 				</view>
 				<view class="card-body">
-					<text :class="g.price == '' ? 'card-name card-name-off' : 'card-name'">{{ g.name }}</text>
-					<view v-if="g.price == ''" class="delist"><text class="delist-text">已退市</text></view>
+					<text :class="isDelisted(g) ? 'card-name card-name-off' : 'card-name'">{{ g.name }}</text>
+					<view v-if="isDelisted(g)" class="delist"><text class="delist-text">已退市</text></view>
 					<view v-else class="price-box">
 						<text class="price-label">地板价</text>
 						<text class="price-value">{{ priceText(g.price) }}</text>
@@ -86,6 +86,10 @@
 	import { SAFE_BOTTOM, rpx } from '@/utils/device.uts'
 	import { requireLogin } from '@/utils/auth.uts'
 
+	const pageHeight = ref(uni.getWindowInfo().windowHeight)
+	onResize((_) => { pageHeight.value = uni.getWindowInfo().windowHeight })
+	// 明确的退市状态优先，旧版数据沿用空地板价约定。
+	const isDelisted = (goods: MarketGoods): boolean => goods.delisted ?? (goods.price == '')
 	const categories = ref<MarketCategory[]>([])
 	const currentCat = ref('')
 	const goods = ref<MarketGoods[]>([])
@@ -239,16 +243,16 @@
 	.chip-text-on { color: $v4-white; font-weight: 500; }
 
 	/* 列表（Table）：内边距 4/12px、圆角 12px；表头上 10 下 8；行上下 8px；列：成交量 64px、地板价 62px，列间距 4px */
-	.list-card { margin: 0 32rpx; padding: 8rpx 24rpx; border-radius: 24rpx; background-color: $v4-white; box-shadow: $v4-card-shadow; }
-	.list-head { flex-direction: row; align-items: center; padding: 20rpx 0 16rpx; border-bottom: 2rpx solid $v4-divider-light; }
+	.list-card { margin: 0 32rpx; padding: 8rpx 24rpx; border-radius: 12px; background-color: $v4-white; box-shadow: $v4-card-shadow; }
+	.list-head { flex-direction: row; align-items: center; padding: 20rpx 0 20rpx; border-bottom: 2rpx solid $v4-divider-light; }
 	.lh { font-size: 20rpx; line-height: 28rpx; color: $v4-text-3; white-space: nowrap; }
 	.lh-name { flex: 1; }
 	.lh-vol { width: 128rpx; margin-left: 8rpx; text-align: center; }
 	.lh-price { width: 124rpx; margin-left: 8rpx; flex-direction: row; justify-content: flex-end; align-items: center; }
 	.lh-arrow { margin-left: 4rpx; }
-	.row { flex-direction: row; align-items: center; padding: 16rpx 0; border-bottom: 2rpx solid $v4-divider-light; }
+	.row { flex-direction: row; align-items: center; padding: 18rpx 0; border-bottom: 2rpx solid $v4-divider-light; }
 	.row-last { border-bottom-width: 0; }
-	.row-img { width: 72rpx; height: 72rpx; border-radius: 8rpx; background-color: $v4-img-bg; }
+	.row-img { width: 72rpx; height: 72rpx; border-radius: 4px; background-color: $v4-img-bg; }
 	.row-img-off { opacity: 0.7; }
 	.row-name { flex: 1; margin-left: 16rpx; align-items: flex-start; }
 	.row-title { margin-bottom: 2rpx; font-size: 24rpx; line-height: 34rpx; color: $v4-text-primary; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -266,7 +270,7 @@
 	.delist-soon { margin-top: 4rpx; font-size: 24rpx; line-height: 34rpx; color: $v4-warn-orange; }
 
 	/* 「已退市」标签（Figma DelistBadge）：红橙渐变、高 20px、宽 52px、圆角 4px，白色 12px 粗体斜体、字距 1px */
-	.delist { width: 104rpx; height: 40rpx; border-radius: 8rpx; background-image: linear-gradient(to right, $v4-delist-start, $v4-delist-end); align-items: center; justify-content: center; }
+	.delist { width: 104rpx; height: 40rpx; border-radius: 4px; background-image: linear-gradient(to right, $v4-delist-start, $v4-delist-end); align-items: center; justify-content: center; }
 	.delist-row { margin-top: 4rpx; }
 	.delist-text { font-size: 24rpx; line-height: 34rpx; font-weight: 700; font-style: italic; letter-spacing: 2rpx; color: $v4-white; white-space: nowrap; }
 
@@ -276,7 +280,7 @@
 
 	/* 宫格（H16）：卡宽 166px、间距 11px、圆角 12px；封面 150px，限量角标距顶 8px、距右 10px；信息区上 10 左右 10 下 12，行距 6px */
 	.grid { flex-direction: row; flex-wrap: wrap; padding: 0 32rpx; }
-	.card { width: 332rpx; margin-bottom: 22rpx; background-color: $v4-white; border-radius: 24rpx; overflow: hidden; box-shadow: $v4-card-shadow; }
+	.card { width: 332rpx; margin-bottom: 22rpx; background-color: $v4-white; border-radius: 12px; overflow: hidden; box-shadow: $v4-card-shadow; }
 	.card-right { margin-left: 22rpx; }
 	.cover { width: 332rpx; height: 300rpx; background-color: $v4-img-bg; }
 	.cover-off { opacity: 0.6; }
@@ -287,5 +291,5 @@
 	.card-name-off { color: $v4-text-3; }
 	.price-box { flex-direction: row; align-items: center; justify-content: space-between; }
 	.price-label { font-size: 20rpx; line-height: 28rpx; color: $v4-text-3; }
-	.price-value { font-size: 32rpx; line-height: 44rpx; font-weight: 600; color: $v4-gold; }
+	.price-value { font-size: 32rpx; line-height: 44rpx; font-weight: 600; color: $v4-text-primary; }
 </style>
