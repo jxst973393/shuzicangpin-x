@@ -28,10 +28,18 @@
 				</view>
 				<view class="fill" />
 				<!-- 右上：分享主页 / 更多（侧边栏菜单，v3 用户信息-抽屉） -->
-				<view class="nav-btn" aria-label="分享主页" @click="shareProfile">
+				<view class="nav-btn"
+					<!-- #ifdef WEB -->
+					aria-label="分享主页"
+					<!-- #endif -->
+					@click="shareProfile">
 					<image class="author-nav-icon" src="/static/images/community/author-share.svg" mode="aspectFit" />
 				</view>
-				<view class="nav-btn" aria-label="更多" @click="showDrawer = true">
+				<view class="nav-btn"
+					<!-- #ifdef WEB -->
+					aria-label="更多"
+					<!-- #endif -->
+					@click="showDrawer = true">
 					<image class="author-nav-icon" src="/static/images/community/author-more.svg" mode="aspectFit" />
 				</view>
 			</view>

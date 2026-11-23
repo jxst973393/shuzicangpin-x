@@ -7,7 +7,11 @@
 					<text class="title">选择话题</text>
 					<text class="sub">选中后返回发布页，已填写内容会保留</text>
 				</view>
-				<view class="close" aria-label="关闭" @click="close">
+				<view class="close"
+					<!-- #ifdef WEB -->
+					aria-label="关闭"
+					<!-- #endif -->
+					@click="close">
 					<image class="close-icon" src="/static/images/community/c05-close.svg" mode="aspectFit" />
 				</view>
 			</view>

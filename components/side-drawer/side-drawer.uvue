@@ -19,7 +19,11 @@
 					</view>
 					<text v-if="loggedIn && uid != ''" class="uid">花藏号 {{ uid }}</text>
 				</view>
-				<view class="close" aria-label="关闭" @click="emit('close')">
+				<view class="close"
+					<!-- #ifdef WEB -->
+					aria-label="关闭"
+					<!-- #endif -->
+					@click="emit('close')">
 					<image class="close-icon" src="/static/images/drawer/v4-close.svg" mode="aspectFit" />
 				</view>
 			</view>

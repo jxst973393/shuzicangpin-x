@@ -232,7 +232,11 @@
 				<view v-if="remindKind != ''" class="bar-btn bar-btn-gray" @click="onRemind">
 					<text class="bar-btn-text bar-btn-text-gray">{{ remindText }}</text>
 				</view>
-				<view :class="canBuy ? 'bar-btn bar-btn-main' : 'bar-btn bar-btn-disabled'" :aria-disabled="!canBuy" @click="onBuy">
+				<view :class="canBuy ? 'bar-btn bar-btn-main' : 'bar-btn bar-btn-disabled'"
+					<!-- #ifdef WEB -->
+					:aria-disabled="!canBuy"
+					<!-- #endif -->
+					@click="onBuy">
 					<text class="bar-btn-text">{{ buttonText }}</text>
 				</view>
 			</view>

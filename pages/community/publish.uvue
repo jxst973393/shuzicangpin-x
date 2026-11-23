@@ -10,11 +10,19 @@
 			<view class="images">
 				<view v-for="(img, i) in images" :key="img" :class="(i % 3) == 2 ? 'img-wrap img-wrap-last' : 'img-wrap'">
 					<image class="img" :src="img" mode="aspectFill" @click="preview(i)" />
-					<view class="img-del" aria-label="删除图片" @click="removeImage(i)">
+					<view class="img-del"
+						<!-- #ifdef WEB -->
+						aria-label="删除图片"
+						<!-- #endif -->
+						@click="removeImage(i)">
 						<image class="img-del-icon" src="/static/images/community/c06-delete.svg" mode="aspectFit" />
 					</view>
 				</view>
-				<view v-if="images.length < MAX_IMAGES" :class="images.length > 0 ? 'img-add img-add-count' : 'img-add'" aria-label="添加图片" @click="chooseImages">
+				<view v-if="images.length < MAX_IMAGES" :class="images.length > 0 ? 'img-add img-add-count' : 'img-add'"
+					<!-- #ifdef WEB -->
+					aria-label="添加图片"
+					<!-- #endif -->
+					@click="chooseImages">
 					<image :class="images.length > 0 ? 'img-add-icon img-add-icon-small' : 'img-add-icon'" src="/static/images/community/c06-add.svg" mode="aspectFit" />
 					<text v-if="images.length > 0" class="img-count">{{ images.length }} / {{ MAX_IMAGES }}</text>
 				</view>

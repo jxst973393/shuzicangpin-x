@@ -77,7 +77,11 @@
 			<view class="sheet" :style="{ paddingBottom: bottomPad + 'px' }" @click.stop="noopSheet">
 				<view class="sheet-head">
 					<text class="sheet-title">{{ replyTarget != null ? `回复 ${replyName}` : '评论动态' }}</text>
-					<view class="sheet-close" aria-label="关闭" @click="closeSheet">
+					<view class="sheet-close"
+						<!-- #ifdef WEB -->
+						aria-label="关闭"
+						<!-- #endif -->
+						@click="closeSheet">
 						<image class="sheet-close-icon" src="/static/images/community/c05-close.svg" mode="aspectFit" />
 					</view>
 				</view>

@@ -9,7 +9,11 @@
 			<view class="nav-bar">
 				<text class="nav-title">{{ head }}</text>
 				<view class="fill" />
-				<view class="close" aria-label="关闭" @click="close">
+				<view class="close"
+					<!-- #ifdef WEB -->
+					aria-label="关闭"
+					<!-- #endif -->
+					@click="close">
 					<image class="close-icon" src="/static/images/community/viewer-close.svg" mode="aspectFit" />
 				</view>
 			</view>
