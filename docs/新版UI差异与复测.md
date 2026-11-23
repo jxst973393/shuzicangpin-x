@@ -360,8 +360,8 @@
 | X_AUTHOR_EMMA｜Emma的主页 | [home](../pages/user/home.uvue) | 待同状态截图复核 |
 | X_PUBLISH_FILLED｜发布已填写 | [publish](../pages/community/publish.uvue) | 待同状态截图复核 |
 | X_PUBLISH_RESULT｜发布完成 | [result](../pages/order/result.uvue) | 待同状态截图复核 |
-| X_IMAGE_PREVIEW｜本帖配图连续浏览 | [viewer](../pages/community/viewer.uvue) | 4 |
-| X_IMAGE_PREVIEW_NEW｜已发布两图 | [viewer](../pages/community/viewer.uvue) | 4 |
+| X_IMAGE_PREVIEW｜本帖配图连续浏览 | [viewer](../pages/community/viewer.uvue) | [社区-22](UI核对/v4-社区-22.jpg) |
+| X_IMAGE_PREVIEW_NEW｜已发布两图 | [viewer](../pages/community/viewer.uvue) | [社区-23](UI核对/v4-社区-23.jpg) |
 | C02｜帖子详情分享 | [share-poster](../components/share-poster/share-poster.uvue) | 待同状态截图复核 |
 | C05｜话题选择 | [topic-sheet](../components/topic-sheet/topic-sheet.uvue) | 待同状态截图复核 |
 | X_PUBLISH_LEAVE_CONFIRM｜保留当前发布 | [publish](../pages/community/publish.uvue) | 待同状态截图复核 |
@@ -441,3 +441,7 @@
 ### 我的-01 · 侧边栏
 
 [原稿、修改前、修改后](UI核对/v4-我的-01.jpg)。375 点宽模拟器，抽屉宽 285 点；第一组菜单从约 y=126 上移到原图 y=118。调整组间留白、头像认证标、圆角及昵称字号。样例昵称、等级和任务数仅用于复拍。系统状态栏和遮罩后的底页随运行环境变化。
+
+### 社区配图浏览
+
+社区-22、23 对照图分别展示设计稿、修改前、修改后。模拟器宽 375 点，仅将原稿的照片区域作临时配图，通过页面参数传入作者、标题与两张图。已复核上下张切换。底部系统手势条由设备控制。
