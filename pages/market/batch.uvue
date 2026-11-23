@@ -81,7 +81,7 @@
 
 <script setup lang="uts">
 	import { PreLockItem, Wallet } from '@/types/index.uts'
-	import { getPayWallets } from '@/api/wallet.uts'
+	import { balanceLabel, getPayWallets } from '@/api/wallet.uts'
 	import { getPreLockList, selectPreLock, cancelPreLock, batchBuy } from '@/api/market.uts'
 	import { followMarketPurchase } from '@/utils/order-actions.uts'
 	import { errorMessage } from '@/utils/validate.uts'
@@ -117,13 +117,6 @@
 		return i >= 0 ? s.substring(i) : s
 	}
 
-	// 展示汇付账户可用额，未返回有效金额时显示已知开户状态。
-	const balanceLabel = (wallet: Wallet): string => {
-		const raw = wallet.availableBalance ?? ''
-		const amount = Number(raw)
-		if (raw.trim() == '' || !isFinite(amount) || amount < 0) return '汇付钱包已开通'
-		return `可用 ¥${amount.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',')}`
-	}
 	// 加载钱包，默认选第一个已开通的
 	async function loadWallets(): Promise<void> {
 		if (walletLoading.value) return

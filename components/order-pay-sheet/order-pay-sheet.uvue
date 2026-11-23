@@ -1,7 +1,7 @@
 <template>
 	<!-- 藏品订单确认弹窗（Figma H14｜数字藏品订单 45:1913）：标题 + 关闭、藏品卡（编号金色标签）、价格 / 优惠券行、钱包选项卡（选中黑框）、协议、「确认支付 · ¥」；藏品图 + 名称 + 编号、价格、优惠券、支付方式（已开通钱包可切换）、协议勾选 →「立即支付」
 	     集市购买寄售使用：emit('confirm', provider) 后由页面调用购买接口
-	     优惠券：显示可用张数，点击进入优惠券页（券接口后端待补，MOCK_SHOP 时为假数据；暂不参与下单） -->
+	     优惠券：二级订单暂不支持抵扣，点击查看持有的券 -->
 	<view v-if="show" class="mask" @click="close">
 		<view class="sheet" :style="{ paddingBottom: bottomPad + 'px' }" @click.stop="noop">
 			<view class="grip" />
@@ -23,7 +23,7 @@
 				<view class="row" @click="toCoupon">
 					<text class="label">优惠券</text>
 					<view class="coupon-row">
-						<text class="coupon">{{ couponCount > 0 ? `本单不支持用券 · 账户有 ${couponCount} 张` : '本单不支持用券' }}</text>
+						<text class="coupon">暂无可用优惠券</text>
 						<image class="coupon-arrow" src="/static/images/market/h14-arrow.svg" mode="aspectFit" />
 					</view>
 				</view>
@@ -36,11 +36,16 @@
 						<text v-else class="pay-link">{{ w.name.substring(0, 1) }}</text>
 					</view>
 					<view class="pay-info">
-						<text :class="w.accountStatus == 1 ? 'pay-name' : 'pay-name pay-name-off'">{{ w.name }}</text>
-						<text class="pay-sub">{{ w.accountStatus == 1 ? '已开通' : (w.accountStatus == 0 ? '暂未开通' : '暂不可用') }}</text>
+						<text :class="w.accountStatus == 1 ? 'pay-name' : 'pay-name pay-name-off'">{{ w.provider == 2 ? '钱包余额' : w.name }}</text>
+						<text class="pay-sub">{{ w.accountStatus == 1 ? balanceLabel(w) : (w.accountStatus == 0 ? '暂未开通' : '暂不可用') }}</text>
 					</view>
 					<image v-if="w.accountStatus == 1" class="radio" :src="provider == w.provider ? '/static/images/market/h04-radio.svg' : '/static/images/market/h14-unselected.svg'" mode="aspectFit" />
 					<text v-else class="pay-link">{{ w.accountStatus == 0 ? '去开通 ›' : '暂不可用' }}</text>
+				</view>
+				<view class="pay pay-unavailable">
+					<view class="pay-icon wechat-icon"><image class="wallet-icon" src="/static/images/share/m01-wechat.svg" mode="aspectFit" /></view>
+					<view class="pay-info"><text class="pay-name">微信支付</text><text class="pay-sub">暂未开通</text></view>
+					<image class="radio" src="/static/images/market/h14-unselected.svg" mode="aspectFit" />
 				</view>
 				<text v-if="loading" class="loading">正在获取支付方式…</text>
 				<text v-else-if="wallets.length == 0" class="loading" @click="load">未获取到支付方式，点击重试</text>
@@ -61,10 +66,9 @@
 </template>
 
 <script setup lang="uts">
-	import { Wallet, Coupon } from '@/types/index.uts'
-	import { getPayWallets, PLATFORM_PROVIDER } from '@/api/wallet.uts'
-	import { getCoupons } from '@/api/shop.uts'
-	import { SAFE_BOTTOM, rpx, sheetBodyMax } from '@/utils/device.uts'
+	import { Wallet } from '@/types/index.uts'
+	import { balanceLabel, getPayWallets, PLATFORM_PROVIDER } from '@/api/wallet.uts'
+	import { SAFE_BOTTOM, sheetBodyMax } from '@/utils/device.uts'
 
 	const props = withDefaults(defineProps<{
 		show: boolean
@@ -82,13 +86,12 @@
 	// 弹层中间内容区最大高度（px），超出在 scroll-view 内滑动
 	const bodyMax = sheetBodyMax()
 
-	const bottomPad = SAFE_BOTTOM + rpx(20)
+	const bottomPad = SAFE_BOTTOM
 	const platform = PLATFORM_PROVIDER
 	const wallets = ref<Wallet[]>([])
 	const provider = ref(0)
 	const loading = ref(false)
 	const agreed = ref(true)
-	const couponCount = ref(0)
 	const canOpenWallet = computed((): boolean => wallets.value.some((w: Wallet): boolean => w.accountStatus == 0))
 	const buttonDisabled = computed((): boolean => props.submitting || loading.value || (provider.value == 0 && !canOpenWallet.value))
 	const buttonText = computed((): string => {
@@ -98,7 +101,7 @@
 		return canOpenWallet.value ? '去开通汇付钱包' : '暂无可用支付方式'
 	})
 
-	// 加载钱包（默认选第一个已开通的）和可用券数
+	// 加载钱包（默认选第一个已开通的）
 	async function load(): Promise<void> {
 		if (loading.value) return
 		loading.value = true
@@ -111,10 +114,6 @@
 			wallets.value = []
 			provider.value = 0
 		} finally { loading.value = false }
-		try {
-			const list: Coupon[] = await getCoupons('unused')
-			couponCount.value = list.length
-		} catch (e) {}
 	}
 
 	// 阻止点击面板关闭
@@ -155,16 +154,16 @@
 <style lang="scss">
 	/* 尺寸按 Figma H14 标注换算（1px = 2rpx）：弹层 #FAFAF9、上 8px 左右 16px、模块间距 12px；卡片白底、内边距 14px、圆角 12px */
 	.mask { position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 300; background-color: $v4-scrim; justify-content: flex-end; }
-	.sheet { background-color: $v4-page-bg-warm; border-top-left-radius: 32rpx; border-top-right-radius: 32rpx; padding: 16rpx 32rpx 0; }
+	.sheet { background-color: $v4-page-bg-warm; border-top-left-radius: 16px; border-top-right-radius: 16px; padding: 16rpx 32rpx 0; }
 	.grip { align-self: center; width: 72rpx; height: 8rpx; border-radius: 4rpx; background-color: $v4-border-strong; }
 	.head { flex-direction: row; justify-content: space-between; align-items: center; margin-top: 24rpx; }
 	.title { font-size: 32rpx; line-height: 44rpx; font-weight: 500; color: $v4-text-primary; }
 	.close { width: 44rpx; height: 44rpx; }
 	.close-icon { width: 44rpx; height: 44rpx; }
-	.card { margin-top: 24rpx; padding: 28rpx; border-radius: 24rpx; background-color: $v4-white; }
+	.card { margin-top: 24rpx; padding: 28rpx; border-radius: 12px; background-color: $v4-white; }
 	/* 藏品：封面 84px 圆角 10px、间距 12px；名称 16px Medium；编号牌 ChainPlate；下方 1px #F3F4F6 分割线，行距 10px */
 	.goods { flex-direction: row; align-items: center; padding-bottom: 20rpx; margin-bottom: 8rpx; border-bottom: 2rpx solid $v4-divider-light; }
-	.img { width: 168rpx; height: 168rpx; border-radius: 20rpx; background-color: $v4-img-bg; }
+	.img { width: 168rpx; height: 168rpx; border-radius: 10px; background-color: $v4-img-bg; }
 	.goods-info { flex: 1; margin-left: 24rpx; }
 	.name { font-size: 32rpx; line-height: 44rpx; font-weight: 500; color: $v4-text-primary; }
 	.serial-box { align-self: flex-start; flex-direction: row; align-items: center; height: 36rpx; margin-top: 16rpx; padding: 0 8rpx; border-radius: 999rpx; border: 1.5rpx solid $v4-chain-border; background-image: linear-gradient(to right, $v4-chain-start, $v4-chain-end); }
@@ -177,9 +176,11 @@
 	.coupon { font-size: 24rpx; color: $v4-text-3; }
 	.coupon-arrow { width: 28rpx; height: 28rpx; margin-left: 12rpx; }
 	/* 支付方式：内边距 10/12px、圆角 8px；选中 1.2px 黑描边，其余 1px #E5E7EB；图标块 32px 浅金底；名称 14px Medium + 副标题 12px 灰 */
-	.pay { flex-direction: row; align-items: center; padding: 20rpx 24rpx; margin-bottom: 16rpx; border-radius: 16rpx; border: 2rpx solid $v4-border-strong; }
+	.pay { flex-direction: row; align-items: center; padding: 20rpx 24rpx; margin-bottom: 16rpx; border-radius: 8px; border: 2rpx solid $v4-border-strong; }
+	.pay-unavailable { opacity: 0.45; margin-bottom: 0; }
+	.wechat-icon { background-color: $v4-success-soft; }
 	.pay-on { border: 2.4rpx solid $color-limit-dark; }
-	.pay-icon { width: 64rpx; height: 64rpx; border-radius: 16rpx; background-color: $v4-gold-soft; align-items: center; justify-content: center; }
+	.pay-icon { width: 64rpx; height: 64rpx; border-radius: 8px; background-color: $v4-gold-soft; align-items: center; justify-content: center; }
 	.wallet-icon { width: 36rpx; height: 36rpx; }
 	.pay-info { flex: 1; margin-left: 24rpx; }
 	.pay-name { font-size: 28rpx; line-height: 40rpx; font-weight: 500; color: $v4-text-primary; }

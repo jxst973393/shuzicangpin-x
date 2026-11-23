@@ -16,6 +16,14 @@ export const PLATFORM_PROVIDER = 5
 // 展示的两个钱包：平台钱包、汇付；后端未返回汇付时按「未开通」补齐
 export const DISPLAY_PROVIDERS: number[] = [PLATFORM_PROVIDER, 2]
 
+// 展示汇付账户可用额，未返回有效金额时显示已知开户状态。
+export function balanceLabel(wallet: Wallet): string {
+	const raw = wallet.availableBalance ?? ''
+	const amount = Number(raw)
+	if (raw.trim() == '' || !isFinite(amount) || amount < 0) return '汇付钱包已开通'
+	return `可用 ¥${amount.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',')}`
+}
+
 // 钱包提供方默认名称
 export function providerName(provider: number): string {
 	if (provider == 1) return '快钱钱包'
