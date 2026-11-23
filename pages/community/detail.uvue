@@ -74,7 +74,7 @@
 
 		<!-- 评论动态 / 回复 xx 弹层（v4 社区-16 / 17） -->
 		<view v-if="showSheet" class="mask" @click="closeSheet">
-			<view class="sheet" :style="{ paddingBottom: bottomPad + 'px' }" @click.stop="noopSheet">
+			<view class="sheet" :style="{ paddingBottom: sheetBottom + 'px' }" @click.stop="noopSheet">
 				<view class="sheet-head">
 					<text class="sheet-title">{{ replyTarget != null ? `回复 ${replyName}` : '评论动态' }}</text>
 					<view class="sheet-close"
@@ -92,6 +92,10 @@
 				<view class="area">
 					<textarea v-model="draft" class="textarea" :focus="inputFocus" maxlength="200" placeholder="说说你的想法…" placeholder-class="placeholder" @blur="inputFocus = false" />
 					<text class="count">{{ draft.length }}/200</text>
+				</view>
+				<view class="comment-tools">
+					<view class="photo-tool" @click="onCommentPhoto"><image class="tool-camera" src="/static/images/aftersale/camera.svg" mode="aspectFit" /></view>
+					<text class="mention-tool" @click="insertMention">@ 提到</text>
 				</view>
 				<view class="sheet-btns">
 					<view class="sbtn sbtn-light" @click="closeSheet"><text class="sbtn-text sbtn-text-dark">取消</text></view>
@@ -113,6 +117,7 @@
 
 	const PAGE_SIZE = 20
 	const bottomPad = SAFE_BOTTOM + rpx(12)
+	const sheetBottom = SAFE_BOTTOM + rpx(24)
 	const inputBarHeight = rpx(104)
 
 	let postId = ''
@@ -150,6 +155,7 @@
 	const isReply = (c: PostComment): boolean => c.rootId != c.id || c.replyTo != ''
 	// 关闭弹层（草稿保留）
 	const closeSheet = () => {
+		if (sending.value) return
 		showSheet.value = false
 		inputFocus.value = false
 	}
@@ -266,23 +272,35 @@
 		})
 	}
 
-	// 点帖子的评论按钮：评论帖子（取消回复对象）并弹出键盘
-	const focusComment = (_: Post) => {
-		if (!requireLogin()) return
-		replyTarget.value = null
+	// 评论与各条回复分别保留本页草稿，避免切换对象时带出另一条回复。
+	const drafts = new Map<string, string>()
+	function openComposer(target: PostComment | null) {
+		if (sending.value || !requireLogin()) return
+		const oldKey = replyTarget.value?.id ?? ''
+		if (draft.value == '') drafts.delete(oldKey)
+		else drafts.set(oldKey, draft.value)
+		replyTarget.value = target
+		draft.value = drafts.get(target?.id ?? '') ?? ''
 		showSheet.value = true
 		inputFocus.value = true
 	}
 
-	// 回复某条评论
-	const startReply = (c: PostComment) => {
-		if (!requireLogin()) return
-		replyTarget.value = c
-		showSheet.value = true
+	// 点击帖子评论入口。
+	const focusComment = (_: Post) => { openComposer(null) }
+	// 点击某条评论的回复入口。
+	const startReply = (c: PostComment) => { openComposer(c) }
+	// 当前接口只接收文字，告知用户图片评论的可用状态。
+	function onCommentPhoto() {
+		uni.showToast({ title: '暂不支持图片评论', icon: 'none' })
+	}
+	// 添加文本提及前缀；账号通知依赖服务端提供被提及用户字段。
+	function insertMention() {
+		if (sending.value) return
+		const prefix = draft.value == '' || draft.value.endsWith(' ') ? '@' : ' @'
+		if (draft.value.length + prefix.length > 200) return
+		draft.value += prefix
 		inputFocus.value = true
 	}
-	// 取消回复，改回评论帖子
-	const cancelReply = () => { replyTarget.value = null }
 
 	// 发送评论：回复时 rootId 为所属顶级评论、parentId 为被回复的评论；成功后刷新评论并同步评论数到列表
 	async function doSend(): Promise<void> {
@@ -291,7 +309,8 @@
 		sending.value = true
 		try {
 			await addComment(postId, content, target?.rootId ?? '', target?.id ?? '')
-			draft.value = ''
+			drafts.delete(target?.id ?? '')
+			draft.value = drafts.get('') ?? ''
 			replyTarget.value = null
 			inputFocus.value = false
 			showSheet.value = false
@@ -314,8 +333,6 @@
 		if (!requireLogin()) return
 		doSend()
 	}
-	// 键盘上的「发送」
-	const onSend = (_: UniInputConfirmEvent) => { send() }
 
 	// 点赞评论：先更新界面，失败回滚
 	const onLikeComment = (c: PostComment) => {
@@ -407,22 +424,26 @@
 	.bar-icon { width: 40rpx; height: 40rpx; }
 	.bar-num { margin-left: 8rpx; font-size: 24rpx; color: $v4-text-2; }
 	.mask { position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 300; background-color: $v4-scrim; justify-content: flex-end; }
-	.sheet { padding: 32rpx 32rpx 0; border-top-left-radius: 32rpx; border-top-right-radius: 32rpx; background-color: $v4-white; }
+	.sheet { padding: 32rpx 32rpx 0; border-top-left-radius: 16px; border-top-right-radius: 16px; background-color: $v4-white; }
 	.sheet-head { flex-direction: row; justify-content: space-between; align-items: center; }
 	.sheet-title { font-size: 32rpx; font-weight: 500; line-height: 44rpx; color: $v4-text-primary; }
 	.sheet-close { width: 44rpx; height: 44rpx; align-items: center; justify-content: center; }
 	.sheet-close-icon { width: 44rpx; height: 44rpx; }
-	.quote { flex-direction: row; align-items: center; margin-top: 24rpx; padding: 16rpx 20rpx; border-radius: 16rpx; background-color: $v4-tag-muted-bg; }
+	.quote { flex-direction: row; align-items: center; margin-top: 24rpx; padding: 16rpx 20rpx; border-radius: 8px; background-color: #F8F9FA; }
 	.quote-mark { width: 6rpx; height: 36rpx; margin-right: 16rpx; border-radius: 4rpx; background-color: $v4-gold-badge; }
 	.quote-text { flex: 1; font-size: 24rpx; line-height: 34rpx; color: $v4-text-2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-	.area { margin-top: 24rpx; padding: 20rpx 24rpx; border-radius: 20rpx; background-color: $v4-tag-muted-bg; }
+	.area { margin-top: 24rpx; padding: 20rpx 24rpx; border-radius: 10px; background-color: #F8F9FA; }
 	.textarea { width: 100%; height: 146rpx; font-size: 28rpx; line-height: 40rpx; color: $v4-text-primary; }
 	.placeholder { color: $v4-text-placeholder; }
 	.count { text-align: right; font-size: 24rpx; line-height: 34rpx; color: $v4-text-placeholder; }
+	.comment-tools { height: 72rpx; padding-top: 8rpx; flex-direction: row; align-items: center; }
+	.photo-tool { width: 64rpx; height: 64rpx; justify-content: center; }
+	.tool-camera { width: 40rpx; height: 40rpx; }
+	.mention-tool { padding: 12rpx; font-size: 24rpx; color: $v4-text-2; }
 	.sheet-btns { flex-direction: row; margin-top: 48rpx; }
 	.sbtn { flex: 1; height: 88rpx; border-radius: $radius-pill; align-items: center; justify-content: center; }
 	.sbtn-light { margin-right: 24rpx; background-color: $v4-white; border: 1rpx solid $v4-border-strong; }
-	.sbtn-dark { background-color: $v4-text-primary; }
+	.sbtn-dark { background-color: #000000; }
 	.sbtn-off { opacity: 0.4; }
 	.sbtn-text { font-size: 32rpx; font-weight: 500; color: $v4-white; }
 	.sbtn-text-dark { color: $v4-text-primary; }

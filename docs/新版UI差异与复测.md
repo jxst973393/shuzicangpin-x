@@ -351,8 +351,8 @@
 | X_POST_SUNN｜Sunn的动态 | [detail](../pages/community/detail.uvue) | 待同状态截图复核 |
 | X_POST_SELF_01｜本人的看展记录 | [detail](../pages/community/detail.uvue) | 待同状态截图复核 |
 | X_POST_SELF_02｜本人的收藏感受 | [detail](../pages/community/detail.uvue) | 待同状态截图复核 |
-| X_COMMENT_INPUT｜评论 | [detail](../pages/community/detail.uvue) | 待同状态截图复核 |
-| X_COMMENT_INPUT｜回复 | [detail](../pages/community/detail.uvue) | 待同状态截图复核 |
+| X_COMMENT_INPUT｜评论 | [detail](../pages/community/detail.uvue) | [社区-16 弹窗对照](UI核对/v4-社区-16.jpg) |
+| X_COMMENT_INPUT｜回复 | [detail](../pages/community/detail.uvue) | [社区-17 弹窗对照](UI核对/v4-社区-17.jpg) |
 | X_POST_XH_EXHIBITION｜小红的看展记录 | [detail](../pages/community/detail.uvue) | 待同状态截图复核 |
 | X_POST_SELF_NEW｜本人新发布的动态 | [detail](../pages/community/detail.uvue) | 待同状态截图复核 |
 | X_TOPIC_LATEST｜话题 · 最新 | [index](../pages/topic/index.uvue) | 待同状态截图复核 |
@@ -457,3 +457,7 @@
 ### 社区发布成功 · 社区-20
 
 [原稿、修改前、修改后](UI核对/v4-社区-20.jpg)。375 点宽 iOS 模拟器走发布页面处理函数，本机测试服务接收两张配图的样例帖子。核对成功图标、封面、摘要、五行信息和双按钮。分别验证回本人主页、按返回的 postId 进入新帖详情，以及无 ID 时返回社区。未向业务服务器发布内容。
+
+### 社区评论、回复弹窗
+
+社区-16、17 的对照图各为原稿、修改前、修改后，截取同宽模拟器的弹窗区域。顶边从约 y=498 调至 456；复核引用对象、字数、工具栏和按钮。使用本地服务验证顶级评论和回复草稿分开保存，回复请求携带对应 rootId、parentId；回复提交后顶级评论草稿仍可恢复。图片附件与提及通知依赖后端支持。
