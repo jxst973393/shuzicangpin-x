@@ -43,7 +43,7 @@
 			<view class="btn btn-dark rights-button" @click="toOrder"><text class="rights-button-text">回我的藏品</text></view>
 		</view>
 	</view>
-	<view v-else-if="kind == 'pay' || kind == 'exchange' || tradeSuccess" class="success-page">
+	<view v-else-if="kind == 'pay' || kind == 'exchange' || tradeSuccess || kind == 'post'" class="success-page">
 		<view class="success-glow" />
 		<view class="success-nav" :style="{ paddingTop: statusBarHeight + 'px' }">
 			<view class="success-back" @click="back"><image class="back-img" src="/static/images/goods/m06-back.svg" mode="aspectFit" /></view>
@@ -65,18 +65,19 @@
 					<text v-if="batchItems.length == 0 && name != ''" class="batch-summary-name">{{ name }}</text>
 				</view>
 				<view v-else-if="name != ''" :class="rows.length > 0 ? 'success-goods success-goods-line' : 'success-goods'">
-					<image v-if="image != ''" class="success-cover" :src="image" mode="aspectFill" />
+					<image v-if="image != ''" :class="kind == 'post' ? 'success-cover post-cover' : 'success-cover'" :src="image" mode="aspectFill" />
 					<view :class="image != '' ? 'success-info success-info-padded' : 'success-info'">
 						<text class="success-name">{{ name }}</text>
-						<view v-if="serial != ''" class="success-serial">
+						<text v-if="kind == 'post' && postSummary != ''" class="post-summary">{{ postSummary }}</text>
+						<view v-else-if="serial != ''" class="success-serial">
 							<image class="success-chain" src="/static/images/exchange/chain.svg" mode="aspectFit" />
 							<text class="success-serial-text">{{ serial }}</text>
 						</view>
 					</view>
 				</view>
-				<view v-for="r in rows" :key="r.label" class="success-row">
+				<view v-for="r in rows" :key="r.label" :class="kind == 'post' ? 'success-row post-row' : 'success-row'">
 					<text class="success-label">{{ r.label }}</text>
-					<text :class="r.strong ? 'success-value success-value-strong' : (r.gold ? (marketResult ? 'success-value success-value-done' : 'success-value success-value-gold') : 'success-value')">{{ r.value }}</text>
+					<text :class="r.strong ? 'success-value success-value-strong' : (r.gold ? ((marketResult || kind == 'post') ? 'success-value success-value-done' : 'success-value success-value-gold') : 'success-value')">{{ r.value }}</text>
 				</view>
 			</view>
 			<view class="success-actions" :style="{ paddingBottom: successBottomPad + 'px' }">
@@ -84,10 +85,10 @@
 					<text class="success-btn-text success-btn-ink">{{ kind == 'marketSingle' ? '前往集市' : '继续浏览' }}</text>
 				</view>
 				<view v-else class="btn btn-light success-btn" @click="toBrowse">
-					<text class="success-btn-text success-btn-ink">{{ fromUnpaidOrder ? '我的订单' : (kind == 'exchange' ? '查看积分记录' : (kind == 'consign' ? '回我的藏品' : '继续浏览')) }}</text>
+					<text class="success-btn-text success-btn-ink">{{ kind == 'post' ? '回本人主页' : fromUnpaidOrder ? '我的订单' : (kind == 'exchange' ? '查看积分记录' : (kind == 'consign' ? '回我的藏品' : '继续浏览')) }}</text>
 				</view>
 				<view v-if="kind != 'marketSingle'" class="btn btn-dark success-btn" @click="toOrder">
-					<text class="success-btn-text">{{ kind == 'consign' ? '管理本次寄售' : '查看本笔订单' }}</text>
+					<text class="success-btn-text">{{ kind == 'post' ? postAction : (kind == 'consign' ? '管理本次寄售' : '查看本笔订单') }}</text>
 				</view>
 			</view>
 			<view class="scroll-pad" />
@@ -157,6 +158,8 @@
 	const name = ref('')
 	const image = ref('')
 	const serial = ref('')
+	const postSummary = ref('')
+	const postAction = ref('查看新动态')
 	const quantity = ref('')
 	const batchItems = ref<CollectionOrderLine[]>([])
 	const rows = ref<ResultRow[]>([])
@@ -165,7 +168,7 @@
 
 	// 返回上一页（没有上一页时回商城）
 	const back = () => {
-		uni.navigateBack({ fail: (_) => { uni.switchTab({ url: '/pages/mall/index' }) } })
+		uni.navigateBack({ fail: (_) => { uni.switchTab({ url: kind.value == 'post' ? '/pages/community/index' : '/pages/mall/index' }) } })
 	}
 	// 次按钮：回商城 / 积分记录 / 订单说明等
 	const toBrowse = () => {
@@ -220,6 +223,22 @@
 			{ label: k == 'post' ? '话题' : '订单来源', value: marketResult.value ? (k == 'marketBatch' ? '二级批量购买' : '二级单件购买') : param(options, 'source'), strong: false, gold: false },
 			{ label: '当前状态', value: marketResult.value ? '已完成' : param(options, 'state'), strong: false, gold: true }
 		]
+		// 发布成功的摘要与信息顺序来自社区-20。旧链接仍可只传话题。
+		if (k == 'post') {
+			const topic = param(options, 'source')
+			const count = parseInt(param(options, 'photoCount'))
+			const summary: string[] = []
+			if (topic != '') summary.push(topic)
+			if (count > 0) summary.push(`${count} 张图片`)
+			postSummary.value = summary.join(' · ')
+			postAction.value = orderUrl == '' ? '返回社区' : '查看新动态'
+			list.splice(0, list.length)
+			list.push({ label: '作者', value: param(options, 'author'), strong: false, gold: false } as ResultRow)
+			list.push({ label: '话题', value: topic, strong: false, gold: false } as ResultRow)
+			list.push({ label: '可见范围', value: param(options, 'delivery'), strong: false, gold: false } as ResultRow)
+			list.push({ label: '发布时间', value: '刚刚', strong: false, gold: false } as ResultRow)
+			list.push({ label: '当前状态', value: param(options, 'state'), strong: false, gold: true } as ResultRow)
+		}
 		if (k == 'consign') {
 			list.splice(0, list.length)
 			list.push({ label: '挂牌价格', value: param(options, 'amount'), strong: true, gold: false } as ResultRow)
@@ -299,6 +318,7 @@
 	.success-cover { width: 112rpx; height: 112rpx; border-radius: 16rpx; background-color: $v4-img-bg; }
 	.success-info { flex: 1; }
 	.success-info-padded { margin-left: 24rpx; }
+	.post-summary { margin-top: 6rpx; font-size: 24rpx; line-height: 32rpx; color: $v4-text-3; }
 	.success-name { font-size: 28rpx; line-height: 36rpx; font-weight: 500; color: $v4-text-primary; }
 	/* 编号牌 ChainPlate */
 	.success-serial { align-self: flex-start; margin-top: 6rpx; flex-direction: row; align-items: center; padding: 0 8rpx; height: 36rpx; border-radius: 999rpx; border: 1.5rpx solid $v4-chain-border; background-image: linear-gradient(to right, $v4-chain-start, $v4-chain-end); }
@@ -306,6 +326,8 @@
 	.success-serial-text { font-size: 22rpx; line-height: 30rpx; font-weight: 500; color: $v4-gold-deep; white-space: nowrap; }
 	/* 明细行：12px #666 / 12px #111827，金额 16px SemiBold；状态：集市绿 #059669、寄售金 #B38947 */
 	.success-row { flex-direction: row; align-items: center; justify-content: space-between; min-height: 40rpx; margin-bottom: 20rpx; }
+	.post-row { margin-bottom: 18rpx; }
+	.post-cover { border-radius: 8px; }
 	.success-label { font-size: 24rpx; line-height: 32rpx; color: $v4-text-2; }
 	.success-value { flex: 1; margin-left: 24rpx; text-align: right; font-size: 24rpx; line-height: 32rpx; color: $v4-text-primary; }
 	.success-value-strong { font-size: 32rpx; line-height: 40rpx; font-weight: 600; }

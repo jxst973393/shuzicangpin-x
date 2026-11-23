@@ -359,7 +359,7 @@
 | X_AUTHOR_XH｜小红设计师的主页 | [home](../pages/user/home.uvue) | 待同状态截图复核 |
 | X_AUTHOR_EMMA｜Emma的主页 | [home](../pages/user/home.uvue) | 待同状态截图复核 |
 | X_PUBLISH_FILLED｜发布已填写 | [publish](../pages/community/publish.uvue) | [社区-18 实拍](UI核对/v4-社区-18.jpg) |
-| X_PUBLISH_RESULT｜发布完成 | [result](../pages/order/result.uvue) | 待同状态截图复核 |
+| X_PUBLISH_RESULT｜发布完成 | [result](../pages/order/result.uvue) | [社区-20 三栏对照](UI核对/v4-社区-20.jpg) |
 | X_IMAGE_PREVIEW｜本帖配图连续浏览 | [viewer](../pages/community/viewer.uvue) | [社区-22](UI核对/v4-社区-22.jpg) |
 | X_IMAGE_PREVIEW_NEW｜已发布两图 | [viewer](../pages/community/viewer.uvue) | [社区-23](UI核对/v4-社区-23.jpg) |
 | C02｜帖子详情分享 | [share-poster](../components/share-poster/share-poster.uvue) | 待同状态截图复核 |
@@ -453,3 +453,7 @@
 ### 社区发布与话题选择
 
 社区-05、06、18、21 各自保存了设计稿、修改前、修改后三栏。375 点宽 iOS 模拟器使用本地话题和照片，分别复现带三张图的输入页、已填文字与两张配图、话题选择和离开确认。新动态中的话题胶囊可清除，底部按钮随编辑状态确定高度。通过编辑页返回处理函数打开确认弹窗；未上传图片或实际发布。
+
+### 社区发布成功 · 社区-20
+
+[原稿、修改前、修改后](UI核对/v4-社区-20.jpg)。375 点宽 iOS 模拟器走发布页面处理函数，本机测试服务接收两张配图的样例帖子。核对成功图标、封面、摘要、五行信息和双按钮。分别验证回本人主页、按返回的 postId 进入新帖详情，以及无 ID 时返回社区。未向业务服务器发布内容。

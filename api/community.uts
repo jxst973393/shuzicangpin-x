@@ -234,7 +234,8 @@ export async function publishPost(title: string, content: string, mediaList: str
 	const tid = Number(topicId)
 	if (topicId != '' && !isNaN(tid) && tid > 0) body['topicId'] = tid
 	const data = await post('/api/post/push', body)
-	return data == null ? '' : `${data}`
+	if (typeof data == 'number' || typeof data == 'string') return `${data}`.trim()
+	return jStrAny(asObj(data), ['postId', 'id'])
 }
 
 /* ---------- 评论 ---------- */

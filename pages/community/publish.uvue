@@ -65,6 +65,7 @@
 </template>
 
 <script setup lang="uts">
+	import { authState } from '@/utils/auth.uts'
 	import { publishPost } from '@/api/community.uts'
 	import { TopicInfo } from '@/types/index.uts'
 	import { uploadImage } from '@/api/user.uts'
@@ -145,7 +146,17 @@
 			uni.$emit('post:published', null)
 			// 发布成功页（v4 社区-20）
 			const t = title.value.trim() != '' ? title.value.trim() : content.value.trim().substring(0, 16)
-			const q = 'kind=post&name=' + encodeURIComponent(t) + '&image=' + encodeURIComponent(images.value.length > 0 ? images.value[0] : '') + '&serial=' + encodeURIComponent(topicName.value != '' ? '#' + topicName.value : '') + '&source=' + encodeURIComponent(topicName.value != '' ? '#' + topicName.value : '') + '&delivery=' + encodeURIComponent('所有人') + '&state=' + encodeURIComponent('已发布') + '&desc=' + encodeURIComponent('动态已发布到社区，可在个人主页再次查看') + (newId != '' ? '&orderUrl=' + encodeURIComponent(`/pages/community/detail?id=${newId}`) : '')
+			const authorName = authState.user?.nickname ?? ''
+			const topic = topicName.value == '' ? '' : `#${topicName.value}`
+			const detailUrl = newId == '' ? '' : `/pages/community/detail?id=${encodeURIComponent(newId)}`
+			const q = [
+				'kind=post', 'name=' + encodeURIComponent(t == '' ? '图片动态' : t),
+				'image=' + encodeURIComponent(urls[0] ?? ''), `photoCount=${urls.length}`,
+				'author=' + encodeURIComponent(authorName), 'source=' + encodeURIComponent(topic),
+				'delivery=' + encodeURIComponent('所有人'), 'state=' + encodeURIComponent('已发布'),
+				'desc=' + encodeURIComponent('动态已发布到社区，可在个人主页再次查看'),
+				'orderUrl=' + encodeURIComponent(detailUrl)
+			].join('&')
 			uni.redirectTo({ url: `/pages/order/result?${q}` })
 		} catch (e) {
 			const msg = errorMessage(e)
