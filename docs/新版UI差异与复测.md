@@ -120,6 +120,10 @@
 
 样例订单仅在隔离模拟器内使用。订单与售后-03 是长图，页尾按固定操作栏对齐。真实回执缺少逐件明细时显示汇总，删除入口目前提示暂未开放。
 
+### 支付密码键盘
+
+[通用密码输入-01、02 对照图](UI核对/v4-通用支付密码.jpg)按原稿的面板区域裁切。左列为 v4，中列为修改前，右列为修改后。375 点宽模拟器从实物待付款订单详情展示键盘，分别使用空密码和三位样例。已核对六格位置、当前格描边、金额宽度、关闭和钱包图标、键盘分隔线与安全区底色。采样确认当前格底色为 #F9F7F4，普通格为 #F3F3F5。优惠、返积分和支付账户使用样例文字以匹配稿内状态；真实订单的优惠与返积分明细仍待接口核实。本轮核对范围为面板本身。
+
 历史代码基线为 main 的 ca6f734，默认 dev。核对 13 个导出包的同名最新稿，排除两张备选首页及一张透明素材。每张设计稿的原文件已与上轮提取件按 SHA-256 比对。
 
 ## 历史对照记录
@@ -338,8 +342,8 @@
 | X_UTIL_INFO｜操作说明 | [notice-dialog](../components/notice-dialog/notice-dialog.uvue) | 已复拍，见设置与通用弹窗对照 |
 | X_CONTEXT_INFO｜相关说明 | [notice-dialog](../components/notice-dialog/notice-dialog.uvue) | 已复拍，见设置与通用弹窗对照 |
 | X_ACTION_FEEDBACK｜操作提示 | [notice-dialog](../components/notice-dialog/notice-dialog.uvue) | 已复拍，见设置与通用弹窗对照 |
-| X_PASSWORD_PAY｜输入支付密码 · 未输入 | [pay-keypad](../components/pay-keypad/pay-keypad.uvue) | 待同状态截图复核 |
-| X_PASSWORD_PAY_TYPING｜输入支付密码 · 输入中 | [pay-keypad](../components/pay-keypad/pay-keypad.uvue) | 待同状态截图复核 |
+| X_PASSWORD_PAY｜输入支付密码 · 未输入 | [pay-keypad](../components/pay-keypad/pay-keypad.uvue) | [已复拍](UI核对/v4-通用支付密码.jpg) |
+| X_PASSWORD_PAY_TYPING｜输入支付密码 · 输入中 | [pay-keypad](../components/pay-keypad/pay-keypad.uvue) | [已复拍](UI核对/v4-通用支付密码.jpg) |
 | L01｜一键登录 | [index](../pages/login/index.uvue) | 待同状态截图复核 |
 | L02｜密码登录 | [account](../pages/login/account.uvue) | 12 |
 | L03｜验证码登录 | [account](../pages/login/account.uvue) | 待同状态截图复核 |
