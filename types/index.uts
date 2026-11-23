@@ -673,7 +673,16 @@ export type DealRecord = {
 }
 
 // 实物 / 文脉商品详情（后端暂无接口，见 api/shop.uts）
+export type WenmaiPhase = { name: string, startTime: number, active: boolean }
+
 export type ShopGoodsDetail = {
+	currentPeriod?: number
+	periodCount?: number
+	periodLimit?: number
+	advanceMinutes?: number
+	exchangePhases?: WenmaiPhase[]
+	creatorLevel?: number
+	creatorVerified?: boolean
 	collectionId?: string
 	favorited?: boolean
 	modelUrl?: string
