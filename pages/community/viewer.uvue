@@ -25,25 +25,29 @@
 			</swiper-item>
 		</swiper>
 
-		<view class="foot" :style="{ paddingBottom: bottomPad + 'px' }">
+		<view class="foot">
 			<view v-if="urls.length > 1" class="dots">
 				<view v-for="(u, i) in urls" :key="i" :class="i == current ? 'dot dot-on' : 'dot'" />
 			</view>
-			<text v-if="urls.length > 0" class="caption">{{ caption }}</text>
+			<view v-if="urls.length > 0" class="caption">
+				<text class="caption-text">{{ current + 1 }} / {{ urls.length }}</text>
+				<text v-if="author != ''" class="caption-dot">·</text><text v-if="author != ''" class="caption-part">{{ author }}</text>
+				<text v-if="title != ''" class="caption-dot">·</text><text v-if="title != ''" class="caption-part">{{ title }}</text>
+			</view>
 			<view v-if="!plain" class="btns">
 				<view class="btn btn-dark" @click="prev"><text class="btn-text">上一张</text></view>
 				<view class="btn btn-light" @click="close"><text class="btn-text-dark">关闭</text></view>
 				<view class="btn btn-dark" @click="next"><text class="btn-text">下一张</text></view>
 			</view>
 		</view>
+		<view class="safe" :style="{ height: SAFE_BOTTOM + 'px' }" />
 	</view>
 </template>
 
 <script setup lang="uts">
-	import { SAFE_BOTTOM, rpx, statusBarTop } from '@/utils/device.uts'
+	import { SAFE_BOTTOM, statusBarTop } from '@/utils/device.uts'
 
 	const statusBarHeight = statusBarTop()
-	const bottomPad = SAFE_BOTTOM + rpx(16)
 	const urls = ref<string[]>([])
 	const current = ref(0)
 	const author = ref('')
@@ -52,14 +56,6 @@
 	const plain = ref(false)
 	// 数据到达后换 key 重建 swiper（动态条目不刷新）
 	const swiperKey = ref(0)
-
-	// 底部说明：「1 / 2 · 作者 · 标题」，没有的项不显示
-	const caption = computed((): string => {
-		let s = `${current.value + 1} / ${urls.value.length}`
-		if (author.value != '') s = `${s} · ${author.value}`
-		if (title.value != '') s = `${s} · ${title.value}`
-		return s
-	})
 
 	// 滑动切换
 	const onChange = (e: UniSwiperChangeEvent) => { current.value = e.detail.current }
@@ -99,22 +95,26 @@
 <style lang="scss">
 	.page { flex: 1; background-color: #0D0D0F; }
 	.fill { flex: 1; }
-	.nav-bar { height: 100rpx; flex-direction: row; align-items: center; padding-left: 32rpx; }
+	.nav-bar { height: 92rpx; padding-bottom: 8rpx; flex-direction: row; align-items: center; padding-left: 32rpx; }
 	.nav-title { font-size: 28rpx; font-weight: 500; color: $v4-white; }
-	.close { width: 108rpx; height: 100rpx; align-items: center; justify-content: center; }
+	.close { width: 108rpx; height: 84rpx; align-items: center; justify-content: center; }
 	.close-icon { width: 44rpx; height: 44rpx; }
 	.swiper { flex: 1; }
 	.item { flex: 1; justify-content: center; align-items: center; }
 	.img { width: 750rpx; height: 100%; }
-	.foot { padding: 24rpx 64rpx 0; align-items: center; }
+	.foot { padding: 24rpx 32rpx 16rpx; align-items: center; }
 	.dots { flex-direction: row; align-items: center; }
 	.dot { width: 12rpx; height: 12rpx; border-radius: 6rpx; margin: 0 6rpx; background-color: $v4-viewer-dot; }
 	.dot-on { width: 32rpx; background-color: $v4-white; }
-	.caption { margin-top: 24rpx; font-size: 24rpx; line-height: 36rpx; color: $v4-viewer-caption; text-align: center; }
+	.caption { align-self: stretch; margin-top: 24rpx; flex-direction: row; justify-content: center; align-items: center; }
+	.caption-text { font-size: 24rpx; line-height: 36rpx; color: $v4-viewer-caption; }
+	.caption-dot { margin: 0 14rpx; font-size: 24rpx; color: $v4-viewer-caption; }
+	.caption-part { flex-shrink: 1; font-size: 24rpx; line-height: 36rpx; color: $v4-viewer-caption; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.safe { background-color: #B6B6B7; }
 	.btns { align-self: stretch; flex-direction: row; margin-top: 24rpx; }
 	.btn { flex: 1; height: 70rpx; border-radius: $radius-pill; align-items: center; justify-content: center; }
-	.btn-dark { background-color: $v4-viewer-btn; }
-	.btn-light { margin: 0 24rpx; background-color: $v4-viewer-btn-light; }
+	.btn-dark { background-color: #2A2A2C; }
+	.btn-light { margin: 0 24rpx; background-color: #E6E6E7; }
 	.btn-text { font-size: 24rpx; color: $v4-white; }
 	.btn-text-dark { font-size: 24rpx; color: $v4-text-primary; }
 </style>
