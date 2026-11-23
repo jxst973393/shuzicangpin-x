@@ -185,7 +185,7 @@
 	.row { flex-direction: row; align-items: center; height: 102rpx; }
 	.row-avatar { height: 132rpx; }
 	.row-line { border-bottom: 2rpx solid $v4-divider-light; }
-	.row-title { font-size: 28rpx; color: $v3-navy; }
+	.row-title { font-size: 28rpx; color: $v4-text-primary; }
 	.row-value { font-size: 24rpx; color: $v2-text-3; }
 	.nickname-value { max-width: 320rpx; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 	.row-gold { color: $v2-gold; }
@@ -201,7 +201,7 @@
 	.rn-tag-text { font-size: 20rpx; color: $v4-danger; }
 	.danger { flex-direction: row; align-items: center; min-height: 126rpx; margin-top: 24rpx; margin-bottom: 24rpx; }
 	.danger-title { font-size: 28rpx; color: $v4-danger; }
-	.danger-sub { margin-top: 4rpx; font-size: 24rpx; color: $v2-text-3; }
+	.danger-sub { margin-top: 4rpx; font-size: 24rpx; color: $v4-text-3; }
 	.mask { position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 300; background-color: $v4-scrim; justify-content: flex-end; }
 	.sheet { padding: 16rpx 32rpx 0; background-color: $v2-card; border-top-left-radius: 32rpx; border-top-right-radius: 32rpx; }
 	.grip { align-self: center; width: 72rpx; height: 8rpx; border-radius: 4rpx; background-color: $v4-border-strong; }

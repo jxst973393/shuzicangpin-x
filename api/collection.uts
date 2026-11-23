@@ -42,7 +42,7 @@ function toPhase(item: any): SalePhase {
 	const o = asObj(item)
 	return {
 		id: jStr(o, 'id'),
-		phaseType: jNum(o, 'phaseType', 1),
+		phaseType: jNum(o, 'phaseType', 0),
 		phaseName: jStr(o, 'phaseName'),
 		startTime: parseTime(jStr(o, 'startTime')),
 		endTime: parseTime(jStr(o, 'endTime')),

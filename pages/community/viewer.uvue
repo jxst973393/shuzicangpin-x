@@ -97,7 +97,7 @@
 </script>
 
 <style lang="scss">
-	.page { flex: 1; background-color: $v4-viewer-bg; }
+	.page { flex: 1; background-color: #0D0D0F; }
 	.fill { flex: 1; }
 	.nav-bar { height: 100rpx; flex-direction: row; align-items: center; padding-left: 32rpx; }
 	.nav-title { font-size: 28rpx; font-weight: 500; color: $v4-white; }

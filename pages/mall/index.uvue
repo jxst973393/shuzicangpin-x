@@ -85,7 +85,7 @@
 
 			<!-- 花藏推荐：分类（滚动经过后由下方固定副本接替，模拟吸顶） -->
 			<view class="section-head section-head-recommend">
-				<text class="section-title">花藏推荐</text>
+				<text class="section-title recommend-title">花藏推荐</text>
 				<view class="section-action" @click="toAllGoods">
 					<text class="section-more">更多</text>
 					<image class="section-arrow" src="/static/images/mall/m02-chevron.svg" mode="aspectFit" />
@@ -407,6 +407,7 @@
 	.section-head { flex-direction: row; align-items: center; padding: 32rpx 32rpx 24rpx; }
 	.section-title { flex: 1; font-size: 32rpx; font-weight: 600; color: $v4-text-primary; }
 	.section-head-recommend { padding: 20rpx 32rpx 12rpx; }
+	.recommend-title { color: #1A1A1A; }
 	.section-title-sm { font-size: 28rpx; }
 	.section-action { flex-direction: row; align-items: center; }
 	.section-more { font-size: 24rpx; color: $v4-text-3; }

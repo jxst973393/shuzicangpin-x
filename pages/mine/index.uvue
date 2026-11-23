@@ -42,7 +42,7 @@
 							<text class="ucard-member-title">会员中心</text>
 							<text class="ucard-member-sub">{{ nextGrowth > 0 ? `成长值 ${growth} / ${nextGrowth}` : `当前等级 LV${h.level}` }} ›</text>
 						</view>
-						<view v-if="nextGrowth > 0" class="growth-bar"><view class="growth-fill" :style="{ width: growthWidth + 'rpx' }" /></view>
+						<view class="growth-bar"><view v-if="nextGrowth > 0" class="growth-fill" :style="{ width: growthWidth + 'rpx' }" /></view>
 					</view>
 				</view>
 
@@ -85,7 +85,8 @@
 							<text class="card-title">我的订单</text>
 							<text class="trade-count">{{ orderTotal > 0 ? `共${orderTotal}单 ›` : '全部 ›' }}</text>
 						</view>
-						<view class="trade-head trade-head-right" @click="openMarketMine">
+						<view class="trade-split" />
+					<view class="trade-head-right" @click="openMarketMine">
 							<text class="card-title">出售</text>
 						</view>
 					</view>
@@ -179,7 +180,7 @@
 		<!-- 顶部操作栏 -->
 		<view v-if="loggedIn" :class="navSolid ? 'nav nav-solid' : 'nav'" :style="{ paddingTop: statusBarHeight + 'px', right: navRight + 'px' }">
 			<view class="nav-bar">
-				<image class="nav-icon" src="/static/images/mine/icon-layers.png" mode="aspectFit" @click="showDrawer = true" />
+				<image class="nav-icon" src="/static/images/mine/p02-menu.svg" mode="aspectFit" @click="showDrawer = true" />
 				<view class="nav-right">
 					<image class="nav-icon" src="/static/images/mine/icon-scan.png" mode="aspectFit" @click="go('/pages/verify/index')" />
 					<image class="nav-icon nav-icon-bell" src="/static/images/mine/icon-bell.png" mode="aspectFit" @click="openMessages" />
@@ -673,7 +674,7 @@
 	/* 导航 */
 	.nav { position: fixed; top: 0; left: 0; right: 0; z-index: 90; }
 	.nav-solid { background-color: $v4-glow-warm; }
-	.nav-bar { height: 96rpx; flex-direction: row; align-items: center; justify-content: space-between; padding: 0 18rpx; }
+	.nav-bar { height: 96rpx; flex-direction: row; align-items: center; justify-content: space-between; padding: 0 18rpx 0 34rpx; }
 	.nav-right { flex-direction: row; align-items: center; }
 	.nav-icon { width: 40rpx; height: 42rpx; }
 	.nav-icon-bell { margin-left: 44rpx; }
@@ -723,10 +724,10 @@
 	.member-tile-sub { margin-top: 10rpx; font-size: 22rpx; color: $v2-text-2; }
 
 	/* 卡片 */
-	.card { margin: 20rpx 24rpx 0; padding: 28rpx 28rpx; background-color: $v4-white; border-radius: $v2-radius-lg; box-shadow: $v4-card-shadow; }
+	.card { margin: 20rpx 28rpx 0; padding: 28rpx 28rpx; background-color: $v4-white; border-radius: $v2-radius-lg; box-shadow: $v4-card-shadow; }
 	.card-row { flex-direction: row; align-items: center; }
 	.card-head { flex-direction: row; align-items: center; padding-bottom: 20rpx; margin-bottom: 24rpx; border-bottom: 1rpx solid $v4-divider-light; }
-	.card-title { font-size: 30rpx; font-weight: 700; color: $v4-text-primary; }
+	.card-title { font-size: 32rpx; font-weight: 700; color: $v4-text-primary; }
 	.arrow { font-size: 32rpx; color: $v4-text-3; }
 	.eye { width: 28rpx; height: 28rpx; margin-left: 12rpx; }
 	.yield { margin-left: 12rpx; margin-bottom: 10rpx; padding: 4rpx 14rpx; border-radius: 8rpx; background-color: $v4-gold-soft; }
@@ -829,7 +830,7 @@
 	.grid-count { font-size: 22rpx; color: $v2-text-3; line-height: 30rpx; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 	.grid-item-last { margin-right: 0; }
 	/* v4 用户卡 */
-	.ucard { margin: 16rpx 24rpx 0; padding: 28rpx 28rpx 0; border-radius: $v2-radius-lg; overflow: hidden; background-image: linear-gradient(to right, $v2-dark-2, $v2-dark); }
+	.ucard { margin: 16rpx 28rpx 0; padding: 28rpx 28rpx 0; border-radius: $v2-radius-lg; overflow: hidden; background-image: linear-gradient(to right, $v2-dark-2, $v2-dark); }
 	.ucard-texture { position: absolute; top: 0; right: 0; left: 0; bottom: 0; width: 100%; height: 100%; opacity: 0.12; }
 	.ucard-row { flex-direction: row; align-items: center; }
 	.ucard-avatar { width: 112rpx; height: 112rpx; }
@@ -856,7 +857,7 @@
 	.mini { margin-right: 48rpx; }
 	.mini-value { font-size: 30rpx; font-weight: 700; color: $v2-text; }
 	.mini-label { margin-top: 2rpx; font-size: 20rpx; color: $v2-text-3; }
-	.trade-head-right { flex: 0; }
+	.trade-head-right { width: 36%; flex-direction: row; align-items: center; }
 	.func-title { margin-bottom: 24rpx; }
 	.func-sub { margin-top: 2rpx; font-size: 18rpx; color: $v2-text-3; }
 </style>

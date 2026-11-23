@@ -189,8 +189,8 @@
 				</view>
 				<!-- 费用明细：分隔线 + 合计行加粗 -->
 				<view class="sc-box">
-					<view class="sc-row"><text class="sc-label">求购金额</text><text class="sc-strong">{{ wantedAmount != '' ? wantedAmount : '—' }}</text></view>
-					<view class="sc-row"><text class="sc-label">出售数量</text><text class="sc-value">1 份</text></view>
+					<view class="sc-row"><text class="sc-label sc-confirm-label">求购金额</text><text class="sc-strong">{{ wantedAmount != '' ? wantedAmount : '—' }}</text></view>
+					<view class="sc-row"><text class="sc-label sc-confirm-label">出售数量</text><text class="sc-value">1 份</text></view>
 					<view class="sc-row"><text class="sc-label">成交费用（2.5%）</text><text class="sc-fee">{{ wantedFee != '' ? '-¥' + wantedFee : '—' }}</text></view>
 					<view class="sc-divider" />
 					<view class="sc-row sc-total-row"><text class="sc-total-label">预计到账</text><text class="sc-total">{{ wantedNet != '' ? '¥' + wantedNet : '—' }}</text></view>
@@ -843,6 +843,7 @@
 	.sc-box { margin-top: 24rpx; padding: 16rpx 28rpx; border-radius: 24rpx; background-color: $v4-white; }
 	.sc-row { flex-direction: row; justify-content: space-between; align-items: center; height: 60rpx; }
 	.sc-label { font-size: 24rpx; line-height: 34rpx; color: $v4-text-3; }
+	.sc-confirm-label { color: $v4-text-2; }
 	.sc-value { font-size: 24rpx; line-height: 34rpx; color: $v4-text-primary; }
 	.sc-fee { font-size: 24rpx; line-height: 34rpx; color: $v4-text-primary; }
 	.sc-strong { font-size: 32rpx; font-weight: 600; color: $v4-text-primary; }

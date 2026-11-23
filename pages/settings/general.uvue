@@ -1,6 +1,6 @@
 <template>
 	<!-- 通用设置（design/figma/v4 我的-20）：清理缓存；视频自动播放、图片高清模式（开关，本机保存）；发布时自动上传视频 -->
-	<view class="page">
+	<view class="page" :style="{ minHeight: pageHeight + 'px' }">
 		<page-nav title="通用设置" :paper="true" />
 		<view class="group">
 			<setting-cell compact title="清理缓存" :value="cacheText" :last="true" @select="onClearCache" />
@@ -15,6 +15,8 @@
 
 <script setup lang="uts">
 	import { getPref, setPref } from '@/utils/local-settings.uts'
+
+	const pageHeight = uni.getWindowInfo().windowHeight
 
 	// 缓存大小文字（如 123M）
 	const cacheText = ref('')

@@ -44,7 +44,7 @@
 						<view v-if="slots != null" class="place" @click="onAutoPlace"><text class="place-text">一键放置</text></view>
 					</view>
 					<view class="top-row top-row-line">
-						<text class="top-sub">已放置展台</text>
+						<text class="top-sub placed-caption">已放置展台</text>
 						<text class="top-count">{{ items.length }} / {{ slots != null ? slots?.unlocked : '—' }}</text>
 					</view>
 				</view>
@@ -416,7 +416,8 @@
 	.goods-serial-text { font-size: 22rpx; color: $v4-gold-deep; }
 	.kv { flex-direction: row; justify-content: space-between; align-items: center; min-height: 68rpx; }
 	.kv-line { border-bottom: 1rpx solid $v4-divider-light; }
-	.kv-label { font-size: 26rpx; color: $v4-text-sub; }
+	.placed-caption { color: $v4-text-3; }
+	.kv-label { font-size: 26rpx; color: $v4-text-2; }
 	.kv-value { font-size: 28rpx; color: $v4-text-primary; }
 	.kv-strong { font-weight: 500; color: $v4-text-primary; }
 	.kv-boost { padding: 4rpx 12rpx; border-radius: 8rpx; background-color: $v4-err-red; color: $color-white; font-size: 24rpx; }

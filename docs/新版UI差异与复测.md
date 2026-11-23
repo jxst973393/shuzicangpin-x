@@ -1,0 +1,218 @@
+# 新版 UI 差异与复测清单
+
+基线为 main 的 ca6f734，默认 dev。核对 13 个导出包的同名最新稿，排除两张备选首页及一张透明素材。每张设计稿的原文件已与上轮提取件按 SHA-256 比对。
+
+## 差异
+
+| 编号 | 页面或弹窗 | 设计对照及原因 |
+|---|---|---|
+| 1 | 我的页侧栏按钮 | 设计稿为三点三横线，模拟器为叠层。菜单图标宽约 16 点。 |
+| 2 | 我的订单／出售 | 原生截图缺右栏标题。右栏 flex 为 0，设计稿的「出售」从距左约 228 点处开始。 |
+| 3 | 会员成长值 | 接口缺少下一等级门槛时，现有条件会移除整条进度轨道，导致后续卡片上移。保留轨道，数值缺失时沿用当前等级提示。 |
+| 4 | 配图浏览底色 | 三个状态的顶部和底部空白均为 #0D0D0F，页面样式为 #111113。 |
+| 5 | 确认出售弹窗 | 「求购金额」「出售数量」标签用色 #666666，实现为 #999999。 |
+| 6 | 订单金额 | 「需付款」为 #111827，实现为 #666666。 |
+| 7 | 寄存订单详情 | 「提货时结算」是辅助信息，稿为 #999999，实现跟随主值 #111827。 |
+| 8 | 藏馆展台详情和解锁弹窗 | 「基础收益」「放置增益」「已解锁展台」标签稿为 #666666，实现为 #888888。 |
+| 9 | 藏馆首页 | 「已放置展台」说明为 #999999，页面用 #888888。 |
+| 10 | 账户与安全 | 设置项主文字稿为 #111827，代码用 #141A26。注销说明稿为 #999999，代码用 #A39C95。 |
+| 11 | 商城推荐区 | 「花藏推荐」标题取色 #1A1A1A，源码为 #111827。 |
+| 12 | 密码登录 | 新版登录 API 要求密码和短信码，表单比设计稿多一行。保留短信及滑块验证。 |
+| 13 | 钱包服务 | 设计稿有三张服务卡，实际按后端可用钱包展示。开户与支付能力取决于服务端。 |
+
+## M04 首发详情的 dev 模拟器复测
+
+左图是本次指定的设计稿，右图是 iPhone 17 Pro 上已登录账户的运行截图。两边都折算到 375 点宽，底部对齐。截图采于调整后的 iOS 编译成功并同步模拟器之后。
+
+![同宽购买区对照](UI核对/M04-dev-购买区.png)
+
+- 本次样品为影青玉壶春瓶。dev 显示本期 500 份、价格 10.99、当前为优先购、无优先购资格。设计稿展示 2,000 份、188 元、公售可买。阶段顺序和购买资格按实际场次显示。
+- 复测可见暖色限量面板、提前时间提示、金色当前阶段、白色箭头分隔、下一场倒计时及独立的寄售入口。横向比较时左右内边距一致，三段高度均约 46 点。底部安全区取自设备。
+- 现有接口的阶段类型只定义公开售卖与优先购。后端阶段名称明确为优先抢时展示该名称。两个阶段同为公售时保留两段。提前分钟数来自优先场与下一公售场的开售时差。
+- 可买的公售状态、仅一场、有四场以上需横滑，以及实际发售切换，仍需对应测试场次确认。此次未下单。
+
+## 179 个状态的核对记录
+
+入口、几何测量及需准备的业务条件见[逐张离线记录](新设计稿逐张离线核对.md)。下表按当前源码重新检查实现文件、图中可对应的静态文字和样式。动态内容、遮挡、键盘、安全区和滚动仍需同状态运行截图。
+
+| 新版设计 | 当前实现 | 已定位差异编号 |
+|---|---|---|
+| H18｜更多活动 | [more](../pages/activity/more.uvue) | 待同状态截图复核 |
+| H17｜首页 · 优化版-1 | [index](../pages/home/index.uvue) | 待同状态截图复核 |
+| H05｜市场详情 · 当前寄售 | [detail](../pages/market/detail.uvue) | 待同状态截图复核 |
+| H06｜市场详情 · 当前求购 | [detail](../pages/market/detail.uvue) | 待同状态截图复核 |
+| H07｜成交记录 | [deals](../pages/market/deals.uvue) | 待同状态截图复核 |
+| H03｜卖同款 · 我的藏品 | [sell-same-panel](../components/sell-same-panel/sell-same-panel.uvue) | 待同状态截图复核 |
+| X_CANCEL_LISTING_CONFIRM｜取消挂售确认 | [cancel-listing-dialog](../components/cancel-listing-dialog/cancel-listing-dialog.uvue) | 待同状态截图复核 |
+| H04｜发布寄售 | [consign-sheet](../components/consign-sheet/consign-sheet.uvue) | 待同状态截图复核 |
+| H08｜批量购买 · 设置条件 | [batch-sheet](../components/batch-sheet/batch-sheet.uvue) | 待同状态截图复核 |
+| H09｜批量订单确认 | [batch](../pages/market/batch.uvue) | 待同状态截图复核 |
+| H14｜数字藏品订单 | [order-pay-sheet](../components/order-pay-sheet/order-pay-sheet.uvue) | 待同状态截图复核 |
+| H10｜数字藏品详情 | [item](../pages/market/item.uvue) | 待同状态截图复核 |
+| H12｜藏品百科 | [wiki](../pages/market/wiki.uvue) | 待同状态截图复核 |
+| H13｜藏品百科 · 筛选 | [wiki](../pages/market/wiki.uvue) | 待同状态截图复核 |
+| H15｜藏品集市 · 列表 | [index](../pages/market/index.uvue) | 待同状态截图复核 |
+| H16｜藏品集市 · 宫格 | [index](../pages/market/index.uvue) | 待同状态截图复核 |
+| X_SUCCESS_MARKET｜支付成功 | [result](../pages/order/result.uvue) | 待同状态截图复核 |
+| X_SUCCESS_BATCH｜支付成功 | [result](../pages/order/result.uvue) | 待同状态截图复核 |
+| X_LIST_SUCCESS｜寄售已发布 | [result](../pages/order/result.uvue) | 待同状态截图复核 |
+| X_ORDER_BATCH｜二级批量购买订单 | [batch](../pages/order/batch.uvue) | 待同状态截图复核 |
+| X_ORDER_WANTED_SELL｜求购出售处理记录 | [sell-record](../pages/market/sell-record.uvue) | 待同状态截图复核 |
+| X_MEDIA_VIEW｜藏品细节 | [viewer](../pages/community/viewer.uvue) | 4 |
+| X_BATCH_PARAMS｜批量条件已填写 | [batch-sheet](../components/batch-sheet/batch-sheet.uvue) | 待同状态截图复核 |
+| X_LISTING_FORM｜寄售信息已填写 | [consign-sheet](../components/consign-sheet/consign-sheet.uvue) | 待同状态截图复核 |
+| X_PAY_MARKET｜支付密码 | [pay-password](../components/pay-password/pay-password.uvue) | 待同状态截图复核 |
+| X_PAY_BATCH｜支付密码 | [pay-password](../components/pay-password/pay-password.uvue) | 待同状态截图复核 |
+| X_LIST_PASSWORD｜确认寄售密码 | [pay-password](../components/pay-password/pay-password.uvue) | 待同状态截图复核 |
+| X_LISTING_CANCELLED｜挂售已取消 | [sell-same-panel](../components/sell-same-panel/sell-same-panel.uvue) | 待同状态截图复核 |
+| X_WANTED_FORM｜发布求购 | [want-sheet](../components/want-sheet/want-sheet.uvue) | 待同状态截图复核 |
+| X_WANTED_SELL｜确认出售 | [detail](../pages/market/detail.uvue) | 5 |
+| X_WANTED_SELL_SUCCESS｜出售成功 | [detail](../pages/market/detail.uvue) | 待同状态截图复核 |
+| X_WANTED_SELL_PASSWORD｜资产管理密码 | [pay-password](../components/pay-password/pay-password.uvue) | 待同状态截图复核 |
+| P05｜我的订单 | [list](../pages/order/list.uvue) | 待同状态截图复核 |
+| P14｜订单详情 · 待付款 · 邮寄 | [detail](../pages/order/detail.uvue) | 6 |
+| P18｜订单详情 · 待发货 · 邮寄 | [detail](../pages/order/detail.uvue) | 待同状态截图复核 |
+| P17｜订单详情 · 待发货 · 寄存 | [detail](../pages/order/detail.uvue) | 7 |
+| P15｜订单详情 · 交易完成 · 邮寄 | [detail](../pages/order/detail.uvue) | 待同状态截图复核 |
+| P16｜订单详情 · 交易完成 · 寄存 | [detail](../pages/order/detail.uvue) | 7 |
+| P07｜批量购买订单 | [batch](../pages/order/batch.uvue) | 待同状态截图复核 |
+| P08｜挂售详情 | [listing](../pages/market/listing.uvue) | 待同状态截图复核 |
+| P10｜更换地址 | [index](../pages/address/index.uvue) | 待同状态截图复核 |
+| P12｜申请退款 | [apply](../pages/aftersale/apply.uvue) | 待同状态截图复核 |
+| P13｜申请退货退款 | [apply](../pages/aftersale/apply.uvue) | 待同状态截图复核 |
+| P11｜申请换货 | [apply](../pages/aftersale/apply.uvue) | 待同状态截图复核 |
+| P19｜订单详情 · 待付款 · 寄存 | [detail](../pages/order/detail.uvue) | 6、7 |
+| P22｜选择退货原因弹层 | [reason-sheet](../components/reason-sheet/reason-sheet.uvue) | 待同状态截图复核 |
+| P02｜售后类型 | [type](../pages/aftersale/type.uvue) | 待同状态截图复核 |
+| X_ORDERS_UNPAID｜我的订单 · 待付款 | [list](../pages/order/list.uvue) | 待同状态截图复核 |
+| X_ORDERS_DISPATCH｜我的订单 · 待发货 | [list](../pages/order/list.uvue) | 待同状态截图复核 |
+| X_ORDERS_RECEIPT｜我的订单 · 待收货 | [list](../pages/order/list.uvue) | 待同状态截图复核 |
+| X_ORDERS_AFTERSALE｜我的订单 · 退款售后 | [list](../pages/order/list.uvue) | 待同状态截图复核 |
+| X_ORDERS_TRANSFER｜我的订单 · 转赠 | [list](../pages/order/list.uvue) | 待同状态截图复核 |
+| X_ORDER_POSTAL_RECEIPT｜邮寄订单待收货 | [detail](../pages/order/detail.uvue) | 待同状态截图复核 |
+| X_ORDER_STORED_RECEIPT｜寄存提货订单待收货 | [detail](../pages/order/detail.uvue) | 7 |
+| X_ORDER_PICKUP_REQUESTED｜提货申请已提交 | [detail](../pages/order/detail.uvue) | 7 |
+| X_ORDER_LOGISTICS｜订单物流跟踪 | [logistics](../pages/exchange/logistics.uvue) | 待同状态截图复核 |
+| X_ADDRESS_SELECTED｜地址已选 | [index](../pages/address/index.uvue) | 待同状态截图复核 |
+| X_REASON_SELECTED｜原因已选 | [reason-sheet](../components/reason-sheet/reason-sheet.uvue) | 待同状态截图复核 |
+| X_AFTERSALE_SWAP_FILLED｜换货已填 | [apply](../pages/aftersale/apply.uvue) | 待同状态截图复核 |
+| X_AFTERSALE_REFUND_FILLED｜退款已填 | [apply](../pages/aftersale/apply.uvue) | 待同状态截图复核 |
+| X_AFTERSALE_RETURN_FILLED｜退货退款已填 | [apply](../pages/aftersale/apply.uvue) | 待同状态截图复核 |
+| X_AFTERSALE_SWAP_PROGRESS｜换货申请进度 | [progress](../pages/aftersale/progress.uvue) | 待同状态截图复核 |
+| X_AFTERSALE_REFUND_PROGRESS｜退款申请进度 | [progress](../pages/aftersale/progress.uvue) | 待同状态截图复核 |
+| X_AFTERSALE_RETURN_PROGRESS｜退货退款申请进度 | [progress](../pages/aftersale/progress.uvue) | 待同状态截图复核 |
+| X_SUCCESS_PERSONAL｜原笔订单支付结果 | [result](../pages/order/result.uvue) | 待同状态截图复核 |
+| X_AFTERSALE_VALIDATION｜申请校验 | [apply](../pages/aftersale/apply.uvue) | 待同状态截图复核 |
+| X_AFTERSALE_IMAGE｜选择凭证图 | [apply](../pages/aftersale/apply.uvue) | 待同状态截图复核 |
+| X_PAY_PERSONAL｜确认原笔订单支付 | [pay-password](../components/pay-password/pay-password.uvue) | 待同状态截图复核 |
+| M02｜商城 | [index](../pages/mall/index.uvue) | 11 |
+| M05｜文脉专区 | [index](../pages/wenmai/index.uvue) | 待同状态截图复核 |
+| M04｜数字藏品详情 | [detail](../pages/collection/detail.uvue) | 已对照优先购不可买状态，见上方截图 |
+| M03｜实物藏品详情 | [detail](../pages/goods/detail.uvue) | 待同状态截图复核 |
+| M06｜文脉藏品详情 | [detail](../pages/goods/detail.uvue) | 待同状态截图复核 |
+| M01｜分享 | [share-poster](../components/share-poster/share-poster.uvue) | 待同状态截图复核 |
+| M07｜确认文脉兑换 | [detail](../pages/goods/detail.uvue) | 待同状态截图复核 |
+| M08｜确认订单 | [detail](../pages/goods/detail.uvue) | 待同状态截图复核 |
+| M09｜购物车 | [index](../pages/cart/index.uvue) | 待同状态截图复核 |
+| M10｜发售历程 | [detail](../pages/collection/detail.uvue) | 待同状态截图复核 |
+| X_CART_CASH_ORDER｜购物车订单确认 | [confirm](../pages/cart/confirm.uvue) | 待同状态截图复核 |
+| X_CART_PHYSICAL_ORDER｜购物车实物订单确认 | [confirm](../pages/cart/confirm.uvue) | 待同状态截图复核 |
+| X_CASH_DIGITAL_ORDER｜确认数字订单 | [confirm](../pages/cart/confirm.uvue) | 待同状态截图复核 |
+| X_CART_GROUPED_PREVIEW｜分别确认商品 | [confirm](../pages/cart/confirm.uvue) | 待同状态截图复核 |
+| X_SUCCESS_CASH｜支付成功 | [result](../pages/order/result.uvue) | 待同状态截图复核 |
+| X_SUCCESS_CASH_DIGITAL｜支付成功 | [result](../pages/order/result.uvue) | 待同状态截图复核 |
+| X_SUCCESS_CART｜支付成功 | [result](../pages/order/result.uvue) | 待同状态截图复核 |
+| X_SUCCESS_POINTS｜兑换完成 | [result](../pages/order/result.uvue) | 待同状态截图复核 |
+| X_ORDER_CASH_PHYSICAL｜商城实物购买订单 | [shop-detail](../pages/order/shop-detail.uvue) | 待同状态截图复核 |
+| X_PAY_CASH｜支付密码 | [pay-password](../components/pay-password/pay-password.uvue) | 待同状态截图复核 |
+| X_PAY_CASH_DIGITAL｜支付密码 | [pay-password](../components/pay-password/pay-password.uvue) | 待同状态截图复核 |
+| X_PAY_CART｜支付密码 | [pay-password](../components/pay-password/pay-password.uvue) | 待同状态截图复核 |
+| X_PAY_POINTS｜确认文脉兑换 | [pay-password](../components/pay-password/pay-password.uvue) | 待同状态截图复核 |
+| M11｜品牌专区 | [index](../pages/brand/index.uvue) | 待同状态截图复核 |
+| P09｜转赠 · 已接收 | [detail](../pages/transfer/detail.uvue) | 待同状态截图复核 |
+| P21｜转赠 · 物流跟踪弹层 | [detail](../pages/transfer/detail.uvue) | 待同状态截图复核 |
+| P20｜转赠 · 已转赠 | [detail](../pages/transfer/detail.uvue) | 待同状态截图复核 |
+| X_TRANSFER_RECIPIENT_PRESET｜接收人已填 | [transfer](../pages/collection/transfer.uvue) | 待同状态截图复核 |
+| X_TRANSFER_SUCCESS｜转赠完成记录 | [result](../pages/order/result.uvue) | 待同状态截图复核 |
+| X_TRANSFER_RECIPIENT_INVALID｜接收人校验 | [transfer](../pages/collection/transfer.uvue) | 待同状态截图复核 |
+| X_TRANSFER_PASSWORD｜转赠密码 | [pay-password](../components/pay-password/pay-password.uvue) | 待同状态截图复核 |
+| X_TRANSFER_FORM｜转赠 · 输入接收人 | [transfer](../pages/collection/transfer.uvue) | 待同状态截图复核 |
+| C03｜社区 · 全部 | [index](../pages/community/index.uvue) | 待同状态截图复核 |
+| X_FEED_FOLLOW｜社区 · 关注 | [index](../pages/community/index.uvue) | 待同状态截图复核 |
+| X_FEED_HOT｜社区 · 热门 | [index](../pages/community/index.uvue) | 待同状态截图复核 |
+| C04｜话题 · 复用 Page 1 | [index](../pages/topic/index.uvue) | 待同状态截图复核 |
+| C06｜发布 · 复用 Page 1 | [publish](../pages/community/publish.uvue) | 待同状态截图复核 |
+| C01｜帖子详情 | [detail](../pages/community/detail.uvue) | 待同状态截图复核 |
+| X_POST_SUNN｜Sunn的动态 | [detail](../pages/community/detail.uvue) | 待同状态截图复核 |
+| X_POST_SELF_01｜本人的看展记录 | [detail](../pages/community/detail.uvue) | 待同状态截图复核 |
+| X_POST_SELF_02｜本人的收藏感受 | [detail](../pages/community/detail.uvue) | 待同状态截图复核 |
+| X_COMMENT_INPUT｜评论 | [detail](../pages/community/detail.uvue) | 待同状态截图复核 |
+| X_COMMENT_INPUT｜回复 | [detail](../pages/community/detail.uvue) | 待同状态截图复核 |
+| X_POST_XH_EXHIBITION｜小红的看展记录 | [detail](../pages/community/detail.uvue) | 待同状态截图复核 |
+| X_POST_SELF_NEW｜本人新发布的动态 | [detail](../pages/community/detail.uvue) | 待同状态截图复核 |
+| X_TOPIC_LATEST｜话题 · 最新 | [index](../pages/topic/index.uvue) | 待同状态截图复核 |
+| X_AUTHOR_XH｜小红设计师的主页 | [home](../pages/user/home.uvue) | 待同状态截图复核 |
+| X_AUTHOR_EMMA｜Emma的主页 | [home](../pages/user/home.uvue) | 待同状态截图复核 |
+| X_PUBLISH_FILLED｜发布已填写 | [publish](../pages/community/publish.uvue) | 待同状态截图复核 |
+| X_PUBLISH_RESULT｜发布完成 | [result](../pages/order/result.uvue) | 待同状态截图复核 |
+| X_IMAGE_PREVIEW｜本帖配图连续浏览 | [viewer](../pages/community/viewer.uvue) | 4 |
+| X_IMAGE_PREVIEW_NEW｜已发布两图 | [viewer](../pages/community/viewer.uvue) | 4 |
+| C02｜帖子详情分享 | [share-poster](../components/share-poster/share-poster.uvue) | 待同状态截图复核 |
+| C05｜话题选择 | [topic-sheet](../components/topic-sheet/topic-sheet.uvue) | 待同状态截图复核 |
+| X_PUBLISH_LEAVE_CONFIRM｜保留当前发布 | [publish](../pages/community/publish.uvue) | 待同状态截图复核 |
+| P06｜我的钱包 | [index](../pages/wallet/index.uvue) | 13 |
+| U03｜优惠券 · 可使用 | [index](../pages/coupon/index.uvue) | 待同状态截图复核 |
+| U03｜优惠券 · 已使用 | [index](../pages/coupon/index.uvue) | 待同状态截图复核 |
+| U03｜优惠券 · 已过期 | [index](../pages/coupon/index.uvue) | 待同状态截图复核 |
+| P01｜侧边栏 | [side-drawer](../components/side-drawer/side-drawer.uvue) | 待同状态截图复核 |
+| U07｜我的个人主页 | [home](../pages/user/home.uvue) | 待同状态截图复核 |
+| U07｜我的个人主页-1 | [home](../pages/user/home.uvue) | 待同状态截图复核 |
+| U10｜他人个人主页 · 动态 | [home](../pages/user/home.uvue) | 待同状态截图复核 |
+| U10｜他人个人主页 · 商城 | [home](../pages/user/home.uvue) | 待同状态截图复核 |
+| U10｜他人个人主页 · 发售藏品 | [home](../pages/user/home.uvue) | 待同状态截图复核 |
+| U13｜设置 | [index](../pages/settings/index.uvue) | 待同状态截图复核 |
+| U02｜账号与安全 | [account](../pages/settings/account.uvue) | 10 |
+| U04｜隐私设置 | [privacy](../pages/settings/privacy.uvue) | 待同状态截图复核 |
+| U04｜隐私设置-1 | [privacy](../pages/settings/privacy.uvue) | 待同状态截图复核 |
+| U06｜消息通知 | [settings](../pages/message/settings.uvue) | 待同状态截图复核 |
+| U09｜通用设置 | [general](../pages/settings/general.uvue) | 待同状态截图复核 |
+| U05｜邀请好友 | [index](../pages/invite/index.uvue) | 待同状态截图复核 |
+| X_ACCOUNT_KYC｜实名认证 | [realname](../pages/user/realname.uvue) | 待同状态截图复核 |
+| X_ACCOUNT_KYC_SUCCESS｜实名认证成功 | [realname](../pages/user/realname.uvue) | 待同状态截图复核 |
+| U16｜博古架 · 复用 Page 1 藏馆 | [index](../pages/museum/index.uvue) | 9 |
+| U16｜博古架 · 增益弹窗 | [index](../pages/museum/index.uvue) | 8 |
+| U14｜任务中心 | [index](../pages/task/index.uvue) | 待同状态截图复核 |
+| U14｜任务中心-奖励明细 | [rewards](../pages/task/rewards.uvue) | 待同状态截图复核 |
+| U15｜藏品图鉴 | [index](../pages/handbook/index.uvue) | 待同状态截图复核 |
+| U17｜榜单 | [index](../pages/rank/index.uvue) | 待同状态截图复核 |
+| X_POINTS｜文脉积分记录 | [points](../pages/wenmai/points.uvue) | 待同状态截图复核 |
+| X_RACK_SELECT｜选择放入此展位的藏品 | [index](../pages/museum/index.uvue) | 待同状态截图复核 |
+| X_UTIL_PROFILE_EDIT｜编辑昵称 | [account](../pages/settings/account.uvue) | 待同状态截图复核 |
+| X_LOGOUT_CONFIRM｜退出登录确认 | [index](../pages/settings/index.uvue) | 待同状态截图复核 |
+| P02｜我的 · 订单与动态 | [index](../pages/mine/index.uvue) | 1、2、3 |
+| P04｜我的 · 藏品展示 | [index](../pages/mine/index.uvue) | 1、2、3 |
+| U08｜我的藏品详情 · 优化版 | [mine-detail](../pages/collection/mine-detail.uvue) | 待同状态截图复核 |
+| X_INVITE_RECORDS｜邀请记录 | [records](../pages/invite/records.uvue) | 待同状态截图复核 |
+| X_RACK_INCOME｜展台收益说明 | [index](../pages/museum/index.uvue) | 待同状态截图复核 |
+| X_RACK_UNLOCK｜解锁展台 | [index](../pages/museum/index.uvue) | 8 |
+| X_RACK_RULES｜规则说明 | [index](../pages/museum/index.uvue) | 待同状态截图复核 |
+| U05-1｜邀请记录 | [rewards](../pages/invite/rewards.uvue) | 待同状态截图复核 |
+| U01｜权益兑换邮费支付 | [index](../pages/exchange/index.uvue) | 待同状态截图复核 |
+| X_UTIL_SELECT｜选择权益卡牌 | [cards](../pages/exchange/cards.uvue) | 待同状态截图复核 |
+| X_UTIL_PASSWORD｜权益操作密码 | [pay-password](../components/pay-password/pay-password.uvue) | 待同状态截图复核 |
+| X_UTIL_ENTITLEMENT_PROGRESS｜权益兑换记录 | [result](../pages/order/result.uvue) | 待同状态截图复核 |
+| X_UTIL_NFC｜NFC验真 | [nfc](../pages/exchange/nfc.uvue) | 待同状态截图复核 |
+| X_UTIL_CUSTODY_ORDER｜寄回托管订单 | [custody](../pages/exchange/custody.uvue) | 待同状态截图复核 |
+| H11｜消息 | [index](../pages/message/index.uvue) | 待同状态截图复核 |
+| X_MESSAGES_CHAT｜私信 | [chat](../pages/message/chat.uvue) | 待同状态截图复核 |
+| X_MESSAGES_CHAT_MORE｜私信 · 更多功能 | [chat](../pages/message/chat.uvue) | 待同状态截图复核 |
+| X_UTIL_INFO｜操作说明 | [notice-dialog](../components/notice-dialog/notice-dialog.uvue) | 待同状态截图复核 |
+| X_CONTEXT_INFO｜相关说明 | [notice-dialog](../components/notice-dialog/notice-dialog.uvue) | 待同状态截图复核 |
+| X_ACTION_FEEDBACK｜操作提示 | [notice-dialog](../components/notice-dialog/notice-dialog.uvue) | 待同状态截图复核 |
+| X_PASSWORD_PAY｜输入支付密码 · 未输入 | [pay-keypad](../components/pay-keypad/pay-keypad.uvue) | 待同状态截图复核 |
+| X_PASSWORD_PAY_TYPING｜输入支付密码 · 输入中 | [pay-keypad](../components/pay-keypad/pay-keypad.uvue) | 待同状态截图复核 |
+| L01｜一键登录 | [index](../pages/login/index.uvue) | 待同状态截图复核 |
+| L02｜密码登录 | [account](../pages/login/account.uvue) | 12 |
+| L03｜验证码登录 | [account](../pages/login/account.uvue) | 待同状态截图复核 |
+| X_LOGIN_PASSWORD｜密码已填写 | [account](../pages/login/account.uvue) | 12 |
+| X_LOGIN_CODE｜验证码已填写 | [account](../pages/login/account.uvue) | 待同状态截图复核 |

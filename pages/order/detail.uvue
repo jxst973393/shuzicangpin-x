@@ -70,7 +70,7 @@
 					</view>
 					<view class="line">
 						<text class="line-label">订单运费</text>
-						<text class="line-value">提货时结算</text>
+						<text class="line-value line-value-deferred">提货时结算</text>
 					</view>
 					<view v-if="ov.platformFee != '' && ov.platformFee != '0' && ov.platformFee != '0.00'" class="line">
 						<text class="line-label">平台手续费</text>
@@ -307,13 +307,14 @@
 	.line-label-strong { font-size: 28rpx; font-weight: 500; color: $v4-text-primary; }
 	.line-right { flex-direction: row; align-items: center; }
 	.line-value { font-size: 26rpx; color: $v4-text-primary; white-space: nowrap; }
+	.line-value-deferred { color: $v4-text-3; }
 	.line-value-strong { font-size: 32rpx; font-weight: 600; }
 	.line-value-unpaid { color: $v4-danger; }
 	.copy { margin-left: 24rpx; font-size: 24rpx; color: $v4-gold; }
 	.bottom { position: fixed; left: 0; right: 0; bottom: 0; flex-direction: row; align-items: center; padding: 20rpx 32rpx 0 8rpx; background-color: $v4-white; border-top: 2rpx solid $v4-divider-light; }
 	.bottom-price { flex-direction: row; align-items: baseline; margin-left: 24rpx; flex-shrink: 0; }
 	.bottom-fill { flex: 1; }
-	.bottom-label { margin-right: 8rpx; font-size: 24rpx; color: $v4-text-2; white-space: nowrap; }
+	.bottom-label { margin-right: 8rpx; font-size: 24rpx; color: $v4-text-primary; white-space: nowrap; }
 	.bottom-amount { font-size: 34rpx; font-weight: 600; color: $v4-danger; white-space: nowrap; }
 	.bottom-btn { flex: 1; height: 88rpx; margin-left: 24rpx; border-radius: $radius-pill; align-items: center; justify-content: center; }
 	.bottom-btn-compact { flex: 0; padding: 0 32rpx; margin-left: 16rpx; }
