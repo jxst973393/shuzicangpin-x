@@ -10,7 +10,7 @@ import { fillList, fillPage, orDemo } from '@/utils/demo.uts'
 import { CollectionOrder, PageResult } from '@/types/index.uts'
 import { MOCK_MINE } from '@/config/env.uts'
 import { get, post } from '@/utils/request.uts'
-import { asObj, jStr, jNum, rawPage } from '@/utils/json.uts'
+import { asObj, jStr, jStrAny, jNum, rawPage } from '@/utils/json.uts'
 import { delay } from '@/mock/common.uts'
 
 // 订单状态（返回字段 status）
@@ -54,7 +54,11 @@ function toOrder(item: any): CollectionOrder {
 		cancelTime: jStr(o, 'cancelTime'),
 		cancelReason: jStr(o, 'cancelReason'),
 		expireTime: jStr(o, 'expireTime'),
-		createTime: jStr(o, 'createTime')
+		createTime: jStr(o, 'createTime'),
+		sellerName: jStrAny(o, ['sellerName', 'merchantName', 'shopName', 'creatorName']),
+		sellerAvatar: jStrAny(o, ['sellerAvatar', 'merchantAvatar', 'shopAvatar', 'creatorAvatar']),
+		displaySerial: jStrAny(o, ['displaySerial', 'serial', 'serialNo']),
+		deliveryTime: jStrAny(o, ['deliveryTime', 'estimatedDelivery', 'expectDeliveryTime'])
 	} as CollectionOrder
 }
 

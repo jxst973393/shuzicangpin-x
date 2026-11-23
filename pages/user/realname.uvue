@@ -3,7 +3,7 @@
 	     填写：深色提示条、当前账号 + 真实姓名 + 身份证号、说明、协议勾选、底部 取消 / 提交认证；成功：对勾 + 认证信息（姓名、证件号脱敏）+ 返回账号安全 / 回我的
 	     入口：登录后提示（from=login）、账号与安全、需要实名的操作（购买 / 转赠 / 寄售）前 -->
 	<view :class="verified ? 'page page-done' : 'page'" :style="{ paddingBottom: (bottomPad + 120) + 'px' }">
-		<page-nav :title="verified ? '' : '实名认证'" :transparent="verified" :neutral="!verified" />
+		<page-nav :title="verified ? '' : '实名认证'" :transparent="verified" :paper="!verified" />
 
 		<!-- 认证成功 -->
 		<view v-if="verified" class="done">
@@ -167,14 +167,14 @@
 </script>
 
 <style lang="scss">
-	.page { flex: 1; background-color: $v4-home-bg; }
-	.page-done { background-image: linear-gradient(to bottom, #fdecd3, $v4-home-bg 45%, $v4-home-bg); }
+	.page { background-color: $v4-page-bg-warm; }
+	.page-done { background-image: linear-gradient(to bottom, $v4-glow-warm, $v4-home-bg); }
 	.body { padding: 8rpx 32rpx 0; }
-	.banner { flex-direction: row; align-items: center; padding: 32rpx; border-radius: 24rpx; background-image: linear-gradient(to right, #1e2023, #45331c); }
+	.banner { flex-direction: row; align-items: center; padding: 32rpx; border-radius: 24rpx; background-image: linear-gradient(to right, $v4-ink-dark, $v4-brown-mid); }
 	.banner-icon { width: 64rpx; height: 48rpx; }
 	.banner-info { flex: 1; margin-left: 24rpx; }
-	.banner-title { font-size: 28rpx; font-weight: 500; color: #cba066; }
-	.banner-sub { margin-top: 6rpx; font-size: 24rpx; color: #9ca3af; }
+	.banner-title { font-size: 28rpx; font-weight: 500; color: $v4-gold-badge; }
+	.banner-sub { margin-top: 6rpx; font-size: 24rpx; color: $v4-text-placeholder; }
 	.card { margin-top: 24rpx; padding: 0 32rpx; border-radius: 24rpx; background-color: $v2-card; }
 	.row { flex-direction: row; align-items: center; height: 102rpx; }
 	.row-line { border-bottom: 1rpx solid $v2-line; }

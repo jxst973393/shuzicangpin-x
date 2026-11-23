@@ -79,7 +79,7 @@
 	.eye-icon { width: 32rpx; height: 32rpx; }
 	.eye-icon-closed { opacity: 0.4; }
 	.code { height: 100%; }
-	.right-text { padding-left: 20rpx; font-size: 24rpx; color: $v4-text-3; white-space: nowrap; }
+	.right-text { padding-left: 20rpx; font-size: 24rpx; color: $v4-text-2; white-space: nowrap; }
 	/* 占位文字（Figma L02「请输入手机号」）：14px #9CA3AF 常规 */
 	.ph { color: $v4-text-placeholder; font-size: 28rpx; font-weight: 400; }
 </style>

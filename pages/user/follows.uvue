@@ -2,7 +2,7 @@
 	<!-- 我的关注 / 我的粉丝（无单独设计稿，行样式同社区作者行）：Tab 切换；可关注 / 取消关注；点头像进主页
 	     接口：/api/user/follow/my-follows、my-followers（真实接口）；参数 type = follows | followers；入口：个人主页「关注 / 粉丝」 -->
 	<view class="page">
-		<page-nav title="关注与粉丝" :neutral="true" />
+		<page-nav title="关注与粉丝" :paper="true" />
 		<view class="tabs"><tab-switch :tabs="tabs" v-model="type" :center="true" @change="onTab" /></view>
 		<view v-if="list.length > 0" class="list-card">
 			<view v-for="(u, i) in list" :key="u.id" :class="i + 1 == list.length ? 'row row-last' : 'row'" @click="toUser(u)">
@@ -86,7 +86,7 @@
 </script>
 
 <style lang="scss">
-	.page { flex: 1; background-color: $v4-home-bg; padding-bottom: 40rpx; }
+	.page { background-color: $v4-page-bg-warm; padding-bottom: 40rpx; }
 	.tabs { padding: 0 32rpx; background-color: $v2-card; }
 	.list-card { margin: 20rpx 32rpx 0; padding: 0 24rpx; border-radius: 24rpx; background-color: $v2-card; }
 	.row { flex-direction: row; align-items: center; padding: 24rpx 0; border-bottom: 1rpx solid $v2-line; }

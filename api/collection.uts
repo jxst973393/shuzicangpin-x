@@ -10,7 +10,7 @@
 import { LaunchItem, LaunchDetail, SalePhase, CarouselItem, OwnedItem, OwnedItemDetail, PageResult } from '@/types/index.uts'
 import { MOCK_MALL, MOCK_PENDING } from '@/config/env.uts'
 import { get, post } from '@/utils/request.uts'
-import { asObj, jStr, jNum, jStrAny, jNumAny, jBoolAny, jArr, rawPage } from '@/utils/json.uts'
+import { asObj, jStr, jNum, jStrAny, jNumAny, jBoolAny, jArr, rawPage, parseImages } from '@/utils/json.uts'
 import { parseTime } from '@/utils/time.uts'
 import { delay } from '@/mock/common.uts'
 import { fillList, fillPage, orDemo } from '@/utils/demo.uts'
@@ -75,7 +75,12 @@ function toDetail(data: any | null): LaunchDetail {
 		price: jStr(o, 'price'),
 		salePhases: phases,
 		phaseId: jStr(o, 'phaseId'),
-		soldPercent: jNumAny(o, ['percentageNum', 'soldPercent'], 0)
+		soldPercent: jNumAny(o, ['percentageNum', 'soldPercent'], 0),
+		buyerAvatars: parseImages(o?.get('buyerAvatars')),
+		buyerCount: jNumAny(o, ['buyerCount', 'soldCount', 'buyUserCount']),
+		hasPhysicalRights: jBoolAny(o, ['hasPhysicalRights', 'physicalRights', 'canExchangePhysical']),
+		creatorLevel: jNumAny(o, ['creatorLevel', 'authorLevel']),
+		creatorVerified: jBoolAny(o, ['creatorVerified', 'creatorAuth']) || jNumAny(o, ['creatorAuthState']) == 1
 	} as LaunchDetail
 }
 
@@ -260,7 +265,8 @@ async function fetchOwnedDetail(itemId: string): Promise<OwnedItemDetail> {
 		tokenId: jStr(o, 'tokenId'),
 		txHash: jStr(o, 'txHash'),
 		ownerNickname: jStr(o, 'nickName'),
-		ownerUserCode: jStr(o, 'userCode')
+		ownerUserCode: jStr(o, 'userCode'),
+		modelUrl: jStrAny(o, ['modelUrl', 'model3dUrl', 'glbUrl', 'threeDUrl'])
 	} as OwnedItemDetail
 }
 

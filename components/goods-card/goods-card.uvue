@@ -6,14 +6,16 @@
 		<view class="body">
 			<text class="name">{{ item.name }}</text>
 			<view class="row">
-				<text v-if="typeText != ''" :class="item.type == 'physical' ? 'type type-gold' : 'type'">{{ typeText }}</text>
+				<text v-if="typeText != ''" :class="typeClass">{{ typeText }}</text>
 				<view v-else />
 				<price-text :price="item.price" :price-type="item.priceType" />
 			</view>
 			<view v-if="item.author.name != ''" class="author">
 				<image class="avatar" :src="item.author.avatar" mode="aspectFill" />
 				<text class="author-name">{{ item.author.name }}</text>
-				<text class="arrow">›</text>
+				<image v-if="item.author.verified" class="author-v" src="/static/images/community/c03-verified.svg" mode="aspectFit" />
+				<view class="fill" />
+				<image class="arrow-icon" src="/static/images/mall/m02-chevron.svg" mode="aspectFit" />
 			</view>
 		</view>
 	</view>
@@ -36,20 +38,30 @@
 		if (t == 'heirloom') return '传家宝'
 		return t
 	})
+
+	// 类型标签样式：即将发售用青绿态，实体用浅暖金描边态，其余中性描边态
+	const typeClass = computed((): string => {
+		if (props.item.statusText != '') return 'type type-teal'
+		if (props.item.type == 'physical') return 'type type-gold'
+		return 'type'
+	})
 </script>
 
 <style lang="scss">
-	.card { margin-bottom: 24rpx; border-radius: $v2-radius-lg; background-color: $v2-card; overflow: hidden; box-shadow: $v2-shadow-card; }
-	.cover { width: 332rpx; height: 332rpx; background-color: $v2-line; }
-	.badge { position: absolute; left: 0; top: 0; height: 40rpx; padding: 0 14rpx; border-bottom-right-radius: 16rpx; background-color: $v2-mask; justify-content: center; }
-	.badge-text { font-size: 20rpx; color: $color-white; white-space: nowrap; }
+	.card { margin-bottom: 24rpx; border-radius: 24rpx; background-color: $v4-white; overflow: hidden; box-shadow: $v4-card-shadow; }
+	.cover { width: 332rpx; height: 332rpx; background-color: $v4-img-bg; }
+	.badge { position: absolute; left: 16rpx; top: 16rpx; height: 40rpx; padding: 0 16rpx; border-radius: 999rpx; background-color: $v4-cover-badge; justify-content: center; }
+	.badge-text { font-size: 20rpx; color: $v4-white; white-space: nowrap; }
 	.body { padding: 16rpx 18rpx 20rpx; }
-	.name { font-size: 28rpx; color: $v2-text; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.name { font-size: 28rpx; font-weight: 500; color: $v4-text-primary; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 	.row { flex-direction: row; align-items: center; justify-content: space-between; margin-top: 12rpx; }
-	.type { padding: 2rpx 10rpx; border-radius: 6rpx; font-size: 20rpx; color: $v2-text-2; background-color: $v2-line; white-space: nowrap; }
-	.type-gold { color: $v2-gold; background-color: $v2-gold-bg; }
+	.type { padding: 2rpx 10rpx; border-radius: 8rpx; border: 1rpx solid $v4-divider-light; font-size: 20rpx; color: $v4-text-2; background-color: $v4-tag-muted-bg; white-space: nowrap; }
+	.type-gold { border-color: $v4-cream-border; color: $v4-gold-deep; background-color: $v4-gold-soft; }
+	.type-teal { border-color: $v4-teal-bg; color: $v4-teal-text; background-color: $v4-teal-bg; }
 	.author { flex-direction: row; align-items: center; margin-top: 16rpx; }
-	.avatar { width: 36rpx; height: 36rpx; border-radius: 18rpx; background-color: $v2-line; }
-	.author-name { flex: 1; margin-left: 10rpx; font-size: 24rpx; color: $v2-text-2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-	.arrow { font-size: 28rpx; color: $v2-text-3; }
+	.avatar { width: 36rpx; height: 36rpx; border-radius: 18rpx; background-color: $v4-img-bg; }
+	.author-name { margin-left: 10rpx; max-width: 170rpx; font-size: 24rpx; color: $v4-text-2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.author-v { width: 26rpx; height: 26rpx; margin-left: 8rpx; }
+	.fill { flex: 1; }
+	.arrow-icon { width: 22rpx; height: 22rpx; }
 </style>

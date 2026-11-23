@@ -3,14 +3,17 @@
 	     基本资料：头像（进编辑资料）、昵称（底部弹层直接修改）、花藏号（复制）；账号安全：手机号、实名认证、登录密码、支付密码；单独一块「账号注销」
 	     设计稿的「资产管理密码」项目里没有对应功能，未放 -->
 	<view class="page">
-		<page-nav title="账号与安全" :neutral="true" />
+		<page-nav title="账号与安全" :paper="true" />
 		<view v-if="user != null">
 			<text class="section">基本资料</text>
 			<view class="group">
 				<view class="row row-line row-avatar" @click="go('/pages/user/edit')">
 					<text class="row-title">头像</text>
 					<view class="fill" />
-					<image class="avatar" :src="userV.avatar != '' ? userV.avatar : '/static/images/common/avatar-default.png'" mode="aspectFill" />
+					<view class="avatar-wrap">
+						<image class="avatar" :src="userV.avatar != '' ? userV.avatar : '/static/images/common/avatar-default.png'" mode="aspectFill" />
+						<image v-if="userV.verified" class="avatar-verified" src="/static/images/drawer/v4-verified.svg" mode="aspectFit" />
+					</view>
 					<image class="arrow" src="/static/images/market/h14-arrow.svg" mode="aspectFit" />
 				</view>
 				<view class="row row-line" @click="openNick">
@@ -103,10 +106,10 @@
 	// 模板用的非空数据（模板里禁止 user! 强制解包，iOS 会闪退；只在 user 不为空的 v-if 里使用）
 	const userV = computed((): UserInfo => user.value ?? ({ id: '', phone: '', followCount: 0, followerCount: 0, followed: false, inviteQrCode: '', invitePoster: '', hasPassword: null, nickname: '', level: 0, verified: false, avatar: '', uid: '', walletAddress: '', bio: '', ipLocation: '', assets: { collectionCount: 0, estimate: '', points: 0, balance: '', yieldRate: '', couponCount: 0, taskOngoing: 0, signDays: 0 } as UserAssets, orderCounts: { unpaid: 0, unshipped: 0, unreceived: 0, afterSale: 0, listing: 0 } as OrderCounts } as UserInfo))
 
-	// 脱敏手机号：159******25
+	// 脱敏手机号：138 **** 1234
 	const maskedPhone = computed((): string => {
 		const p = user.value?.phone ?? ''
-		return p.length == 11 ? `${p.substring(0, 3)}******${p.substring(9)}` : p
+		return p.length == 11 ? `${p.substring(0, 3)} **** ${p.substring(7)}` : p
 	})
 
 	// 登录密码状态：后端字段优先，否则看本机记录
@@ -175,36 +178,38 @@
 </script>
 
 <style lang="scss">
-	.page { flex: 1; background-color: $v4-home-bg; }
+	.page { background-color: $v4-page-bg-warm; }
 	.fill { flex: 1; }
 	.section { margin: 16rpx 40rpx 0; font-size: 24rpx; line-height: 34rpx; color: $v2-text-3; }
 	.group { margin: 24rpx 32rpx 0; padding: 0 28rpx 0 32rpx; background-color: $v2-card; border-radius: 24rpx; }
 	.row { flex-direction: row; align-items: center; height: 102rpx; }
 	.row-avatar { height: 132rpx; }
-	.row-line { border-bottom: 2rpx solid #F3F4F6; }
+	.row-line { border-bottom: 2rpx solid $v4-divider-light; }
 	.row-title { font-size: 28rpx; color: $v3-navy; }
 	.row-value { font-size: 24rpx; color: $v2-text-3; }
 	.nickname-value { max-width: 320rpx; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 	.row-gold { color: $v2-gold; }
+	.avatar-wrap { width: 72rpx; height: 72rpx; }
 	.avatar { width: 72rpx; height: 72rpx; border-radius: 36rpx; background-color: $v2-line; }
+	.avatar-verified { position: absolute; right: -4rpx; bottom: -4rpx; width: 28rpx; height: 28rpx; }
 	.arrow { margin-left: 16rpx; width: 28rpx; height: 28rpx; }
 	.copy { margin-left: 16rpx; width: 28rpx; height: 28rpx; }
 	.lv { position: relative; margin-left: 16rpx; width: 101rpx; height: 36rpx; justify-content: center; }
 	.lv-bg { position: absolute; width: 101rpx; height: 36rpx; }
-	.lv-text { margin-left: 38rpx; font-size: 18rpx; font-weight: 700; font-style: italic; color: #FCEBCC; }
-	.rn-tag { margin-right: 16rpx; padding: 6rpx 12rpx; border-radius: 8rpx; background-color: #FFF3F1; }
-	.rn-tag-text { font-size: 20rpx; color: #E04545; }
+	.lv-text { margin-left: 38rpx; font-size: 18rpx; font-weight: 700; font-style: italic; color: $v4-gold-bright; }
+	.rn-tag { margin-right: 16rpx; padding: 6rpx 12rpx; border-radius: 8rpx; background-color: $v4-danger-soft; }
+	.rn-tag-text { font-size: 20rpx; color: $v4-danger; }
 	.danger { flex-direction: row; align-items: center; min-height: 126rpx; margin-top: 24rpx; margin-bottom: 24rpx; }
-	.danger-title { font-size: 28rpx; color: #E04545; }
+	.danger-title { font-size: 28rpx; color: $v4-danger; }
 	.danger-sub { margin-top: 4rpx; font-size: 24rpx; color: $v2-text-3; }
-	.mask { position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 300; background-color: rgba(0, 0, 0, 0.35); justify-content: flex-end; }
+	.mask { position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 300; background-color: $v4-scrim; justify-content: flex-end; }
 	.sheet { padding: 16rpx 32rpx 0; background-color: $v2-card; border-top-left-radius: 32rpx; border-top-right-radius: 32rpx; }
-	.grip { align-self: center; width: 72rpx; height: 8rpx; border-radius: 4rpx; background-color: #e1e3e7; }
+	.grip { align-self: center; width: 72rpx; height: 8rpx; border-radius: 4rpx; background-color: $v4-border-strong; }
 	.sheet-head { flex-direction: row; align-items: center; justify-content: space-between; height: 92rpx; }
 	.sheet-title { font-size: 30rpx; font-weight: 700; color: $v2-text; }
 	.sheet-close { width: 48rpx; height: 48rpx; align-items: center; justify-content: center; }
 	.sheet-close-icon { width: 32rpx; height: 32rpx; }
-	.nick-box { flex-direction: row; align-items: center; height: 96rpx; padding: 0 28rpx; border-radius: 20rpx; background-color: #f5f6f7; }
+	.nick-box { flex-direction: row; align-items: center; height: 96rpx; padding: 0 28rpx; border-radius: 20rpx; background-color: $v4-chip-bg; }
 	.nick-input { flex: 1; height: 88rpx; font-size: 28rpx; color: $v2-text; }
 	.placeholder { color: $v2-text-3; }
 	.nick-count { font-size: 22rpx; color: $v2-text-3; }

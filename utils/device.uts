@@ -9,8 +9,11 @@ export function rpx(v: number): number {
 	return uni.rpx2px(v)
 }
 
-// 底部悬浮 TabBar 占位高度：胶囊 120rpx + 上下留白 60rpx + 安全区
-export const TABBAR_SPACE: number = uni.rpx2px(180) + win.safeAreaInsets.bottom
+// 底部悬浮 TabBar 距底高度：有系统安全区时再抬高 24rpx；无安全区（部分安卓虚拟导航键机型）留 72rpx 避免被虚拟键遮挡
+export const TABBAR_BOTTOM: number = win.safeAreaInsets.bottom > 0 ? win.safeAreaInsets.bottom + uni.rpx2px(24) : uni.rpx2px(72)
+
+// 底部悬浮 TabBar 占位高度：胶囊 112rpx + 上方留白 32rpx + 距底高度
+export const TABBAR_SPACE: number = uni.rpx2px(144) + TABBAR_BOTTOM
 
 // 登录注册卡片距顶部：设计稿 508rpx，矮屏（如 iPhone SE）按屏高 28% 收缩，避免表单被挤出屏幕
 export const LOGIN_CARD_TOP: number = Math.min(uni.rpx2px(508), win.windowHeight * 0.28)

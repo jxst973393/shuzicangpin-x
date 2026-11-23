@@ -7,7 +7,7 @@
 	     参数 id（藏品编号 ID）、name、serial、image；入口：选择权益卡牌「实物寄回托管」 -->
 	<view class="page">
 		<view class="glow" />
-		<page-nav title="寄回托管订单" :transparent="true" />
+		<page-nav title="寄回托管订单" :glow="true" />
 		<scroll-view class="scroll" direction="vertical">
 			<view class="head">
 				<view class="head-line">
@@ -71,6 +71,7 @@
 				</view>
 				<text class="addr-text">{{ RETURN_ADDRESS }}</text>
 			</view>
+			<view class="scroll-pad" />
 		</scroll-view>
 		<view class="bottom" :style="{ paddingBottom: bottomPad + 'px' }">
 			<view class="btn btn-light" @click="toMine"><text class="btn-text btn-text-dark">回我的</text></view>
@@ -154,53 +155,54 @@
 </script>
 
 <style lang="scss">
-	.page { flex: 1; background-color: $v4-home-bg; }
-	.glow { position: absolute; top: 0; left: 0; right: 0; height: 600rpx; background-image: linear-gradient(to bottom, #FDECD3, $v4-home-bg); }
+	.page { flex: 1; background-color: $v4-page-bg-warm; }
+	.glow { position: absolute; top: 0; left: 0; right: 0; height: 600rpx; background-image: linear-gradient(to bottom, $v4-glow-warm, $v4-page-bg-warm); }
 	.scroll { flex: 1; }
+	.scroll-pad { height: 40rpx; }
 	.fill { flex: 1; }
 	.head { padding: 12rpx 40rpx 0; }
 	.head-line { flex-direction: row; align-items: center; }
-	.head-title { font-size: 40rpx; line-height: 56rpx; font-weight: 500; color: $v3-navy; }
-	.head-tag { margin-left: 16rpx; padding: 4rpx 12rpx; border-radius: 6rpx; border: 1rpx solid #F3AD57; background-color: #FFFAF1; font-size: 20rpx; color: #A75C18; }
-	.head-desc { margin-top: 8rpx; font-size: 24rpx; line-height: 34rpx; color: $v2-text-2; }
-	.card { margin: 24rpx 32rpx 0; padding: 28rpx; border-radius: 24rpx; background-color: $v2-card; }
+	.head-title { font-size: 40rpx; line-height: 56rpx; font-weight: 500; color: $v4-text-primary; }
+	.head-tag { margin-left: 16rpx; padding: 4rpx 12rpx; border-radius: 6rpx; border: 1rpx solid $v4-consign-border; background-color: $v4-gold-warm-bg; font-size: 20rpx; color: $v4-consign-text; }
+	.head-desc { margin-top: 8rpx; font-size: 24rpx; line-height: 34rpx; color: $v4-text-2; }
+	.card { margin: 24rpx 32rpx 0; padding: 28rpx; border-radius: 24rpx; background-color: $v4-white; }
 	.steps { flex-direction: row; }
 	.step { flex: 1; align-items: center; }
-	.dot { width: 44rpx; height: 44rpx; border-radius: 22rpx; background-color: #F2F2F2; align-items: center; justify-content: center; }
-	.dot-done { background-color: $v3-black; }
-	.dot-now { background-color: #CBA066; }
-	.dot-text { font-size: 20rpx; color: $v2-text-3; }
-	.dot-text-on { color: $color-white; }
-	.step-name { margin-top: 12rpx; font-size: 20rpx; line-height: 28rpx; color: $v2-text-3; }
-	.step-name-on { color: $v3-navy; font-weight: 500; }
+	.dot { width: 44rpx; height: 44rpx; border-radius: 22rpx; background-color: $v4-surface-muted; align-items: center; justify-content: center; }
+	.dot-done { background-color: $v4-text-primary; }
+	.dot-now { background-color: $v4-gold-badge; }
+	.dot-text { font-size: 20rpx; color: $v4-text-3; }
+	.dot-text-on { color: $v4-white; }
+	.step-name { margin-top: 12rpx; font-size: 20rpx; line-height: 28rpx; color: $v4-text-3; }
+	.step-name-on { color: $v4-text-primary; font-weight: 500; }
 	.goods { flex-direction: row; align-items: center; }
-	.goods-img { width: 112rpx; height: 112rpx; margin-right: 24rpx; border-radius: 16rpx; background-color: $v2-line; }
+	.goods-img { width: 112rpx; height: 112rpx; margin-right: 24rpx; border-radius: 16rpx; background-color: $v4-img-bg; }
 	.goods-info { flex: 1; }
-	.goods-name { font-size: 28rpx; font-weight: 500; color: $v3-navy; }
+	.goods-name { font-size: 28rpx; font-weight: 500; color: $v4-text-primary; }
 	.goods-line { margin-top: 8rpx; flex-direction: row; flex-wrap: wrap; align-items: center; }
 	.serial { height: 36rpx; padding: 0 8rpx; flex-direction: row; align-items: center; border-radius: $radius-pill; border: 1.5rpx solid $v4-serial-border; background-color: $v4-serial-bg; }
 	.serial-icon { width: 24rpx; height: 24rpx; margin-right: 4rpx; }
 	.serial-text { font-size: 20rpx; color: $v4-serial-text; }
-	.goods-sub { margin-left: 12rpx; font-size: 24rpx; color: $v2-text-3; }
+	.goods-sub { margin-left: 12rpx; font-size: 24rpx; color: $v4-text-3; }
 	.form-card { padding-top: 0; padding-bottom: 0; }
-	.row { flex-direction: row; align-items: center; height: 104rpx; border-bottom: 2rpx solid #F3F4F6; }
+	.row { flex-direction: row; align-items: center; height: 104rpx; border-bottom: 2rpx solid $v4-divider-light; }
 	.row-last { border-bottom-width: 0; }
-	.row-label { font-size: 28rpx; color: $v3-navy; }
-	.row-value { font-size: 24rpx; color: $v2-text-2; max-width: 320rpx; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.row-label { font-size: 28rpx; color: $v4-text-primary; }
+	.row-value { font-size: 24rpx; color: $v4-text-2; max-width: 320rpx; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 	.row-todo { font-size: 24rpx; color: $v4-err-red; }
 	.tag-ok { padding: 6rpx 12rpx; border-radius: 8rpx; background-color: $v4-ok-bg; font-size: 20rpx; color: $v4-ok-text; }
 	.arrow { margin-left: 16rpx; width: 28rpx; height: 28rpx; }
-	.thumb { width: 64rpx; height: 64rpx; border-radius: 8rpx; margin-right: 12rpx; background-color: $v2-line; }
-	.cam { width: 64rpx; height: 64rpx; border-radius: 8rpx; background-color: #F5F6F7; align-items: center; justify-content: center; }
+	.thumb { width: 64rpx; height: 64rpx; border-radius: 8rpx; margin-right: 12rpx; background-color: $v4-img-bg; }
+	.cam { width: 64rpx; height: 64rpx; border-radius: 8rpx; background-color: $v4-chip-bg; align-items: center; justify-content: center; }
 	.cam-icon { width: 32rpx; height: 32rpx; }
 	.addr-line { flex-direction: row; align-items: center; }
 	.addr-icon { width: 32rpx; height: 32rpx; margin-right: 12rpx; }
-	.addr-title { font-size: 28rpx; font-weight: 500; color: $v3-navy; }
-	.addr-text { margin-top: 12rpx; font-size: 24rpx; line-height: 34rpx; color: $v2-text-2; }
-	.bottom { flex-direction: row; padding: 20rpx 32rpx 0; background-color: $v2-card; border-top: 2rpx solid #F3F4F6; }
+	.addr-title { font-size: 28rpx; font-weight: 500; color: $v4-text-primary; }
+	.addr-text { margin-top: 12rpx; font-size: 24rpx; line-height: 34rpx; color: $v4-text-2; }
+	.bottom { flex-direction: row; padding: 20rpx 32rpx 0; background-color: $v4-white; border-top: 2rpx solid $v4-divider-light; }
 	.btn { flex: 1; height: 88rpx; border-radius: $radius-pill; align-items: center; justify-content: center; }
-	.btn-light { margin-right: 24rpx; background-color: $v2-card; border: 2rpx solid #E5E7EB; }
-	.btn-dark { background-color: $v3-black; }
-	.btn-text { font-size: 32rpx; font-weight: 500; color: $color-white; }
-	.btn-text-dark { color: $v3-navy; }
+	.btn-light { margin-right: 24rpx; background-color: $v4-white; border: 2rpx solid $v4-border-strong; }
+	.btn-dark { background-color: $v4-text-primary; }
+	.btn-text { font-size: 32rpx; font-weight: 500; color: $v4-white; }
+	.btn-text-dark { color: $v4-text-primary; }
 </style>

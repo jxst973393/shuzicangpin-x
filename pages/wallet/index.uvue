@@ -2,7 +2,7 @@
 	<!-- 我的钱包（design/figma/v4 我的-04）：钱包卡片竖排（第一张深色，其余浅金）：图标 + 名称 + 状态标签、说明、右侧 管理 / 立即开通；底部说明
 	     后端 2026-10-08 确认：展示「平台钱包」（文脉积分，只能兑换）+「汇付钱包」（人民币支付 / 收款）；卡号、余额后端未返回，不显示 -->
 	<view class="page">
-		<page-nav title="我的钱包" neutral />
+		<page-nav title="我的钱包" :paper="true" />
 
 		<view v-if="status == 'error'" class="state">
 			<list-status status="error" @retry="load" />
@@ -28,6 +28,7 @@
 						<text v-if="w.provider == PLATFORM && points != null" class="points">{{ points }} 文脉</text>
 						<text :class="w.provider == PLATFORM ? 'card-desc card-desc-dark' : (w.accountStatus == 1 ? 'card-desc' : 'card-desc card-desc-neutral')">{{ description(w) }}</text>
 					</view>
+					<text v-if="w.provider != PLATFORM && w.accountStatus == 0" class="card-unopened-tip">开通钱包，购买更方便</text>
 				</view>
 				<view :class="w.provider == PLATFORM ? 'panel panel-dark' : (w.accountStatus == 1 ? 'panel' : 'panel panel-neutral')">
 					<view :class="w.provider == PLATFORM ? 'btn btn-gold' : 'btn btn-black'"><text :class="w.provider == PLATFORM ? 'btn-text btn-text-dark' : 'btn-text'">{{ w.provider == PLATFORM ? '明细' : (w.accountStatus == 1 ? '管理' : (w.accountStatus == 0 ? '立即开通' : tagText(w))) }}</text></view>
@@ -141,42 +142,43 @@
 </script>
 
 <style lang="scss">
-	.page { flex: 1; background-color: $v4-home-bg; padding-bottom: 60rpx; }
+	.page { background-color: $v4-page-bg-warm; padding-bottom: 60rpx; }
 	.state { padding-top: 80rpx; }
 	.list { padding: 24rpx 32rpx 0; }
 	.wallet { position: relative; padding-top: 24rpx; margin-bottom: 36rpx; }
-	.edge { position: absolute; top: 0; left: 32rpx; right: 32rpx; height: 48rpx; border-radius: 30rpx; background-color: #f1e2ca; }
-	.edge-dark { background-color: #a49e97; }
-	.edge-neutral { background-color: #efeeec; }
-	.card { height: 312rpx; padding: 30rpx; border-radius: 40rpx; overflow: hidden; border: 1rpx solid #fdf7e9; background-image: linear-gradient(to bottom right, #faf1de, #d9b988); }
-	.card-dark { border-color: #644f3d; background-image: linear-gradient(to bottom right, #3b2f25, #14110f); }
-	.card-neutral { border-color: #ffffff; background-image: linear-gradient(to bottom right, #ffffff, #eeeae5); }
-	.watermark { position: absolute; left: 0; bottom: -28rpx; font-size: 164rpx; color: #66382b; opacity: 0.08; }
-	.watermark-dark { color: #f1e2ca; opacity: 0.11; }
+	.edge { position: absolute; top: 0; left: 32rpx; right: 32rpx; height: 48rpx; border-radius: 30rpx; background-color: $v4-gold-soft; }
+	.edge-dark { background-color: $v4-text-muted; }
+	.edge-neutral { background-color: $v4-chip-warm; }
+	.card { height: 312rpx; padding: 30rpx; border-radius: 40rpx; overflow: hidden; border: 1rpx solid $v4-gold-warm-bg; background-image: linear-gradient(to bottom right, $v4-gold-pale, $v4-gold-accent); }
+	.card-dark { border-color: $v4-brown-mid; background-image: linear-gradient(to bottom right, $v4-card-dark-top, $v4-card-dark-bottom); }
+	.card-neutral { border-color: $v4-white; background-image: linear-gradient(to bottom right, $v4-white, $v4-border-warm); }
+	.watermark { position: absolute; left: 0; bottom: -28rpx; font-size: 164rpx; color: $v4-gold-deep; opacity: 0.08; }
+	.watermark-dark { color: $v4-gold-soft; opacity: 0.11; }
 	.card-head { flex-direction: row; align-items: center; }
 	.logo { width: 72rpx; height: 72rpx; border-radius: 36rpx; background-color: $v2-card; align-items: center; justify-content: center; overflow: hidden; }
-	.logo-dark { background-color: #f1e2ca; }
+	.logo-dark { background-color: $v4-gold-soft; }
 	.logo-image { width: 52rpx; height: 52rpx; }
-	.logo-text { font-size: 32rpx; color: #66382b; }
-	.card-name { margin-left: 20rpx; font-size: 36rpx; font-weight: 500; color: #4b2c1e; }
-	.card-name-dark { color: #f1e2ca; }
+	.logo-text { font-size: 32rpx; color: $v4-gold-deep; }
+	.card-name { margin-left: 20rpx; font-size: 36rpx; font-weight: 500; color: $v4-brown-deep; }
+	.card-name-dark { color: $v4-gold-soft; }
 	.card-name-neutral { color: $v3-navy; }
-	.tag { margin-left: 16rpx; padding: 4rpx 12rpx; border-radius: 8rpx; background-color: #fffdf9; }
-	.tag-dark { background-color: #f1e2ca; }
-	.tag-text { font-size: 20rpx; color: #66382b; }
+	.tag { margin-left: 16rpx; padding: 4rpx 12rpx; border-radius: 8rpx; background-color: $v4-chain-end; }
+	.tag-dark { background-color: $v4-gold-soft; }
+	.tag-text { font-size: 20rpx; color: $v4-gold-deep; }
 	.card-body { flex: 1; width: 60%; padding-top: 30rpx; justify-content: flex-end; }
-	.points { margin-bottom: 16rpx; font-size: 34rpx; font-weight: 700; color: #f1e2ca; }
-	.card-desc { font-size: 24rpx; line-height: 34rpx; color: #704d36; }
-	.card-desc-dark { color: #c9af8b; }
+	.card-unopened-tip { position: absolute; right: 28rpx; bottom: 24rpx; font-size: 20rpx; color: $v4-text-placeholder; }
+	.points { margin-bottom: 16rpx; font-size: 34rpx; font-weight: 700; color: $v4-gold-soft; }
+	.card-desc { font-size: 24rpx; line-height: 34rpx; color: $v4-brown-mid; }
+	.card-desc-dark { color: $v4-gold-accent; }
 	.card-desc-neutral { color: $v2-text-2; }
-	.panel { position: absolute; top: 112rpx; right: -16rpx; height: 112rpx; flex-direction: row; align-items: center; padding: 0 20rpx 0 24rpx; border-top-left-radius: 56rpx; border-bottom-left-radius: 56rpx; border-top-right-radius: 16rpx; border-bottom-right-radius: 16rpx; background-image: linear-gradient(to bottom, #f8e9cd, #e4c89d); box-shadow: 0 8rpx 16rpx rgba(52, 34, 20, 0.22); }
-	.panel-dark { background-image: linear-gradient(to bottom, #3b2f25, #14110f); }
-	.panel-neutral { background-image: linear-gradient(to bottom, #faf8f5, #eae4de); }
+	.panel { position: absolute; top: 112rpx; right: -16rpx; height: 112rpx; flex-direction: row; align-items: center; padding: 0 20rpx 0 24rpx; border-top-left-radius: 56rpx; border-bottom-left-radius: 56rpx; border-top-right-radius: 16rpx; border-bottom-right-radius: 16rpx; background-image: linear-gradient(to bottom, $v4-gold-pale, $v4-gold-mid); box-shadow: 0 8rpx 16rpx $v4-tile-btn-bg; }
+	.panel-dark { background-image: linear-gradient(to bottom, $v4-card-dark-top, $v4-card-dark-bottom); }
+	.panel-neutral { background-image: linear-gradient(to bottom, $v4-page-bg-warm, $v4-border-warm); }
 	.btn { min-width: 196rpx; height: 72rpx; padding: 0 20rpx; border-radius: $radius-pill; align-items: center; justify-content: center; }
-	.btn-gold { background-image: linear-gradient(to bottom, #f8e5c2, #d2a569); }
-	.btn-black { background-image: linear-gradient(to bottom, #3b2f25, #14110f); }
-	.panel-dot { width: 12rpx; height: 12rpx; margin-left: 4rpx; border-radius: 6rpx; background-color: #c5a36c; }
-	.btn-text { font-size: 28rpx; font-weight: 500; color: #f7e5c6; white-space: nowrap; }
-	.btn-text-dark { color: #432c1e; }
+	.btn-gold { background-image: linear-gradient(to bottom, $v4-gold-bright, $v4-gold-badge); }
+	.btn-black { background-image: linear-gradient(to bottom, $v4-card-dark-top, $v4-card-dark-bottom); }
+	.panel-dot { width: 12rpx; height: 12rpx; margin-left: 4rpx; border-radius: 6rpx; background-color: $v4-serial-border; }
+	.btn-text { font-size: 28rpx; font-weight: 500; color: $v4-gold-bright; white-space: nowrap; }
+	.btn-text-dark { color: $v4-brown-deep; }
 	.tip { padding: 0 56rpx; text-align: center; font-size: 24rpx; line-height: 36rpx; color: $v2-text-3; }
 </style>

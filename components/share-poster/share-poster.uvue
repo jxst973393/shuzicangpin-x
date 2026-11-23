@@ -20,7 +20,9 @@
 							<text :class="community ? 'brand-name-community' : 'brand-name'">花藏</text>
 							<text class="brand-tip">长按识别 · 打开花藏 APP 查看</text>
 						</view>
-						<qr-code :text="qrText" :size="120" />
+						<view class="qr-box">
+							<qr-code :text="qrText" :size="112" />
+						</view>
 					</view>
 				</view>
 			</view>
@@ -51,7 +53,7 @@
 				</view>
 				<view v-if="!community" class="op" @click="shareImage">
 					<view class="op-circle"><image class="op-symbol" src="/static/images/share/m01-qq.svg" mode="aspectFit" /></view>
-					<text class="op-text">QQ好友</text>
+					<text class="op-text">QQ 好友</text>
 				</view>
 			</view>
 			<view :class="community ? 'cancel cancel-community' : 'cancel'" @click="close"><text :class="community ? 'cancel-text cancel-text-community' : 'cancel-text'">取消</text></view>
@@ -72,7 +74,7 @@
 		allowMoment?: boolean // 是否显示「分享至动态」
 		community?: boolean // 社区动态海报样式
 		authorAvatar?: string
-	}>(), { desc: '发现一款超赞的数字藏品，快来看看', allowMoment: true, community: false, authorAvatar: '' })
+	}>(), { desc: '有趣的藏品', allowMoment: true, community: false, authorAvatar: '' })
 	const emit = defineEmits<{
 		(e: 'close'): void
 	}>()
@@ -134,43 +136,42 @@
 </script>
 
 <style lang="scss">
-	.mask { position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 400; background-color: $color-sheet-mask; align-items: center; justify-content: center; }
+	.mask { position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 400; background-color: $v4-scrim; align-items: center; justify-content: center; }
 	.poster-wrap { flex: 1; align-self: stretch; align-items: center; justify-content: center; }
-	.poster { width: 590rpx; border-radius: 32rpx; overflow: hidden; background-color: $v2-card; }
+	.poster { width: 590rpx; border-radius: 32rpx; overflow: hidden; background-color: $v4-white; }
 	.poster-img { width: 590rpx; height: 560rpx; border-top-left-radius: 32rpx; border-top-right-radius: 32rpx; }
 	.poster-body { padding: 28rpx 0 0; }
-	.poster-title { padding: 0 32rpx; font-size: 32rpx; line-height: 44rpx; color: #111827; font-weight: 500; }
-	.poster-desc { padding: 8rpx 32rpx 28rpx; font-size: 24rpx; line-height: 34rpx; color: #666666; }
-	.brand { flex-direction: row; align-items: center; padding: 30rpx 32rpx; background-color: #f5f6f7; }
+	.poster-title { padding: 0 32rpx; font-size: 32rpx; line-height: 44rpx; color: $v4-text-primary; font-weight: 500; }
+	.poster-desc { padding: 8rpx 32rpx 28rpx; font-size: 24rpx; line-height: 34rpx; color: $v4-text-2; }
+	.brand { flex-direction: row; align-items: center; padding: 30rpx 32rpx; background-color: $v4-chip-bg; }
 	.brand-info { flex: 1; }
-	.brand-name { font-family: 'Songti SC'; font-size: 36rpx; font-weight: 700; color: #111827; }
-	.brand-name-community { font-size: 40rpx; font-weight: 700; color: $color-primary; }
-	.brand-tip { margin-top: 6rpx; font-size: 20rpx; color: $color-text-3; }
-	.save { position: absolute; right: 20rpx; top: 20rpx; width: 70rpx; height: 70rpx; border-radius: $radius-md; background-color: $color-mask; align-items: center; justify-content: center; }
-	.save-text { font-size: $font-xl; color: $color-white; }
-	.bottom { align-self: stretch; padding: 36rpx 32rpx 0; border-top-left-radius: 32rpx; border-top-right-radius: 32rpx; background-color: $v2-card; }
-	.ops { flex-direction: row; justify-content: center; margin-bottom: 30rpx; }
-	.op { width: 150rpx; align-items: center; }
-	.op-icon { width: 92rpx; height: 92rpx; border-radius: 46rpx; }
-	.op-text { margin-top: 12rpx; font-size: 24rpx; color: #666666; }
-	.cancel { height: 88rpx; border-radius: $radius-pill; border: 1rpx solid #e5e7eb; align-items: center; justify-content: center; }
-	.cancel-text { font-size: 32rpx; font-weight: 500; color: #111827; }
-	.sheet-title { margin-bottom: 32rpx; font-size: 28rpx; font-weight: 500; color: #111827; }
-	.op-circle { width: 92rpx; height: 92rpx; border-radius: 46rpx; background-color: $v3-tile-bg; align-items: center; justify-content: center; }
-	.op-moment { background-color: #f1e2ca; }
-	.op-wechat { background-color: #ecfdf5; }
-	.poster-community { width: 590rpx; border-radius: 32rpx; background-color: $v2-card; }
+	.brand-name { font-family: 'Songti SC'; font-size: 36rpx; font-weight: 700; color: $v4-text-primary; }
+	.brand-name-community { font-size: 40rpx; font-weight: 700; color: $v4-text-primary; }
+	.brand-tip { margin-top: 6rpx; font-size: 20rpx; color: $v4-text-3; }
+	.qr-box { width: 128rpx; height: 128rpx; border-radius: 16rpx; background-color: $v4-white; align-items: center; justify-content: center; }
+	.bottom { align-self: stretch; padding: 36rpx 32rpx 0; border-top-left-radius: 32rpx; border-top-right-radius: 32rpx; background-color: $v4-white; }
+	.ops { width: 686rpx; flex-direction: row; justify-content: space-between; margin-bottom: 30rpx; }
+	.op { flex: 1; align-items: center; }
+	.op-icon { width: 96rpx; height: 96rpx; border-radius: 48rpx; }
+	.op-text { margin-top: 12rpx; font-size: 24rpx; color: $v4-text-2; }
+	.cancel { height: 88rpx; border-radius: $radius-pill; border: 1rpx solid $v4-border-strong; align-items: center; justify-content: center; }
+	.cancel-text { font-size: 32rpx; font-weight: 500; color: $v4-text-primary; }
+	.sheet-title { margin-bottom: 32rpx; font-size: 28rpx; font-weight: 500; color: $v4-text-primary; }
+	.op-circle { width: 96rpx; height: 96rpx; border-radius: 48rpx; background-color: $v4-chip-bg; align-items: center; justify-content: center; }
+	.op-moment { background-color: $v4-gold-soft; }
+	.op-wechat { background-color: $v4-success-soft; }
+	.poster-community { width: 590rpx; border-radius: 32rpx; background-color: $v4-white; }
 	.poster-img-community { width: 590rpx; height: 520rpx; }
 	.poster-body-community { padding: 24rpx 0 0; }
 	.poster-title-community { margin: 0 32rpx; padding: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 	.poster-byline { flex-direction: row; align-items: center; padding: 12rpx 32rpx 24rpx; }
 	.poster-avatar { width: 36rpx; height: 36rpx; margin-right: 12rpx; border-radius: 18rpx; }
-	.poster-desc-community { flex: 1; font-size: 24rpx; color: $v2-text-2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-	.brand-community { padding: 26rpx 32rpx; border-radius: 0; background-color: $v3-tile-bg; }
-	.bottom-community { align-self: stretch; padding: 36rpx 32rpx 0; border-top-left-radius: 32rpx; border-top-right-radius: 32rpx; background-color: $v2-card; }
-	.sheet-title-community { margin-bottom: 32rpx; font-size: 28rpx; font-weight: 500; color: $v2-text; }
+	.poster-desc-community { flex: 1; font-size: 24rpx; color: $v4-text-2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.brand-community { padding: 26rpx 32rpx; border-radius: 0; background-color: $v4-chip-bg; }
+	.bottom-community { align-self: stretch; padding: 36rpx 32rpx 0; border-top-left-radius: 32rpx; border-top-right-radius: 32rpx; background-color: $v4-white; }
+	.sheet-title-community { margin-bottom: 32rpx; font-size: 28rpx; font-weight: 500; color: $v4-text-primary; }
 	.op-symbol { width: 40rpx; height: 40rpx; }
-	.op-text-community { margin-top: 16rpx; font-size: 24rpx; color: $v2-text-2; }
-	.cancel-community { height: 88rpx; border: 1rpx solid $v2-line; background-color: $v2-card; }
-	.cancel-text-community { font-size: 32rpx; font-weight: 500; color: $v2-text; }
+	.op-text-community { margin-top: 16rpx; font-size: 24rpx; color: $v4-text-2; }
+	.cancel-community { height: 88rpx; border: 1rpx solid $v4-border-strong; background-color: $v4-white; }
+	.cancel-text-community { font-size: 32rpx; font-weight: 500; color: $v4-text-primary; }
 </style>

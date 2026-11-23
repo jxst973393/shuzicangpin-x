@@ -2,66 +2,78 @@
 	<!-- 购买弹窗（design/立即支付-(1).png；流程见 docs/产品逻辑.md 第 3 节「商品详情 → 订单弹窗 → 支付」）：
 	     藏品信息、价格、数量、支付钱包、购买须知勾选、立即支付。数字凭证默认寄存，无收货地址 -->
 	<view v-if="show" class="mask" @click="emit('close')">
-		<view class="sheet" :style="{ paddingBottom: bottomPad + 'px' }" @click.stop="noop">
-			<!-- 中间内容可上下滑动：小屏或钱包多时不超出屏幕（底部按钮固定） -->
-			<scroll-view class="sheet-body" direction="vertical" :show-scrollbar="false" :style="{ maxHeight: bodyMax + 'px' }">
-			<view class="goods">
-				<image class="goods-img" :src="cover" mode="aspectFill" />
-				<view class="goods-info">
-					<text class="goods-name">{{ name }}</text>
-					<view class="goods-spec">
-						<text class="goods-spec-label">规格</text>
-						<text class="goods-spec-tag">数字凭证</text>
+		<view class="sheet-wrap" @click.stop="noop">
+			<!-- 顶部拱起暖金保障条（Figma M08 / X_CASH_DIGITAL_ORDER） -->
+			<view class="guarantee-strip">
+				<view class="guarantee-item"><image class="guarantee-icon" src="/static/images/collection/m04-cube.svg" mode="aspectFit" /><text class="guarantee-text">3D体验</text></view>
+				<view class="guarantee-item"><image class="guarantee-icon" src="/static/images/collection/m04-seal.svg" mode="aspectFit" /><text class="guarantee-text">兑换实物</text></view>
+				<view class="guarantee-item"><image class="guarantee-icon" src="/static/images/mall/m05-certificate.svg" mode="aspectFit" /><text class="guarantee-text">藏品图鉴</text></view>
+				<view class="guarantee-item"><image class="guarantee-icon" src="/static/images/goods/checkout-info.svg" mode="aspectFit" /><text class="guarantee-text">七天无理由</text></view>
+			</view>
+			<view class="sheet" :style="{ paddingBottom: bottomPad + 'px' }">
+				<view class="grip-wrap"><view class="grip" /></view>
+				<view class="head">
+					<text class="head-title">确认订单</text>
+					<view class="head-close" @click="emit('close')">
+						<text class="head-close-text">✕</text>
 					</view>
 				</view>
-			</view>
-			<view class="lines">
-				<view class="line">
-					<text class="line-label">交付方式</text>
-					<text class="line-value">寄存（数字凭证，购买后放入藏品库）</text>
-				</view>
-				<view class="line">
-					<text class="line-label">单价</text>
-					<text class="line-value line-value-strong">¥{{ price }}</text>
-				</view>
-				<view class="line">
-					<text class="line-label">数量</text>
-					<view class="stepper">
-						<view :class="num <= 1 ? 'step step-disabled' : 'step'" @click="changeNum(-1)"><text class="step-text">−</text></view>
-						<text class="num">{{ num }}</text>
-						<view :class="num >= maxNum ? 'step step-disabled' : 'step'" @click="changeNum(1)"><text class="step-text">+</text></view>
+				<!-- 中间内容可上下滑动：小屏或钱包多时不超出屏幕（底部按钮固定） -->
+				<scroll-view class="sheet-body" direction="vertical" :show-scrollbar="false" :style="{ maxHeight: bodyMax + 'px' }">
+					<view class="card">
+						<view class="goods">
+							<image class="goods-img" :src="cover" mode="aspectFill" />
+							<view class="goods-info">
+								<text class="goods-name">{{ name }}</text>
+								<view class="goods-spec">
+									<view class="goods-spec-tag"><text class="goods-spec-tag-text">数字凭证</text></view>
+									<text class="goods-spec-sub">支付成功后显示编号</text>
+								</view>
+								<text class="goods-price">¥{{ price }}</text>
+							</view>
+						</view>
+						<view class="line">
+							<text class="line-label">交付方式</text>
+							<text class="line-value">数字寄存（购买后放入藏品库）</text>
+						</view>
+						<view class="line line-last">
+							<text class="line-label">购买数量</text>
+							<view class="stepper">
+								<view :class="num <= 1 ? 'step step-disabled' : 'step'" @click="changeNum(-1)"><text class="step-text">−</text></view>
+								<view class="step-mid"><text class="num">{{ num }}</text></view>
+								<view :class="num >= maxNum ? 'step step-disabled' : 'step'" @click="changeNum(1)"><text class="step-text">+</text></view>
+							</view>
+						</view>
+						<text v-if="limit > 0" class="limit-tip">本阶段每人限购 {{ limit }} 份</text>
 					</view>
-				</view>
-				<text v-if="limit > 0" class="limit-tip">本阶段每人限购 {{ limit }} 份</text>
-			</view>
 
-			<!-- 支付方式：汇付天下 / 积分支付（平台钱包），单选；未开通显示「去开通」；下单后接口返回汇付支付链接 -->
-			<view class="pay">
-				<view class="pay-head">
-					<text class="pay-title">支付方式</text>
-					<text class="pay-manage" @click="toWallet">管理钱包 ›</text>
-				</view>
-				<view v-for="w in wallets" :key="w.provider" class="pay-item" @click="pickWallet(w)">
-					<text :class="w.accountStatus == 1 ? 'pay-name' : 'pay-name pay-name-off'">{{ w.name }}</text>
-					<view v-if="w.accountStatus == 1" :class="provider == w.provider ? 'radio radio-on' : 'radio'">
-						<text v-if="provider == w.provider" class="radio-mark">✓</text>
+					<!-- 支付方式：汇付天下 / 积分支付（平台钱包），单选；未开通显示「去开通」；下单后接口返回汇付支付链接 -->
+					<view class="card pay-card">
+						<view class="pay-head">
+							<text class="pay-title">支付方式</text>
+							<text class="pay-manage" @click="toWallet">管理钱包 ›</text>
+						</view>
+						<view v-for="w in wallets" :key="w.provider" :class="w.accountStatus == 1 && provider == w.provider ? 'pay-item pay-item-on' : 'pay-item'" @click="pickWallet(w)">
+							<text :class="w.accountStatus == 1 ? 'pay-name' : 'pay-name pay-name-off'">{{ w.name }}</text>
+							<view v-if="w.accountStatus == 1" :class="provider == w.provider ? 'radio radio-on' : 'radio'">
+								<text v-if="provider == w.provider" class="radio-mark">✓</text>
+							</view>
+							<text v-else-if="w.accountStatus == 0" class="pay-link">去开通 ›</text>
+							<text v-else class="pay-off">{{ w.accountStatus == 2 ? '已冻结' : '暂未开放' }}</text>
+						</view>
+						<text v-if="walletsLoading" class="pay-loading">正在获取支付方式…</text>
+						<text class="pay-tip">{{ provider == PLATFORM_PROVIDER ? '使用积分抵扣支付，下单后直接扣除积分' : '下单后跳转汇付页面完成付款' }}</text>
 					</view>
-					<text v-else-if="w.accountStatus == 0" class="pay-link">去开通 ›</text>
-					<text v-else class="pay-off">{{ w.accountStatus == 2 ? '已冻结' : '暂未开放' }}</text>
+
+					<view class="agree" @click="agreed = !agreed">
+						<view :class="agreed ? 'check check-on' : 'check'"><text v-if="agreed" class="check-mark">✓</text></view>
+						<text class="agree-text">我已阅读并同意</text>
+						<text class="agree-link" @click.stop="openBuyPolicy">《购买须知》</text>
+					</view>
+				</scroll-view>
+				<view :class="submitting ? 'btn btn-disabled' : 'btn'" @click="submit">
+					<text class="btn-text">{{ submitting ? '提交中…' : `立即支付 ¥${total}` }}</text>
 				</view>
-				<text v-if="walletsLoading" class="pay-loading">正在获取支付方式…</text>
-				<text class="pay-tip">{{ provider == PLATFORM_PROVIDER ? '使用积分抵扣支付，下单后直接扣除积分' : '下单后跳转汇付页面完成付款' }}</text>
-			</view>
-
-			<view class="agree" @click="agreed = !agreed">
-				<view :class="agreed ? 'check check-on' : 'check'"><text v-if="agreed" class="check-mark">✓</text></view>
-				<text class="agree-text">我已阅读并同意</text>
-				<text class="agree-link" @click.stop="openBuyPolicy">《购买须知》</text>
-			</view>
-
-			</scroll-view>
-			<view :class="submitting ? 'btn btn-disabled' : 'btn'" @click="submit">
-				<text class="btn-text">{{ submitting ? '提交中…' : `立即支付 ¥${total}` }}</text>
 			</view>
 		</view>
 	</view>
@@ -85,7 +97,7 @@
 		(e: 'confirm', num: number, provider: number): void // 数量、支付钱包 provider
 	}>()
 	// 弹层中间内容区最大高度（px），超出在 scroll-view 内滑动
-	const bodyMax = sheetBodyMax(200)
+	const bodyMax = sheetBodyMax(320)
 
 	const bottomPad = SAFE_BOTTOM + rpx(20)
 	const num = ref(1)
@@ -159,48 +171,63 @@
 </script>
 
 <style lang="scss">
-	.mask { position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 300; background-color: $color-sheet-mask; justify-content: flex-end; }
-	.sheet { background-color: $v2-card; border-top-left-radius: $v2-radius-lg; border-top-right-radius: $v2-radius-lg; padding: 30rpx 24rpx 0; }
-	.goods { flex-direction: row; padding: 20rpx; background-color: $color-settings-bg; border-radius: $radius-lg; }
-	.goods-img { width: 120rpx; height: 120rpx; border-radius: $radius-sm; }
-	.goods-info { flex: 1; margin-left: 20rpx; justify-content: center; }
-	.goods-name { font-size: $font-md; color: $color-text; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-	.goods-spec { margin-top: 12rpx; flex-direction: row; align-items: center; }
-	.goods-spec-label { font-size: $font-sm; color: $color-text-3; }
-	.goods-spec-tag { margin-left: 12rpx; padding: 0 10rpx; font-size: 22rpx; color: $color-tag-green; background-color: $color-tag-green-bg; border-radius: 6rpx; }
-	.lines { padding: 10rpx 8rpx; }
-	.line { flex-direction: row; justify-content: space-between; align-items: center; height: 76rpx; }
-	.line-label { font-size: $font-base; color: $color-text; }
-	.line-value { font-size: $font-sm; color: $color-text-3; }
-	.line-value-strong { font-size: $font-md; color: $color-text; font-weight: 500; }
-	.stepper { flex-direction: row; align-items: center; }
-	.step { width: 44rpx; height: 44rpx; border-radius: 22rpx; background-color: $color-bg-block; align-items: center; justify-content: center; }
+	.mask { position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 300; background-color: $v4-scrim; justify-content: flex-end; }
+	.sheet-wrap { flex-direction: column; }
+	.guarantee-strip { flex-direction: row; align-items: center; justify-content: space-between; margin: 0 0 -24rpx; padding: 20rpx 28rpx 44rpx; border-top-left-radius: 36rpx; border-top-right-radius: 36rpx; background-color: $v4-gold-pale; }
+	.guarantee-item { flex-direction: row; align-items: center; }
+	.guarantee-icon { width: 26rpx; height: 26rpx; margin-right: 6rpx; }
+	.guarantee-text { font-size: 22rpx; line-height: 30rpx; color: $v4-brown-deep; font-weight: 500; white-space: nowrap; }
+	.sheet { background-color: $v4-page-bg-warm; border-top-left-radius: 32rpx; border-top-right-radius: 32rpx; padding: 16rpx 32rpx 0; }
+	.grip-wrap { align-items: center; padding-bottom: 12rpx; }
+	.grip { width: 72rpx; height: 8rpx; border-radius: 4rpx; background-color: $v4-border-strong; }
+	.head { flex-direction: row; align-items: center; justify-content: space-between; height: 72rpx; margin-bottom: 16rpx; }
+	.head-title { font-size: 34rpx; line-height: 44rpx; font-weight: 600; color: $v4-text-primary; }
+	.head-close { width: 56rpx; height: 56rpx; border-radius: 28rpx; background-color: $v4-chip-bg; align-items: center; justify-content: center; }
+	.head-close-text { font-size: 26rpx; color: $v4-text-2; }
+	.card { padding: 28rpx; background-color: $v4-white; border-radius: 24rpx; box-shadow: $v4-card-shadow; }
+	.goods { flex-direction: row; padding-bottom: 24rpx; border-bottom: 1rpx solid $v4-divider-light; }
+	.goods-img { width: 132rpx; height: 132rpx; border-radius: 16rpx; background-color: $v4-img-bg; }
+	.goods-info { flex: 1; margin-left: 24rpx; justify-content: space-between; }
+	.goods-name { font-size: 30rpx; line-height: 40rpx; color: $v4-text-primary; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.goods-spec { margin-top: 8rpx; flex-direction: row; align-items: center; }
+	.goods-spec-tag { padding: 2rpx 12rpx; border-radius: 8rpx; background-color: $v4-gold-soft; }
+	.goods-spec-tag-text { font-size: 20rpx; line-height: 28rpx; color: $v4-gold-deep; font-weight: 500; }
+	.goods-spec-sub { margin-left: 12rpx; font-size: 22rpx; color: $v4-text-3; }
+	.goods-price { margin-top: 10rpx; font-size: 32rpx; line-height: 40rpx; font-weight: 700; color: $v4-cinnabar; }
+	.line { flex-direction: row; justify-content: space-between; align-items: center; height: 84rpx; border-bottom: 1rpx solid $v4-divider-light; }
+	.line-last { border-bottom-width: 0; }
+	.line-label { font-size: 26rpx; color: $v4-text-2; }
+	.line-value { font-size: 24rpx; color: $v4-text-primary; }
+	.stepper { flex-direction: row; align-items: center; height: 56rpx; border-radius: 12rpx; border: 1rpx solid $v4-border-strong; background-color: $v4-white; overflow: hidden; }
+	.step { width: 56rpx; height: 56rpx; background-color: $v4-chip-bg; align-items: center; justify-content: center; }
 	.step-disabled { opacity: 0.4; }
-	.step-text { font-size: $font-md; color: $color-text; }
-	.num { width: 70rpx; text-align: center; font-size: $font-md; color: $color-text; }
-	.limit-tip { font-size: 22rpx; color: $color-text-4; text-align: right; }
-	.pay { margin-top: 10rpx; padding: 0 20rpx; background-color: $color-settings-bg; border-radius: $radius-lg; }
-	.pay-head { flex-direction: row; align-items: center; justify-content: space-between; height: 64rpx; }
-	.pay-title { font-size: $font-sm; color: $color-text-3; }
-	.pay-manage { font-size: $font-sm; color: $color-text-3; }
-	.pay-item { flex-direction: row; align-items: center; justify-content: space-between; height: 88rpx; }
-	.pay-name-off { color: $color-text-4; }
-	.pay-tip { padding-bottom: 16rpx; font-size: 22rpx; color: $color-text-4; }
-	.pay-off { font-size: $font-sm; color: $color-text-4; }
-	.pay-name { font-size: $font-base; color: $color-text; }
-	.pay-link { font-size: $font-sm; color: $color-primary; }
-	.pay-loading { height: 88rpx; line-height: 88rpx; font-size: $font-sm; color: $color-text-4; }
-	.radio { width: 36rpx; height: 36rpx; border-radius: 18rpx; border: 2rpx solid $color-border; align-items: center; justify-content: center; }
-	.radio-on { background-color: $color-text; border-color: $color-text; }
-	.radio-mark { font-size: 22rpx; color: $color-white; }
+	.step-text { font-size: 30rpx; color: $v4-text-primary; font-weight: 500; }
+	.step-mid { min-width: 68rpx; height: 56rpx; padding: 0 12rpx; border-left: 1rpx solid $v4-border-strong; border-right: 1rpx solid $v4-border-strong; align-items: center; justify-content: center; }
+	.num { font-size: 28rpx; color: $v4-text-primary; font-weight: 600; }
+	.limit-tip { margin-top: 4rpx; font-size: 22rpx; color: $v4-text-3; text-align: right; }
+	.pay-card { margin-top: 20rpx; }
+	.pay-head { flex-direction: row; align-items: center; justify-content: space-between; margin-bottom: 16rpx; }
+	.pay-title { font-size: 28rpx; font-weight: 600; color: $v4-text-primary; }
+	.pay-manage { font-size: 24rpx; color: $v4-text-3; }
+	.pay-item { flex-direction: row; align-items: center; justify-content: space-between; height: 96rpx; padding: 0 24rpx; margin-bottom: 16rpx; border-radius: 16rpx; border: 2rpx solid $v4-divider-light; background-color: $v4-white; }
+	.pay-item-on { border-color: $v4-text-primary; }
+	.pay-name { font-size: 28rpx; font-weight: 500; color: $v4-text-primary; }
+	.pay-name-off { color: $v4-text-3; }
+	.pay-tip { font-size: 22rpx; line-height: 30rpx; color: $v4-text-3; }
+	.pay-off { font-size: 24rpx; color: $v4-text-3; }
+	.pay-link { font-size: 24rpx; color: $v4-gold-deep; font-weight: 500; }
+	.pay-loading { height: 72rpx; line-height: 72rpx; font-size: 24rpx; color: $v4-text-3; }
+	.radio { width: 40rpx; height: 40rpx; border-radius: 20rpx; border: 2rpx solid $v4-border-strong; align-items: center; justify-content: center; }
+	.radio-on { background-color: $v4-text-primary; border-color: $v4-text-primary; }
+	.radio-mark { font-size: 22rpx; color: $v4-white; font-weight: 700; }
 	.agree { margin-top: 24rpx; flex-direction: row; align-items: center; justify-content: center; }
-	.check { width: 28rpx; height: 28rpx; border-radius: 6rpx; border: 1rpx solid $color-text-4; align-items: center; justify-content: center; margin-right: 8rpx; }
-	.check-on { background-color: $color-primary; border-color: $color-primary; }
-	.check-mark { font-size: 18rpx; color: $color-white; }
-	.agree-text { font-size: $font-sm; color: $color-text-3; }
-	.agree-link { font-size: $font-sm; color: $color-primary; }
-	.btn { margin-top: 24rpx; height: 92rpx; border-radius: $radius-pill; background-color: $v3-black; align-items: center; justify-content: center; }
+	.check { width: 32rpx; height: 32rpx; border-radius: 8rpx; border: 2rpx solid $v4-border-strong; align-items: center; justify-content: center; margin-right: 10rpx; background-color: $v4-white; }
+	.check-on { background-color: $v4-text-primary; border-color: $v4-text-primary; }
+	.check-mark { font-size: 20rpx; color: $v4-white; font-weight: 700; }
+	.agree-text { font-size: 24rpx; color: $v4-text-2; }
+	.agree-link { font-size: 24rpx; color: $v4-gold-deep; font-weight: 500; }
+	.btn { margin-top: 24rpx; height: 92rpx; border-radius: 999rpx; background-color: $v4-text-primary; align-items: center; justify-content: center; }
 	.btn-disabled { opacity: 0.6; }
-	.btn-text { font-size: $font-md; color: $color-white; }
+	.btn-text { font-size: 32rpx; font-weight: 500; color: $v4-white; }
 	.sheet-body { flex-shrink: 1; }
 </style>

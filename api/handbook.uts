@@ -29,7 +29,9 @@ function toItem(item: any): HandbookItem {
 		name: jStrAny(o, ['name', 'collectionName']),
 		image: jStrAny(o, ['image', 'coverUrl', 'collectionImage', 'cover']),
 		owned: own > 0 || ownedFlag == '1' || ownedFlag == 'true',
-		ownCount: own
+		ownCount: own,
+		displaySerial: jStrAny(o, ['displaySerial', 'serial', 'serialNo']),
+		creatorName: jStrAny(o, ['creatorName', 'authorName', 'artistName'])
 	} as HandbookItem
 }
 

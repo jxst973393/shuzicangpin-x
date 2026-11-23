@@ -72,7 +72,7 @@
 </script>
 
 <style lang="scss">
-	.page { flex: 1; background-color: $v2-card; }
+	.page { background-color: $v2-card; }
 	.state { padding: 160rpx 0; align-items: center; }
 	.state-text { font-size: $font-base; color: $v2-text-3; }
 	.cover { width: 750rpx; height: 400rpx; }

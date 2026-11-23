@@ -84,7 +84,7 @@
 
 <style lang="scss">
 	/* 尺寸按 Figma X_ORDER_WANTED_SELL 换算（1px = 2rpx）：暖米底 #FAFAF9，卡片白底圆角 12px，内边距 16px，行高 58rpx */
-	.page { flex: 1; background-color: $v4-page-bg-warm; }
+	.page { background-color: $v4-page-bg-warm; }
 	.fill { flex: 1; }
 	.head { padding: 32rpx 40rpx 24rpx; }
 	.head-line { flex-direction: row; align-items: center; }

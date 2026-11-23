@@ -23,7 +23,7 @@
 				<image class="stage-shadow" src="/static/images/collection/u08-shadow.png" mode="scaleToFill" />
 				<view class="chips">
 					<view v-if="d.displaySerial != ''" class="serial"><image class="serial-icon" src="/static/images/market/h04-chain.svg" mode="aspectFit" /><text class="chip">{{ d.displaySerial }}</text></view>
-					<text :class="d.status == 1 ? 'state-tag' : 'state-tag state-tag-warn'">{{ statusText }}</text>
+					<view :class="d.status == 1 ? 'series-tag' : 'series-tag series-tag-warn'"><text :class="d.status == 1 ? 'series-tag-text' : 'series-tag-text series-tag-text-warn'">{{ seriesLabel }}</text></view>
 				</view>
 
 				<!-- 左侧藏品故事入口 -->
@@ -34,9 +34,9 @@
 				<image class="item-img" :src="d.cover" mode="aspectFit" @click="previewCover" />
 				<view class="bottom-info">
 					<text v-if="d.holdTime != ''" class="hold">获得于 {{ d.holdTime.substring(0, 10) }}</text>
-					<text class="view-title" @click="previewCover">藏品鉴赏</text>
+					<text class="view-title" @click="onViewModel">{{ (d.modelUrl ?? '') != '' ? '3D 鉴赏' : '藏品鉴赏' }}</text>
 					<image class="ornament" src="/static/images/collection/u08-ornament.svg" mode="scaleToFill" />
-					<text class="view-sub" @click="previewCover">点击藏品 · 查看器身细节</text>
+					<text class="view-sub" @click="onViewModel">{{ (d.modelUrl ?? '') != '' ? '滑动旋转 · 查看器身纹饰' : '点击藏品 · 查看器身细节' }}</text>
 				</view>
 				<!-- 右侧操作 -->
 				<view class="actions">
@@ -130,6 +130,15 @@
 	// 藏品故事为图片链接时的图片列表（否则为空，按文字显示）
 	const storyImages = computed((): string[] => descImages(detail.value?.description ?? ''))
 	const statusText = computed((): string => itemStatusText(detail.value?.status ?? 1))
+	// 编号牌下方系列胶囊文案：正常持有优先展示发行方/创作方系列名，异常状态展示持仓状态
+	const seriesLabel = computed((): string => {
+		const cur = detail.value
+		if (cur == null) return ''
+		if (cur.status != 1) return statusText.value
+		if (cur.publisherName != '') return cur.publisherName
+		if (cur.creatorName != '') return cur.creatorName
+		return '藏品图鉴'
+	})
 	// 获取方式文字
 	const obtainText = computed((): string => obtainTypeText(detail.value?.obtainType ?? 0))
 
@@ -160,6 +169,16 @@
 
 	// 滚动到下方「藏品故事」块
 	const toStory = () => { uni.pageScrollTo({ scrollTop: stageHeight - statusBarHeight - rpx(88), duration: 300 }) }
+
+	// 鉴赏入口：后端提供 3D 模型地址时进入 3D 展台，否则放大看藏品高清图
+	const onViewModel = () => {
+		const url = d.value.modelUrl ?? ''
+		if (url != '') {
+			uni.navigateTo({ url: `/pages/common/model3d?src=${encodeURIComponent(url)}&cover=${encodeURIComponent(d.value.cover)}&title=${encodeURIComponent(d.value.itemName)}` })
+			return
+		}
+		previewCover()
+	}
 
 	// 大图预览
 	const previewCover = () => {
@@ -282,34 +301,36 @@
 	.nav-bar { flex-direction: row; align-items: center; height: 88rpx; }
 	.back { width: 88rpx; height: 88rpx; align-items: center; justify-content: center; }
 	.back-img { width: 36rpx; height: 36rpx; }
-	.nav-title { flex: 1; text-align: center; padding-right: 88rpx; font-family: 'Songti SC'; font-size: 44rpx; font-weight: 600; color: #f1d8ad; letter-spacing: 2rpx; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.nav-title { flex: 1; text-align: center; padding-right: 88rpx; font-family: 'Songti SC'; font-size: 44rpx; font-weight: 600; color: $v4-gold-bright; letter-spacing: 2rpx; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 	.state { align-items: center; }
 	.state-text { font-size: $font-base; color: $v2-text-3; }
 
 	/* 展台 */
-	.stage { overflow: hidden; background-image: linear-gradient(to bottom, #1c1714, #110e0c 55%, #080706); }
+	.stage { overflow: hidden; background-image: linear-gradient(to bottom, $v4-card-dark-top, $v4-card-dark-bottom); }
 	.spotlight { position: absolute; top: 0; left: 0; width: 750rpx; height: 1352rpx; }
 	.particles { position: absolute; left: 0; top: 0; width: 750rpx; height: 1624rpx; }
 	.glow { position: absolute; left: 74rpx; top: 520rpx; width: 600rpx; height: 600rpx; }
 	.stage-shadow { position: absolute; left: 137rpx; top: 1104rpx; width: 476rpx; height: 108rpx; }
 	.chips { flex-direction: column; align-items: center; }
-	.serial { flex-direction: row; align-items: center; padding: 4rpx 12rpx; border-radius: 20rpx; background-color: #fff7e9; }
+	.serial { flex-direction: row; align-items: center; padding: 4rpx 12rpx; border-radius: 20rpx; background-color: $v4-gold-warm-bg; }
 	.serial-icon { width: 22rpx; height: 22rpx; margin-right: 4rpx; }
-	.chip { font-size: 20rpx; color: #66382b; }
-	.state-tag { margin-top: 8rpx; padding: 4rpx 14rpx; border-radius: 20rpx; border: 1rpx solid #79664d; font-size: 20rpx; color: #d4b483; }
-	.state-tag-warn { border-color: #b38947; color: #f1d8ad; }
-	.hold { font-size: 24rpx; color: #c9ad81; }
+	.chip { font-size: 20rpx; color: $v4-gold-deep; }
+	.series-tag { margin-top: 8rpx; padding: 4rpx 18rpx; border-radius: $radius-pill; border: 1rpx solid $v4-white-40; background-color: $v4-tile-btn-bg; }
+	.series-tag-warn { border-color: $v4-gold; }
+	.series-tag-text { font-size: 20rpx; color: $v4-gold-accent; }
+	.series-tag-text-warn { color: $v4-gold-bright; }
+	.hold { font-size: 24rpx; color: $v4-gold-accent; }
 	.story-entry { position: absolute; left: 32rpx; top: 0; align-items: center; }
-	.story-thumb { width: 128rpx; height: 128rpx; border: 1rpx solid #8d7556; border-radius: 20rpx; }
-	.story-entry-text { margin-top: 8rpx; font-size: 22rpx; color: #d4b483; }
+	.story-thumb { width: 128rpx; height: 128rpx; border: 1rpx solid $v4-gold-accent; border-radius: 20rpx; }
+	.story-entry-text { margin-top: 8rpx; font-size: 22rpx; color: $v4-gold-accent; }
 	.bottom-info { position: absolute; left: 0; right: 0; bottom: 116rpx; align-items: center; }
-	.view-title { margin-top: 48rpx; font-family: 'Songti SC'; font-size: 36rpx; color: #f1d8ad; letter-spacing: 6rpx; }
+	.view-title { margin-top: 48rpx; font-family: 'Songti SC'; font-size: 36rpx; color: $v4-gold-bright; letter-spacing: 6rpx; }
 	.ornament { width: 480rpx; height: 18rpx; margin-top: 12rpx; }
-	.view-sub { margin-top: 18rpx; font-family: 'Songti SC'; font-size: 38rpx; color: #f1d8ad; }
+	.view-sub { margin-top: 18rpx; font-family: 'Songti SC'; font-size: 38rpx; color: $v4-gold-bright; }
 	.item-img { position: absolute; left: 118rpx; top: 586rpx; width: 514rpx; height: 500rpx; border-radius: 24rpx; }
 	.actions { position: absolute; right: 32rpx; top: 300rpx; }
 	.action { align-items: center; margin-bottom: 30rpx; }
-	.action-circle { width: 64rpx; height: 64rpx; border-radius: 32rpx; border: 1rpx solid #655b53; background-color: #27221f; align-items: center; justify-content: center; }
+	.action-circle { width: 64rpx; height: 64rpx; border-radius: 32rpx; border: 1rpx solid $v4-white-40; background-color: $v4-card-dark-top; align-items: center; justify-content: center; }
 	.action-icon { width: 38rpx; height: 38rpx; }
 	.action-text-icon { font-size: $font-md; color: $color-white; }
 	.action-label { margin-top: 8rpx; font-size: 22rpx; color: $color-white; }

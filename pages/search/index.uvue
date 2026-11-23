@@ -270,7 +270,7 @@
 
 <style lang="scss">
 	/* 尺寸按 Figma X_SEARCH 标注换算（1px = 2rpx）：内容区上 8px、左右 16px，模块间距 12px */
-	.page { flex: 1; background-color: $v4-page-bg-warm; padding-bottom: 60rpx; }
+	.page { background-color: $v4-page-bg-warm; padding-bottom: 60rpx; }
 	.bar { padding-bottom: 0; }
 	.nav-row { height: 108rpx; flex-direction: row; align-items: center; padding: 0 32rpx; }
 	.back { width: 48rpx; height: 48rpx; justify-content: center; }

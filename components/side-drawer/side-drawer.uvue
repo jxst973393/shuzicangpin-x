@@ -12,7 +12,10 @@
 				<view class="user-info" @click="onUser">
 					<view class="user-line">
 						<text class="nickname">{{ loggedIn ? nickname : '登录 / 注册' }}</text>
-						<view v-if="loggedIn && level > 0" class="lv"><text class="lv-text">V LV.{{ level }}</text></view>
+						<view v-if="loggedIn && level > 0" class="lv">
+							<image class="lv-bg" src="/static/images/mine/u02-level.svg" mode="aspectFit" />
+							<text class="lv-text">LV.{{ level }}</text>
+						</view>
 					</view>
 					<text v-if="loggedIn && uid != ''" class="uid">花藏号 {{ uid }}</text>
 				</view>
@@ -84,27 +87,32 @@
 		else uni.navigateTo({ url: '/pages/login/index' })
 	}
 
+	// 榜单更新时间提示（MM/DD 更新）
+	const rankUpdateTip = computed((): string => {
+		const now = new Date()
+		const m = now.getMonth() + 1
+		const d = now.getDate()
+		const mm = m < 10 ? `0${m}` : `${m}`
+		const dd = d < 10 ? `0${d}` : `${d}`
+		return `${mm}/${dd} 更新`
+	})
+
 	// 菜单分组（v4 我的-01）：榜单 / 每日任务 / 邀请好友 / 客服中心 / 收货地址 / 优惠券；合成活动 / 藏品帮 DNA / 我的社群（设计稿无，保留功能）；设置单独一组；退出账号放底部
 	// 图鉴、NFC 验真、寄回托管已在「我的」常用功能里
 	const groups = computed((): DrawerItem[][] => {
 		const list: DrawerItem[][] = [
 			[
-				{ key: 'rank', label: '榜单', tip: '' },
+				{ key: 'rank', label: '榜单', tip: rankUpdateTip.value },
 				{ key: 'task', label: '每日任务', tip: props.taskTip }
 			],
 			[
 				{ key: 'invite', label: '邀请好友', tip: '得文脉积分' },
-				{ key: 'service', label: '客服中心', tip: '' },
+				{ key: 'service', label: '客服中心', tip: '在线' },
 				{ key: 'address', label: '收货地址', tip: '' },
 				{ key: 'coupon', label: '优惠券', tip: couponTip.value }
 			],
 			[
 				{ key: 'settings', label: '设置', tip: '' }
-			],
-			[
-				{ key: 'play', label: '合成活动', tip: '' },
-				{ key: 'dna', label: '藏品帮DNA', tip: '' },
-				{ key: 'group', label: '我的社群', tip: '' }
 			]
 		]
 		return list
@@ -119,8 +127,8 @@
 
 <style lang="scss">
 	.drawer { position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 200; flex-direction: row; }
-	.panel { width: $drawer-width; height: 100%; background-color: $v4-home-bg; border-top-right-radius: 32rpx; border-bottom-right-radius: 32rpx; padding-left: 28rpx; padding-right: 28rpx; }
-	.mask { flex: 1; height: 100%; background-color: $color-drawer-mask; }
+	.panel { width: $drawer-width; height: 100%; background-color: $v4-page-bg-warm; border-top-right-radius: 32rpx; border-bottom-right-radius: 32rpx; padding-left: 28rpx; padding-right: 28rpx; }
+	.mask { flex: 1; height: 100%; background-color: $v4-scrim; }
 	.user { flex-direction: row; align-items: center; height: 124rpx; }
 	.avatar-wrap { width: 88rpx; height: 88rpx; }
 	.avatar { width: 88rpx; height: 88rpx; border-radius: 44rpx; background-color: $v2-line; }
@@ -128,8 +136,9 @@
 	.user-info { flex: 1; margin-left: 20rpx; }
 	.user-line { flex-direction: row; align-items: center; }
 	.nickname { font-size: 30rpx; font-weight: 700; color: $v2-text; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 220rpx; }
-	.lv { margin-left: 10rpx; height: 32rpx; padding: 0 10rpx; border-radius: $radius-pill; background-color: $v2-gold-light; justify-content: center; }
-	.lv-text { font-size: 18rpx; font-weight: 700; color: $v2-dark; font-style: italic; }
+	.lv { margin-left: 10rpx; width: 96rpx; height: 34rpx; padding-left: 36rpx; justify-content: center; align-items: center; }
+	.lv-bg { position: absolute; left: 0; top: 0; width: 96rpx; height: 34rpx; }
+	.lv-text { font-size: 18rpx; font-weight: 700; color: $v4-gold-bright; font-style: italic; line-height: 22rpx; }
 	.uid { margin-top: 6rpx; font-size: 22rpx; color: $v2-text-3; }
 	.close { width: 44rpx; height: 64rpx; align-items: center; justify-content: center; }
 	.close-icon { width: 44rpx; height: 44rpx; }
@@ -142,6 +151,6 @@
 	.tip { font-size: 20rpx; color: $v2-text-3; white-space: nowrap; margin-right: 10rpx; }
 	.tip-gold { color: $v2-gold; }
 	.arrow { font-size: 30rpx; color: $v2-text-3; }
-	.label-danger { color: $v3-up; }
+	.label-danger { color: $v4-cinnabar; }
 	.logout { flex-direction: row; align-items: center; height: 92rpx; margin-top: 20rpx; padding: 0 24rpx; border-radius: $v2-radius-lg; background-color: $v2-card; }
 </style>

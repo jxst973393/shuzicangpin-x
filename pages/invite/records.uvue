@@ -2,7 +2,7 @@
 	<!-- 邀请记录：「我的邀请」卡显示邀请人数、头像、用户名、实名或开户状态、邀请时间和奖励字段。
 	     数据：api/invite.uts getInvitees（真实接口）；入口：邀请好友页右上「邀请记录」 -->
 	<view class="page">
-		<page-nav title="邀请记录" :neutral="true">
+		<page-nav title="邀请记录" :paper="true">
 			<template v-slot:right>
 				<text class="nav-link" @click="toRewards">奖励明细</text>
 			</template>
@@ -70,22 +70,22 @@
 </script>
 
 <style lang="scss">
-	.page { flex: 1; background-color: $v4-home-bg; padding-bottom: 40rpx; }
-	.card { margin: 20rpx 32rpx 0; padding: 32rpx 32rpx 16rpx; border-radius: 24rpx; background-color: $v2-card; border-bottom: 1rpx solid #eeeeeb; }
+	.page { background-color: $v4-page-bg-warm; padding-bottom: 40rpx; }
+	.card { margin: 20rpx 32rpx 0; padding: 32rpx 32rpx 16rpx; border-radius: 24rpx; background-color: $v2-card; border-bottom: 1rpx solid $v4-border-warm; }
 	.card-head { flex-direction: row; align-items: center; justify-content: space-between; margin-bottom: 8rpx; }
-	.card-title { font-size: 32rpx; font-weight: 500; color: #111827; }
-	.card-sub { font-size: 24rpx; color: #b38947; }
+	.card-title { font-size: 32rpx; font-weight: 500; color: $v4-text-primary; }
+	.card-sub { font-size: 24rpx; color: $v4-gold; }
 	.row { flex-direction: row; align-items: center; padding: 20rpx 0; min-height: 112rpx; }
-	.row-divider { border-bottom: 1rpx solid #f3f4f6; }
+	.row-divider { border-bottom: 1rpx solid $v4-divider-light; }
 	.avatar { width: 64rpx; height: 64rpx; border-radius: 32rpx; background-color: $v2-line; }
 	.info { flex: 1; margin-left: 20rpx; }
 	.name-line { flex-direction: row; align-items: center; }
-	.name { font-size: 28rpx; color: #111827; max-width: 224rpx; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.name { font-size: 28rpx; color: $v4-text-primary; max-width: 224rpx; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 	.tag { margin-left: 10rpx; padding: 2rpx 10rpx; border-radius: 6rpx; background-color: $v3-chip-bg; }
 	.tag-green { background-color: $v4-ok-bg; }
 	.tag-text { font-size: 20rpx; color: $v2-text-2; }
 	.tag-text-green { color: $v4-ok-text; }
 	.time { margin-top: 6rpx; font-size: 20rpx; color: $v2-text-3; }
-	.reward { margin-left: 12rpx; font-size: 24rpx; color: #111827; }
+	.reward { margin-left: 12rpx; font-size: 24rpx; color: $v4-text-primary; }
 	.nav-link { font-size: 26rpx; color: $v2-text; padding: 0 14rpx; }
 </style>

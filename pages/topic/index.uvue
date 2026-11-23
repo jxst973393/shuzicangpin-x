@@ -9,12 +9,15 @@
 			<view class="top-bar">
 				<view class="back" @click="back"><image class="back-img" src="/static/images/community/c04-back.svg" mode="aspectFit" /></view>
 				<view class="top-fill" />
-				<!-- 右上 筛选（切换默认 / 最新）、搜索（v4 C04） -->
-				<view class="top-action" @click="changeSort(sort == 'default' ? 'latest' : 'default')">
+				<!-- 右上：默认态筛选 + 搜索（C04）；最新态分享（X_TOPIC_LATEST） -->
+				<view v-if="sort == 'default'" class="top-action" @click="changeSort('latest')">
 					<image class="filter-icon" src="/static/images/community/c04-filter.svg" mode="aspectFit" />
 				</view>
-				<view class="top-action" @click="toSearch">
+				<view v-if="sort == 'default'" class="top-action" @click="toSearch">
 					<image class="search-icon" src="/static/images/community/c04-search.svg" mode="aspectFit" />
+				</view>
+				<view v-else class="top-action" @click="shareTopic">
+					<image class="share-icon" src="/static/images/community/author-share.svg" mode="aspectFit" />
 				</view>
 			</view>
 			<view :class="sort == 'latest' ? 'head head-latest' : 'head'">
@@ -30,7 +33,7 @@
 			</view>
 		</view>
 
-		<view :class="sort == 'latest' ? 'body body-latest' : 'body'">
+		<view :class="sort == 'latest' ? 'body body-latest' : 'body'" :style="sort == 'latest' ? { paddingBottom: (bottomPad + rpx(120)) + 'px' } : {}">
 			<view :class="sort == 'latest' ? 'body-head body-head-latest' : 'body-head'">
 				<text class="body-title">讨论区</text>
 				<view class="sort">
@@ -39,9 +42,16 @@
 				</view>
 			</view>
 			<view v-if="sort == displayedSort">
-				<post-item v-for="p in posts" :key="p.id" :item="p" :feed="true" :discussion="sort == 'default'" @open="openDetail" @user="openProfile" @like="onLike" @comment="openDetail" />
+				<post-item v-for="p in posts" :key="p.id" :item="p" :feed="true" :discussion="sort == 'default'" :heart-follow="true" @open="openDetail" @user="openProfile" @follow="onFollow" @like="onLike" @comment="openDetail" />
 			</view>
 			<list-status :status="listStatus" empty-text="暂无话题讨论" @retry="retryContent" />
+		</view>
+
+		<!-- 最新态底部悬浮「参与话题」按钮（X_TOPIC_LATEST） -->
+		<view v-if="sort == 'latest'" class="join-bar" :style="{ paddingBottom: bottomPad + 'px' }">
+			<view class="join-btn" @click="joinTopic">
+				<text class="join-btn-text">参与话题</text>
+			</view>
 		</view>
 
 	</view>
@@ -50,11 +60,14 @@
 <script setup lang="uts">
 	import { TopicInfo, Post, Author, PageResult } from '@/types/index.uts'
 	import { getTopic, getTopicPosts } from '@/api/topic.uts'
+	import { followUser } from '@/api/community.uts'
 	import { togglePostLike } from '@/utils/post-actions.uts'
-	import { statusBarTop } from '@/utils/device.uts'
+	import { requireLogin } from '@/utils/auth.uts'
+	import { statusBarTop, SAFE_BOTTOM, rpx } from '@/utils/device.uts'
 
 	const PAGE_SIZE = 10
 	const statusBarHeight = statusBarTop()
+	const bottomPad = SAFE_BOTTOM + rpx(20)
 	let topicId = ''
 	const name = ref('')
 	const topic = ref<TopicInfo | null>(null)
@@ -127,6 +140,40 @@
 		loadPosts(true)
 	}
 
+	// 分享话题（最新态右上角分享按钮）
+	const shareTopic = () => {
+		const summary = `邀请你一起讨论花藏话题 ${topicTitle.value}`
+		uni.shareWithSystem({
+			type: 'text',
+			summary: summary,
+			fail: (_) => { uni.setClipboardData({ data: summary, success: (_) => { uni.showToast({ title: '话题已复制，可粘贴分享', icon: 'none' }) } }) }
+		})
+	}
+	// 参与话题：跳转发帖页并预选当前话题
+	const joinTopic = () => {
+		if (!requireLogin()) return
+		const tName = topic.value?.name ?? name.value
+		const tId = topic.value?.id ?? topicId
+		uni.navigateTo({ url: `/pages/community/publish?topicId=${encodeURIComponent(tId)}&topicName=${encodeURIComponent(tName)}` })
+	}
+	// 执行关注 / 取消关注并同步列表内同作者状态
+	async function doFollow(author: Author): Promise<void> {
+		const next = !author.followed
+		posts.value.forEach((p: Post) => { if (p.author.id == author.id) p.author.followed = next })
+		try {
+			await followUser(author.id, next)
+			uni.showToast({ title: next ? '已关注' : '已取消关注', icon: 'none' })
+		} catch (e) {
+			posts.value.forEach((p: Post) => { if (p.author.id == author.id) p.author.followed = !next })
+		}
+	}
+	// 点击关注按钮
+	const onFollow = (author: Author) => {
+		if (!requireLogin()) return
+		if (!author.followed) { doFollow(author); return }
+		uni.showModal({ title: '提示', content: `确定不再关注「${author.name}」吗？`, success: (res) => { if (res.confirm) doFollow(author) } })
+	}
+
 	// 帖子操作
 	const openDetail = (p: Post) => { uni.navigateTo({ url: `/pages/community/detail?id=${p.id}` }) }
 	const openProfile = (a: Author) => { uni.navigateTo({ url: `/pages/user/home?userId=${a.id}` }) }
@@ -147,16 +194,17 @@
 </script>
 
 <style lang="scss">
-	.page { flex: 1; background-color: $v2-card; }
-	.header { height: 408rpx; overflow: hidden; background-color: $color-topic-bg; }
-	.header-latest { height: 360rpx; background-image: linear-gradient(to bottom, #27342e, #555d52); }
+	.page { background-color: $v4-white; }
+	.header { height: 408rpx; overflow: hidden; background-color: $v4-topic-dark; }
+	.header-latest { height: 360rpx; background-image: linear-gradient(to bottom, $v4-topic-dark, $v4-topic-sub); }
 	.header-art { position: absolute; left: 0; right: 0; top: -88rpx; width: 750rpx; height: 1128rpx; }
-	.header-tint { position: absolute; left: 0; right: 0; top: 0; bottom: 0; background-color: rgba(34, 65, 53, 0.60); }
+	.header-tint { position: absolute; left: 0; right: 0; top: 0; bottom: 0; background-color: $v4-topic-pill-bg; }
 	.top-bar { flex-direction: row; align-items: center; padding: 0 18rpx 0 32rpx; }
 	.top-fill { flex: 1; }
 	.top-action { width: 72rpx; height: 88rpx; align-items: center; justify-content: center; }
 	.filter-icon { width: 42rpx; height: 42rpx; }
 	.search-icon { width: 44rpx; height: 44rpx; }
+	.share-icon { width: 44rpx; height: 44rpx; }
 	.back { width: 64rpx; height: 88rpx; align-items: center; justify-content: center; }
 	.back-img { width: 64rpx; height: 64rpx; }
 	.head { position: absolute; left: 46rpx; right: 32rpx; bottom: 78rpx; flex-direction: row; align-items: center; }
@@ -165,16 +213,19 @@
 	.head-img-latest { margin-right: 24rpx; border-radius: 16rpx; }
 	.head-info { flex: 1; }
 	.head-line { flex-direction: row; flex-wrap: wrap; align-items: center; }
-	.head-name { font-size: 40rpx; font-weight: 500; color: $color-white; }
+	.head-name { font-size: 40rpx; font-weight: 500; color: $v4-white; }
 	.head-views { margin-left: 16rpx; font-size: 24rpx; color: $color-white-60; }
 	.head-desc { margin-top: 12rpx; font-size: 24rpx; color: $color-white-80; }
-	.head-stats-latest { margin-top: 8rpx; font-size: 20rpx; color: $v2-gold-light; }
-	.body { flex: 1; margin-top: -28rpx; padding: 32rpx 0 60rpx; background-color: $v2-card; border-top-left-radius: 48rpx; border-top-right-radius: 48rpx; }
-	.body-latest { margin-top: 0; padding-top: 0; padding-bottom: 168rpx; border-top-left-radius: 0; border-top-right-radius: 0; background-color: $v4-home-bg; }
+	.head-stats-latest { margin-top: 8rpx; font-size: 20rpx; color: $v4-gold-bright; }
+	.body { flex: 1; margin-top: -28rpx; padding: 32rpx 0 60rpx; background-color: $v4-white; border-top-left-radius: 48rpx; border-top-right-radius: 48rpx; }
+	.body-latest { margin-top: 0; padding-top: 0; padding-bottom: 168rpx; border-top-left-radius: 0; border-top-right-radius: 0; background-color: $v4-page-bg-warm; }
 	.body-head { height: 80rpx; flex-direction: row; align-items: center; justify-content: space-between; padding: 0 48rpx; }
-	.body-head-latest { height: 98rpx; padding: 0 32rpx; background-color: $v4-home-bg; }
-	.body-title { font-size: 28rpx; font-weight: 500; color: $v2-text; }
-	.sort { flex-direction: row; padding: 4rpx; border-radius: $radius-pill; background-color: $v3-tile-bg; }
-	.sort-item { padding: 6rpx 24rpx; border-radius: $radius-pill; font-size: 24rpx; line-height: 36rpx; color: $v2-text-3; }
-	.sort-on { background-color: $v3-black; color: $color-white; }
+	.body-head-latest { height: 98rpx; padding: 0 32rpx; background-color: $v4-page-bg-warm; }
+	.body-title { font-size: 28rpx; font-weight: 500; color: $v4-text-primary; }
+	.sort { flex-direction: row; padding: 4rpx; border-radius: $radius-pill; background-color: $v4-tag-muted-bg; }
+	.sort-item { padding: 6rpx 24rpx; border-radius: $radius-pill; font-size: 24rpx; line-height: 36rpx; color: $v4-text-3; }
+	.sort-on { background-color: $v4-text-primary; color: $v4-white; }
+	.join-bar { position: fixed; left: 0; right: 0; bottom: 0; padding: 20rpx 32rpx 0; background-color: $v4-white; border-top: 1rpx solid $v4-divider-light; }
+	.join-btn { height: 88rpx; border-radius: $radius-pill; background-color: $v4-text-primary; align-items: center; justify-content: center; }
+	.join-btn-text { font-size: 30rpx; font-weight: 500; color: $v4-white; }
 </style>

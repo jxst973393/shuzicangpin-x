@@ -362,3 +362,40 @@ $v4-cinnabar-btn: #851E1E;              // 「去寄售」朱砂按钮（Button 
 $v4-scrim: rgba(0, 0, 0, 0.55);         // 弹层 / 弹窗遮罩（Figma Scrim）
 $v4-cancel-icon-start: #FAF0DE;         // 「挂售已取消」状态图标渐变（Figma 287:11018）
 $v4-cancel-icon-end: #F0DBBA;
+
+/* v4 补充通用语义色（用于清理硬编码色值，2026-11-21） */
+$v4-chip-bg: #F5F6F7;                   // 浅灰胶囊 / 输入框 / 筛选未选中底
+$v4-chip-warm: #F1F1EF;                 // 暖灰按钮 / 胶囊底
+$v4-surface-muted: #F2F2F2;             // 图片占位 / 浅灰块底
+$v4-border-warm: #F1EFE7;               // 暖灰分割线
+$v4-text-muted: #98A2B3;                // 辅助浅灰文字 / 图标
+$v4-text-sub: #888888;                  // 中灰文字
+$v4-ink-dark: #1E2023;                  // 深炭黑（键盘、次黑按钮）
+$v4-cream-bg: #FDF6EC;                  // 浅暖金面板底（发售条 / 提示条）
+$v4-cream-border: #EEE0CC;              // 浅暖金描边
+$v4-consign-border: #F3AD57;            // 「寄售」标签金色描边
+$v4-consign-text: #A75C18;              // 「寄售」标签深琥珀文字
+$v4-wenmai-price: #C96A2B;              // 文脉积分价格橙棕色
+$v4-wenmai-feat-bg: rgba(18, 62, 52, 0.72); // 文脉精选青绿半透明胶囊底
+$v4-teal-text: #1B7F6B;                 // 「即将发售」青绿文字
+$v4-teal-bg: #E6F6F2;                   // 「即将发售」青绿浅底
+$v4-crimson: #B42328;                   // 发售历程进行中深红
+$v4-crimson-soft: #FFF1EF;              // 发售历程浅红底
+$v4-cert-start: #FF984C;                // 社区「个人认证」徽章渐变起
+$v4-cert-end: #E64B2D;                  // 社区「个人认证」徽章渐变止
+$v4-white-40: rgba(255, 255, 255, 0.4); // 轮播指示点未选中白
+$v4-white-50: rgba(255, 255, 255, 0.5); // 50% 白描边/辅助字
+$v4-topic-dark: #27342E;                // 话题头图深墨绿
+$v4-topic-sub: #555D52;                 // 话题次要绿灰字
+$v4-topic-pill-bg: rgba(34, 65, 53, 0.6); // 话题头图胶囊底
+$v4-key-border: #EBEBED;                // 支付密码键盘分割线
+$v4-card-dark-top: #3B2F25;             // 深棕卡片渐变顶
+$v4-card-dark-bottom: #14110F;          // 深棕卡片渐变底
+$v4-gold-bright: #F1D8AD;               // 浅亮金文字/描边
+$v4-gold-accent: #D4B483;               // 金色装饰线/边框
+$v4-gold-warm-bg: #FFF7E9;              // 极浅暖金提示底
+$v4-gold-pale: #FAF1E1;                 // 淡金背景
+$v4-brown-deep: #402619;                // 深栗棕文字（文脉/积分卡）
+$v4-brown-mid: #45331C;                 // 中棕文字
+$v4-cinnabar-deep: #8B1D19;             // 深朱砂红按钮/徽章
+$v4-warn-orange: #F97316;               // 「即将退市」橙色提示文字

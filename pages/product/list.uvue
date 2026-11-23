@@ -107,8 +107,8 @@
 </script>
 
 <style lang="scss">
-	.page { background-color: $v2-bg; flex: 1; }
-	.page-brand { background-image: linear-gradient(to bottom, $v3-wallet-bg, #fafaf9); }
+	.page { background-color: $v2-bg; }
+	.page-brand { background-image: linear-gradient(to bottom, $v3-wallet-bg, $v4-page-bg-warm); }
 	.search-row { padding: 16rpx 26rpx; background-color: $v2-card; }
 	.search { height: 68rpx; border-radius: $radius-pill; background-color: $v3-tile-bg; flex-direction: row; align-items: center; padding: 0 24rpx; }
 	.brand-search-row { padding: 12rpx 32rpx; background-color: transparent; }

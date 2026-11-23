@@ -1,9 +1,9 @@
 <template>
 	<!-- 藏品订单详情（design/figma/v4 订单与售后-09 ~ 12、14）：浅金渐变头部（大号状态 + 说明 / 倒计时）、寄存卡、藏品卡、金额、订单信息、底部操作；订单列表点击进入
 	     设计稿的收货地址、运费、送达时间属于实物订单，后端暂无，不显示 -->
-	<view class="page">
+	<view class="page" :style="{ paddingBottom: (bottomPad + rpx(120)) + 'px' }">
 		<view class="glow" />
-		<page-nav title="订单详情" :warm="true" />
+		<page-nav title="订单详情" :glow="true" />
 
 		<view v-if="order == null" class="state">
 			<list-status :status="loadStatus" @retry="load" />
@@ -12,28 +12,35 @@
 		<view v-else class="content">
 			<!-- 状态头部：大号状态 + 说明（待付款显示倒计时，红字） -->
 			<view class="status-head">
-				<text class="status-title">{{ statusText }}</text>
+				<text class="status-title">{{ heroTitle }}</text>
 				<text v-if="ov.status == 0 && remainMs > 0" class="status-sub status-sub-red">剩余 {{ remainText }}，超时订单将自动取消</text>
 				<text v-else-if="ov.status == 0 && expireAt > 0" class="status-sub status-sub-red">已到支付截止时间，请刷新订单状态</text>
 				<text v-else-if="isCancelled && ov.cancelReason != ''" class="status-sub">取消原因：{{ ov.cancelReason }}</text>
 				<text v-else-if="ov.status == ORDER_DONE" class="status-sub">藏品已存入你的藏品库，由平台代为保管</text>
 			</view>
 			<!-- 寄存说明（数字藏品默认寄存） -->
-			<view class="card deposit">
+			<view class="card deposit" @click="onDepositCard">
 				<view class="deposit-line">
 					<view class="deposit-icon"><image class="deposit-glyph" src="/static/images/order/detail-seal.svg" mode="aspectFit" /></view>
 					<view class="deposit-info">
 						<text class="deposit-title">寄存 · 平台保管</text>
 						<text class="deposit-sub">{{ ov.status == ORDER_DONE ? '藏品存入平台，无需收货地址' : '付款后直接入库，无需收货地址' }}</text>
 					</view>
+					<text class="deposit-op">{{ ov.status == ORDER_DONE ? '查看藏品' : '说明' }}</text>
+					<image class="deposit-arrow" src="/static/images/order/detail-light-arrow.svg" mode="aspectFit" />
 				</view>
 			</view>
 
 			<!-- 藏品 -->
 			<view class="card">
 				<view class="goods-kind">
-					<text class="goods-kind-label">{{ ov.orderType == 2 ? '市场购买' : '首发购买' }}</text>
-					<text :class="ov.status == 0 ? 'goods-status goods-status-unpaid' : 'goods-status'">寄存 · {{ statusText }}</text>
+					<view v-if="(ov.sellerName ?? '') != ''" class="seller-head">
+						<image class="seller-av" :src="(ov.sellerAvatar ?? '') != '' ? (ov.sellerAvatar ?? '') : '/static/images/common/avatar-default.png'" mode="aspectFill" />
+						<text class="goods-kind-label">{{ ov.sellerName }}</text>
+						<text class="seller-arrow">›</text>
+					</view>
+					<text v-else class="goods-kind-label">{{ ov.orderType == 2 ? '市场购买' : '首发购买' }}</text>
+					<text :class="ov.status == 0 ? 'goods-status goods-status-unpaid' : (ov.status == ORDER_DONE || isCancelled ? 'goods-status goods-status-done' : 'goods-status')">寄存 · {{ statusText }}</text>
 				</view>
 				<view class="goods">
 					<image class="goods-img" :src="ov.collectionImage" mode="aspectFill" />
@@ -42,16 +49,28 @@
 							<text class="goods-name">{{ ov.collectionName }}</text>
 							<text v-if="ov.unitPrice != ''" class="goods-price">¥{{ ov.unitPrice }}</text>
 						</view>
+						<view v-if="(ov.displaySerial ?? '') != ''" class="serial-plate">
+							<image class="serial-chain" src="/static/images/market/h04-chain.svg" mode="aspectFit" />
+							<text class="serial-plate-text">{{ ov.displaySerial }}</text>
+						</view>
 						<view class="goods-meta">
 							<text class="goods-sub">共{{ ov.quantity }}件</text>
 							<text class="goods-tag">寄存</text>
 						</view>
 					</view>
 				</view>
+				<view v-if="ov.status == 0 || ov.status == ORDER_DONE" class="chips">
+					<text v-if="ov.status == 0" class="chip chip-primary" @click="onPay">去支付</text>
+					<text v-if="ov.status == ORDER_DONE" class="chip" @click="onAftersale">申请售后</text>
+				</view>
 				<view class="totals">
 					<view v-if="ov.totalAmount != '' && (ov.platformFee == '' || ov.platformFee == '0' || ov.platformFee == '0.00')" class="line">
 						<text class="line-label">商品总价</text>
 						<text class="line-value">¥{{ ov.totalAmount }}</text>
+					</view>
+					<view class="line">
+						<text class="line-label">订单运费</text>
+						<text class="line-value">提货时结算</text>
 					</view>
 					<view v-if="ov.platformFee != '' && ov.platformFee != '0' && ov.platformFee != '0.00'" class="line">
 						<text class="line-label">平台手续费</text>
@@ -86,17 +105,22 @@
 					<text class="line-label">取消时间</text>
 					<text class="line-value">{{ ov.cancelTime }}</text>
 				</view>
+				<view v-if="(ov.deliveryTime ?? '') != ''" class="line">
+					<text class="line-label">送达时间</text>
+					<text class="line-value">{{ ov.deliveryTime }}</text>
+				</view>
 			</view>
 		</view>
 
-		<!-- 底部操作：待付款显示 取消订单 / 去支付（含倒计时）；其他状态显示 再买一单 -->
+		<!-- 底部操作：待付款显示 取消订单 / 去支付；其他状态显示 再买一单 -->
 		<view v-if="order != null" class="bottom" :style="{ paddingBottom: bottomPad + 'px' }">
 			<view v-if="ov.status == 0 && ov.totalAmount != ''" class="bottom-price"><text class="bottom-label">需付款</text><text class="bottom-amount">¥{{ ov.totalAmount }}</text></view>
-			<view v-if="ov.status == 0" class="bottom-btn bottom-btn-gray" @click="onCancel">
+			<view v-if="ov.status == 0" class="bottom-fill" />
+			<view v-if="ov.status == 0" class="bottom-btn bottom-btn-compact bottom-btn-gray" @click="onCancel">
 				<text class="bottom-btn-text bottom-btn-text-gray">取消订单</text>
 			</view>
-			<view v-if="ov.status == 0" class="bottom-btn bottom-btn-main" @click="onPay">
-				<text :class="remainMs > 0 ? 'bottom-btn-text bottom-btn-time' : 'bottom-btn-text'">{{ remainMs > 0 ? `去支付 ${remainText}` : '去支付' }}</text>
+			<view v-if="ov.status == 0" class="bottom-btn bottom-btn-compact bottom-btn-main" @click="onPay">
+				<text class="bottom-btn-text">去支付</text>
 			</view>
 			<view v-if="ov.status == ORDER_DONE" class="bottom-btn bottom-btn-gray" @click="onAftersale">
 				<text class="bottom-btn-text bottom-btn-text-gray">申请售后</text>
@@ -131,9 +155,26 @@
 
 	// 状态文字：待付款 / 已完成 / 已取消
 	const statusText = computed((): string => order.value == null ? '' : orderStatusText(order.value!.status))
+	// 顶部 Hero 大标题（对齐 v4 设计稿文案）
+	const heroTitle = computed((): string => {
+		const o = order.value
+		if (o == null) return ''
+		if (o.status == 0) return '等待付款'
+		if (o.status == ORDER_DONE) return '交易完成'
+		return orderStatusText(o.status)
+	})
 	// 是否已取消（状态值兼容 2 和 4）
 	const isCancelled = computed((): boolean => order.value != null && (order.value!.status == 2 || order.value!.status == 4))
-	// 倒计时文字（如 20:12）
+	// 点击寄存卡片：已完成进入藏品详情，其他状态弹出寄存说明
+	const onDepositCard = () => {
+		const o = order.value
+		if (o == null) return
+		if (o.status == ORDER_DONE && o.collectionId != '') {
+			uni.navigateTo({ url: `/pages/collection/detail?id=${o.collectionId}` })
+			return
+		}
+		uni.showModal({ title: '寄存说明', content: '数字藏品付款后将直接存入你的平台藏品库，由平台安全保管，无需填写收货地址。', showCancel: false, confirmText: '我知道了' })
+	}
 	// 申请售后（受 FEATURE_SHOP 控制；数字藏品是否允许售后待产品确认）
 	const onAftersale = () => {
 		const o = order.value
@@ -220,51 +261,64 @@
 </script>
 
 <style lang="scss">
-	.page { flex: 1; background-color: $v4-home-bg; padding-bottom: 180rpx; }
-	.glow { position: absolute; left: 0; right: 0; top: 0; height: 600rpx; background-image: linear-gradient(to bottom, #FDECD3, $v4-home-bg); }
+	.page { background-color: $v4-page-bg-warm; padding-bottom: 180rpx; }
+	.glow { position: absolute; left: 0; right: 0; top: 0; height: 600rpx; background-image: linear-gradient(to bottom, $v4-glow-warm, $v4-page-bg-warm); }
 	.status-head { padding: 24rpx 40rpx 16rpx; }
-	.status-title { font-size: 40rpx; line-height: 56rpx; font-weight: 500; color: $v3-navy; }
-	.status-sub { margin-top: 8rpx; font-size: 24rpx; line-height: 34rpx; color: $v2-text-2; }
-	.status-sub-red { color: #E04545; }
+	.status-title { font-size: 40rpx; line-height: 56rpx; font-weight: 500; color: $v4-text-primary; }
+	.status-sub { margin-top: 8rpx; font-size: 24rpx; line-height: 34rpx; color: $v4-text-2; }
+	.status-sub-red { color: $v4-danger; }
 	.state { padding-top: 100rpx; }
-	.card { margin: 24rpx 32rpx 0; padding: 32rpx; background-color: $v2-card; border-radius: 24rpx; }
-	.card-title { margin-bottom: 16rpx; font-size: 32rpx; line-height: 44rpx; font-weight: 500; color: $v3-navy; }
+	.card { margin: 24rpx 32rpx 0; padding: 32rpx; background-color: $v4-white; border-radius: 24rpx; box-shadow: $v4-card-shadow; }
+	.card-title { margin-bottom: 16rpx; font-size: 32rpx; line-height: 44rpx; font-weight: 500; color: $v4-text-primary; }
 	.deposit-line { flex-direction: row; align-items: center; min-height: 80rpx; }
-	.deposit-icon { width: 64rpx; height: 64rpx; border-radius: 32rpx; background-color: $v3-wallet-bg; align-items: center; justify-content: center; }
+	.deposit-icon { width: 64rpx; height: 64rpx; border-radius: 32rpx; background-color: $v4-gold-soft; align-items: center; justify-content: center; }
 	.deposit-glyph { width: 36rpx; height: 36rpx; }
 	.deposit-info { flex: 1; margin-left: 24rpx; }
-	.deposit-title { font-size: 28rpx; line-height: 40rpx; color: $v3-navy; font-weight: 500; }
-	.deposit-sub { margin-top: 4rpx; font-size: 24rpx; line-height: 34rpx; color: $v2-text-2; }
-	.goods-kind { flex-direction: row; align-items: center; justify-content: space-between; padding-bottom: 26rpx; border-bottom: 2rpx solid #F3F4F6; }
-	.goods-kind-label { font-size: 28rpx; font-weight: 500; color: $v3-navy; }
-	.goods-status { font-size: 24rpx; color: $v2-gold; }
-	.goods-status-unpaid { color: #E04545; }
+	.deposit-title { font-size: 28rpx; line-height: 40rpx; color: $v4-text-primary; font-weight: 500; }
+	.deposit-sub { margin-top: 4rpx; font-size: 24rpx; line-height: 34rpx; color: $v4-text-2; }
+	.deposit-op { margin-left: 16rpx; font-size: 24rpx; color: $v4-text-3; white-space: nowrap; }
+	.deposit-arrow { width: 28rpx; height: 28rpx; margin-left: 8rpx; }
+	.goods-kind { flex-direction: row; align-items: center; justify-content: space-between; padding-bottom: 26rpx; border-bottom: 2rpx solid $v4-divider-light; }
+	.seller-head { flex-direction: row; align-items: center; }
+	.seller-av { width: 40rpx; height: 40rpx; border-radius: 20rpx; margin-right: 12rpx; background-color: $v4-img-bg; }
+	.seller-arrow { margin-left: 8rpx; font-size: 26rpx; color: $v4-text-3; }
+	.serial-plate { align-self: flex-start; flex-direction: row; align-items: center; height: 34rpx; margin-top: 8rpx; padding: 0 10rpx; border-radius: $radius-pill; border: 1.5rpx solid $v4-chain-border; background-image: linear-gradient(to right, $v4-chain-start, $v4-chain-end); }
+	.serial-chain { width: 20rpx; height: 20rpx; margin-right: 4rpx; }
+	.serial-plate-text { font-size: 20rpx; color: $v4-gold-deep; font-weight: 500; }
+	.goods-kind-label { font-size: 28rpx; font-weight: 500; color: $v4-text-primary; }
+	.goods-status { font-size: 24rpx; color: $v4-gold; }
+	.goods-status-unpaid { color: $v4-danger; }
+	.goods-status-done { color: $v4-text-3; }
 	.goods { flex-direction: row; align-items: center; margin-top: 24rpx; }
-	.goods-img { width: 160rpx; height: 160rpx; border-radius: 16rpx; }
+	.goods-img { width: 160rpx; height: 160rpx; border-radius: 16rpx; background-color: $v4-surface-muted; }
 	.goods-info { flex: 1; margin-left: 24rpx; }
 	.goods-row { flex-direction: row; justify-content: space-between; align-items: center; }
-	.goods-name { flex: 1; font-size: 28rpx; font-weight: 500; color: $v3-navy; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-	.goods-price { margin-left: 16rpx; font-size: 32rpx; font-weight: 600; color: $v3-navy; white-space: nowrap; }
+	.goods-name { flex: 1; font-size: 28rpx; font-weight: 500; color: $v4-text-primary; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.goods-price { margin-left: 16rpx; font-size: 32rpx; font-weight: 600; color: $v4-text-primary; white-space: nowrap; }
 	.goods-meta { flex-direction: row; justify-content: space-between; align-items: center; margin-top: 12rpx; }
-	.goods-sub { font-size: 24rpx; color: $v2-text-3; }
-	.goods-tag { padding: 4rpx 12rpx; border-radius: 8rpx; background-color: $v3-wallet-bg; font-size: 20rpx; color: $v4-serial-text; }
-	.totals { margin-top: 24rpx; padding-top: 14rpx; border-top: 2rpx solid #F3F4F6; }
+	.goods-sub { font-size: 24rpx; color: $v4-text-3; }
+	.goods-tag { padding: 4rpx 12rpx; border-radius: 8rpx; background-color: $v4-gold-soft; font-size: 22rpx; color: $v4-gold-deep; }
+	.chips { flex-direction: row; justify-content: flex-end; margin-top: 24rpx; }
+	.chip { margin-left: 16rpx; height: 56rpx; line-height: 56rpx; padding: 0 24rpx; border-radius: $radius-pill; border: 2rpx solid $v4-border-strong; font-size: 24rpx; color: $v4-text-primary; background-color: $v4-white; }
+	.chip-primary { background-color: $v3-black; border-color: $v3-black; color: $v4-white; }
+	.totals { margin-top: 24rpx; padding-top: 14rpx; border-top: 2rpx solid $v4-divider-light; }
 	.line { flex-direction: row; justify-content: space-between; align-items: center; min-height: 64rpx; }
-	.line-label { font-size: 24rpx; color: $v2-text-2; white-space: nowrap; }
-	.line-label-strong { font-size: 28rpx; font-weight: 500; color: $v3-navy; }
+	.line-label { font-size: 24rpx; color: $v4-text-2; white-space: nowrap; }
+	.line-label-strong { font-size: 28rpx; font-weight: 500; color: $v4-text-primary; }
 	.line-right { flex-direction: row; align-items: center; }
-	.line-value { font-size: 26rpx; color: $v3-navy; white-space: nowrap; }
+	.line-value { font-size: 26rpx; color: $v4-text-primary; white-space: nowrap; }
 	.line-value-strong { font-size: 32rpx; font-weight: 600; }
-	.line-value-unpaid { color: #E04545; }
-	.copy { margin-left: 24rpx; font-size: 24rpx; color: $v2-gold; }
-	.bottom { position: fixed; left: 0; right: 0; bottom: 0; flex-direction: row; align-items: center; padding: 20rpx 32rpx 0 8rpx; background-color: $v2-card; border-top: 2rpx solid #F3F4F6; }
-	.bottom-price { max-width: 220rpx; flex-direction: row; flex-wrap: wrap; align-items: center; margin-left: 24rpx; }
-	.bottom-label { margin-right: 8rpx; font-size: 24rpx; color: $v2-text-2; }
-	.bottom-amount { font-size: 34rpx; font-weight: 600; color: #E04545; }
+	.line-value-unpaid { color: $v4-danger; }
+	.copy { margin-left: 24rpx; font-size: 24rpx; color: $v4-gold; }
+	.bottom { position: fixed; left: 0; right: 0; bottom: 0; flex-direction: row; align-items: center; padding: 20rpx 32rpx 0 8rpx; background-color: $v4-white; border-top: 2rpx solid $v4-divider-light; }
+	.bottom-price { flex-direction: row; align-items: baseline; margin-left: 24rpx; flex-shrink: 0; }
+	.bottom-fill { flex: 1; }
+	.bottom-label { margin-right: 8rpx; font-size: 24rpx; color: $v4-text-2; white-space: nowrap; }
+	.bottom-amount { font-size: 34rpx; font-weight: 600; color: $v4-danger; white-space: nowrap; }
 	.bottom-btn { flex: 1; height: 88rpx; margin-left: 24rpx; border-radius: $radius-pill; align-items: center; justify-content: center; }
-	.bottom-btn-gray { background-color: $v2-card; border: 2rpx solid #E5E7EB; }
+	.bottom-btn-compact { flex: 0; padding: 0 32rpx; margin-left: 16rpx; }
+	.bottom-btn-gray { background-color: $v4-white; border: 2rpx solid $v4-border-strong; }
 	.bottom-btn-main { background-color: $v3-black; }
-	.bottom-btn-text { font-size: 32rpx; font-weight: 500; color: $color-white; white-space: nowrap; }
-	.bottom-btn-text-gray { color: $v3-navy; }
-	.bottom-btn-time { font-size: 24rpx; }
+	.bottom-btn-text { font-size: 30rpx; font-weight: 500; color: $v4-white; white-space: nowrap; }
+	.bottom-btn-text-gray { color: $v4-text-primary; }
 </style>

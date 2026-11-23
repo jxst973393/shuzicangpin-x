@@ -28,7 +28,10 @@
 						<view class="user-info">
 							<view class="user-row">
 								<text class="nickname" @click="go('/pages/user/home')">{{ h.nickname }}</text>
-								<view v-if="h.level > 0" class="level" @click="go('/pages/member/index')"><text class="level-text">V LV.{{ h.level }}</text></view>
+								<view v-if="h.level > 0" class="level" @click="go('/pages/member/index')">
+									<image class="level-bg" src="/static/images/mine/u02-level.svg" mode="aspectFit" />
+									<text class="level-text">LV.{{ h.level }}</text>
+								</view>
 							</view>
 							<view class="meta-row" @click="copy(h.uid, '花藏号')"><text class="meta">花藏号 {{ h.uid }}</text><text class="meta-copy">⧉</text></view>
 						</view>
@@ -55,16 +58,15 @@
 						<view class="asset-main">
 							<view class="asset-label-row">
 								<text class="asset-label">资产预估（元）</text>
-								<image :class="showAssets ? 'eye' : 'eye eye-closed'" src="/static/images/mine/icon-eye.png" mode="aspectFit" @click.stop="toggleAssets" />
 							</view>
 							<view class="asset-line">
-								<text class="asset-value">{{ showAssets ? estimateInt : '****' }}</text>
-								<text v-if="showAssets" class="asset-dec">{{ estimateDec }}</text>
+								<text class="asset-value">{{ estimateInt }}</text>
+								<text class="asset-dec">{{ estimateDec }}</text>
 								<view v-if="yieldRate != ''" class="yield"><text class="yield-text">收益率 {{ yieldRate }}</text></view>
 							</view>
 							<view class="mini-stats">
 								<view v-for="s in stats" :key="s.label" class="mini" @click="onStat(s)">
-									<text class="mini-value">{{ showAssets ? s.value : '**' }}</text>
+									<text class="mini-value">{{ s.value }}</text>
 									<text class="mini-label">{{ s.label }} ›</text>
 								</view>
 							</view>
@@ -123,29 +125,11 @@
 				<view class="compose" @click="go('/pages/community/publish')">
 					<view class="compose-input">
 						<image class="compose-icon" src="/static/images/mine/p02-plus.svg" mode="aspectFit" />
-						<text class="compose-text">发表你的文博动态…</text>
+						<text class="compose-text">发表你对中国文物的见解…</text>
 					</view>
 				</view>
 				<view class="timeline">
-					<view v-for="m in moments" :key="m.id" class="moment">
-						<view class="moment-head">
-							<image class="moment-avatar" :src="h.avatar" mode="aspectFill" />
-							<view class="moment-author">
-								<text class="moment-name">{{ h.nickname }}</text>
-								<view v-if="h.verified" class="moment-cert"><text class="moment-cert-text">★ 个人认证</text></view>
-							</view>
-							<text class="moment-delete" @click="onDelete(m)">删除</text>
-						</view>
-						<text class="moment-content">{{ m.title != '' ? m.title + (m.content != '' ? ' ｜ ' : '') : '' }}{{ briefOf(m) }}</text>
-						<view v-if="m.images.length > 0" class="moment-images">
-							<image v-for="(img, j) in m.images" :key="j" :class="m.images.length == 1 ? 'moment-img moment-img-single' : (m.images.length == 2 ? 'moment-img moment-img-pair' : 'moment-img')" :src="img" mode="aspectFill" @click="preview(m.images, j)" />
-						</view>
-						<text class="moment-time">{{ m.timeText != '' ? m.timeText : m.createTime }}</text>
-						<view class="moment-stats">
-							<view class="moment-stat"><image class="moment-stat-icon" src="/static/images/community/c01-comment.svg" mode="aspectFit" /><text class="moment-stat-text">{{ m.commentCount }}</text></view>
-							<view class="moment-stat"><image class="moment-stat-icon" src="/static/images/community/c01-like.svg" mode="aspectFit" /><text class="moment-stat-text">{{ m.likeCount }}</text></view>
-						</view>
-					</view>
+					<post-item v-for="p in momentPosts" :key="p.id" :item="p" :feed="true" @open="openPost" @user="openMyHome" @comment="openPost" @like="openPost" />
 				</view>
 				<list-status :status="momentStatus" empty-text="还没有发布过动态" @retry="loadMoments(false)" />
 			</view>
@@ -211,7 +195,7 @@
 </template>
 
 <script setup lang="uts">
-	import { UserInfo, Moment, CollectionItem, PageResult, TabOption } from '@/types/index.uts'
+	import { UserInfo, Moment, Post, Author, CollectionItem, PageResult, TabOption } from '@/types/index.uts'
 	import { getUserInfo, getMyMoments, getMyCollections, deleteMoment } from '@/api/user.uts'
 	import { TABBAR_SPACE, rpx, duoState, tabbarSpaceOf } from '@/utils/device.uts'
 	import { authState, requireLogin, updateUser } from '@/utils/auth.uts'
@@ -459,6 +443,35 @@
 	// 动态正文摘要（超过 BRIEF_MAX 字截断并加省略号）
 	const briefOf = (m: Moment): string => m.content.length > BRIEF_MAX ? `${m.content.substring(0, BRIEF_MAX)}……` : m.content
 
+	// 将我的动态转为社区 Post 结构，复用 post-item 展示完整社区卡片样式
+	const momentPosts = computed((): Post[] => {
+		const uid = user.value?.id ?? ''
+		const author = { id: uid, name: h.value.nickname, avatar: h.value.avatar, verified: h.value.verified, followed: false } as Author
+		return moments.value.map((m: Moment): Post => {
+			return {
+				id: m.id,
+				author: author,
+				title: m.title,
+				content: briefOf(m),
+				images: m.images,
+				topic: null,
+				timeText: m.timeText != '' ? m.timeText : m.createTime,
+				commentCount: m.commentCount,
+				likeCount: m.likeCount,
+				liked: false,
+				favoriteCount: 0,
+				favorited: false,
+				hot: false,
+				isSelf: true
+			} as Post
+		})
+	})
+
+	// 打开动态详情
+	const openPost = (p: Post) => { go(`/pages/community/detail?id=${p.id}`) }
+	// 点击头像进入个人主页
+	const openMyHome = (_: Author) => { go('/pages/user/home') }
+
 	// 调用删除接口，成功后从列表移除
 	async function doDelete(m: Moment): Promise<void> {
 		try {
@@ -655,17 +668,17 @@
 </script>
 
 <style lang="scss">
-	.page { background-color: $v2-bg; }
+	.page { background-color: $v4-page-bg-warm; }
 
 	/* 导航 */
 	.nav { position: fixed; top: 0; left: 0; right: 0; z-index: 90; }
-	.nav-solid { background-color: $v2-gold-bg; }
+	.nav-solid { background-color: $v4-glow-warm; }
 	.nav-bar { height: 96rpx; flex-direction: row; align-items: center; justify-content: space-between; padding: 0 18rpx; }
 	.nav-right { flex-direction: row; align-items: center; }
 	.nav-icon { width: 40rpx; height: 42rpx; }
 	.nav-icon-bell { margin-left: 44rpx; }
 
-	.top { background-image: linear-gradient(to bottom, $v2-gold-bg, $v2-bg); padding-bottom: 24rpx; }
+	.top { background-image: linear-gradient(to bottom, $v4-glow-warm, $v4-page-bg-warm); padding-bottom: 24rpx; }
 	.state { padding: 100rpx 0; }
 	/* 未登录 */
 	.guest { align-items: center; justify-content: center; padding: 0 64rpx; background-image: linear-gradient(to bottom, $color-mine-top, $color-mine-bg); }
@@ -686,8 +699,9 @@
 	.user-info { flex: 1; margin-left: 20rpx; }
 	.user-row { flex-direction: row; align-items: center; }
 	.nickname { font-size: 34rpx; color: $color-white; font-weight: 700; max-width: 300rpx; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-	.level { margin-left: 12rpx; height: 34rpx; padding: 0 12rpx; border-radius: $radius-pill; background-color: $v2-gold-light; justify-content: center; }
-	.level-text { font-size: 20rpx; color: $v2-dark; font-weight: 700; white-space: nowrap; font-style: italic; }
+	.level { margin-left: 12rpx; width: 108rpx; height: 38rpx; padding-left: 40rpx; justify-content: center; align-items: center; }
+	.level-bg { position: absolute; left: 0; top: 0; width: 108rpx; height: 38rpx; }
+	.level-text { font-size: 20rpx; color: $v4-gold-bright; font-weight: 700; white-space: nowrap; font-style: italic; line-height: 24rpx; }
 	.meta-row { flex-direction: row; align-items: center; margin-top: 6rpx; }
 	.meta { font-size: 22rpx; color: $v2-white-80; line-height: 34rpx; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 	.meta-copy { margin-left: 10rpx; font-size: 24rpx; color: $v2-text-3; }
@@ -709,14 +723,14 @@
 	.member-tile-sub { margin-top: 10rpx; font-size: 22rpx; color: $v2-text-2; }
 
 	/* 卡片 */
-	.card { margin: 20rpx 24rpx 0; padding: 28rpx 28rpx; background-color: $v2-card; border-radius: $v2-radius-lg; box-shadow: $v2-shadow-card; }
+	.card { margin: 20rpx 24rpx 0; padding: 28rpx 28rpx; background-color: $v4-white; border-radius: $v2-radius-lg; box-shadow: $v4-card-shadow; }
 	.card-row { flex-direction: row; align-items: center; }
-	.card-head { flex-direction: row; align-items: center; padding-bottom: 20rpx; margin-bottom: 24rpx; border-bottom: 1rpx solid $v2-line; }
-	.card-title { font-size: 30rpx; font-weight: 700; color: $v2-text; }
-	.arrow { font-size: 32rpx; color: $v2-text-3; }
+	.card-head { flex-direction: row; align-items: center; padding-bottom: 20rpx; margin-bottom: 24rpx; border-bottom: 1rpx solid $v4-divider-light; }
+	.card-title { font-size: 30rpx; font-weight: 700; color: $v4-text-primary; }
+	.arrow { font-size: 32rpx; color: $v4-text-3; }
 	.eye { width: 28rpx; height: 28rpx; margin-left: 12rpx; }
-	.yield { margin-left: 12rpx; margin-bottom: 10rpx; padding: 2rpx 12rpx; border-radius: 6rpx; background-color: $v3-up-bg; }
-	.yield-text { font-size: 20rpx; color: $v3-up; }
+	.yield { margin-left: 12rpx; margin-bottom: 10rpx; padding: 4rpx 14rpx; border-radius: 8rpx; background-color: $v4-gold-soft; }
+	.yield-text { font-size: 20rpx; color: $v4-gold-deep; font-weight: 500; }
 	.eye-closed { opacity: 0.4; }
 
 	.rn-icon { width: 44rpx; height: 44rpx; border-radius: 22rpx; background-color: $v2-gold; align-items: center; justify-content: center; }
@@ -737,7 +751,7 @@
 	.stat-value { white-space: nowrap; font-size: 32rpx; color: $v2-text; font-weight: 700; }
 	.stat-unit { margin-left: 4rpx; margin-bottom: 4rpx; font-size: 20rpx; color: $v2-text-2; }
 	.stat-label { white-space: nowrap; margin-top: 8rpx; font-size: 22rpx; color: $v2-text-2; }
-	.wallet { width: 168rpx; height: 166rpx; border-radius: 24rpx; background-image: linear-gradient(to bottom, #fff7e9, #ead2aa); align-items: center; justify-content: center; }
+	.wallet { width: 168rpx; height: 166rpx; border-radius: 24rpx; background-image: linear-gradient(to bottom, $v4-gold-warm-bg, $v4-gold-mid); align-items: center; justify-content: center; }
 	.wallet-icon-wrap { width: 72rpx; height: 72rpx; border-radius: 36rpx; background-color: $v2-card; align-items: center; justify-content: center; }
 	.wallet-icon { width: 36rpx; height: 36rpx; }
 	.wallet-label { margin-top: 8rpx; font-size: 22rpx; color: $v2-text-2; }

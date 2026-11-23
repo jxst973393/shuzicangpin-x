@@ -14,6 +14,7 @@
 						<view class="banner-item" @click="onBanner(b)">
 							<image class="banner-img" :src="b.image" mode="aspectFill" />
 							<view v-if="b.title != ''" class="banner-text">
+								<view class="banner-pill"><text class="banner-pill-text">特展限时上线</text></view>
 								<text class="banner-title">{{ b.title }}</text>
 								<text v-if="b.subtitle != ''" class="banner-sub">{{ b.subtitle }}</text>
 							</view>
@@ -84,12 +85,10 @@
 
 			<!-- 花藏推荐：分类（滚动经过后由下方固定副本接替，模拟吸顶） -->
 			<view class="section-head section-head-recommend">
-				<text class="section-title section-title-sm">花藏推荐</text>
+				<text class="section-title">花藏推荐</text>
 				<view class="section-action" @click="toAllGoods">
 					<text class="section-more">更多</text>
-					<view class="recommend-arrow-slot">
-						<image class="recommend-arrow" src="/static/images/mall/m02-more-arrow.svg" mode="aspectFit" />
-					</view>
+					<image class="section-arrow" src="/static/images/mall/m02-chevron.svg" mode="aspectFit" />
 				</view>
 			</view>
 			<view ref="tabsRef" class="tabs">
@@ -146,7 +145,7 @@
 	const mockContent = MOCK_MALL || demoEnabled()
 	// 顶部上边距、导航高度：随 iPhone Duo 展开 / 合上变化（普通手机按状态栏高度）
 	const statusBarHeight = computed((): number => duoState.top)
-	const navHeight = computed((): number => duoState.top + rpx(100))
+	const navHeight = computed((): number => duoState.top + rpx(108))
 	// 底部导航占位（px）：普通手机为底部导航高度；iPhone Duo 导航在右侧，只留安全区
 	const tabbarSpace = computed((): number => tabbarSpaceOf())
 	// iPhone Duo 右侧竖列宽度（px），普通手机为 0：页面内容和吸顶元素右侧让出这一列
@@ -363,70 +362,68 @@
 </script>
 
 <style lang="scss">
-	$m02-page-bg: #fafaf9;
-	.page { background-color: $m02-page-bg; }
+	.page { background-color: $v4-page-bg-warm; }
 	.state { padding-top: 100rpx; }
 
 	/* 导航 */
-	.nav { position: fixed; top: 0; left: 0; right: 0; z-index: 90; background-color: $m02-page-bg; }
-	.nav-bar { height: 100rpx; flex-direction: row; align-items: center; padding: 0 32rpx; }
-	.nav-title { flex: 1; white-space: nowrap; font-size: 40rpx; font-weight: 500; color: $v2-text; }
+	.nav { position: fixed; top: 0; left: 0; right: 0; z-index: 90; background-color: $v4-page-bg-warm; }
+	.nav-bar { height: 108rpx; flex-direction: row; align-items: center; padding: 0 32rpx; }
+	.nav-title { flex: 1; white-space: nowrap; font-size: 40rpx; font-weight: 600; color: $v4-text-primary; }
 	.nav-btn { width: 44rpx; height: 44rpx; margin-right: 32rpx; overflow: visible; }
 	.icon-cart { width: 44rpx; height: 44rpx; }
-	.badge { position: absolute; top: -14rpx; left: 22rpx; min-width: 32rpx; height: 32rpx; padding: 0 8rpx; border-radius: $radius-pill; background-color: $v2-price; align-items: center; justify-content: center; }
-	.badge-text { white-space: nowrap; font-size: 20rpx; color: $color-white; }
+	.badge { position: absolute; top: -14rpx; left: 22rpx; min-width: 32rpx; height: 32rpx; padding: 0 8rpx; border-radius: $radius-pill; background-color: $v4-cinnabar; align-items: center; justify-content: center; }
+	.badge-text { white-space: nowrap; font-size: 20rpx; color: $v4-white; }
 	.icon-search { width: 44rpx; height: 44rpx; }
 
 	/* 轮播：圆角卡片，文字叠在左侧 */
-	.banner { margin: 8rpx 32rpx 0; height: 296rpx; border-radius: 32rpx; overflow: hidden; }
+	.banner { margin: 0 32rpx; height: 296rpx; border-radius: 32rpx; overflow: hidden; }
 	.banner-swiper { width: 686rpx; height: 296rpx; }
 	.banner-item { width: 686rpx; height: 296rpx; }
 	.banner-img { position: absolute; left: 0; top: 0; width: 686rpx; height: 296rpx; }
-	.banner-text { position: absolute; left: 40rpx; top: 104rpx; width: 420rpx; }
-	.banner-title { font-size: 32rpx; font-weight: 700; color: $color-white; line-height: 44rpx; }
+	.banner-text { position: absolute; left: 40rpx; top: 52rpx; width: 440rpx; }
+	.banner-pill { align-self: flex-start; margin-bottom: 12rpx; padding: 4rpx 18rpx; border-radius: $radius-pill; background-color: $v4-tile-cta-bg; border: 1rpx solid $v4-gold-bright; }
+	.banner-pill-text { font-size: 20rpx; color: $v4-gold-bright; font-weight: 500; }
+	.banner-title { font-size: 36rpx; font-weight: 700; color: $v4-white; line-height: 48rpx; }
 	.banner-sub { margin-top: 8rpx; font-size: 24rpx; color: $v2-white-80; }
 	.indicator { position: absolute; left: 0; right: 0; bottom: 24rpx; flex-direction: row; justify-content: center; }
-	.indicator-dot { width: 12rpx; height: 12rpx; margin: 0 6rpx; border-radius: 6rpx; background-color: rgba(255, 255, 255, 0.4); }
-	.indicator-dot-active { width: 32rpx; background-color: $color-white; }
+	.indicator-dot { width: 12rpx; height: 12rpx; margin: 0 6rpx; border-radius: 6rpx; background-color: $v4-white-40; }
+	.indicator-dot-active { width: 32rpx; background-color: $v4-white; }
 
 	/* 专区 */
 	.fill { flex: 1; }
 	.zones { flex-direction: row; justify-content: space-between; padding: 32rpx 32rpx 0; }
-	.zone { width: 332rpx; padding: 24rpx; border-radius: 24rpx; background-color: $v2-card; }
+	.zone { width: 332rpx; padding: 24rpx; border-radius: 24rpx; background-color: $v4-white; box-shadow: $v4-card-shadow; }
 	.zone-head { flex-direction: row; align-items: center; }
-	.zone-title { font-size: 28rpx; font-weight: 500; color: $v2-text; white-space: nowrap; }
-	.zone-sub { margin-left: 12rpx; font-size: 20rpx; color: $v2-text-3; white-space: nowrap; }
-	.zone-state { margin-top: 24rpx; font-size: 22rpx; color: $v2-text-3; line-height: 32rpx; }
+	.zone-title { font-size: 28rpx; font-weight: 600; color: $v4-text-primary; white-space: nowrap; }
+	.zone-sub { margin-left: 12rpx; font-size: 22rpx; color: $v4-text-3; white-space: nowrap; }
+	.zone-state { margin-top: 24rpx; font-size: 22rpx; color: $v4-text-3; line-height: 32rpx; }
 	.zone-arrow { width: 24rpx; height: 24rpx; flex-shrink: 0; }
 	.zone-thumbs { flex-direction: row; justify-content: space-between; margin-top: 20rpx; }
 	.thumb { width: 134rpx; }
-	.thumb-img { width: 134rpx; height: 132rpx; border-radius: 16rpx; background-color: $v2-line; }
-	.thumb-name { margin-top: 8rpx; font-size: 20rpx; color: $v2-text-2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.thumb-img { width: 134rpx; height: 132rpx; border-radius: 16rpx; background-color: $v4-img-bg; }
+	.thumb-name { margin-top: 8rpx; font-size: 22rpx; color: $v4-text-2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 	/* 分区标题 */
-	.section-head { flex-direction: row; align-items: center; padding: 32rpx 32rpx; }
-	.section-title { flex: 1; font-size: 32rpx; font-weight: 500; color: $v2-text; }
-	.section-head-recommend { padding: 16rpx 36rpx 0; height: 80rpx; }
-	.section-title-sm { font-size: 28rpx; }
+	.section-head { flex-direction: row; align-items: center; padding: 32rpx 32rpx 24rpx; }
+	.section-title { flex: 1; font-size: 32rpx; font-weight: 600; color: $v4-text-primary; }
+	.section-head-recommend { padding: 20rpx 32rpx 12rpx; }
 	.section-action { flex-direction: row; align-items: center; }
-	.section-more { font-size: 24rpx; color: $v2-text-3; }
+	.section-more { font-size: 24rpx; color: $v4-text-3; }
 	.section-arrow { width: 24rpx; height: 24rpx; }
-	.recommend-arrow-slot { width: 28rpx; height: 24rpx; align-items: center; justify-content: center; }
-	.recommend-arrow { width: 9rpx; height: 16rpx; }
 
 	/* 花藏精选 */
-	.featured { width: 100%; height: 386rpx; }
-	.featured-track { flex-direction: row; padding: 0 32rpx; }
-	.featured-card { width: 296rpx; margin-right: 20rpx; border-radius: 24rpx; background-color: $v2-card; overflow: hidden; box-shadow: $v2-shadow-card; }
-	.featured-img { width: 296rpx; height: 264rpx; background-color: $v2-line; }
+	.featured { width: 100%; height: 416rpx; }
+	.featured-track { flex-direction: row; padding: 4rpx 32rpx 16rpx; }
+	.featured-card { width: 296rpx; margin-right: 20rpx; border-radius: 24rpx; background-color: $v4-white; overflow: hidden; box-shadow: $v4-card-shadow; }
+	.featured-img { width: 296rpx; height: 264rpx; background-color: $v4-img-bg; }
 	.featured-body { padding: 16rpx 20rpx 20rpx; }
-	.featured-name { font-size: 24rpx; font-weight: 500; color: $v2-text; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.featured-name { font-size: 28rpx; font-weight: 600; color: $v4-text-primary; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 	.featured-row { flex-direction: row; align-items: center; justify-content: space-between; margin-top: 12rpx; }
-	.type-tag { max-width: 142rpx; padding: 2rpx 10rpx; border-radius: 8rpx; font-size: 20rpx; color: $v2-text-2; background-color: $v2-line; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-	.type-tag-gold { color: $v2-gold; background-color: $v2-gold-bg; }
+	.type-tag { max-width: 142rpx; padding: 2rpx 10rpx; border-radius: 8rpx; border: 1rpx solid $v4-divider-light; font-size: 20rpx; color: $v4-text-2; background-color: $v4-tag-muted-bg; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.type-tag-gold { border-color: $v4-cream-border; color: $v4-gold-deep; background-color: $v4-gold-soft; }
 
 	/* 分类 + 两列商品 */
-	.tabs { margin: 0 32rpx; background-color: $m02-page-bg; border-bottom: 1rpx solid $v2-line; }
+	.tabs { margin: 0 32rpx; background-color: $v4-page-bg-warm; border-bottom: 1rpx solid $v4-tab-line; }
 	.tabs-fixed { position: fixed; left: 0; right: 0; z-index: 80; }
 	.waterfall { overflow: visible; flex-direction: row; justify-content: space-between; padding: 24rpx 32rpx 0; }
 	.column { width: 332rpx; overflow: visible; }

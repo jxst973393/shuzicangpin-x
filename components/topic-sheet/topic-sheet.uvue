@@ -89,27 +89,27 @@
 </script>
 
 <style lang="scss">
-	.mask { position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 300; background-color: rgba(0, 0, 0, 0.55); justify-content: flex-end; }
-	.sheet { height: 800rpx; padding: 32rpx 32rpx 0; border-top-left-radius: 32rpx; border-top-right-radius: 32rpx; background-color: $v2-card; }
+	.mask { position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 300; background-color: $v4-scrim; justify-content: flex-end; }
+	.sheet { height: 800rpx; padding: 32rpx 32rpx 0; border-top-left-radius: 32rpx; border-top-right-radius: 32rpx; background-color: $v4-white; }
 	.head { flex-direction: row; align-items: center; justify-content: space-between; }
-	.title { font-size: 32rpx; font-weight: 500; line-height: 44rpx; color: $v2-text; }
-	.sub { margin-top: 4rpx; font-size: 24rpx; line-height: 34rpx; color: $v2-text-3; }
+	.title { font-size: 32rpx; font-weight: 500; line-height: 44rpx; color: $v4-text-primary; }
+	.sub { margin-top: 4rpx; font-size: 24rpx; line-height: 34rpx; color: $v4-text-3; }
 	.close { width: 44rpx; height: 60rpx; align-items: center; justify-content: center; }
 	.close-icon { width: 44rpx; height: 44rpx; }
-	.search { flex-direction: row; align-items: center; margin-top: 24rpx; height: 72rpx; padding: 0 24rpx; border-radius: $radius-pill; background-color: $v3-tile-bg; }
+	.search { flex-direction: row; align-items: center; margin-top: 24rpx; height: 72rpx; padding: 0 24rpx; border-radius: $radius-pill; background-color: $v4-tag-muted-bg; }
 	.search-icon { width: 32rpx; height: 32rpx; }
-	.search-input { flex: 1; margin-left: 16rpx; height: 72rpx; font-size: 24rpx; color: $v2-text; }
-	.placeholder { color: #9ca3af; }
+	.search-input { flex: 1; margin-left: 16rpx; height: 72rpx; font-size: 24rpx; color: $v4-text-primary; }
+	.placeholder { color: $v4-text-placeholder; }
 	.list { flex: 1; margin-top: 8rpx; }
 	.row { flex-direction: row; align-items: center; padding: 24rpx 0; margin-bottom: 8rpx; }
-	.hash { width: 72rpx; height: 72rpx; border-radius: 16rpx; background-color: $v3-tile-bg; align-items: center; justify-content: center; }
-	.hash-on { background-color: $v3-wallet-bg; }
-	.hash-text { font-size: 32rpx; font-weight: 500; color: $v2-text-2; }
-	.hash-text-on { color: $v4-serial-text; }
+	.hash { width: 72rpx; height: 72rpx; border-radius: 16rpx; background-color: $v4-tag-muted-bg; align-items: center; justify-content: center; }
+	.hash-on { background-color: $v4-gold-soft; }
+	.hash-text { font-size: 32rpx; font-weight: 500; color: $v4-text-2; }
+	.hash-text-on { color: $v4-gold-deep; }
 	.info { flex: 1; margin-left: 24rpx; }
-	.name { font-size: 28rpx; line-height: 40rpx; color: $v2-text; }
+	.name { font-size: 28rpx; line-height: 40rpx; color: $v4-text-primary; }
 	.name-on { font-weight: 500; }
-	.views { margin-top: 4rpx; font-size: 20rpx; line-height: 28rpx; color: $v2-text-3; }
+	.views { margin-top: 4rpx; font-size: 20rpx; line-height: 28rpx; color: $v4-text-3; }
 	.radio { width: 40rpx; height: 40rpx; }
-	.state { padding: 40rpx 0; text-align: center; font-size: 24rpx; color: $v2-text-3; }
+	.state { padding: 40rpx 0; text-align: center; font-size: 24rpx; color: $v4-text-3; }
 </style>

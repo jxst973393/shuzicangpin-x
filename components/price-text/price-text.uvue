@@ -1,9 +1,10 @@
 <template>
-	<!-- 价格：cash 显示 ¥188.00；points 显示「188 文脉」（v3 花藏：数字橙色、「文脉」小号灰字） -->
+	<!-- 价格：cash 显示小号 ¥ + 粗体大号金额；points 显示橙棕色数字 + 「文脉」小号灰字 -->
 	<view class="wrap">
 		<text v-if="priceType == 'points'" :class="light ? 'price price-light' : 'price price-points'">{{ price }}</text>
 		<text v-if="priceType == 'points'" :class="light ? 'unit unit-light' : 'unit'">文脉</text>
-		<text v-else :class="light ? 'price price-light' : 'price'">¥{{ price }}</text>
+		<text v-if="priceType != 'points'" :class="light ? 'symbol symbol-light' : 'symbol'">¥</text>
+		<text v-if="priceType != 'points'" :class="light ? 'price price-light' : 'price'">{{ price }}</text>
 	</view>
 </template>
 
@@ -13,9 +14,11 @@
 
 <style lang="scss">
 	.wrap { flex-direction: row; align-items: flex-end; }
-	.price { white-space: nowrap; font-size: 28rpx; color: $v2-text; font-weight: 500; }
-	.price-points { color: $v2-gold; }
-	.price-light { color: $color-white; font-size: $font-lg; }
-	.unit { margin-left: 6rpx; margin-bottom: 2rpx; font-size: 20rpx; color: $v2-text-3; white-space: nowrap; }
-	.unit-light { color: $color-white-60; }
+	.symbol { white-space: nowrap; font-size: 22rpx; line-height: 28rpx; color: $v4-text-primary; font-weight: 600; margin-right: 2rpx; margin-bottom: 2rpx; }
+	.symbol-light { color: $v4-white; }
+	.price { white-space: nowrap; font-size: 30rpx; line-height: 36rpx; color: $v4-text-primary; font-weight: 700; }
+	.price-points { color: $v4-wenmai-price; }
+	.price-light { color: $v4-white; font-size: 32rpx; }
+	.unit { margin-left: 6rpx; margin-bottom: 2rpx; font-size: 20rpx; color: $v4-text-3; white-space: nowrap; }
+	.unit-light { color: $v4-white-50; }
 </style>

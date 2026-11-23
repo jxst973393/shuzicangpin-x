@@ -247,7 +247,7 @@
 </script>
 
 <style lang="scss">
-	.page { flex: 1; background-color: $v4-home-bg; }
+	.page { background-color: $v4-home-bg; }
 
 	.nav { position: fixed; top: 0; left: 0; right: 0; z-index: 90; background-color: $v2-card; }
 	.nav-bar { height: 104rpx; flex-direction: row; align-items: flex-end; margin: 0 32rpx; }

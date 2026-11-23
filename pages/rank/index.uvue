@@ -2,7 +2,7 @@
 	<!-- 榜单（design/figma/v4 我的-30，前版 design/榜单.png）：藏品榜 / 邀请榜 / 日消费榜 / 藏品热度榜 / 作者榜；前三名领奖台 + 第 4 名起列表；侧边栏「榜单」进入
 	     藏品榜用 getBang；其余 4 个榜单走 /api/rank/list?type=（后端待补，MOCK_PENDING 切换，见 api/rank.uts） -->
 	<view class="page">
-		<page-nav title="榜单" neutral />
+		<page-nav title="榜单" :paper="true" />
 		<scroll-view class="tabs" direction="horizontal" :show-scrollbar="false">
 			<view class="tab-track">
 				<view v-for="t in tabs" :key="t.value" class="tab" @click="selectTab(t.value)">
@@ -14,6 +14,7 @@
 
 		<view class="title-wrap">
 			<text class="title">{{ currentLabel }}</text>
+			<text class="title-sub">每日 10:00 更新 · 按 24 小时成交热度排序</text>
 		</view>
 
 		<view v-if="status == 'loading'" class="state"><text class="state-text">加载中…</text></view>
@@ -109,38 +110,39 @@
 </script>
 
 <style lang="scss">
-	.page { flex: 1; background-color: $v4-home-bg; padding-bottom: 60rpx; }
+	.page { background-color: $v4-page-bg-warm; padding-bottom: 60rpx; }
 	.tabs { width: 100%; height: 60rpx; }
 	.tab-track { width: 714rpx; flex-direction: row; justify-content: space-between; align-items: flex-start; padding: 0 22rpx; }
 	.tab { padding: 0 10rpx; align-items: center; }
-	.tab-text { font-size: 28rpx; line-height: 40rpx; color: #666666; white-space: nowrap; }
-	.tab-text-active { color: #111827; font-weight: 500; }
+	.tab-text { font-size: 28rpx; line-height: 40rpx; color: $v4-text-2; white-space: nowrap; }
+	.tab-text-active { color: $v4-text-primary; font-weight: 500; }
 	.tab-line { margin-top: 8rpx; width: 36rpx; height: 5rpx; border-radius: 3rpx; }
-	.tab-line-on { background-color: #cba066; }
+	.tab-line-on { background-color: $v4-gold-badge; }
 	.title-wrap { align-items: center; margin-top: 36rpx; }
-	.title { font-family: 'Songti SC'; font-size: 44rpx; line-height: 56rpx; font-weight: 700; color: #111827; }
+	.title { font-family: 'Songti SC'; font-size: 44rpx; line-height: 56rpx; font-weight: 700; color: $v4-text-primary; }
+	.title-sub { margin-top: 8rpx; font-size: 22rpx; color: $v4-text-3; }
 	.state { padding: 100rpx 0; align-items: center; }
 	.state-text { font-size: 26rpx; color: $v2-text-3; }
 
 	.podium { margin: 24rpx 24rpx 0; flex-direction: row; justify-content: center; align-items: flex-end; }
-	.podium-item { width: 218rpx; margin: 0 8rpx; padding: 24rpx 0 38rpx; border-radius: 24rpx; align-items: center; background-image: linear-gradient(to bottom, #ffffff, #f7f7f7); }
-	.podium-1 { padding-top: 24rpx; padding-bottom: 58rpx; background-image: linear-gradient(to bottom, #f1e2ca, #f7f7f7); }
+	.podium-item { width: 222rpx; margin: 0 8rpx; padding: 24rpx 0 38rpx; border-radius: 24rpx; align-items: center; background-color: $v4-white; box-shadow: $v4-card-shadow; }
+	.podium-1 { padding-top: 24rpx; padding-bottom: 58rpx; background-image: linear-gradient(to bottom, $v4-gold-soft, $v4-white); }
 	.podium-2 { padding-bottom: 40rpx; }
 	.podium-3 { padding-bottom: 26rpx; }
-	.podium-rank { font-size: 44rpx; font-weight: 600; color: #999999; margin-bottom: 8rpx; }
-	.podium-rank-first { font-size: 56rpx; color: #64412d; }
+	.podium-rank { font-size: 44rpx; font-weight: 600; color: $v4-text-3; margin-bottom: 8rpx; }
+	.podium-rank-first { font-size: 56rpx; color: $v4-gold-deep; }
 	.podium-img { width: 128rpx; height: 128rpx; border-radius: 16rpx; }
-	.podium-name { margin-top: 12rpx; font-size: 24rpx; font-weight: 500; color: #111827; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 190rpx; }
-	.podium-sub { margin-top: 10rpx; font-size: 20rpx; color: #999999; white-space: nowrap; }
-	.podium-sub-first { color: #64412d; }
+	.podium-name { margin-top: 12rpx; font-size: 26rpx; font-weight: 500; color: $v4-text-primary; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 190rpx; }
+	.podium-sub { margin-top: 8rpx; font-size: 20rpx; color: $v4-text-3; white-space: nowrap; }
+	.podium-sub-first { color: $v4-gold-deep; }
 
-	.rows { margin: 24rpx 32rpx 0; padding: 8rpx 28rpx; border-radius: 24rpx; background-color: #ffffff; }
+	.rows { margin: 20rpx 24rpx 0; padding: 8rpx 28rpx; border-radius: 24rpx; background-color: $v4-white; box-shadow: $v4-card-shadow; }
 	.row { flex-direction: row; align-items: center; padding: 20rpx 0; }
-	.row-line { border-bottom: 2rpx solid #f3f4f6; }
-	.row-rank { width: 60rpx; font-size: 30rpx; font-weight: 500; color: #999999; }
-	.row-img { width: 80rpx; height: 80rpx; border-radius: 10rpx; }
-	.row-info { flex: 1; margin-left: 24rpx; }
-	.row-name { font-size: 28rpx; font-weight: 500; color: #111827; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-	.row-sub { margin-top: 4rpx; font-size: 22rpx; color: #999999; }
-	.row-heat { margin-left: 16rpx; font-size: 26rpx; color: #a01f20; white-space: nowrap; }
+	.row-line { border-bottom: 2rpx solid $v4-divider-light; }
+	.row-rank { width: 56rpx; font-size: 30rpx; font-weight: 500; color: $v4-text-3; }
+	.row-img { width: 84rpx; height: 84rpx; border-radius: 14rpx; }
+	.row-info { flex: 1; margin-left: 20rpx; }
+	.row-name { font-size: 28rpx; font-weight: 500; color: $v4-text-primary; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.row-sub { margin-top: 4rpx; font-size: 22rpx; color: $v4-text-3; }
+	.row-heat { margin-left: 16rpx; font-size: 28rpx; font-weight: 500; color: $v4-cinnabar; white-space: nowrap; }
 </style>

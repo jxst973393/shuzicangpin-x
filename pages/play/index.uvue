@@ -213,7 +213,7 @@
 </script>
 
 <style lang="scss">
-	.page { background-color: $v2-bg; flex: 1; padding-bottom: 40rpx; }
+	.page { background-color: $v2-bg; padding-bottom: 40rpx; }
 	.nav-link { font-size: $font-sm; color: $v2-text; padding: 0 14rpx; }
 	.tabs { padding: 0 26rpx; background-color: $v2-card; }
 	.card { flex-direction: row; align-items: center; margin: 20rpx 20rpx 0; padding: 20rpx; border-radius: $v2-radius-lg; background-color: $v2-card; }

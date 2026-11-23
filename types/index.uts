@@ -17,6 +17,7 @@ export type Author = {
 	avatar: string
 	verified: boolean
 	followed: boolean
+	level?: number // 会员等级（接口返回 userLevel/level 时展示 LV.N）
 }
 
 /* ---------- 首页 ---------- */
@@ -158,6 +159,8 @@ export type PostComment = {
 	liked: boolean
 	replyTo: string // 回复对象昵称（回复评论时有值）
 	rootId: string // 所属顶级评论 ID（顶级评论为自身 ID）
+	level?: number // 评论者等级（接口返回 userLevel/level 时展示 LV.N）
+	verified?: boolean // 评论者是否认证
 }
 
 export type Activity = {
@@ -256,6 +259,8 @@ export type HandbookItem = {
 	image: string
 	owned: boolean // 当前用户是否拥有（点亮）
 	ownCount: number // 拥有份数
+	displaySerial?: string // 已点亮编号（后端补 displaySerial/serial 后自动展示编号牌）
+	creatorName?: string // 创作者名（后端补 creatorName/authorName 后自动展示）
 }
 
 /* ---------- 藏品订单 ---------- */
@@ -277,6 +282,10 @@ export type CollectionOrder = {
 	cancelReason: string
 	expireTime: string // 待支付订单的过期时间，用于倒计时
 	createTime: string
+	sellerName?: string // 卖家/发行方昵称（后端补 sellerName/merchantName 后自动展示）
+	sellerAvatar?: string // 卖家/发行方头像（后端补 sellerAvatar/merchantAvatar 后自动展示）
+	displaySerial?: string // 链上编号（后端补 displaySerial/serial 后自动展示编号牌）
+	deliveryTime?: string // 预计送达时间（后端补 deliveryTime/estimatedDelivery 后自动展示）
 }
 
 /* ---------- 组件 ---------- */
@@ -435,6 +444,11 @@ export type LaunchDetail = {
 	salePhases: SalePhase[]
 	phaseId: string // 当前阶段 ID（后端 phaseId，购买用它）
 	soldPercent: number // 已售百分比（后端 percentageNum，0–100）
+	buyerAvatars?: string[] // 买家头像列表（后端补 buyerAvatars 后自动展示叠层头像）
+	buyerCount?: number // 购买人数（后端补 buyerCount/soldCount 后自动展示「已有 N 人购买」）
+	hasPhysicalRights?: boolean // 是否含实物权益（后端补 hasPhysicalRights/physicalRights 后自动在权益条展示）
+	creatorLevel?: number // 创作者等级（后端补 creatorLevel 后自动展示立体 LV 徽章）
+	creatorVerified?: boolean // 创作者认证状态（后端补 creatorVerified/creatorAuthState 后自动展示头像 V 标）
 }
 
 // 轮播图（GET /api/carousel/list?position=）
@@ -481,6 +495,7 @@ export type OwnedItemDetail = {
 	creatorAvatar: string
 	publisherName: string
 	chainState: number // 1 上链中 2 已上链
+	modelUrl?: string // 3D 模型地址（GLB，后端补 modelUrl/glbUrl 后底部自动切换「3D 鉴赏」）
 	chainSign: string
 	contractAddress: string
 	protocol: string
@@ -756,6 +771,11 @@ export type ChatMessage = {
 	fromMe: boolean // 是否我发出的
 	content: string
 	time: string // yyyy-MM-dd HH:mm
+	cardTitle?: string // 藏品分享卡片标题（后端支持卡片消息后自动渲染）
+	cardImage?: string // 藏品分享卡片封面
+	cardPrice?: string // 藏品分享卡片价格
+	cardSerial?: string // 藏品分享卡片编号
+	cardId?: string // 藏品 ID（点击跳转藏品详情）
 }
 
 // 话题详情 / 话题列表项（后端暂无，见 api/topic.uts）
@@ -894,6 +914,10 @@ export type ShopOrder = {
 	receiver: string // 收件人 + 电话
 	createTime: string
 	payTime: string
+	sellerName?: string // 卖家/店铺名称（后端补 sellerName/shopName 后自动展示）
+	sellerAvatar?: string // 卖家/店铺头像（后端补 sellerAvatar/shopAvatar 后自动展示）
+	displaySerial?: string // 链上编号（后端补 displaySerial/serial 后自动展示编号牌）
+	deliveryTime?: string // 预计送达时间（后端补 deliveryTime/estimatedDelivery 后自动展示）
 	shipTime: string // 发货时间
 	doneTime: string // 成交时间
 	payWay: string // 支付方式（钱包名）

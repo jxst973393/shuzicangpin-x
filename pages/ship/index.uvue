@@ -25,11 +25,11 @@
 				<view class="mini-btn" @click="doVerify"><text class="mini-btn-text">{{ verifying ? '验证中' : '验证' }}</text></view>
 			</view>
 			<view v-else class="goods">
-				<image class="goods-img" :src="verified!.image" mode="aspectFill" />
+				<image class="goods-img" :src="verified?.image ?? ''" mode="aspectFill" />
 				<view class="goods-info">
-					<text class="goods-name">{{ verified!.name }}</text>
-					<text class="goods-sub">编号：{{ verified!.displaySerial }}</text>
-					<text class="goods-sub">验真码：{{ verified!.code }}</text>
+					<text class="goods-name">{{ verified?.name ?? '' }}</text>
+					<text class="goods-sub">编号：{{ verified?.displaySerial ?? '' }}</text>
+					<text class="goods-sub">验真码：{{ verified?.code ?? '' }}</text>
 				</view>
 				<text class="change" @click="resetVerify">更换</text>
 			</view>

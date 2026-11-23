@@ -44,7 +44,7 @@
 
 <style lang="scss">
 	/* 尺寸按 Figma H18 标注换算（1px = 2rpx）：内容区上 8px、左右 16px，卡片间距 14px；卡高 140px、圆角 16px */
-	.page { flex: 1; background-color: $v4-page-bg-warm; padding-bottom: 48rpx; }
+	.page { background-color: $v4-page-bg-warm; padding-bottom: 48rpx; }
 	.glow { position: absolute; left: 0; top: 0; width: 750rpx; height: 600rpx; background-image: linear-gradient(to bottom, $v4-glow-warm, $v4-glow-warm-0); }
 	.list { padding: 16rpx 32rpx 0; }
 	.card { height: 280rpx; margin-bottom: 28rpx; padding: 50rpx 32rpx 0; border-radius: 32rpx; overflow: hidden; background-color: $v4-white; box-shadow: $v4-card-shadow; }

@@ -24,7 +24,7 @@
 			<view v-for="(slot, i) in slots" :key="slot.key" class="slot">
 				<view class="rail">
 					<view :class="slot.label == '正在发售' ? 'rail-dot rail-dot-on' : 'rail-dot'" />
-					<view v-if="i < slots.length - 1" class="rail-line" />
+					<view :class="i < slots.length - 1 ? 'rail-line' : 'rail-line rail-line-last'" />
 				</view>
 				<view class="slot-body">
 					<view class="slot-head">
@@ -183,17 +183,18 @@
 		loadSales()
 	}
 
+	// 加载本周横条所需的当月及次月发售日期（按 UTS 规范顺序 await，不用 Promise.all）
 	async function loadStripDates(): Promise<void> {
 		const id = ++stripRequest
 		const parts = startDay.value.split('-')
 		const y = parseInt(parts[0])
 		const m = parseInt(parts[1])
 		const next = new Date(y, m, 1)
-		const dates = await Promise.all([
-			getSaleMonthDates(y, m).catch((): string[] => []),
-			getSaleMonthDates(next.getFullYear(), next.getMonth() + 1).catch((): string[] => [])
-		])
-		if (id == stripRequest) stripDates.value = dates[0].concat(dates[1])
+		let curDates: string[] = []
+		let nextDates: string[] = []
+		try { curDates = await getSaleMonthDates(y, m) } catch (_) {}
+		try { nextDates = await getSaleMonthDates(next.getFullYear(), next.getMonth() + 1) } catch (_) {}
+		if (id == stripRequest) stripDates.value = curDates.concat(nextDates)
 	}
 
 	// 日期格独立生成，取不到月接口时仍可翻月和选日。
@@ -279,7 +280,7 @@
 
 <style lang="scss">
 	/* 尺寸按 Figma H02 发售日历（46:1432）标注换算：1px = 2rpx；内容区左右 16px、上 8px、模块间距 12px */
-	.page { flex: 1; background-color: $v4-page-bg-warm; padding-bottom: 48rpx; }
+	.page { background-color: $v4-page-bg-warm; padding-bottom: 48rpx; }
 	.nav-calendar { width: 64rpx; height: 72rpx; align-items: center; justify-content: center; }
 	.nav-calendar-icon { width: 48rpx; height: 48rpx; }
 
@@ -296,11 +297,12 @@
 
 	/* 时间轴：轨道 14px、轨道与内容间距 10px；每段下内边距 16px，标题与卡片间距 8px */
 	.timeline { margin-top: 24rpx; padding: 0 32rpx; }
-	.slot { flex-direction: row; }
-	.rail { width: 28rpx; padding-top: 10rpx; align-items: center; }
+	.slot { flex-direction: row; align-items: stretch; }
+	.rail { width: 28rpx; padding-top: 10rpx; align-items: center; align-self: stretch; }
 	.rail-dot { width: 26rpx; height: 26rpx; border-radius: 13rpx; border: 6rpx solid $v4-gold-soft; background-color: $v4-gold-badge; }
 	.rail-dot-on { border-color: $v4-dot-red-ring; background-color: $v4-cinnabar; }
-	.rail-line { flex: 1; width: 2rpx; background-color: $v4-border-strong; }
+	.rail-line { position: absolute; top: 36rpx; bottom: -10rpx; left: 13rpx; width: 2rpx; background-color: $v4-border-strong; }
+	.rail-line-last { bottom: 32rpx; }
 	.slot-body { flex: 1; margin-left: 20rpx; padding-bottom: 32rpx; }
 	.slot-head { flex-direction: row; align-items: center; height: 40rpx; }
 	.status-text { margin-right: 16rpx; font-size: 28rpx; line-height: 40rpx; font-weight: 500; color: $v4-text-primary; white-space: nowrap; }

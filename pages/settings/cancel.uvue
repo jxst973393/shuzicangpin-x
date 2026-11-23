@@ -62,7 +62,7 @@
 </script>
 
 <style lang="scss">
-	.page { flex: 1; background-color: $v2-card; }
+	.page { background-color: $v2-card; }
 	.body { padding: 20rpx 40rpx 0; }
 	.title { font-size: $font-md; font-weight: 700; color: $v2-text; }
 	.item { margin-top: 14rpx; font-size: $font-sm; line-height: 40rpx; color: $v2-text-2; }

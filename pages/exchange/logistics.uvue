@@ -6,11 +6,11 @@
 		<view v-if="tracking" class="tracking-head" :style="{ paddingTop: statusBarHeight + 'px' }">
 			<view class="grip" />
 			<view class="tracking-head-row">
-				<view class="tracking-head-info"><text class="tracking-title">物流跟踪</text><text class="tracking-sub">本笔订单对应运单</text></view>
+				<view class="tracking-head-info"><text class="tracking-title">物流跟踪</text><text class="tracking-sub">{{ trackingSub }}</text></view>
 				<view class="tracking-close" @click="back"><image class="tracking-close-icon" src="/static/images/market/h04-close.svg" mode="aspectFit" /></view>
 			</view>
 		</view>
-		<page-nav v-else :title="info?.statusText == '待发货' ? '代发货' : '物流详情'" />
+		<page-nav v-else :paper="true" :title="info?.statusText == '待发货' ? '代发货' : '物流详情'" />
 		<view v-if="info == null" class="state" @click="load"><text class="state-text">{{ loadError ? '加载失败，点击重试' : '加载中…' }}</text></view>
 		<view v-else>
 			<view v-if="!tracking" class="card">
@@ -54,7 +54,7 @@
 					<text v-if="infoV.company != ''" class="tracking-company">{{ infoV.company }}</text>
 					<view v-if="infoV.trackingNo != ''" class="tracking-number" @click="copyNo"><text class="tracking-number-text">{{ infoV.trackingNo }}</text><image class="tracking-copy" src="/static/images/mine/u02-copy.svg" mode="aspectFit" /></view>
 				</view>
-				<text v-if="infoV.companyPhone != ''" class="phone" @click="call">联系快递</text>
+				<view v-if="infoV.companyPhone != ''" class="tracking-phone" @click="call"><text class="tracking-phone-text">联系快递</text></view>
 			</view>
 			<view v-else-if="!tracking && infoV.trackingNo != ''" class="card express">
 				<view class="express-info">
@@ -98,12 +98,18 @@
 	import { statusBarTop } from '@/utils/device.uts'
 
 	let orderId = ''
+	const orderNo = ref('')
 	const tracking = ref(false)
 	const statusBarHeight = statusBarTop()
 	const back = () => { uni.navigateBack({}) }
 	const info = ref<LogisticsInfo | null>(null)
 	// 模板用的非空数据（模板里禁止 info! 强制解包，iOS 会闪退；只在 info 不为空的 v-if 里使用）
 	const infoV = computed((): LogisticsInfo => info.value ?? ({ orderId: '', statusText: '', estimate: '', receiverName: '', receiverPhone: '', address: '', creatorName: '', name: '', image: '', displaySerial: '', price: '', company: '', trackingNo: '', companyPhone: '', traces: [] as LogisticsTrace[], canCancel: false } as LogisticsInfo))
+	// 物流跟踪副标题（展示订单号，未传时回退默认文案）
+	const trackingSub = computed((): string => {
+		const no = orderNo.value != '' ? orderNo.value : (info.value?.orderId ?? '')
+		return no != '' ? `订单 ${no} 对应运单` : '本笔订单对应运单'
+	})
 	const loadError = ref(false)
 
 	// 加载物流
@@ -150,79 +156,82 @@
 		})
 	}
 
-	// 参数 orderId
+	// 参数 orderId / orderNo
 	onLoad((options: OnLoadOptions) => {
-		orderId = options['orderId'] ?? ''
+		orderId = decodeURIComponent(options['orderId'] ?? '')
+		orderNo.value = decodeURIComponent(options['orderNo'] ?? '')
 		tracking.value = options['tracking'] == '1'
 		load()
 	})
 </script>
 
 <style lang="scss">
-	.page { flex: 1; background-color: $v2-bg; padding-bottom: 60rpx; }
+	.page { background-color: $v4-page-bg-warm; padding-bottom: 60rpx; }
 	.state { padding: 160rpx 0; align-items: center; }
-	.state-text { font-size: $font-sm; color: $v2-text-3; }
-	.card { margin: 20rpx 24rpx 0; padding: 24rpx; background-color: $v2-card; border-radius: $v2-radius-lg; }
+	.state-text { font-size: $font-sm; color: $v4-text-3; }
+	.card { margin: 24rpx 32rpx 0; padding: 32rpx; background-color: $v4-white; border-radius: 24rpx; box-shadow: $v4-card-shadow; }
 	.line { flex-direction: row; align-items: center; }
 	.line-gap { margin-top: 24rpx; }
-	.dot { width: 16rpx; height: 16rpx; border-radius: 8rpx; background-color: $v2-gold; }
-	.line-title { margin-left: 16rpx; font-size: 28rpx; font-weight: 700; color: $v2-text; }
-	.line-sub { margin-top: 6rpx; margin-left: 32rpx; font-size: 22rpx; color: $v2-text-3; }
+	.dot { width: 16rpx; height: 16rpx; border-radius: 8rpx; background-color: $v4-gold; }
+	.line-title { margin-left: 16rpx; font-size: 28rpx; font-weight: 600; color: $v4-text-primary; }
+	.line-sub { margin-top: 6rpx; margin-left: 32rpx; font-size: 22rpx; color: $v4-text-3; }
 	.head { flex-direction: row; justify-content: space-between; }
-	.creator { font-size: $font-sm; color: $v2-text; }
-	.status { font-size: $font-sm; color: $v2-gold; }
+	.creator { font-size: $font-sm; color: $v4-text-primary; }
+	.status { font-size: $font-sm; color: $v4-gold; }
 	.goods { flex-direction: row; margin-top: 16rpx; }
-	.img { width: 200rpx; height: 200rpx; border-radius: $v2-radius-card; }
-	.goods-info { flex: 1; margin-left: 16rpx; }
+	.img { width: 160rpx; height: 160rpx; border-radius: 16rpx; background-color: $v4-surface-muted; }
+	.goods-info { flex: 1; margin-left: 24rpx; }
 	.name-line { flex-direction: row; justify-content: space-between; }
-	.name { font-size: $font-md; color: $v2-text; font-weight: 500; }
-	.price { font-size: $font-md; color: $v2-text; }
-	.sub { margin-top: 8rpx; font-size: $font-sm; color: $v2-text-3; }
-	.actions { flex-direction: row; justify-content: flex-end; margin-top: 10rpx; }
-	.action { margin-left: 16rpx; height: 56rpx; line-height: 56rpx; padding: 0 24rpx; border-radius: $radius-pill; border: 1rpx solid $v2-line; font-size: 24rpx; color: $v2-text; }
-	.action-red { background-color: $v3-black; border-color: $v3-black; color: $color-white; }
-	.express { flex-direction: row; align-items: center; padding: 20rpx; border-radius: $v2-radius-card; background-color: $v3-tile-bg; }
+	.name { font-size: 28rpx; color: $v4-text-primary; font-weight: 500; }
+	.price { font-size: 28rpx; font-weight: 600; color: $v4-text-primary; }
+	.sub { margin-top: 8rpx; font-size: $font-sm; color: $v4-text-3; }
+	.actions { flex-direction: row; justify-content: flex-end; margin-top: 16rpx; }
+	.action { margin-left: 16rpx; height: 56rpx; line-height: 56rpx; padding: 0 24rpx; border-radius: $radius-pill; border: 2rpx solid $v4-border-strong; font-size: 24rpx; color: $v4-text-primary; }
+	.action-red { background-color: $v3-black; border-color: $v3-black; color: $v4-white; }
+	.express { flex-direction: row; align-items: center; padding: 24rpx; border-radius: 16rpx; background-color: $v4-chip-bg; }
 	.express-info { flex: 1; }
-	.express-company { font-size: $font-sm; color: $v2-text-3; }
-	.express-no { margin-top: 6rpx; font-size: 30rpx; font-weight: 700; color: $v2-text; }
+	.express-company { font-size: $font-sm; color: $v4-text-3; }
+	.express-no { margin-top: 6rpx; font-size: 30rpx; font-weight: 600; color: $v4-text-primary; }
 	.express-ops { align-items: center; }
-	.phone { height: 52rpx; line-height: 52rpx; padding: 0 20rpx; border-radius: $radius-pill; background-color: $v2-card; border: 1rpx solid $v2-line; font-size: 22rpx; color: $v2-text; }
-	.copy { margin-top: 10rpx; font-size: $font-sm; color: $v2-text-3; }
-	.trace-title { font-size: 30rpx; font-weight: 700; color: $v2-text; margin-bottom: 24rpx; }
+	.phone { height: 52rpx; line-height: 52rpx; padding: 0 20rpx; border-radius: $radius-pill; background-color: $v4-white; border: 2rpx solid $v4-border-strong; font-size: 22rpx; color: $v4-text-primary; }
+	.copy { margin-top: 10rpx; font-size: $font-sm; color: $v4-text-3; }
+	.trace-title { font-size: 30rpx; font-weight: 600; color: $v4-text-primary; margin-bottom: 24rpx; }
 	.trace { flex-direction: row; padding-bottom: 30rpx; }
-	.trace-dot { width: 14rpx; height: 14rpx; margin-top: 10rpx; border-radius: 7rpx; background-color: $v2-line; }
+	.trace-dot { width: 14rpx; height: 14rpx; margin-top: 10rpx; border-radius: 7rpx; background-color: $v4-border-strong; }
 	.trace-dot-on { width: 20rpx; height: 20rpx; margin-top: 6rpx; border-radius: 10rpx; background-color: $v3-black; }
 	.trace-body { flex: 1; margin-left: 20rpx; }
-	.trace-desc { font-size: 26rpx; color: $v2-text-2; }
-	.trace-time { margin-top: 6rpx; font-size: $font-sm; color: $v2-text-3; }
-	.trace-on { color: $v2-text; font-weight: 700; }
-	.page-tracking { background-color: $v2-card; }
+	.trace-desc { font-size: 26rpx; color: $v4-text-2; }
+	.trace-time { margin-top: 6rpx; font-size: $font-sm; color: $v4-text-3; }
+	.trace-on { color: $v4-text-primary; font-weight: 600; }
+	.page-tracking { background-color: $v4-white; }
 	.tracking-head { margin: 0 32rpx; }
-	.grip { align-self: center; width: 72rpx; height: 8rpx; border-radius: 4rpx; background-color: #E5E7EB; }
+	.grip { align-self: center; width: 72rpx; height: 8rpx; border-radius: 4rpx; background-color: $v4-border-strong; }
 	.tracking-head-row { margin-top: 32rpx; flex-direction: row; align-items: center; }
 	.tracking-head-info { flex: 1; }
-	.tracking-title { font-size: 32rpx; line-height: 44rpx; font-weight: 500; color: $v3-navy; }
-	.tracking-sub { margin-top: 4rpx; font-size: 24rpx; line-height: 34rpx; color: $v2-text-3; }
+	.tracking-title { font-size: 32rpx; line-height: 44rpx; font-weight: 500; color: $v4-text-primary; }
+	.tracking-sub { margin-top: 4rpx; font-size: 24rpx; line-height: 34rpx; color: $v4-text-3; }
 	.tracking-close { padding: 12rpx 0 12rpx 16rpx; }
 	.tracking-close-icon { width: 44rpx; height: 44rpx; }
-	.tracking-express { flex-direction: row; align-items: center; margin: 32rpx 32rpx 0; padding: 24rpx; border-radius: 16rpx; background-color: #F5F6F7; }
-	.tracking-icon { width: 64rpx; height: 64rpx; margin-right: 24rpx; border-radius: 32rpx; background-color: $v3-wallet-bg; align-items: center; justify-content: center; }
+	.tracking-express { flex-direction: row; align-items: center; margin: 32rpx 32rpx 0; padding: 24rpx; border-radius: 16rpx; background-color: $v4-chip-bg; }
+	.tracking-icon { width: 64rpx; height: 64rpx; margin-right: 24rpx; border-radius: 32rpx; background-color: $v4-gold-soft; align-items: center; justify-content: center; }
 	.tracking-icon-img { width: 36rpx; height: 36rpx; }
-	.tracking-company { font-size: 28rpx; font-weight: 500; color: $v3-navy; }
+	.tracking-company { font-size: 28rpx; font-weight: 500; color: $v4-text-primary; }
 	.tracking-number { flex-direction: row; align-items: center; margin-top: 4rpx; }
-	.tracking-number-text { font-size: 26rpx; color: $v2-text-2; }
+	.tracking-number-text { font-size: 26rpx; color: $v4-text-2; }
 	.tracking-copy { width: 28rpx; height: 28rpx; margin-left: 8rpx; }
+	.tracking-phone { width: 148rpx; height: 56rpx; border-radius: $radius-pill; background-color: $v4-white; border: 2rpx solid $v4-border-strong; align-items: center; justify-content: center; }
+	.tracking-phone-text { font-size: 24rpx; color: $v4-text-primary; white-space: nowrap; }
 	.tracking-trace { margin: 32rpx 32rpx 0; }
 	.trace-tracking { padding-bottom: 0; }
-	.tracking-marker { width: 32rpx; align-items: center; align-self: stretch; }
-	.tracking-dot { width: 16rpx; height: 16rpx; margin-top: 6rpx; border-radius: 8rpx; background-color: #E5E7EB; }
-	.tracking-dot-on { width: 32rpx; height: 32rpx; border-radius: 16rpx; margin-top: 0; border: 5rpx solid $v3-wallet-bg; background-color: $v3-black; }
-	.tracking-line { width: 2rpx; flex: 1; background-color: #E5E7EB; }
+	.tracking-marker { width: 24rpx; padding-top: 8rpx; align-items: center; align-self: stretch; }
+	.tracking-dot { width: 16rpx; height: 16rpx; border-radius: 8rpx; background-color: $v4-border-strong; }
+	.tracking-dot-on { width: 24rpx; height: 24rpx; border-radius: 12rpx; border: 4rpx solid $v4-gold-soft; background-color: $v3-black; }
+	.tracking-line { position: absolute; top: 28rpx; bottom: -8rpx; left: 11rpx; width: 2rpx; background-color: $v4-border-strong; }
 	.tracking-event { flex: 1; margin-left: 24rpx; padding-bottom: 30rpx; }
 	.tracking-event-head { flex-direction: row; align-items: center; flex-wrap: wrap; }
-	.tracking-status { margin-right: 16rpx; font-size: 28rpx; color: $v2-text-2; }
-	.tracking-status-on { font-weight: 500; color: $v3-navy; }
-	.tracking-time { font-size: 26rpx; color: $v2-text-3; }
-	.tracking-desc { margin-top: 4rpx; font-size: 24rpx; line-height: 34rpx; color: $v2-text-3; }
-	.tracking-desc-on { color: $v3-navy; }
+	.tracking-status { margin-right: 16rpx; font-size: 28rpx; color: $v4-text-2; }
+	.tracking-status-on { font-weight: 500; color: $v4-text-primary; }
+	.tracking-time { font-size: 26rpx; color: $v4-text-3; }
+	.tracking-desc { margin-top: 4rpx; font-size: 24rpx; line-height: 34rpx; color: $v4-text-3; }
+	.tracking-desc-on { color: $v4-text-primary; }
 </style>

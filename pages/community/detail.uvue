@@ -2,7 +2,7 @@
 	<!-- 帖子详情（Figma C01 / C02）：帖子正文、全部回复、底部评论输入与分享海报
 	     参数 id：帖子 ID；入口：社区列表点帖子 / 评论按钮 -->
 	<view class="page" :style="{ paddingBottom: (inputBarHeight + bottomPad) + 'px' }">
-		<page-nav :title="postV.isSelf ? '我的动态' : (postV.author.name != '' ? `${postV.author.name} 的动态` : '详情')" :neutral="true">
+		<page-nav :title="postV.isSelf ? '我的动态' : (postV.author.name != '' ? `${postV.author.name} 的动态` : '详情')" :white="true">
 			<template v-slot:right>
 				<text v-if="post != null" :class="postV.favorited ? 'nav-icon nav-icon-on' : 'nav-icon'" @click="onFavorite">{{ postV.favorited ? '★' : '☆' }}</text>
 				<text v-if="post != null && postV.isSelf" class="nav-icon" @click="onMore">···</text>
@@ -22,14 +22,24 @@
 			<!-- 全部回复 -->
 			<view class="comments-head">
 				<text class="comments-title">全部回复 {{ postV.commentCount }}</text>
+				<view class="fill" />
+				<text class="comments-sort" @click="toggleCommentSort">{{ sortByHot ? '按热度' : '按时间' }}</text>
 			</view>
-			<view v-for="c in comments" :key="c.id" :class="isReply(c) ? 'comment comment-reply' : 'comment'">
+			<view v-for="c in displayedComments" :key="c.id" :class="isReply(c) ? 'comment comment-reply' : 'comment'">
 				<view v-if="!isReply(c)" class="c-avatar-wrap" @click="openUser(c.userId)">
 					<image v-if="c.avatar != ''" class="c-avatar" :src="c.avatar" mode="aspectFill" />
+					<image class="c-avatar-v" src="/static/images/community/c03-verified.svg" mode="aspectFit" />
 				</view>
 				<view :class="isReply(c) ? 'c-body c-body-reply' : 'c-body'">
-					<text class="c-name" @click="openUser(c.userId)">{{ c.nickname }}</text>
-					<text class="c-content">{{ c.replyTo != '' ? `回复 ${c.replyTo}：${c.content}` : c.content }}</text>
+					<view v-if="!isReply(c)" class="c-author-line">
+						<text class="c-name" @click="openUser(c.userId)">{{ c.nickname }}</text>
+						<view class="c-lv-badge">
+							<image class="c-lv-bg" src="/static/images/community/c01-lv-gold.svg" mode="aspectFit" />
+							<text class="c-lv-num">LV.{{ (c.level ?? 0) > 0 ? c.level : 1 }}</text>
+						</view>
+					</view>
+					<text v-if="isReply(c)" class="c-content">{{ c.nickname }} 回复 {{ c.replyTo != '' ? c.replyTo : '作者' }}：{{ c.content }}</text>
+					<text v-else class="c-content">{{ c.content }}</text>
 					<view class="c-meta">
 						<text class="c-time">{{ c.timeText }}</text>
 						<text class="c-action" @click="startReply(c)">回复</text>
@@ -110,6 +120,14 @@
 
 	// 评论分页
 	const comments = ref<PostComment[]>([])
+	const sortByHot = ref(true)
+	// 评论排序列表：按热度时按点赞数降序展示，按时间保持接口原序
+	const displayedComments = computed((): PostComment[] => {
+		if (!sortByHot.value) return comments.value
+		return comments.value.slice().sort((a: PostComment, b: PostComment): number => b.likeCount - a.likeCount)
+	})
+	// 切换评论排序方式（按热度 / 按时间）
+	const toggleCommentSort = () => { sortByHot.value = !sortByHot.value }
 	const commentStatus = ref('more')
 	let commentPage = 1
 	let commentReqId = 0
@@ -345,57 +363,63 @@
 </script>
 
 <style lang="scss">
-	.page { flex: 1; background-color: $v2-card; }
+	.page { background-color: $v4-white; }
 	.state { padding-top: 120rpx; }
-	.nav-icon { font-size: $font-xl; color: $color-text; padding: 0 14rpx; }
-	.nav-icon-on { color: $color-primary; }
+	.nav-icon { font-size: $font-xl; color: $v4-text-primary; padding: 0 14rpx; }
+	.nav-icon-on { color: $v4-gold; }
 	.nav-share { width: 64rpx; height: 72rpx; align-items: center; justify-content: center; }
 	.nav-share-icon { width: 48rpx; height: 48rpx; }
-	.comments-head { flex-direction: row; align-items: center; padding: 28rpx 32rpx 12rpx; border-top: 16rpx solid $v3-tile-bg; }
-	.comments-title { font-size: 32rpx; font-weight: 500; color: $v2-text; }
+	.comments-head { flex-direction: row; align-items: center; padding: 28rpx 32rpx 12rpx; border-top: 16rpx solid $v4-tag-muted-bg; }
+	.comments-title { font-size: 32rpx; font-weight: 500; color: $v4-text-primary; }
+	.comments-sort { font-size: 24rpx; color: $v4-text-3; padding: 8rpx 0 8rpx 16rpx; }
 	.comments-empty { align-items: center; padding: 64rpx 32rpx; }
 	.comments-empty-icon { width: 64rpx; height: 64rpx; }
-	.comments-empty-text { margin-top: 16rpx; font-size: 24rpx; color: $v2-text-3; }
+	.comments-empty-text { margin-top: 16rpx; font-size: 24rpx; color: $v4-text-3; }
 	.comment { flex-direction: row; padding: 12rpx 32rpx; }
 	.comment-reply { padding-left: 112rpx; }
-	.c-avatar-wrap { width: 64rpx; height: 64rpx; border-radius: 32rpx; overflow: hidden; background-color: $v3-tile-bg; }
-	.c-avatar { width: 64rpx; height: 64rpx; border-radius: 32rpx; }
+	.c-avatar-wrap { width: 64rpx; height: 64rpx; }
+	.c-avatar { width: 64rpx; height: 64rpx; border-radius: 32rpx; background-color: $v4-tag-muted-bg; }
+	.c-avatar-v { position: absolute; right: -6rpx; bottom: -6rpx; width: 30rpx; height: 30rpx; }
 	.c-body { flex: 1; margin-left: 16rpx; }
-	.c-body-reply { margin-left: 0; padding: 12rpx 20rpx; border-radius: 16rpx; background-color: $v3-tile-bg; }
-	.c-name { font-size: 24rpx; font-weight: 500; color: $v2-text-2; }
-	.c-content { margin-top: 6rpx; font-size: 28rpx; line-height: 40rpx; color: $v2-text; }
+	.c-body-reply { margin-left: 0; padding: 16rpx 20rpx; border-radius: 12rpx; background-color: $v4-subtle-bg; }
+	.c-author-line { flex-direction: row; align-items: center; }
+	.c-name { font-size: 26rpx; font-weight: 500; color: $v4-text-2; }
+	.c-lv-badge { margin-left: 10rpx; width: 96rpx; height: 34rpx; padding-left: 36rpx; justify-content: center; align-items: center; }
+	.c-lv-bg { position: absolute; left: 0; top: 0; width: 96rpx; height: 34rpx; }
+	.c-lv-num { font-size: 18rpx; font-weight: 600; font-style: italic; color: $v4-white; line-height: 22rpx; }
+	.c-content { margin-top: 6rpx; font-size: 28rpx; line-height: 40rpx; color: $v4-text-primary; }
 	.c-meta { margin-top: 8rpx; flex-direction: row; align-items: center; }
-	.c-time { font-size: 20rpx; color: $v2-text-3; }
-	.c-action { margin-left: 20rpx; padding: 8rpx 0; font-size: 20rpx; color: $v2-text-2; }
+	.c-time { font-size: 20rpx; color: $v4-text-3; }
+	.c-action { margin-left: 20rpx; padding: 8rpx 0; font-size: 20rpx; color: $v4-text-2; }
 	.c-like { flex-direction: row; align-items: center; padding: 8rpx 0 8rpx 16rpx; }
 	.c-like-icon { width: 26rpx; height: 26rpx; }
-	.c-like-num { margin-left: 10rpx; font-size: 20rpx; color: $v2-text-3; }
-	.c-like-num-on { color: $color-primary; }
-	.input-bar { position: fixed; left: 0; right: 0; bottom: 0; flex-direction: row; align-items: center; padding: 16rpx 32rpx 0; background-color: $v2-card; border-top: 1rpx solid $v2-line; }
+	.c-like-num { margin-left: 10rpx; font-size: 20rpx; color: $v4-text-3; }
+	.c-like-num-on { color: $v4-cinnabar; }
+	.input-bar { position: fixed; left: 0; right: 0; bottom: 0; flex-direction: row; align-items: center; padding: 16rpx 32rpx 0; background-color: $v4-white; border-top: 1rpx solid $v4-divider-light; }
 	.fill { flex: 1; }
-	.fake-input { flex: 1; height: 72rpx; padding: 0 28rpx; border-radius: $radius-pill; background-color: $v3-tile-bg; justify-content: center; }
-	.fake-input-text { font-size: 24rpx; color: $v2-text-3; }
+	.fake-input { flex: 1; height: 72rpx; padding: 0 28rpx; border-radius: $radius-pill; background-color: $v4-tag-muted-bg; justify-content: center; }
+	.fake-input-text { font-size: 24rpx; color: $v4-text-3; }
 	.bar-act { flex-direction: row; align-items: center; margin-left: 28rpx; }
 	.bar-icon { width: 40rpx; height: 40rpx; }
-	.bar-num { margin-left: 8rpx; font-size: 24rpx; color: $v2-text-2; }
-	.mask { position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 300; background-color: rgba(0, 0, 0, 0.55); justify-content: flex-end; }
-	.sheet { padding: 32rpx 32rpx 0; border-top-left-radius: 32rpx; border-top-right-radius: 32rpx; background-color: $v2-card; }
+	.bar-num { margin-left: 8rpx; font-size: 24rpx; color: $v4-text-2; }
+	.mask { position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 300; background-color: $v4-scrim; justify-content: flex-end; }
+	.sheet { padding: 32rpx 32rpx 0; border-top-left-radius: 32rpx; border-top-right-radius: 32rpx; background-color: $v4-white; }
 	.sheet-head { flex-direction: row; justify-content: space-between; align-items: center; }
-	.sheet-title { font-size: 32rpx; font-weight: 500; line-height: 44rpx; color: $v2-text; }
+	.sheet-title { font-size: 32rpx; font-weight: 500; line-height: 44rpx; color: $v4-text-primary; }
 	.sheet-close { width: 44rpx; height: 44rpx; align-items: center; justify-content: center; }
 	.sheet-close-icon { width: 44rpx; height: 44rpx; }
-	.quote { flex-direction: row; align-items: center; margin-top: 24rpx; padding: 16rpx 20rpx; border-radius: 16rpx; background-color: $v3-tile-bg; }
-	.quote-mark { width: 6rpx; height: 36rpx; margin-right: 16rpx; border-radius: 4rpx; background-color: #cba066; }
-	.quote-text { flex: 1; font-size: 24rpx; line-height: 34rpx; color: $v2-text-2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-	.area { margin-top: 24rpx; padding: 20rpx 24rpx; border-radius: 20rpx; background-color: $v3-tile-bg; }
-	.textarea { width: 100%; height: 146rpx; font-size: 28rpx; line-height: 40rpx; color: $v2-text; }
-	.placeholder { color: $v2-text-3; }
-	.count { text-align: right; font-size: 24rpx; line-height: 34rpx; color: #9ca3af; }
+	.quote { flex-direction: row; align-items: center; margin-top: 24rpx; padding: 16rpx 20rpx; border-radius: 16rpx; background-color: $v4-tag-muted-bg; }
+	.quote-mark { width: 6rpx; height: 36rpx; margin-right: 16rpx; border-radius: 4rpx; background-color: $v4-gold-badge; }
+	.quote-text { flex: 1; font-size: 24rpx; line-height: 34rpx; color: $v4-text-2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.area { margin-top: 24rpx; padding: 20rpx 24rpx; border-radius: 20rpx; background-color: $v4-tag-muted-bg; }
+	.textarea { width: 100%; height: 146rpx; font-size: 28rpx; line-height: 40rpx; color: $v4-text-primary; }
+	.placeholder { color: $v4-text-placeholder; }
+	.count { text-align: right; font-size: 24rpx; line-height: 34rpx; color: $v4-text-placeholder; }
 	.sheet-btns { flex-direction: row; margin-top: 48rpx; }
 	.sbtn { flex: 1; height: 88rpx; border-radius: $radius-pill; align-items: center; justify-content: center; }
-	.sbtn-light { margin-right: 24rpx; background-color: $v2-card; border: 1rpx solid #e5e7eb; }
-	.sbtn-dark { background-color: $v3-black; }
+	.sbtn-light { margin-right: 24rpx; background-color: $v4-white; border: 1rpx solid $v4-border-strong; }
+	.sbtn-dark { background-color: $v4-text-primary; }
 	.sbtn-off { opacity: 0.4; }
-	.sbtn-text { font-size: 32rpx; font-weight: 500; color: $color-white; }
-	.sbtn-text-dark { color: $v2-text; }
+	.sbtn-text { font-size: 32rpx; font-weight: 500; color: $v4-white; }
+	.sbtn-text-dark { color: $v4-text-primary; }
 </style>

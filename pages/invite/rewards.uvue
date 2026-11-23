@@ -3,7 +3,7 @@
 	     数据：api/invite.uts getInvitees（显示接口提供的实名和奖励数据）；奖励状态细分（持仓中、待首购等）后端暂无字段
 	     入口：邀请好友页「奖励明细」 -->
 	<view class="page">
-		<page-nav title="奖励明细" :neutral="true" />
+		<page-nav title="奖励明细" :paper="true" />
 		<view class="seg">
 			<view v-for="t in TABS" :key="t.value" :class="tab == t.value ? 'seg-item seg-on' : 'seg-item'" @click="tab = t.value">
 				<text :class="tab == t.value ? 'seg-text seg-text-on' : 'seg-text'">{{ t.label }}</text>
@@ -76,23 +76,23 @@
 </script>
 
 <style lang="scss">
-	.page { background-color: $v4-home-bg; flex: 1; padding-bottom: 60rpx; }
-	.seg { flex-direction: row; margin: 28rpx 40rpx 2rpx; padding: 6rpx; border-radius: $radius-pill; background-color: #f1f1ef; }
+	.page { background-color: $v4-page-bg-warm; padding-bottom: 60rpx; }
+	.seg { flex-direction: row; margin: 28rpx 40rpx 2rpx; padding: 6rpx; border-radius: $radius-pill; background-color: $v4-chip-warm; }
 	.seg-item { flex: 1; height: 60rpx; flex-direction: row; border-radius: $radius-pill; align-items: center; justify-content: center; }
 	.seg-on { background-color: $v2-card; }
-	.seg-text { font-size: 28rpx; color: #888888; }
-	.seg-text-on { color: #111827; font-weight: 700; }
-	.seg-num { margin-left: 6rpx; font-size: 22rpx; color: #888888; }
-	.seg-num-on { color: #b38947; }
+	.seg-text { font-size: 28rpx; color: $v4-text-sub; }
+	.seg-text-on { color: $v4-text-primary; font-weight: 700; }
+	.seg-num { margin-left: 6rpx; font-size: 22rpx; color: $v4-text-sub; }
+	.seg-num-on { color: $v4-gold; }
 	.row { flex-direction: row; align-items: center; margin: 0 40rpx; padding: 28rpx 0; }
-	.row-divider { border-bottom: 1rpx solid #f0f0ef; }
+	.row-divider { border-bottom: 1rpx solid $v4-divider-light; }
 	.avatar { width: 80rpx; height: 80rpx; border-radius: 40rpx; background-color: $v2-line; }
 	.info { flex: 1; margin-left: 24rpx; }
-	.name { font-size: 28rpx; font-weight: 500; color: #111827; }
+	.name { font-size: 28rpx; font-weight: 500; color: $v4-text-primary; }
 	.line { flex-direction: row; align-items: center; margin-top: 8rpx; }
 	.tag { padding: 0 10rpx; border-radius: 4rpx; background-color: $v3-tile-bg; font-size: 18rpx; color: $v2-text-3; }
 	.tag-ok { background-color: $v4-ok-bg; color: $v4-ok-text; }
 	.time { margin-left: 10rpx; font-size: 20rpx; color: $v2-text-3; }
 	.right { align-items: flex-end; }
-	.reward { margin-left: 12rpx; font-size: 32rpx; font-weight: 700; color: #66382b; }
+	.reward { margin-left: 12rpx; font-size: 32rpx; font-weight: 700; color: $v4-gold-deep; }
 </style>

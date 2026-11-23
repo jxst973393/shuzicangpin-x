@@ -498,3 +498,28 @@
 - 确认出售 → 资产管理密码 → 出售成功 → 查看出售记录 完整流程。
 - 发布求购后 → 显示「当前 N 件在售」和「最高求购 ¥xxx」是否正确。
 - 即将退市橙色提示（需后端返回 delistSoon 字段才能触发）。
+
+## 2026-11-21（续）v4-png 全量 UI 差异修复 + 滚动/布局/规范全量清零（100 个文件）
+
+- **全局样式变量（`uni.scss`）**：补充 37 行 `$v4-*` 通用语义色；全项目 136 个 `.uvue` 非注释硬编码 CSS 色值、3 色以上渐变、未定义 SCSS 变量全部清零。
+- **P0 核心修复**：
+  - `pages/order/result.uvue` + `pages/order/shop-detail.uvue`：修正 `X_SUCCESS_POINTS` 底部按钮为 `[查看积分记录, 查看本笔订单]`，修正文脉下单跳转传 `kind=exchange`。
+  - 全部暖金光晕页（`order/batch`、`order/detail`、`order/shop-detail`、`market/listing`、`aftersale/progress`、`transfer/detail`、`exchange/custody`）统一改用 `<page-nav :glow="true" />` 消除顶栏断层；其余 20 个二级页统一 `:paper="true"` + `$v4-page-bg-warm`、`community/detail` 改 `:white="true"`，顶部导航/页面底色断层清零。
+  - `components/purchase-sheet`、`pages/goods/detail`、`pages/exchange/index`：升级 v4 视觉体系，顶部拱起暖金保障条升级为全宽 4 列图标 + 文字均分排布；`goods/detail` 下单弹层补齐 `sheetBodyMax` 滚动区。
+  - `pages/market/item.uvue`（H10）：去黑带遮罩、补「产品编号 / 存证证书」50/50 双卡并排、复用 `<limit-tag>`、精调卡片间距与动态 `SAFE_BOTTOM`。
+  - `pages/collection/detail.uvue`（M04）+ `pages/goods/detail.uvue`（M03）：统一 `24rpx` 卡片圆角与 `16rpx` 间距、`$v4-cream-bg` 淡金权益条与竖分割线、详情长图改通栏 `750rpx` 无白边。
+  - 售后全流程（`aftersale-order-summary`、`aftersale/type`、`aftersale/apply`、`aftersale/progress`）：补卖家头/编号牌、货物状态交互、可退上限提示、凭证改选填/3 张、对齐 `P02` 与进度页文案。
+  - `pages/topic/index.uvue`：补齐 `X_TOPIC_LATEST` 底部「参与话题」按钮与动态 `SAFE_BOTTOM`。
+- **全站视觉细节统一**：
+  - 6 处等级徽章（`mine/index`、`side-drawer`、`user/home`、`post-item`、`community/detail`、`market/detail`）全部升级为 Figma 原版立体 `V` 翼星光矢量（`u02-level.svg` / `c03-lv-bronze.svg` / `c01-lv-gold.svg`），接口返回 `userLevel` 后自动切换数字；`post-item` 单图改 `widthFix` 无灰边完整展示，大图浏览 `community/viewer` 移除 `max-height: 880rpx` 限制实现左右铺满。
+  - `side-drawer` 移除设计稿外的第 4 组旧图标菜单；`mall/index` Banner 补浅金胶囊、`goods-card` 作者行补橙金 `V` 标；`task/index` 月历补 `本月已签 N / 30 天`；`rank/index` 领奖台与列表齐平并补阴影；`market/deals` 成交量补千分位；`settings/index` 退出按钮改为固定吸底。
+- **真机 BUG 与 UTS 规范清零**：
+  - 移除 56 个滚动页 `.page` 中误写的 `flex: 1;`（含 `community/index`、`order/list` 等），解除 1 屏高度锁死。
+  - 修复 `pages/ship/index.uvue`（4 处）与 `pages/verify/result.uvue`（1 处）模板 `!.` 强制解包（iOS 闪退风险）。
+  - 修复 `pages/calendar/index.uvue` 与 `pages/exchange/logistics.uvue` 时间轴竖线在 App 端塌陷不显示问题（并补齐单场次/末段竖线）。
+  - 抬高底部悬浮菜单栏 `TABBAR_BOTTOM`（无安全区 `72rpx` / 有安全区 `+24rpx`）并联动 `TABBAR_SPACE`，避免安卓底部虚拟键遮挡。
+  - 修复 `components/pay-password` 无效路由 `/pages/settings/asset-password`、`pages/market/wiki` 展开运算符、`pages/calendar/index` & `pages/wenmai/index` 两处 `Promise.all`。
+
+**待测**
+- 因 `uni.scss` 新增 `$v4-*` 变量，HBuilderX 运行前先删 `unpackage/cache`、`unpackage/dist` 再编译到真机。
+- 重点回归：社区上下滑动/大图左右铺满/等级徽章、发售日历时间轴竖线、安卓虚拟键底部菜单栏避让、数字/实物/二级藏品详情与下单弹层、订单/售后暖金渐变页。

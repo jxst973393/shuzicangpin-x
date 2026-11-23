@@ -93,31 +93,31 @@
 </script>
 
 <style lang="scss">
-	.page { background-color: #fafaf9; flex: 1; }
-	.header-wash { position: absolute; top: 0; left: 0; right: 0; height: 620rpx; background-image: linear-gradient(to bottom, #ffedd3, #fafaf9); }
-	.search { margin: 12rpx 32rpx 0; height: 76rpx; flex-direction: row; align-items: center; padding: 0 28rpx; border-radius: $radius-pill; background-color: $v2-card; }
+	.page { background-color: $v4-page-bg-warm; flex: 1; }
+	.header-wash { position: absolute; top: 0; left: 0; right: 0; height: 620rpx; background-image: linear-gradient(to bottom, $v4-glow-warm, $v4-page-bg-warm); }
+	.search { margin: 12rpx 32rpx 0; height: 76rpx; flex-direction: row; align-items: center; padding: 0 28rpx; border-radius: $radius-pill; background-color: $v4-white; }
 	.search-icon { width: 28rpx; height: 28rpx; }
-	.search-input { flex: 1; margin-left: 16rpx; font-size: 28rpx; color: $v2-text; }
-	.search-placeholder { color: #9ca3af; }
+	.search-input { flex: 1; margin-left: 16rpx; font-size: 28rpx; color: $v4-text-primary; }
+	.search-placeholder { color: $v4-text-placeholder; }
 	.chips { height: 68rpx; margin: 16rpx 0 12rpx; }
 	.chips-track { flex-direction: row; align-items: center; padding: 0 32rpx; height: 68rpx; }
-	.chip { height: 56rpx; padding: 0 28rpx; margin-right: 16rpx; border-radius: $radius-pill; background-color: $v2-card; justify-content: center; }
-	.chip-on { background-color: $v3-black; }
-	.chip-text { font-size: 24rpx; color: $v2-text-2; }
-	.chip-text-on { color: $color-white; font-weight: 500; }
+	.chip { height: 56rpx; padding: 0 28rpx; margin-right: 16rpx; border-radius: $radius-pill; background-color: $v4-white; justify-content: center; }
+	.chip-on { background-color: $v4-text-primary; }
+	.chip-text { font-size: 24rpx; color: $v4-text-2; }
+	.chip-text-on { color: $v4-white; font-weight: 500; }
 	.shop-list { flex: 1; }
-	.shop { margin: 0 32rpx 24rpx; padding: 28rpx; border-radius: 32rpx; background-color: $v2-card; border-bottom: 1rpx solid #eeeeeb; }
+	.shop { margin: 0 32rpx 24rpx; padding: 28rpx; border-radius: 32rpx; background-color: $v4-white; box-shadow: $v4-card-shadow; }
 	.shop-head { flex-direction: row; align-items: center; }
-	.logo { width: 88rpx; height: 88rpx; border-radius: 44rpx; border: 1rpx solid #dfc49d; background-image: linear-gradient(to bottom right, #fcf2e0, #debd87); align-items: center; justify-content: center; }
-	.logo-text { font-size: 40rpx; font-weight: 500; color: #66382b; }
+	.logo { width: 88rpx; height: 88rpx; border-radius: 44rpx; border: 1rpx solid $v4-gold-mid; background-image: linear-gradient(to bottom right, $v4-cancel-icon-start, $v4-gold-mid); align-items: center; justify-content: center; }
+	.logo-text { font-size: 40rpx; font-weight: 500; color: $v4-gold-deep; }
 	.shop-info { flex: 1; margin-left: 20rpx; }
-	.shop-name { font-size: 32rpx; font-weight: 500; color: #111827; }
-	.shop-sub { margin-top: 6rpx; font-size: 20rpx; color: $v2-text-3; }
-	.enter { height: 56rpx; margin-left: 16rpx; padding: 0 24rpx; border-radius: $radius-pill; background-color: $v3-black; justify-content: center; }
-	.enter-text { font-size: 24rpx; color: $color-white; }
+	.shop-name { font-size: 32rpx; font-weight: 500; color: $v4-text-primary; }
+	.shop-sub { margin-top: 6rpx; font-size: 22rpx; color: $v4-text-3; }
+	.enter { height: 56rpx; margin-left: 16rpx; padding: 0 24rpx; border-radius: $radius-pill; background-color: $v4-text-primary; justify-content: center; }
+	.enter-text { font-size: 24rpx; color: $v4-white; }
 	.goods { flex-direction: row; margin-top: 24rpx; }
-	.g { width: 198rpx; height: 200rpx; border-radius: 20rpx; overflow: hidden; background-color: $v3-tile-bg; }
+	.g { width: 198rpx; height: 200rpx; border-radius: 20rpx; overflow: hidden; background-color: $v4-img-bg; }
 	.g-next { margin-left: 16rpx; }
 	.g-img { width: 198rpx; height: 200rpx; }
-	.g-price { position: absolute; left: 12rpx; bottom: 12rpx; padding: 2rpx 12rpx; border-radius: $radius-pill; background-color: $v4-tile-btn-bg; font-size: 22rpx; font-weight: 500; color: $color-white; }
+	.g-price { position: absolute; left: 12rpx; bottom: 12rpx; padding: 2rpx 12rpx; border-radius: $radius-pill; background-color: $v4-cover-badge; font-size: 22rpx; font-weight: 500; color: $v4-white; }
 </style>

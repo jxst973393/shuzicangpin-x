@@ -100,7 +100,7 @@
 </script>
 
 <style lang="scss">
-	.page { flex: 1; background-color: $v2-bg; padding-bottom: 60rpx; }
+	.page { background-color: $v2-bg; padding-bottom: 60rpx; }
 	.fill { flex: 1; }
 	.card-level { margin: 16rpx 24rpx 0; padding: 32rpx; border-radius: $v2-radius-lg; background-image: linear-gradient(to bottom right, $v3-member-top, $v2-gold-bg); }
 	.level-row { flex-direction: row; align-items: center; }

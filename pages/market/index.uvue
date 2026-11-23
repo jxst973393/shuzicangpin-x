@@ -216,7 +216,7 @@
 
 <style lang="scss">
 	/* 尺寸按 Figma H15 / H16 标注换算（1px = 2rpx） */
-	.page { flex: 1; background-color: $v4-page-bg-warm; padding-bottom: 60rpx; }
+	.page { background-color: $v4-page-bg-warm; padding-bottom: 60rpx; }
 	.nav-img { width: 48rpx; height: 48rpx; margin-left: 24rpx; }
 	.sort-tip { padding: 0 32rpx 12rpx; font-size: 22rpx; color: $v4-text-2; }
 	.state { padding: 120rpx 0; align-items: center; }
@@ -263,7 +263,7 @@
 	.row-price-off { color: $v4-text-placeholder; opacity: 0.7; }
 
 	/* 「即将退市」：橙色文字提示，12px，替代限量标签 */
-	.delist-soon { margin-top: 4rpx; font-size: 24rpx; line-height: 34rpx; color: #F97316; }
+	.delist-soon { margin-top: 4rpx; font-size: 24rpx; line-height: 34rpx; color: $v4-warn-orange; }
 
 	/* 「已退市」标签（Figma DelistBadge）：红橙渐变、高 20px、宽 52px、圆角 4px，白色 12px 粗体斜体、字距 1px */
 	.delist { width: 104rpx; height: 40rpx; border-radius: 8rpx; background-image: linear-gradient(to right, $v4-delist-start, $v4-delist-end); align-items: center; justify-content: center; }

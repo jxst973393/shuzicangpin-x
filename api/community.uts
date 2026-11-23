@@ -51,9 +51,10 @@ export function toPost(item: any): Post {
 			id: userId,
 			name: jStr(o, 'userNickname', '花藏用户'),
 			avatar: jStr(o, 'userAvatar', AVATAR),
-			verified: jNum(o, 'userAuthState') == 1,
+			verified: jNumAny(o, ['userAuthState', 'authState']) == 1,
 			// 帖子接口不返回关注状态时，用「我的关注」缓存判断
-			followed: jBoolAny(o, ['isFollowed', 'followed', 'isFollow', 'follow']) || followIds.includes(userId)
+			followed: jBoolAny(o, ['isFollowed', 'followed', 'isFollow', 'follow']) || followIds.includes(userId),
+			level: jNumAny(o, ['userLevel', 'level', 'vipLevel', 'memberLevel'])
 		} as Author,
 		title: jStr(o, 'title'),
 		content: jStr(o, 'content'),
@@ -256,7 +257,9 @@ function toComment(item: any): PostComment {
 		likeCount: jNum(o, 'likeCount'),
 		liked: jBoolAny(o, ['isLiked', 'liked']),
 		replyTo: jStrAny(o, ['replyToNickname', 'parentNickname', 'replyNickname']),
-		rootId: rootId != '' && rootId != '0' ? rootId : id
+		rootId: rootId != '' && rootId != '0' ? rootId : id,
+		level: jNumAny(o, ['userLevel', 'level', 'vipLevel', 'memberLevel']),
+		verified: jNumAny(o, ['userAuthState', 'verified']) == 1
 	} as PostComment
 }
 

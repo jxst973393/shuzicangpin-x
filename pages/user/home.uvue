@@ -19,7 +19,7 @@
 				<view class="fill" />
 				<view v-if="isSelf && litCount > 0" class="lit author-achievement">
 					<image class="author-sparkle" src="/static/images/community/author-sparkle.svg" mode="aspectFit" />
-					<text class="lit-text author-achievement-text">持有 {{ litCount }} 件</text>
+					<text class="lit-text author-achievement-text">点亮 {{ litCount }} 件{{ litSeriesCount > 0 ? ` · ${litSeriesCount} 个系列` : '' }}</text>
 				</view>
 				<!-- 他人主页（v4 社区-14 / 19）：「发行 N 个系列 · 共 X 份」 -->
 				<view v-if="!isSelf && works.length > 0" class="lit author-achievement">
@@ -45,17 +45,15 @@
 					<view class="profile-info">
 						<view class="name-line">
 							<text class="nickname author-name">{{ h.nickname }}</text>
-							<view v-if="h.level > 0" class="lv"><text class="lv-text">V LV.{{ h.level }}</text></view>
-							<view class="fill" />
-							<!-- 藏馆入口：本人进入自己的藏馆 -->
-							<text v-if="isSelf" class="hall-link" @click="toHall">藏馆 ›</text>
+							<view v-if="h.level > 0" class="lv">
+								<image class="lv-bg" src="/static/images/mine/u02-level.svg" mode="aspectFit" />
+								<text class="lv-text">LV.{{ h.level }}</text>
+							</view>
 						</view>
 						<view v-if="h.verified" class="cert author-cert">
 							<image class="author-star" src="/static/images/community/author-star.svg" mode="aspectFit" />
 							<text class="cert-text">个人认证</text>
 						</view>
-						<text v-if="isSelf && h.uid != ''" class="meta" @click="copy(h.uid, '花藏号')">花藏号：{{ h.uid }}</text>
-						<text v-if="isSelf && h.wallet != ''" class="meta" @click="copy(h.wallet, '钱包地址')">钱包地址：{{ shorten(h.wallet) }}</text>
 					</view>
 				</view>
 				<text v-if="h.bio != ''" class="bio">{{ h.bio }}</text>
@@ -69,8 +67,7 @@
 						<text class="count-label">关注</text>
 					</view>
 					<view class="fill" />
-					<!-- 本人：收藏 + 编辑资料；他人：店铺资质 + 关注 / 已关注 -->
-					<view v-if="isSelf" class="act act-outline act-gap" @click="toFavorites"><text class="act-text">收藏</text></view>
+					<!-- 本人：编辑资料；他人：私信 + 关注 / 已关注 -->
 					<view v-if="isSelf" class="act act-outline" @click="toEdit"><text class="act-text">编辑资料</text></view>
 					<view v-if="!isSelf" class="act act-outline act-gap author-chat" @click="toChat"><text class="act-text">私信</text></view>
 					<view v-if="!isSelf" :class="h.followed ? 'act act-outline author-chat' : 'act act-gold author-follow'" @click="onFollow"><text :class="h.followed ? 'act-text' : 'act-text act-text-gold'">{{ h.followed ? '已关注' : '+ 关注' }}</text></view>
@@ -95,7 +92,7 @@
 
 			<!-- 动态：本人走「我的帖子」接口；他人走 getUserPosts（后端待补，MOCK_PENDING 时为空） -->
 			<view v-if="tab == 'posts'">
-				<post-item v-for="p in posts" :key="p.id" :item="p" :show-time-in-head="true" :profile="isSelf" :feed="true" @open="openPost" @like="onLike" @comment="openPost" />
+				<post-item v-for="p in posts" :key="p.id" :item="p" :show-time-in-head="true" :feed="true" @open="openPost" @like="onLike" @comment="openPost" />
 				<view v-if="!isSelf && listStatus == 'empty'" class="author-empty">
 					<image class="author-empty-icon" src="/static/images/community/author-empty.svg" mode="aspectFit" />
 					<text class="author-empty-text">TA 还没有发布动态</text>
@@ -167,7 +164,7 @@
 	import { getUserPosts } from '@/api/community.uts'
 	import { getMyListings, getUserConsignments } from '@/api/market.uts'
 	import { MyListing, Consignment, CreatorWork } from '@/types/index.uts'
-	import { getUserWorks } from '@/api/user.uts'
+	import { getUserWorks, getMyCollections } from '@/api/user.uts'
 	import { openMarketDetail } from '@/utils/market.uts'
 	import { openShop } from '@/utils/shop.uts'
 	import { getUserShopGoods } from '@/api/shop.uts'
@@ -191,11 +188,10 @@
 	// 关注操作进行中，防止重复点击
 	let following = false
 
-	// 本人：商城 / 动态 / 发售藏品；他人（v4 社区-14 / 19）：动态 / 作品
+	// 本人：动态 / 发售藏品；他人（v4 社区-14 / 19）：商城 / 动态 / 发售藏品
 	const SELF_TABS: TabOption[] = [
 		{ label: '动态', value: 'posts' },
-		{ label: '发售藏品', value: 'collections' },
-		{ label: '商城', value: 'shop' }
+		{ label: '发售藏品', value: 'collections' }
 	]
 	const OTHER_TABS: TabOption[] = [
 		{ label: '商城', value: 'shop' },
@@ -233,9 +229,14 @@
 
 	// 顶部徽章与「我的」使用同一个持有统计口径。
 	const heldCount = ref<number | null>(null)
+	const litSeriesCount = ref(0)
 	const litCount = computed((): number => heldCount.value ?? user.value?.assets.collectionCount ?? 0)
 	async function loadHeldCount(): Promise<void> {
 		try { heldCount.value = await getOwnedCollectionCount() } catch (e) {}
+		try {
+			const cols = await getMyCollections('', 1, 50)
+			if (cols.total > 0) litSeriesCount.value = cols.total
+		} catch (e) {}
 	}
 
 	// 头部显示用的非空数据（避免模板里强制解包 user!，iOS 会闪退）
@@ -474,7 +475,7 @@
 
 <style lang="scss">
 	.nav-btn { width: 64rpx; height: 64rpx; align-items: center; justify-content: center; }
-	.page { flex: 1; background-color: $v4-home-bg; }
+	.page { background-color: $v4-home-bg; }
 	.fill { flex: 1; }
 
 	/* 头部 */
@@ -486,14 +487,14 @@
 	.profile-state-text { margin-bottom: 20rpx; font-size: 28rpx; color: $v2-white-80; }
 	.author-art { position: absolute; left: 0; right: 0; top: 0; bottom: 0; overflow: hidden; }
 	.author-texture { position: absolute; left: 0; right: 0; top: 0; bottom: 0; width: 750rpx; height: 100%; }
-	.author-tint { position: absolute; left: 0; right: 0; top: 0; bottom: 0; background-image: linear-gradient(to bottom, rgba(30, 23, 20, 0.55), rgba(30, 23, 20, 0.82), rgba(18, 14, 12, 0.96)); }
+	.author-tint { position: absolute; left: 0; right: 0; top: 0; bottom: 0; background-image: linear-gradient(to bottom, $v4-scrim, $v4-act-shade); }
 	.author-arc { position: absolute; }
 	.author-arc-one { left: 300rpx; top: -240rpx; width: 760rpx; height: 760rpx; }
 	.author-arc-two { left: -280rpx; top: 240rpx; width: 640rpx; height: 640rpx; }
 	.author-arc-three { left: 440rpx; top: 340rpx; width: 520rpx; height: 520rpx; }
 	.author-back { width: 48rpx; height: 48rpx; }
 	.author-nav-icon { width: 44rpx; height: 44rpx; }
-	.author-achievement { height: 56rpx; padding: 0 20rpx; flex-direction: row; align-items: center; background-color: rgba(241, 226, 202, 0.88); }
+	.author-achievement { height: 56rpx; padding: 0 20rpx; flex-direction: row; align-items: center; background-color: $v4-gold-soft; }
 	.author-sparkle { width: 28rpx; height: 28rpx; margin-right: 12rpx; }
 	.author-achievement-text { font-size: 26rpx; font-weight: 500; }
 	.author-avatar-wrap { width: 164rpx; height: 164rpx; }
@@ -505,11 +506,12 @@
 	.name-line { flex-direction: row; align-items: center; }
 	.nickname { font-size: 40rpx; font-weight: 700; color: $color-white; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 300rpx; }
 	.author-name { font-size: 48rpx; line-height: 64rpx; }
-	.lv { margin-left: 10rpx; height: 32rpx; padding: 0 10rpx; border-radius: $radius-pill; background-color: $v2-gold-light; justify-content: center; }
-	.lv-text { font-size: 18rpx; font-weight: 700; font-style: italic; color: $v2-dark; }
+	.lv { margin-left: 12rpx; width: 108rpx; height: 38rpx; padding-left: 40rpx; justify-content: center; align-items: center; }
+	.lv-bg { position: absolute; left: 0; top: 0; width: 108rpx; height: 38rpx; }
+	.lv-text { font-size: 20rpx; font-weight: 700; font-style: italic; color: $v4-gold-bright; line-height: 24rpx; }
 	.cert { margin-top: 8rpx; align-self: flex-start; padding: 2rpx 12rpx; border-radius: 6rpx; background-color: $v3-up; }
 	.cert-text { font-size: 20rpx; color: $color-white; }
-	.author-cert { flex-direction: row; align-items: center; background-image: linear-gradient(to right, #fd9b54, #e63b23); }
+	.author-cert { flex-direction: row; align-items: center; background-image: linear-gradient(to right, $v4-cert-start, $v4-cert-end); }
 	.author-star { width: 32rpx; height: 32rpx; margin-right: 6rpx; }
 	.lit { height: 52rpx; padding: 0 22rpx; border-radius: $radius-pill; background-color: $v2-gold-bg; justify-content: center; }
 	.lit-text { font-size: 22rpx; color: $v3-member-text; }
@@ -524,8 +526,8 @@
 	.act { height: 64rpx; padding: 0 32rpx; border-radius: $radius-pill; background-color: $v3-black; justify-content: center; }
 	.act-outline { background-color: $v2-dark-2; border: 1rpx solid $v2-white-80; }
 	.act-gold { background-color: $v2-gold-light; }
-	.author-chat { height: 68rpx; background-color: rgba(255, 255, 255, 0.12); border-color: rgba(255, 255, 255, 0.5); }
-	.author-follow { height: 68rpx; background-image: linear-gradient(to right, #fae7c3, #ddb375); }
+	.author-chat { height: 68rpx; background-color: $v4-act-cta-bg; border-color: $v4-white-50; }
+	.author-follow { height: 68rpx; background-image: linear-gradient(to right, $v4-gold-bright, $v4-gold-accent); }
 	.act-text-gold { color: $v2-dark; font-weight: 700; }
 	.act-gap { margin-right: 16rpx; }
 	.act-text { font-size: 28rpx; color: $color-white; white-space: nowrap; }

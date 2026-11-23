@@ -42,25 +42,25 @@
 </script>
 
 <style lang="scss">
-	.mask { position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 300; background-color: $v2-mask; align-items: center; justify-content: center; }
+	.mask { position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 300; background-color: $v4-scrim; align-items: center; justify-content: center; }
 	.mask-sheet { justify-content: flex-end; }
-	.panel { background-color: $v2-card; }
+	.panel { background-color: $v4-white; }
 	.panel-sheet { width: 100%; padding: 40rpx; border-top-left-radius: 32rpx; border-top-right-radius: 32rpx; }
 	.panel-center { width: 640rpx; padding: 56rpx 48rpx 40rpx; border-radius: 32rpx; align-items: center; }
 	.fill { flex: 1; }
 	.head { flex-direction: row; align-items: center; }
-	.title { font-size: 32rpx; font-weight: 600; color: $v2-text; line-height: 44rpx; }
+	.title { font-size: 32rpx; font-weight: 600; color: $v4-text-primary; line-height: 44rpx; }
 	.title-center { margin-top: 16rpx; }
 	.close { width: 44rpx; height: 44rpx; }
 	.close-icon { width: 44rpx; height: 44rpx; }
-	.check { width: 104rpx; height: 104rpx; border-radius: 52rpx; background-color: #ecfdf5; align-items: center; justify-content: center; }
+	.check { width: 104rpx; height: 104rpx; border-radius: 52rpx; background-color: $v4-success-soft; align-items: center; justify-content: center; }
 	.check-icon { width: 60rpx; height: 60rpx; }
-	.content { margin-top: 24rpx; font-size: 28rpx; line-height: 40rpx; color: $v2-text-2; }
+	.content { margin-top: 24rpx; font-size: 28rpx; line-height: 40rpx; color: $v4-text-2; }
 	.content-center { margin-top: 16rpx; font-size: 24rpx; line-height: 34rpx; text-align: center; }
-	.sub { margin-top: 24rpx; font-size: 24rpx; color: $v2-text-3; line-height: 34rpx; }
+	.sub { margin-top: 24rpx; font-size: 24rpx; color: $v4-text-3; line-height: 34rpx; }
 	.section { margin-top: 24rpx; }
-	.section-title { font-size: 28rpx; font-weight: 600; color: $v2-text; line-height: 40rpx; }
-	.section-text { margin-top: 24rpx; font-size: 28rpx; line-height: 40rpx; color: $v2-text-2; }
-	.btn { align-self: stretch; margin-top: 60rpx; height: 88rpx; border-radius: $radius-pill; background-color: $v3-black; align-items: center; justify-content: center; }
-	.btn-text { font-size: 32rpx; font-weight: 500; color: $color-white; }
+	.section-title { font-size: 28rpx; font-weight: 600; color: $v4-text-primary; line-height: 40rpx; }
+	.section-text { margin-top: 24rpx; font-size: 28rpx; line-height: 40rpx; color: $v4-text-2; }
+	.btn { align-self: stretch; margin-top: 60rpx; height: 88rpx; border-radius: $radius-pill; background-color: $v4-text-primary; align-items: center; justify-content: center; }
+	.btn-text { font-size: 32rpx; font-weight: 500; color: $v4-white; }
 </style>

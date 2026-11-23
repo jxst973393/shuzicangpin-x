@@ -19,7 +19,7 @@
 </template>
 
 <script setup lang="uts">
-	import { SAFE_BOTTOM, rpx, duoState, onDuoResize } from '@/utils/device.uts'
+	import { TABBAR_BOTTOM, duoState, onDuoResize } from '@/utils/device.uts'
 	import { requireLogin } from '@/utils/auth.uts'
 
 	// isTab：是否原生 Tab 页（是用 switchTab，否用 navigateTo）
@@ -33,8 +33,8 @@
 		{ key: 'community', text: '社区', path: '/pages/community/index', isTab: true },
 		{ key: 'mine', text: '我的', path: '/pages/mine/index', isTab: true }
 	]
-	// 胶囊距底：安全区上方留 8rpx（无安全区的机型留 24rpx）
-	const bottom = SAFE_BOTTOM > 0 ? SAFE_BOTTOM + rpx(8) : rpx(24)
+	// 胶囊距底：与 utils/device.uts 的 TABBAR_BOTTOM 保持统一（避开安卓底部虚拟按键与系统安全区）
+	const bottom = TABBAR_BOTTOM
 
 	// iPhone Duo 右侧竖列宽度（px）；0 表示普通手机，用底部导航
 	const side = computed((): number => duoState.side)

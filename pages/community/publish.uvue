@@ -162,43 +162,43 @@
 </script>
 
 <style lang="scss">
-	.page { flex: 1; background-color: $v2-card; }
+	.page { background-color: $v4-white; }
 	.body { padding: 0 32rpx; }
-	.title-input { height: 72rpx; font-size: 38rpx; color: $v2-text; }
-	.title-filled { height: 92rpx; border-bottom: 1rpx solid $v2-line; font-size: 40rpx; font-weight: 500; }
-	.content-input { width: 100%; min-height: 80rpx; padding: 12rpx 0; font-size: 30rpx; line-height: 42rpx; color: $v2-text; border-bottom: 1rpx solid $v2-line; }
-	.content-placeholder { color: #9ca3af; }
+	.title-input { height: 72rpx; font-size: 38rpx; color: $v4-text-primary; }
+	.title-filled { height: 92rpx; border-bottom: 1rpx solid $v4-divider-light; font-size: 40rpx; font-weight: 500; }
+	.content-input { width: 100%; min-height: 80rpx; padding: 12rpx 0; font-size: 30rpx; line-height: 42rpx; color: $v4-text-primary; border-bottom: 1rpx solid $v4-divider-light; }
+	.content-placeholder { color: $v4-text-placeholder; }
 	.images { margin-top: 16rpx; flex-direction: row; flex-wrap: wrap; }
 	.img-wrap { width: 208rpx; height: 212rpx; margin: 0 31rpx 28rpx 0; }
 	.img-wrap-last { margin-right: 0; }
-	.img { width: 208rpx; height: 212rpx; border-radius: 28rpx; background-color: $v3-tile-bg; }
-	.img-del { position: absolute; top: 16rpx; right: 16rpx; width: 48rpx; height: 48rpx; border-radius: 12rpx; background-color: $v3-stage-pill; align-items: center; justify-content: center; }
+	.img { width: 208rpx; height: 212rpx; border-radius: 28rpx; background-color: $v4-tag-muted-bg; }
+	.img-del { position: absolute; top: 16rpx; right: 16rpx; width: 48rpx; height: 48rpx; border-radius: 12rpx; background-color: $v4-cover-badge; align-items: center; justify-content: center; }
 	.img-del-icon { width: 28rpx; height: 28rpx; }
-	.img-add { width: 208rpx; height: 212rpx; margin-bottom: 28rpx; border-radius: 32rpx; border: 2rpx solid #e5e7eb; align-items: center; justify-content: center; }
-	.img-add-count { border-radius: 20rpx; border-style: dashed; background-color: $v3-tile-bg; }
+	.img-add { width: 208rpx; height: 212rpx; margin-bottom: 28rpx; border-radius: 32rpx; border: 2rpx solid $v4-border-strong; align-items: center; justify-content: center; }
+	.img-add-count { border-radius: 20rpx; border-style: dashed; background-color: $v4-tag-muted-bg; }
 	.img-add-icon { width: 64rpx; height: 64rpx; }
 	.img-add-icon-small { width: 46rpx; height: 46rpx; }
-	.img-count { margin-top: 4rpx; font-size: 20rpx; color: $v2-text-3; }
-	.topic { margin-top: 20rpx; height: 112rpx; padding: 0 16rpx; flex-direction: row; align-items: center; border-top: 1rpx solid $v2-line; border-bottom: 1rpx solid $v2-line; }
-	.topic-icon { width: 40rpx; text-align: center; font-size: 28rpx; color: $v2-text; }
-	.topic-text { flex: 1; margin-left: 20rpx; font-size: 32rpx; color: $v2-text; }
-	.topic-arrow { font-size: $font-lg; color: $v2-text-3; }
+	.img-count { margin-top: 4rpx; font-size: 20rpx; color: $v4-text-3; }
+	.topic { margin-top: 20rpx; height: 112rpx; padding: 0 16rpx; flex-direction: row; align-items: center; border-top: 1rpx solid $v4-divider-light; border-bottom: 1rpx solid $v4-divider-light; }
+	.topic-icon { width: 40rpx; text-align: center; font-size: 28rpx; color: $v4-text-primary; }
+	.topic-text { flex: 1; margin-left: 20rpx; font-size: 32rpx; color: $v4-text-primary; }
+	.topic-arrow { font-size: $font-lg; color: $v4-text-3; }
 	.topic-chevron { width: 32rpx; height: 32rpx; }
-	.bottom { position: fixed; left: 0; right: 0; bottom: 0; padding: 32rpx 32rpx 0; background-color: $v2-card; border-top: 1rpx solid $v2-line; }
-	.btn { height: 96rpx; border-radius: $radius-pill; background-color: $v3-black; align-items: center; justify-content: center; }
-	.btn-disabled { background-color: $v3-chip-bg; }
-	.btn-text { font-size: 32rpx; color: $color-white; }
-	.btn-text-disabled { color: $v2-text-3; }
-	.lmask { position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 300; background-color: rgba(0, 0, 0, 0.55); justify-content: flex-end; }
-	.lsheet { padding: 16rpx 40rpx 0; border-top-left-radius: 32rpx; border-top-right-radius: 32rpx; background-color: $v2-card; align-items: center; }
-	.lgrip { width: 72rpx; height: 8rpx; margin-bottom: 56rpx; border-radius: 4rpx; background-color: #e5e7eb; }
-	.licon { width: 104rpx; height: 104rpx; border-radius: 52rpx; background-color: $v3-wallet-bg; align-items: center; justify-content: center; }
+	.bottom { position: fixed; left: 0; right: 0; bottom: 0; padding: 32rpx 32rpx 0; background-color: $v4-white; border-top: 1rpx solid $v4-divider-light; }
+	.btn { height: 96rpx; border-radius: $radius-pill; background-color: $v4-text-primary; align-items: center; justify-content: center; }
+	.btn-disabled { background-color: $v4-chip-bg; }
+	.btn-text { font-size: 32rpx; color: $v4-white; }
+	.btn-text-disabled { color: $v4-text-3; }
+	.lmask { position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 300; background-color: $v4-scrim; justify-content: flex-end; }
+	.lsheet { padding: 16rpx 40rpx 0; border-top-left-radius: 32rpx; border-top-right-radius: 32rpx; background-color: $v4-white; align-items: center; }
+	.lgrip { width: 72rpx; height: 8rpx; margin-bottom: 56rpx; border-radius: 4rpx; background-color: $v4-border-strong; }
+	.licon { width: 104rpx; height: 104rpx; border-radius: 52rpx; background-color: $v4-gold-soft; align-items: center; justify-content: center; }
 	.licon-img { width: 52rpx; height: 52rpx; }
-	.ltitle { margin-top: 20rpx; font-size: 32rpx; font-weight: 500; color: $v2-text; }
-	.ldesc { margin-top: 20rpx; font-size: 24rpx; line-height: 34rpx; color: $v2-text-2; text-align: center; }
+	.ltitle { margin-top: 20rpx; font-size: 32rpx; font-weight: 500; color: $v4-text-primary; }
+	.ldesc { margin-top: 20rpx; font-size: 24rpx; line-height: 34rpx; color: $v4-text-2; text-align: center; }
 	.lbtn { align-self: stretch; height: 88rpx; margin-top: 20rpx; border-radius: $radius-pill; align-items: center; justify-content: center; }
-	.lbtn-dark { margin-top: 64rpx; background-color: $v3-black; }
-	.lbtn-light { background-color: #f5f5f4; }
-	.lbtn-text { font-size: 32rpx; font-weight: 500; color: $color-white; }
-	.lbtn-text-dark { color: $v2-text; }
+	.lbtn-dark { margin-top: 64rpx; background-color: $v4-text-primary; }
+	.lbtn-light { background-color: $v4-tag-muted-bg; }
+	.lbtn-text { font-size: 32rpx; font-weight: 500; color: $v4-white; }
+	.lbtn-text-dark { color: $v4-text-primary; }
 </style>

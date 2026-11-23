@@ -5,7 +5,7 @@
 	     入口：实物订单余额支付成功、文脉兑换成功等 -->
 	<view v-if="kind == 'rights'" class="rights-page">
 		<view class="rights-nav" :style="{ paddingTop: statusBarHeight + 'px' }">
-			<view class="rights-back" @click="back"><image class="back-img" src="/static/images/common/icon-back.png" mode="aspectFit" /></view>
+			<view class="rights-back" @click="back"><image class="back-img" src="/static/images/goods/m06-back.svg" mode="aspectFit" /></view>
 			<text class="rights-nav-title">权益兑换记录</text>
 		</view>
 		<scroll-view class="rights-scroll" direction="vertical">
@@ -36,6 +36,7 @@
 					<text class="rights-value">{{ r.value }}</text>
 				</view>
 			</view>
+			<view class="scroll-pad" />
 		</scroll-view>
 		<view class="rights-actions" :style="{ paddingBottom: rightsBottomPad + 'px' }">
 			<view class="btn btn-light rights-button" @click="toBrowse"><text class="rights-button-text rights-button-text-dark">订单说明</text></view>
@@ -45,7 +46,7 @@
 	<view v-else-if="kind == 'pay' || kind == 'exchange' || tradeSuccess" class="success-page">
 		<view class="success-glow" />
 		<view class="success-nav" :style="{ paddingTop: statusBarHeight + 'px' }">
-			<view class="success-back" @click="back"><image class="back-img" src="/static/images/common/icon-back.png" mode="aspectFit" /></view>
+			<view class="success-back" @click="back"><image class="back-img" src="/static/images/goods/m06-back.svg" mode="aspectFit" /></view>
 		</view>
 		<scroll-view class="success-scroll" direction="vertical">
 			<view class="success-head">
@@ -73,23 +74,24 @@
 					<text :class="r.strong ? 'success-value success-value-strong' : (r.gold ? (marketResult ? 'success-value row-green' : 'success-value success-value-gold') : 'success-value')">{{ r.value }}</text>
 				</view>
 			</view>
-			<view class="success-actions">
+			<view class="success-actions" :style="{ paddingBottom: successBottomPad + 'px' }">
 				<view v-if="marketResult" :class="kind == 'marketSingle' ? 'btn btn-light success-btn success-btn-wide' : 'btn btn-light success-btn'" @click="toMarket">
 					<text class="success-btn-text success-btn-ink">{{ kind == 'marketSingle' ? '前往集市' : '继续浏览' }}</text>
 				</view>
 				<view v-else class="btn btn-light success-btn" @click="toBrowse">
-					<text class="success-btn-text success-btn-ink">{{ kind == 'consign' ? '回我的藏品' : '继续浏览' }}</text>
+					<text class="success-btn-text success-btn-ink">{{ kind == 'exchange' ? '查看积分记录' : (kind == 'consign' ? '回我的藏品' : '继续浏览') }}</text>
 				</view>
 				<view v-if="kind != 'marketSingle'" class="btn btn-dark success-btn" @click="toOrder">
-					<text class="success-btn-text">{{ kind == 'exchange' ? '查看积分记录' : (kind == 'consign' ? '管理本次寄售' : '查看本笔订单') }}</text>
+					<text class="success-btn-text">{{ kind == 'consign' ? '管理本次寄售' : '查看本笔订单' }}</text>
 				</view>
 			</view>
+			<view class="scroll-pad" />
 		</scroll-view>
 	</view>
-	<view v-else :class="kind == 'transfer' ? 'page-transfer' : 'page'">
+	<view v-else :class="kind == 'transfer' ? 'page-transfer' : 'page'" :style="{ paddingBottom: successBottomPad + 'px' }">
 		<view v-if="kind == 'transfer'" class="transfer-glow" />
 		<view :class="kind == 'transfer' ? 'nav nav-transfer' : 'nav'" :style="kind == 'transfer' ? { marginTop: statusBarHeight + 'px' } : { paddingTop: statusBarHeight + 'px' }">
-			<view class="back" @click="back"><image class="back-img" src="/static/images/common/icon-back.png" mode="aspectFit" /></view>
+			<view class="back" @click="back"><image class="back-img" src="/static/images/goods/m06-back.svg" mode="aspectFit" /></view>
 		</view>
 
 		<view :class="kind == 'transfer' ? 'head head-transfer' : 'head'">
@@ -136,6 +138,8 @@
 
 	const statusBarHeight = statusBarTop()
 	const rightsBottomPad = SAFE_BOTTOM + rpx(16)
+	// 成功页底部安全区留白（px）
+	const successBottomPad = SAFE_BOTTOM + rpx(32)
 	const kind = ref('pay')
 	const marketResult = computed((): boolean => kind.value == 'marketSingle' || kind.value == 'marketBatch')
 	const tradeSuccess = computed((): boolean => marketResult.value || kind.value == 'consign')
@@ -154,20 +158,20 @@
 	const back = () => {
 		uni.navigateBack({ fail: (_) => { uni.switchTab({ url: '/pages/mall/index' }) } })
 	}
-	// 继续浏览：回商城
+	// 次按钮：回商城 / 积分记录 / 订单说明等
 	const toBrowse = () => {
 		if (kind.value == 'rights') { uni.navigateTo({ url: '/pages/common/agreement?type=exchange' }); return }
+		if (kind.value == 'exchange') { uni.redirectTo({ url: '/pages/wenmai/points' }); return }
 		if (kind.value == 'transfer') { uni.switchTab({ url: '/pages/mine/index' }); return }
 		if (kind.value == 'consign') { uni.switchTab({ url: '/pages/mine/index' }); return }
 		if (kind.value == 'post') { uni.redirectTo({ url: '/pages/user/home' }); return }
 		if (kind.value == 'sell') { uni.navigateBack({}); return }
 		uni.switchTab({ url: '/pages/mall/index' })
 	}
-	// 查看本笔订单 / 积分记录
+	// 主按钮：查看本笔订单 / 转赠记录 / 寄售管理等
 	const toOrder = () => {
 		if (kind.value == 'rights') { uni.switchTab({ url: '/pages/mine/index' }); return }
 		if (kind.value == 'transfer') { uni.redirectTo({ url: '/pages/transfer/records' }); return }
-		if (kind.value == 'exchange') { uni.redirectTo({ url: '/pages/wenmai/points' }); return }
 		if (kind.value == 'sell' && orderUrl != '') { uni.redirectTo({ url: orderUrl }); return }
 		if (kind.value == 'consign' || kind.value == 'sell') { uni.redirectTo({ url: '/pages/market/mine' }); return }
 		// 发布成功：有新帖子 ID 时进入帖子详情，否则回社区
@@ -238,10 +242,10 @@
 </script>
 
 <style lang="scss">
-	.page { flex: 1; background-image: linear-gradient(to bottom, $v3-wallet-bg, $v2-bg); padding-bottom: 60rpx; }
+	.page { flex: 1; background-image: linear-gradient(to bottom, $v4-glow-warm, $v4-page-bg-warm); }
 	.nav { height: 88rpx; }
 	.back { position: absolute; left: 0; bottom: 0; width: 96rpx; height: 88rpx; align-items: center; justify-content: center; }
-	.back-img { width: 30rpx; height: 42rpx; }
+	.back-img { width: 44rpx; height: 44rpx; }
 	.head { align-items: center; padding: 72rpx 32rpx 40rpx; }
 	.check { width: 104rpx; height: 104rpx; border-radius: 52rpx; background-color: $v3-black; align-items: center; justify-content: center; }
 	.check-text { font-size: 48rpx; color: $color-white; font-weight: 700; }
@@ -276,67 +280,68 @@
 	.success-head { align-items: center; margin: 16rpx 32rpx 32rpx; }
 	.success-badge { width: 128rpx; height: 128rpx; border-radius: 64rpx; align-items: center; justify-content: center; background-color: $color-limit-dark; }
 	.success-icon { width: 64rpx; height: 64rpx; }
-	.success-title { margin-top: 32rpx; font-size: 40rpx; line-height: 56rpx; font-weight: 500; color: $v4-text-primary; }
-	.success-desc { margin-top: 8rpx; font-size: 24rpx; line-height: 34rpx; color: $v4-text-2; text-align: center; }
-	.success-card { margin: 0 32rpx; padding: 32rpx 32rpx 8rpx; border-radius: 24rpx; background-color: $v4-white; box-shadow: $v4-card-shadow; }
-	.success-goods { flex-direction: row; align-items: center; margin-bottom: 24rpx; }
-	.success-goods-line { padding-bottom: 24rpx; border-bottom: 2rpx solid $v4-divider-light; }
+	.success-title { margin-top: 28rpx; font-size: 40rpx; line-height: 48rpx; font-weight: 500; color: $v4-text-primary; }
+	.success-desc { margin-top: 8rpx; font-size: 24rpx; line-height: 32rpx; color: $v4-text-2; text-align: center; }
+	.success-card { margin: 0 32rpx; padding: 32rpx 32rpx 12rpx; border-radius: 24rpx; background-color: $v4-white; box-shadow: $v4-card-shadow; }
+	.success-goods { flex-direction: row; align-items: center; margin-bottom: 20rpx; }
+	.success-goods-line { padding-bottom: 20rpx; border-bottom: 2rpx solid $v4-divider-light; }
 	.success-cover { width: 112rpx; height: 112rpx; border-radius: 16rpx; background-color: $v4-img-bg; }
 	.success-info { flex: 1; }
 	.success-info-padded { margin-left: 24rpx; }
-	.success-name { font-size: 28rpx; line-height: 40rpx; font-weight: 500; color: $v4-text-primary; }
+	.success-name { font-size: 28rpx; line-height: 36rpx; font-weight: 500; color: $v4-text-primary; }
 	/* 编号牌 ChainPlate */
 	.success-serial { align-self: flex-start; margin-top: 6rpx; flex-direction: row; align-items: center; padding: 0 8rpx; height: 36rpx; border-radius: 999rpx; border: 1.5rpx solid $v4-chain-border; background-image: linear-gradient(to right, $v4-chain-start, $v4-chain-end); }
 	.success-chain { width: 24rpx; height: 24rpx; margin-right: 4rpx; }
-	.success-serial-text { font-size: 22rpx; line-height: 32rpx; font-weight: 500; color: $v4-gold-deep; white-space: nowrap; }
+	.success-serial-text { font-size: 22rpx; line-height: 30rpx; font-weight: 500; color: $v4-gold-deep; white-space: nowrap; }
 	/* 明细行：12px #666 / 12px #111827，金额 16px SemiBold；状态：集市绿 #059669、寄售金 #B38947 */
-	.success-row { flex-direction: row; align-items: center; justify-content: space-between; min-height: 44rpx; margin-bottom: 24rpx; }
-	.success-label { font-size: 24rpx; line-height: 34rpx; color: $v4-text-2; }
-	.success-value { flex: 1; margin-left: 24rpx; text-align: right; font-size: 24rpx; line-height: 34rpx; color: $v4-text-primary; }
-	.success-value-strong { font-size: 32rpx; line-height: 44rpx; font-weight: 600; }
+	.success-row { flex-direction: row; align-items: center; justify-content: space-between; min-height: 40rpx; margin-bottom: 20rpx; }
+	.success-label { font-size: 24rpx; line-height: 32rpx; color: $v4-text-2; }
+	.success-value { flex: 1; margin-left: 24rpx; text-align: right; font-size: 24rpx; line-height: 32rpx; color: $v4-text-primary; }
+	.success-value-strong { font-size: 32rpx; line-height: 40rpx; font-weight: 600; }
 	.success-value-gold { color: $v4-gold; }
-	.success-actions { flex-direction: row; margin: 48rpx 32rpx 32rpx; }
+	.success-actions { flex-direction: row; margin: 40rpx 32rpx 0; }
 	.success-btn { height: 88rpx; }
 	.success-btn-wide { margin-right: 0; }
-	.success-btn-text { font-size: 32rpx; line-height: 44rpx; font-weight: 500; color: $v4-white; }
+	.success-btn-text { font-size: 32rpx; line-height: 42rpx; font-weight: 500; color: $v4-white; }
 	.success-btn-ink { color: $v4-text-primary; }
-	.batch-summary { padding-bottom: 24rpx; margin-bottom: 24rpx; border-bottom: 2rpx solid $v4-divider-light; }
-	.batch-summary-name { margin-top: 24rpx; font-size: 28rpx; line-height: 40rpx; color: $v4-text-primary; }
-	.rights-page { flex: 1; background-image: linear-gradient(to bottom, #fcebd1, #f8f8f7); }
+	.batch-summary { padding-bottom: 20rpx; margin-bottom: 20rpx; border-bottom: 2rpx solid $v4-divider-light; }
+	.batch-summary-name { margin-top: 20rpx; font-size: 28rpx; line-height: 36rpx; color: $v4-text-primary; }
+	.rights-page { flex: 1; background-image: linear-gradient(to bottom, $v4-glow-warm, $v4-page-bg-warm); }
 	.rights-nav { flex-direction: row; align-items: center; }
 	.rights-back { width: 96rpx; height: 88rpx; align-items: center; justify-content: center; }
-	.rights-nav-title { font-size: 32rpx; font-weight: 500; color: #111827; }
+	.rights-nav-title { font-size: 32rpx; font-weight: 500; color: $v4-text-primary; }
 	.rights-scroll { flex: 1; }
+	.scroll-pad { height: 40rpx; }
 	.rights-intro { margin: 36rpx 40rpx 40rpx; }
-	.rights-title { font-size: 40rpx; font-weight: 500; color: #111827; }
-	.rights-card { margin: 0 32rpx 24rpx; padding: 32rpx; border-radius: 24rpx; background-color: $v2-card; }
+	.rights-title { font-size: 40rpx; font-weight: 500; color: $v4-text-primary; }
+	.rights-card { margin: 0 32rpx 24rpx; padding: 32rpx; border-radius: 24rpx; background-color: $v4-white; box-shadow: $v4-card-shadow; }
 	.rights-goods { flex-direction: row; align-items: center; }
-	.rights-goods-img { width: 112rpx; height: 112rpx; border-radius: 16rpx; background-color: $v2-line; }
-	.rights-serial { margin-top: 8rpx; align-self: flex-start; flex-direction: row; align-items: center; padding: 0 8rpx; height: 36rpx; border-radius: 18rpx; border: 1rpx solid #b38947; background-color: #fffdf9; }
+	.rights-goods-img { width: 112rpx; height: 112rpx; border-radius: 16rpx; background-color: $v4-img-bg; }
+	.rights-serial { margin-top: 8rpx; align-self: flex-start; flex-direction: row; align-items: center; padding: 0 8rpx; height: 36rpx; border-radius: 18rpx; border: 1rpx solid $v4-chain-border; background-color: $v4-chain-end; }
 	.rights-chain { width: 24rpx; height: 24rpx; margin-right: 4rpx; }
-	.rights-serial-text { font-size: 22rpx; color: #66382b; }
-	.rights-section { margin-bottom: 8rpx; font-size: 32rpx; font-weight: 500; color: #111827; }
+	.rights-serial-text { font-size: 22rpx; color: $v4-gold-deep; }
+	.rights-section { margin-bottom: 8rpx; font-size: 32rpx; font-weight: 500; color: $v4-text-primary; }
 	.rights-row { flex-direction: row; align-items: flex-start; justify-content: space-between; padding: 12rpx 0; }
-	.rights-value { flex: 1; margin-left: 24rpx; font-size: 24rpx; color: #111827; text-align: right; }
-	.rights-actions { flex-direction: row; padding: 20rpx 32rpx 0; background-color: $v2-card; border-top: 1rpx solid $v2-line; }
+	.rights-value { flex: 1; margin-left: 24rpx; font-size: 24rpx; color: $v4-text-primary; text-align: right; }
+	.rights-actions { flex-direction: row; padding: 20rpx 32rpx 0; background-color: $v4-white; border-top: 1rpx solid $v4-divider-light; }
 	.rights-button { height: 88rpx; }
-	.rights-button-text { font-size: 32rpx; font-weight: 500; color: $color-white; }
-	.rights-button-text-dark { color: #111827; }
-	.page-transfer { flex: 1; background-color: $v4-home-bg; padding-bottom: 60rpx; }
-	.transfer-glow { position: absolute; top: 0; left: 0; right: 0; height: 720rpx; background-image: linear-gradient(to bottom, #FDECD3, $v4-home-bg); }
+	.rights-button-text { font-size: 32rpx; font-weight: 500; color: $v4-white; }
+	.rights-button-text-dark { color: $v4-text-primary; }
+	.page-transfer { flex: 1; background-color: $v4-page-bg-warm; }
+	.transfer-glow { position: absolute; top: 0; left: 0; right: 0; height: 720rpx; background-image: linear-gradient(to bottom, $v4-glow-warm, $v4-page-bg-warm); }
 	.nav-transfer { position: relative; height: 100rpx; }
 	.head-transfer { padding: 16rpx 32rpx 32rpx; }
 	.check-transfer { width: 128rpx; height: 128rpx; border-radius: 64rpx; }
 	.transfer-check-icon { width: 64rpx; height: 64rpx; }
-	.title-transfer { margin-top: 32rpx; font-size: 40rpx; line-height: 56rpx; font-weight: 500; color: $v3-navy; }
-	.card-transfer { margin: 0 32rpx; padding: 32rpx; border-radius: 24rpx; }
+	.title-transfer { margin-top: 32rpx; font-size: 40rpx; line-height: 48rpx; font-weight: 500; color: $v4-text-primary; }
+	.card-transfer { margin: 0 32rpx; padding: 32rpx; border-radius: 24rpx; box-shadow: $v4-card-shadow; }
 	.goods-img-transfer { width: 112rpx; height: 112rpx; border-radius: 16rpx; }
 	.transfer-serial { align-self: flex-start; margin-top: 6rpx; height: 36rpx; padding: 0 8rpx; flex-direction: row; align-items: center; border-radius: $radius-pill; border: 1.5rpx solid $v4-serial-border; background-color: $v4-serial-bg; }
 	.transfer-serial-icon { width: 24rpx; height: 24rpx; margin-right: 4rpx; }
 	.transfer-serial-text { font-size: 20rpx; color: $v4-serial-text; }
-	.row-transfer { height: 58rpx; }
+	.row-transfer { height: 54rpx; }
 	.transfer-tip { margin: 32rpx 32rpx 0; flex-direction: row; align-items: flex-start; }
 	.transfer-tip-icon { width: 28rpx; height: 28rpx; margin-right: 12rpx; }
-	.transfer-tip-text { flex: 1; font-size: 24rpx; line-height: 34rpx; color: $v2-text-3; }
+	.transfer-tip-text { flex: 1; font-size: 24rpx; line-height: 32rpx; color: $v4-text-3; }
 	.btns-transfer { margin: 48rpx 32rpx 0; }
 </style>

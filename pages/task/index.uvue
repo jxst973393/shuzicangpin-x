@@ -3,7 +3,7 @@
 	     右上「奖励明细」进入任务奖励明细。参数 mode：sign 只看签到 / task 只看任务 / 不传全部
 	     数据：签到 /api/sign/info、/api/sign/doSign；任务 /api/task/list（后端待补，MOCK_PENDING 切换） -->
 	<view class="page">
-		<page-nav :title="mode == 'sign' ? '签到中心' : '任务中心'" :neutral="true">
+		<page-nav :title="mode == 'sign' ? '签到中心' : '任务中心'" :paper="true">
 			<template v-slot:right>
 				<text class="nav-link" @click="toDetail">奖励明细</text>
 			</template>
@@ -21,13 +21,13 @@
 				<text class="sign-num">{{ infoV.continuousDays }}</text>
 				<text class="sign-title">天</text>
 				<image class="sign-info" src="/static/images/task/cal-info.svg" mode="aspectFit" />
-				<view class="fill" />
-				<text class="sign-points">积分 {{ infoV.points }}</text>
 			</view>
 			<view class="month-row">
 				<text class="month">{{ monthTitle }}</text>
 				<view class="fill" />
-				<text class="month-sum">历史签到日期暂不可查询</text>
+				<text class="month-sum">本月已签</text>
+				<text class="month-sum-num">{{ signedMonthCount }}</text>
+				<text class="month-sum">/ {{ daysInMonth }} 天</text>
 			</view>
 			<view class="weeks">
 				<text v-for="w in WEEK" :key="w" class="week">{{ w }}</text>
@@ -63,7 +63,10 @@
 				<view class="task-info">
 					<view class="task-name-row">
 						<text class="task-name">{{ t.name }}</text>
-						<view v-if="t.reward > 0" class="chip"><image class="chip-glyph" src="/static/images/task/sparkle.svg" mode="aspectFit" /><text class="chip-text">{{ t.reward }} 积分</text></view>
+						<view v-if="t.reward > 0" :class="rewardChipClass(t)">
+							<image v-if="rewardKind(t) == 'points'" class="chip-glyph" src="/static/images/task/sparkle.svg" mode="aspectFit" />
+							<text :class="rewardTextClass(t)">{{ rewardLabel(t) }}</text>
+						</view>
 					</view>
 					<text v-if="t.desc != '' || t.target > 0" class="task-desc">{{ t.desc }}{{ t.desc != '' && t.target > 0 ? ' · ' : '' }}{{ t.target > 0 ? `${t.progress}/${t.target}` : '' }}</text>
 				</view>
@@ -97,6 +100,12 @@
 	const WEEK: string[] = ['日', '一', '二', '三', '四', '五', '六']
 	const now = new Date()
 	const daysInMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate()
+	// 本月已签天数：优先按接口下发的已签日期统计，若今日已签则至少 1 天
+	const signedMonthCount = computed((): number => {
+		const n = infoV.value.days.filter((d: SignDay): boolean => d.signed).length
+		if (n > 0) return n
+		return infoV.value.todaySigned ? Math.max(1, Math.min(infoV.value.continuousDays, daysInMonth)) : 0
+	})
 	const monthTitle = `${now.getFullYear()}年${now.getMonth() + 1}月`
 	// 当月日历：服务端只明确返回今天是否已签到。
 	const cells = computed((): DayCell[] => {
@@ -140,6 +149,35 @@
 		} catch (e) {
 			taskStatus.value = errorMessage(e).startsWith('接口不存在') ? 'unavailable' : 'error'
 		}
+	}
+
+	// 判断任务奖励类型（积分 / 藏品 / 卡券），匹配三态胶囊样式
+	const rewardKind = (t: TaskItem): string => {
+		const txt = `${t.name}${t.desc}`
+		if (txt.includes('藏品')) return 'collection'
+		if (txt.includes('卡券') || txt.includes('优惠券')) return 'coupon'
+		return 'points'
+	}
+	// 奖励胶囊容器样式
+	const rewardChipClass = (t: TaskItem): string => {
+		const k = rewardKind(t)
+		if (k == 'collection') return 'chip chip-collection'
+		if (k == 'coupon') return 'chip chip-coupon'
+		return 'chip'
+	}
+	// 奖励胶囊文字样式
+	const rewardTextClass = (t: TaskItem): string => {
+		const k = rewardKind(t)
+		if (k == 'collection') return 'chip-text chip-text-collection'
+		if (k == 'coupon') return 'chip-text chip-text-coupon'
+		return 'chip-text'
+	}
+	// 奖励胶囊文案
+	const rewardLabel = (t: TaskItem): string => {
+		const k = rewardKind(t)
+		if (k == 'collection') return `藏品 ×${t.reward}`
+		if (k == 'coupon') return `卡券 ×${t.reward}`
+		return `${t.reward} 积分`
 	}
 
 	// 任务按钮：可领取 → 领取奖励；未完成 → 去完成（tab 页用 switchTab）
@@ -192,53 +230,57 @@
 </script>
 
 <style lang="scss">
-	.page { flex: 1; background-color: $v4-home-bg; padding-bottom: 60rpx; }
+	.page { background-color: $v4-page-bg-warm; padding-bottom: 60rpx; }
 	.fill { flex: 1; }
-	.nav-link { font-size: 26rpx; color: $v2-text-2; padding: 0 14rpx; }
+	.nav-link { font-size: 26rpx; color: $v4-text-2; padding: 0 14rpx; }
 	.state { padding: 120rpx 0; align-items: center; }
-	.state-text { font-size: 26rpx; color: $v2-text-3; }
-	.sign { position: relative; margin: 20rpx 32rpx 0; padding: 40rpx 32rpx 32rpx; border-radius: 32rpx; overflow: hidden; background-color: $v2-card; border-bottom: 1rpx solid #eee; }
-	.sign-halo { position: absolute; top: 0; left: 0; right: 0; height: 330rpx; background-image: linear-gradient(to bottom, #fcebd1, #ffffff); }
+	.state-text { font-size: 26rpx; color: $v4-text-3; }
+	.sign { position: relative; margin: 16rpx 24rpx 0; padding: 36rpx 28rpx 28rpx; border-radius: 24rpx; overflow: hidden; background-color: $v4-white; box-shadow: $v4-card-shadow; }
+	.sign-halo { position: absolute; top: 0; left: 0; right: 0; height: 280rpx; background-image: linear-gradient(to bottom, $v4-glow-warm, $v4-white); }
 	.sign-head { flex-direction: row; align-items: center; }
-	.sign-title { font-size: 36rpx; font-weight: 700; color: #111827; }
-	.sign-num { margin: 0 8rpx; font-size: 40rpx; font-weight: 700; color: #b38947; }
+	.sign-title { font-size: 36rpx; font-weight: 700; color: $v4-text-primary; }
+	.sign-num { margin: 0 8rpx; font-size: 40rpx; font-weight: 700; color: $v4-gold; }
 	.sign-info { width: 28rpx; height: 28rpx; margin-left: 16rpx; }
-	.sign-points { font-size: 22rpx; color: $v2-text-2; }
-	.month-row { flex-direction: row; align-items: center; margin-top: 28rpx; }
-	.month { font-size: 26rpx; font-weight: 700; color: $v2-text; }
-	.month-sum { font-size: 22rpx; color: $v2-text-2; }
+	.month-row { flex-direction: row; align-items: center; margin-top: 24rpx; }
+	.month { font-size: 28rpx; font-weight: 600; color: $v4-text-primary; }
+	.month-sum { font-size: 22rpx; color: $v4-text-2; }
+	.month-sum-num { margin: 0 6rpx; font-size: 24rpx; font-weight: 600; color: $v4-gold; }
 	.weeks { flex-direction: row; margin-top: 20rpx; }
 	.week { flex: 1; text-align: center; font-size: 22rpx; color: $v2-text-3; }
 	.days { flex-direction: row; flex-wrap: wrap; margin-top: 8rpx; }
 	.cell { width: 14.28%; height: 84rpx; align-items: center; justify-content: center; }
-	.dot { width: 68rpx; height: 68rpx; border-radius: 34rpx; background-color: #f1f1ef; align-items: center; justify-content: center; }
+	.dot { width: 68rpx; height: 68rpx; border-radius: 34rpx; background-color: $v4-chip-warm; align-items: center; justify-content: center; }
 	.dot-signed { background-color: $v2-gold-light; }
-	.dot-today { background-image: linear-gradient(to bottom right, #dfbe88, #b38947); }
+	.dot-today { background-image: linear-gradient(to bottom right, $v4-gold-accent, $v4-gold); }
 	.dot-now { border: 2rpx solid $v2-gold; }
-	.dot-text { font-size: 28rpx; color: #111827; }
+	.dot-text { font-size: 28rpx; color: $v4-text-primary; }
 	.dot-text-on { font-weight: 700; color: $color-white; }
-	.dot-mark { position: absolute; right: -4rpx; bottom: -4rpx; width: 24rpx; height: 24rpx; line-height: 24rpx; text-align: center; border-radius: 12rpx; background-color: $color-white; font-size: 15rpx; color: #b38947; }
+	.dot-mark { position: absolute; right: -4rpx; bottom: -4rpx; width: 24rpx; height: 24rpx; line-height: 24rpx; text-align: center; border-radius: 12rpx; background-color: $color-white; font-size: 15rpx; color: $v4-gold; }
 	.sign-btn { margin-top: 24rpx; height: 88rpx; border-radius: $radius-pill; background-color: $v3-black; align-items: center; justify-content: center; }
-	.sign-btn-done { background-color: #f1f1ef; }
+	.sign-btn-done { background-color: $v4-chip-warm; }
 	.sign-btn-text { font-size: 28rpx; font-weight: 700; color: $color-white; }
-	.sign-btn-text-done { color: #9ca3af; font-weight: 500; }
-	.tasks { margin: 28rpx 32rpx 0; padding: 40rpx 32rpx 4rpx; border-radius: 32rpx; background-color: $v2-card; }
-	.tasks-title { font-size: 36rpx; font-weight: 700; color: #111827; margin-bottom: 12rpx; }
+	.sign-btn-text-done { color: $v4-text-placeholder; font-weight: 500; }
+	.tasks { margin: 20rpx 24rpx 0; padding: 36rpx 28rpx 4rpx; border-radius: 24rpx; background-color: $v4-white; box-shadow: $v4-card-shadow; }
+	.tasks-title { font-size: 36rpx; font-weight: 700; color: $v4-text-primary; margin-bottom: 12rpx; }
 	.tasks-empty { padding: 32rpx 0; text-align: center; font-size: 24rpx; color: $v2-text-3; }
-	.task { flex-direction: row; align-items: center; padding: 28rpx 0; min-height: 136rpx; border-bottom: 1rpx solid #f3f4f6; }
-	.task-icon { width: 80rpx; height: 80rpx; border-radius: 24rpx; background-image: linear-gradient(to bottom right, #faf1e1, #efddbe); align-items: center; justify-content: center; }
+	.task { flex-direction: row; align-items: center; padding: 28rpx 0; min-height: 136rpx; border-bottom: 1rpx solid $v4-divider-light; }
+	.task-icon { width: 80rpx; height: 80rpx; border-radius: 24rpx; background-image: linear-gradient(to bottom right, $v4-gold-pale, $v4-gold-soft); align-items: center; justify-content: center; }
 	.task-glyph { width: 40rpx; height: 40rpx; }
 	.task-info { flex: 1; margin: 0 20rpx 0 24rpx; }
 	.task-name-row { flex-direction: row; flex-wrap: wrap; align-items: center; }
-	.task-name { font-size: 30rpx; font-weight: 500; color: #111827; }
-	.chip { margin-left: 12rpx; padding: 2rpx 10rpx; border-radius: $radius-pill; background-color: #f1e2ca; flex-direction: row; align-items: center; }
+	.task-name { font-size: 30rpx; font-weight: 500; color: $v4-text-primary; }
+	.chip { margin-left: 12rpx; padding: 2rpx 10rpx; border-radius: $radius-pill; background-color: $v4-gold-soft; flex-direction: row; align-items: center; }
+	.chip-collection { background-color: $v4-tag-muted-bg; }
+	.chip-coupon { background-color: $v4-danger-soft; }
 	.chip-glyph { width: 24rpx; height: 24rpx; margin-right: 4rpx; }
-	.chip-text { font-size: 20rpx; color: $v3-wallet-text; }
+	.chip-text { font-size: 20rpx; color: $v4-gold-deep; }
+	.chip-text-collection { color: $v4-tag-muted-text; }
+	.chip-text-coupon { color: $v4-danger; }
 	.task-desc { margin-top: 6rpx; font-size: 22rpx; color: $v2-text-3; }
 	.tbtn { min-width: 136rpx; height: 64rpx; padding: 0 20rpx; border-radius: $radius-pill; align-items: center; justify-content: center; }
-	.tbtn-gold { background-image: linear-gradient(to right, #fae8c7, #d4a467); }
+	.tbtn-gold { background-image: linear-gradient(to right, $v4-gold-bright, $v4-gold-accent); }
 	.tbtn-dark { background-color: $v3-black; }
-	.tbtn-done { background-color: #f1f1ef; }
+	.tbtn-done { background-color: $v4-chip-warm; }
 	.tbtn-text { font-size: 24rpx; font-weight: 500; color: $color-white; white-space: nowrap; }
 	.tbtn-text-dark { color: $v2-dark; }
 	.tbtn-text-done { color: $v2-text-3; font-weight: 400; }

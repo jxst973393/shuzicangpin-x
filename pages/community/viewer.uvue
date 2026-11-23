@@ -22,7 +22,7 @@
 		</swiper>
 
 		<view class="foot" :style="{ paddingBottom: bottomPad + 'px' }">
-			<view v-if="urls.length > 0" class="dots">
+			<view v-if="urls.length > 1" class="dots">
 				<view v-for="(u, i) in urls" :key="i" :class="i == current ? 'dot dot-on' : 'dot'" />
 			</view>
 			<text v-if="urls.length > 0" class="caption">{{ caption }}</text>
@@ -52,8 +52,8 @@
 	// 底部说明：「1 / 2 · 作者 · 标题」，没有的项不显示
 	const caption = computed((): string => {
 		let s = `${current.value + 1} / ${urls.value.length}`
-		if (author.value != '') s = `${s}  ·  ${author.value}`
-		if (title.value != '') s = `${s}  ·  ${title.value}`
+		if (author.value != '') s = `${s} · ${author.value}`
+		if (title.value != '') s = `${s} · ${title.value}`
 		return s
 	})
 
@@ -93,24 +93,24 @@
 </script>
 
 <style lang="scss">
-	.page { flex: 1; background-color: #0d0d0f; }
+	.page { flex: 1; background-color: $v4-viewer-bg; }
 	.fill { flex: 1; }
 	.nav-bar { height: 100rpx; flex-direction: row; align-items: center; padding-left: 32rpx; }
-	.nav-title { font-size: 28rpx; font-weight: 500; color: $color-white; }
+	.nav-title { font-size: 28rpx; font-weight: 500; color: $v4-white; }
 	.close { width: 108rpx; height: 100rpx; align-items: center; justify-content: center; }
 	.close-icon { width: 44rpx; height: 44rpx; }
 	.swiper { flex: 1; }
-	.item { flex: 1; justify-content: center; }
-	.img { width: 750rpx; height: 100%; max-height: 880rpx; }
-	.foot { padding: 24rpx 32rpx 0; align-items: center; }
+	.item { flex: 1; justify-content: center; align-items: center; }
+	.img { width: 750rpx; height: 100%; }
+	.foot { padding: 24rpx 64rpx 0; align-items: center; }
 	.dots { flex-direction: row; align-items: center; }
 	.dot { width: 12rpx; height: 12rpx; border-radius: 6rpx; margin: 0 6rpx; background-color: $v4-viewer-dot; }
-	.dot-on { width: 32rpx; background-color: $color-white; }
-	.caption { margin-top: 24rpx; font-size: 24rpx; color: $v4-viewer-caption; text-align: center; }
+	.dot-on { width: 32rpx; background-color: $v4-white; }
+	.caption { margin-top: 24rpx; font-size: 24rpx; line-height: 36rpx; color: $v4-viewer-caption; text-align: center; }
 	.btns { align-self: stretch; flex-direction: row; margin-top: 24rpx; }
 	.btn { flex: 1; height: 70rpx; border-radius: $radius-pill; align-items: center; justify-content: center; }
 	.btn-dark { background-color: $v4-viewer-btn; }
 	.btn-light { margin: 0 24rpx; background-color: $v4-viewer-btn-light; }
-	.btn-text { font-size: 24rpx; color: $color-white; }
-	.btn-text-dark { font-size: 24rpx; color: $v2-text; }
+	.btn-text { font-size: 24rpx; color: $v4-white; }
+	.btn-text-dark { font-size: 24rpx; color: $v4-text-primary; }
 </style>

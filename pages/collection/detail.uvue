@@ -8,7 +8,7 @@
 		<view :class="navSolid || detail == null ? 'nav nav-solid' : 'nav'" :style="{ paddingTop: statusBarHeight + 'px' }">
 			<view class="nav-bar">
 				<view class="nav-btn" @click="back">
-					<image v-if="navSolid || detail == null" class="nav-back-dark" src="/static/images/common/icon-back.png" mode="aspectFit" />
+					<image v-if="navSolid || detail == null" class="nav-back-dark" src="/static/images/goods/m06-back.svg" mode="aspectFit" />
 					<image v-else class="nav-back" src="/static/images/collection/m04-back.svg" mode="aspectFit" />
 				</view>
 				<view class="nav-space" />
@@ -17,7 +17,7 @@
 					<image v-else class="nav-action-icon" src="/static/images/collection/m04-heart.svg" mode="aspectFit" />
 				</view>
 				<view v-if="detail != null" class="nav-btn" @click="share">
-					<image v-if="navSolid" class="nav-share-dark" src="/static/images/common/icon-share.png" mode="aspectFit" />
+					<image v-if="navSolid" class="nav-share-dark" src="/static/images/goods/m06-share.svg" mode="aspectFit" />
 					<image v-else class="nav-action-icon" src="/static/images/collection/m04-share.svg" mode="aspectFit" />
 				</view>
 			</view>
@@ -32,10 +32,13 @@
 			<view class="cover-wrap">
 				<image class="cover" :src="d.cover" mode="aspectFill" @click="previewCover" />
 				<!-- 3D：后端返回模型地址时显示 -->
-				<view v-if="d.modelUrl != ''" class="btn-3d" @click="open3d"><text class="btn-3d-text">◎ 3D 鉴赏</text></view>
+				<view v-if="d.modelUrl != ''" class="btn-3d" @click="open3d">
+					<image class="btn-3d-icon" src="/static/images/collection/m04-cube.svg" mode="aspectFit" />
+					<text class="btn-3d-text">3D 鉴赏</text>
+				</view>
 			</view>
 
-			<!-- 价格、名称、简介 -->
+			<!-- 价格、名称、简介（独立圆角白卡） -->
 			<view class="base">
 				<view class="price-row">
 					<view v-if="currentPrice != ''" class="price-amount">
@@ -44,68 +47,83 @@
 						<text class="price-dec">.{{ priceDec }}</text>
 					</view>
 					<view class="price-space" />
-					<text v-if="d.soldPercent > 0" class="sold">已售 {{ soldText }}%</text>
+					<view v-if="(d.buyerCount ?? 0) > 0" class="buyers-row">
+						<view v-if="(d.buyerAvatars?.length ?? 0) > 0" class="buyer-avatars">
+							<image v-for="(av, bi) in (d.buyerAvatars ?? []).slice(0, 3)" :key="bi" :class="bi > 0 ? 'buyer-av buyer-av-overlap' : 'buyer-av'" :src="av" mode="aspectFill" />
+						</view>
+						<text class="sold">已有 {{ d.buyerCount }} 人购买</text>
+					</view>
+					<text v-else-if="d.soldPercent > 0" class="sold">已售 {{ soldText }}%</text>
 				</view>
 				<view class="name-row">
 					<text class="name">{{ d.name }}</text>
-					<text v-if="d.totalSupply > 0" class="limit-tag">限量</text>
-					<text v-if="d.totalSupply > 0" class="limit-num">{{ d.totalSupply }}份</text>
+					<limit-tag v-if="d.totalSupply > 0" :count="d.totalSupply" :warm="true" />
 				</view>
 				<text v-if="briefDesc != ''" class="brief">{{ briefDesc }}</text>
-				<!-- M04：期次和当前阶段摘要，点击查看发售历程 -->
-				<view v-if="d.salePhases.length > 0" class="steps" @click="showPhases = true">
-					<view v-if="currentPhaseIndex > 0" class="step">
-						<text class="step-num">{{ currentPhaseIndex }}</text>
-					</view>
-					<image v-if="currentPhaseIndex > 0" class="chevron step-chevron" src="/static/images/goods/icon-chevron.svg" mode="aspectFit" />
-					<view class="step step-active">
-						<text class="step-num step-num-active">{{ currentPhaseIndex + 1 }}</text>
-					</view>
-					<view class="step-info">
-						<text class="step-title">{{ currentPhaseTitle }}</text>
-						<text class="step-sub">{{ currentPhaseSub }}</text>
-					</view>
-					<view class="step-tag"><text class="step-tag-text">本期 ›</text></view>
-				</view>
 			</view>
 
-			<!-- M04：藏品功能入口 -->
-			<view class="features">
-				<image class="feature-icon" src="/static/images/collection/m04-seal.svg" mode="aspectFit" />
-				<text v-if="d.modelUrl != ''" class="feature" @click="open3d">3D 体验</text>
-				<text :class="d.modelUrl != '' ? 'feature feature-sep' : 'feature'" @click="toHandbook">藏品图鉴</text>
-				<text class="feature feature-sep" @click="openBuyPolicy">购买须知</text>
-				<view class="nav-space" />
-				<image class="chevron" src="/static/images/goods/icon-chevron.svg" mode="aspectFit" @click="openBuyPolicy" />
+			<!-- M04：独立阶段条卡，点击查看发售历程 -->
+			<view v-if="d.salePhases.length > 0" class="steps" @click="showPhases = true">
+				<view v-if="currentPhaseIndex > 0" class="step">
+					<text class="step-num">{{ currentPhaseIndex }}</text>
+				</view>
+				<image v-if="currentPhaseIndex > 0" class="chevron step-chevron" src="/static/images/goods/icon-chevron.svg" mode="aspectFit" />
+				<view class="step step-active">
+					<text class="step-num step-num-active">{{ currentPhaseIndex + 1 }}</text>
+				</view>
+				<view class="step-info">
+					<text class="step-title">{{ currentPhaseTitle }}</text>
+					<text class="step-sub">{{ currentPhaseSub }}</text>
+				</view>
+				<view class="step-tag"><text class="step-tag-text">本期 ›</text></view>
 			</view>
 
-			<!-- 发行信息 -->
-			<view class="block issue-block">
-				<view class="stats">
-					<view class="stat">
-						<text class="stat-value">{{ d.totalSupply > 0 ? `${d.totalSupply} 份` : '—' }}</text>
-						<text class="stat-label">发行量</text>
-					</view>
-					<view class="stat-divider" />
-					<view class="stat">
-						<text class="stat-value">{{ currentPrice != '' ? `¥${shortPrice(currentPrice)}` : '—' }}</text>
-						<text class="stat-label">发行单价</text>
-					</view>
-					<view class="stat-divider" />
-					<view class="stat">
-						<text class="stat-value">数字藏品</text>
-						<text class="stat-label">发行类型</text>
-					</view>
-					<view class="stat-divider" />
-					<view class="stat">
-						<text class="stat-value">{{ currentPhaseIndex < 0 ? '—' : (currentLimit > 0 ? `${currentLimit}份` : '不限') }}</text>
-						<text class="stat-label">每人限购</text>
-					</view>
+			<!-- 权益条 + 发行信息合并大白卡 -->
+			<view class="issue-card">
+				<view class="features">
+					<image class="feature-icon" src="/static/images/collection/m04-seal.svg" mode="aspectFit" />
+					<text v-if="d.modelUrl != ''" class="feature" @click="open3d">3D 体验</text>
+					<text v-if="d.hasPhysicalRights" :class="d.modelUrl != '' ? 'feature feature-sep' : 'feature'">实物权益</text>
+					<text :class="d.modelUrl != '' || d.hasPhysicalRights ? 'feature feature-sep' : 'feature'" @click="toHandbook">藏品图鉴</text>
+					<text class="feature feature-sep" @click="openBuyPolicy">购买须知</text>
+					<view class="nav-space" />
+					<image class="chevron" src="/static/images/goods/icon-chevron.svg" mode="aspectFit" @click="openBuyPolicy" />
 				</view>
-				<view class="deposit">
-					<view class="deposit-icon"><image class="deposit-symbol" src="/static/images/collection/m04-cube.svg" mode="aspectFit" /></view>
-					<text class="deposit-title">寄存</text>
-					<text class="deposit-desc">数字藏品默认寄存</text>
+				<view class="issue-body">
+					<view class="stats">
+						<view class="stat">
+							<view class="stat-val-row">
+								<text class="stat-value">{{ d.totalSupply > 0 ? formatThousands(d.totalSupply) : '—' }}</text>
+								<text v-if="d.totalSupply > 0" class="stat-unit">份</text>
+							</view>
+							<text class="stat-label">发行量</text>
+						</view>
+						<view class="stat-divider" />
+						<view class="stat">
+							<text class="stat-value">{{ currentPrice != '' ? `¥${shortPrice(currentPrice)}` : '—' }}</text>
+							<text class="stat-label">发行单价</text>
+						</view>
+						<view class="stat-divider" />
+						<view class="stat">
+							<text class="stat-value">数字藏品</text>
+							<text class="stat-label">发行类型</text>
+						</view>
+						<view class="stat-divider" />
+						<view class="stat">
+							<view class="stat-val-row">
+								<text class="stat-value">{{ currentPhaseIndex < 0 ? '—' : (currentLimit > 0 ? `${currentLimit}` : '不限') }}</text>
+								<text v-if="currentPhaseIndex >= 0 && currentLimit > 0" class="stat-unit">份</text>
+							</view>
+							<text class="stat-label">每人限购</text>
+						</view>
+					</view>
+					<view class="deposit">
+						<view class="deposit-icon"><image class="deposit-symbol" src="/static/images/collection/m04-cube.svg" mode="aspectFit" /></view>
+						<text class="deposit-title">寄存</text>
+						<text class="deposit-desc">数字藏品默认寄存</text>
+						<view class="nav-space" />
+						<image class="chevron" src="/static/images/goods/icon-chevron.svg" mode="aspectFit" />
+					</view>
 				</view>
 			</view>
 
@@ -133,29 +151,42 @@
 
 			<!-- 作者 / 发行方 -->
 			<view v-if="d.creatorName != ''" class="block block-row" @click="toAuthor">
-				<image v-if="d.creatorAvatar != ''" class="author-avatar" :src="d.creatorAvatar" mode="aspectFill" />
-				<!-- 后端没给作者头像时显示名字首字 -->
-				<view v-else class="author-avatar author-avatar-text"><text class="author-initial">{{ d.creatorName.substring(0, 1) }}</text></view>
+				<view class="author-av-wrap">
+					<image v-if="d.creatorAvatar != ''" class="author-avatar" :src="d.creatorAvatar" mode="aspectFill" />
+					<!-- 后端没给作者头像时显示名字首字 -->
+					<view v-else class="author-avatar author-avatar-text"><text class="author-initial">{{ d.creatorName.substring(0, 1) }}</text></view>
+					<image v-if="d.creatorVerified" class="author-v" src="/static/images/community/c03-verified.svg" mode="aspectFit" />
+				</view>
 				<view class="author-info">
-					<text class="author-name">{{ d.creatorName }}</text>
+					<view class="author-name-line">
+						<text class="author-name">{{ d.creatorName }}</text>
+						<view v-if="(d.creatorLevel ?? 0) > 0" class="author-lv">
+							<image class="author-lv-bg" src="/static/images/community/c03-lv-bronze.svg" mode="aspectFit" />
+							<text class="author-lv-text">LV.{{ d.creatorLevel }}</text>
+						</view>
+					</view>
 					<text v-if="d.publisherName != ''" class="author-sub">发行方：{{ d.publisherName }}</text>
 				</view>
 				<text v-if="d.creatorId != ''" class="row-link">进入主页 ›</text>
 			</view>
 
-			<!-- 藏品详情：description 为 HTML 时用 rich-text，否则按纯文本 -->
-			<view v-if="d.description.trim() != ''" class="block story">
+			<!-- 藏品详情（M04：居中横线标题 + 通栏全宽长图，无多余白卡左右边距） -->
+			<view v-if="d.description.trim() != ''" class="story-section">
 				<view class="section-title-row">
 					<view class="section-line" />
 					<text class="section-title">藏品详情</text>
 					<view class="section-line" />
 				</view>
-				<rich-text v-if="isHtml" class="desc-html" :nodes="d.description"></rich-text>
-				<!-- 后台把详情配成图片链接时显示图片 -->
-				<view v-else-if="descImgs.length > 0">
-					<fit-image v-for="(u, i) in descImgs" :key="i" :src="u" :width="638" />
+				<view v-if="isHtml" class="story-text-card">
+					<rich-text class="desc-html" :nodes="d.description"></rich-text>
 				</view>
-				<text v-else-if="d.description != ''" class="desc">{{ d.description }}</text>
+				<!-- 后台把详情配成图片链接时通栏全宽展示 -->
+				<view v-else-if="descImgs.length > 0" class="story-imgs">
+					<fit-image v-for="(u, i) in descImgs" :key="i" :src="u" :width="750" />
+				</view>
+				<view v-else-if="d.description != ''" class="story-text-card">
+					<text class="desc">{{ d.description }}</text>
+				</view>
 			</view>
 		</view>
 
@@ -168,7 +199,10 @@
 							<text class="sale-title">{{ periodLimit >= 0 ? '本期限量售卖' : '本期发售' }}</text>
 							<text v-if="periodLimit >= 0" class="sale-quantity">{{ periodLimit }} 份</text>
 						</view>
-						<text v-if="currentLimit > 0" class="sale-sub">ⓘ 每人限购 {{ currentLimit }} 份</text>
+						<view v-if="currentLimit > 0" class="sale-sub-row">
+							<image class="sale-sub-icon" src="/static/images/goods/checkout-info.svg" mode="aspectFit" />
+							<text class="sale-sub">每人限购 {{ currentLimit }} 份</text>
+						</view>
 					</view>
 					<text class="sale-more" @click="showPhases = true">查看更多 ›</text>
 				</view>
@@ -229,7 +263,7 @@
 						</view>
 					</view>
 				</scroll-view>
-				<text v-if="canRemindInHistory" class="phase-note">预约只记录开售提醒，不会创建购买订单</text>
+				<text v-if="canRemindInHistory" class="phase-note">预约仅记录开售提醒，不会创建购买订单</text>
 				<view v-if="marketEnabled || canRemindInHistory" class="phase-btns">
 					<view v-if="marketEnabled" class="phase-btn phase-btn-light" @click="openMarketFromHistory"><text class="phase-btn-text">去集市看看</text></view>
 					<view v-if="canRemindInHistory" :class="marketEnabled ? 'phase-btn phase-btn-gold phase-btn-spaced' : 'phase-btn phase-btn-gold'" @click="onRemind"><text class="phase-btn-text phase-btn-remind">{{ remindText }}</text></view>
@@ -325,11 +359,16 @@
 		if (p.phaseType == 2) return '优先购'
 		return '发售阶段'
 	}
+	// 阶段中文序号（第一阶段、第二阶段…）
+	const CN_NUMS: string[] = ['一', '二', '三', '四', '五', '六', '七', '八', '九', '十']
+	const phaseOrdinal = (i: number): string => i >= 0 && i < CN_NUMS.length ? `第${CN_NUMS[i]}阶段` : `第 ${i + 1} 阶段`
+	// 千分位格式化（发行量展示）
+	const formatThousands = (n: number): string => `${n}`.replace(/\B(?=(\d{3})+(?!\d))/g, ',')
 	// 接口只有总发行量，阶段摘要不将其当作本期配额。
 	const currentPhaseTitle = computed((): string => {
 		const p = currentPhase.value
 		if (p == null) return ''
-		return `第 ${currentPhaseIndex.value + 1} 期 · ${phaseTypeLabel(p)}`
+		return `${phaseOrdinal(currentPhaseIndex.value)} · ${phaseTypeLabel(p)}`
 	})
 	// 当前阶段每人限购（0 不限）
 	const currentLimit = computed((): number => currentPhase.value?.perUserLimit ?? 0)
@@ -391,10 +430,10 @@
 		return '进行中'
 	}
 
-	// 步骤条副标题：当前阶段倒计时 / 进行中 / 已结束（模板里不强制解包 currentPhase）
+	// 步骤条副标题：当前阶段倒计时 / 进行中 / 已结束 + 查看发售历程
 	const currentPhaseSub = computed((): string => {
 		const p = currentPhase.value
-		return p != null ? `${phaseText(p)} · 共 ${detail.value?.salePhases.length ?? 0} 期` : ''
+		return p != null ? `${phaseText(p)} · 共 ${detail.value?.salePhases.length ?? 0} 期 · 查看发售历程` : ''
 	})
 
 	// 价格整数 / 小数部分（v4 价格 188 + 小号 .00）
@@ -402,7 +441,7 @@
 	const priceDec = computed((): string => { const p = currentPrice.value; const k = p.indexOf('.'); return k < 0 ? '00' : p.substring(k + 1, Math.min(p.length, k + 3)) })
 	// 发售历程逐项展示实际期数及阶段类型。
 	const phaseLabel = (p: SalePhase, i: number): string => {
-		return `第 ${i + 1} 期 · ${phaseTypeLabel(p)}`
+		return `${phaseOrdinal(i)} · ${phaseTypeLabel(p)}`
 	}
 	// 阶段状态由实际开售时间和结束时间决定。
 	const phaseKind = (p: SalePhase): string => {
@@ -564,7 +603,12 @@
 		if (remindKind.value == 'coming') return reminded.value ? '已预约' : '预约提醒'
 		return reminded.value ? '已订阅' : '到货提醒'
 	})
-	const canRemindInHistory = computed((): boolean => remindKind.value == 'coming' && (currentPhase.value?.id ?? '') != '')
+	// 是否有未开始的后续发售阶段
+	const hasUpcomingPhase = computed((): boolean => {
+		const t = now.value
+		return d.value.salePhases.some((p: SalePhase): boolean => p.startTime > t)
+	})
+	const canRemindInHistory = computed((): boolean => (remindKind.value == 'coming' || hasUpcomingPhase.value) && (currentPhase.value?.id ?? '') != '')
 	const openMarketFromHistory = () => {
 		showPhases.value = false
 		toMarket()
@@ -623,161 +667,179 @@
 </script>
 
 <style lang="scss">
-	/* 新版（design/v2 M04）：暖灰底 + 白色圆角卡片 */
-	.page { background-color: $v2-bg; padding-bottom: 360rpx; }
+	/* v4 M04：暖纸白底 + 独立白色圆角卡片 */
+	.page { background-color: $v4-page-bg-warm; padding-bottom: 360rpx; }
 	.nav { position: fixed; top: 0; left: 0; right: 0; z-index: 90; }
-	.nav-bar { height: 88rpx; flex-direction: row; align-items: center; padding: 0 12rpx; }
-	.nav-solid { background-color: $v2-card; }
+	.nav-bar { height: 108rpx; flex-direction: row; align-items: center; padding: 0 16rpx; }
+	.nav-solid { background-color: $v4-white; }
 	.nav-btn { width: 64rpx; height: 64rpx; margin: 0 6rpx; align-items: center; justify-content: center; }
-	.nav-title { margin-left: 8rpx; font-size: 34rpx; font-weight: 700; color: $v2-text; }
+	.nav-title { margin-left: 8rpx; font-size: 34rpx; font-weight: 700; color: $v4-text-primary; }
 	.nav-img { width: 36rpx; height: 36rpx; }
 	.nav-back { width: 48rpx; height: 48rpx; }
-	.nav-back-dark { width: 28rpx; height: 34rpx; }
-	.nav-share-dark { width: 40rpx; height: 40rpx; }
+	.nav-back-dark { width: 44rpx; height: 44rpx; }
+	.nav-share-dark { width: 44rpx; height: 44rpx; }
 	.nav-action-icon { width: 48rpx; height: 48rpx; }
 	.nav-space { flex: 1; }
-	.nav-icon { font-size: $font-xl; color: $color-text; }
+	.nav-icon { font-size: $font-xl; color: $v4-text-primary; }
 	.state { align-items: center; }
 	.cover-wrap { background-color: $color-detail-cover-bg; align-items: center; }
 	.cover { width: 750rpx; height: 703rpx; }
-	.btn-3d { position: absolute; right: 32rpx; bottom: 48rpx; height: 60rpx; padding: 0 24rpx; border-radius: $radius-pill; background-color: $v3-stage-pill; justify-content: center; }
-	.btn-3d-text { font-size: 24rpx; color: $color-white; }
+	.btn-3d { position: absolute; right: 32rpx; bottom: 48rpx; height: 54rpx; padding: 0 22rpx; border-radius: $radius-pill; border: 1.5rpx solid $v4-white-50; background-color: $v4-cover-badge; flex-direction: row; align-items: center; justify-content: center; }
+	.btn-3d-icon { width: 28rpx; height: 28rpx; margin-right: 8rpx; }
+	.btn-3d-text { font-size: 24rpx; color: $v4-white; font-weight: 500; }
 
-	.base { padding: 32rpx 32rpx 28rpx; margin-top: -24rpx; border-top-left-radius: $v2-radius-lg; border-top-right-radius: $v2-radius-lg; background-color: $v2-card; }
+	.base { margin: 16rpx 24rpx 0; padding: 28rpx 28rpx 26rpx; border-radius: 24rpx; background-color: $v4-white; box-shadow: $v4-card-shadow; }
 	.price-amount { flex-direction: row; align-items: flex-end; }
 	.price-row { flex-direction: row; align-items: flex-end; }
-	.price-unit { font-size: 30rpx; color: $v2-price; margin-bottom: 10rpx; font-weight: 700; }
-	.price { font-size: 64rpx; font-weight: 700; color: $v2-price; }
-	.name-row { margin-top: 10rpx; flex-direction: row; align-items: center; }
-	.name { font-size: 34rpx; font-weight: 700; color: $v2-text; margin-right: 16rpx; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 480rpx; }
+	.price-unit { font-size: 28rpx; color: $v4-cinnabar; margin-bottom: 6rpx; font-weight: 600; }
+	.price { font-size: 52rpx; line-height: 60rpx; font-weight: 700; color: $v4-cinnabar; }
+	.price-dec { font-size: 28rpx; color: $v4-cinnabar; margin-bottom: 6rpx; font-weight: 600; }
+	.name-row { margin-top: 14rpx; flex-direction: row; align-items: center; }
+	.name { font-size: 36rpx; line-height: 46rpx; font-weight: 500; color: $v4-text-primary; margin-right: 14rpx; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 460rpx; }
 	.price-space { flex: 1; }
-	.sold { margin-bottom: 10rpx; font-size: 24rpx; color: $v2-text-3; }
-	.stock { margin-left: 16rpx; margin-bottom: 10rpx; padding: 2rpx 12rpx; border-radius: 6rpx; background-color: $v3-up-bg; }
-	.stock-text { font-size: 22rpx; color: $v3-up; }
-	.steps { margin-top: 24rpx; height: 104rpx; flex-direction: row; align-items: center; padding-left: 24rpx; border-radius: 28rpx; background-image: linear-gradient(to right, $v2-card, $v2-gold-bg); border: 1rpx solid $v2-line; }
-	.step { width: 44rpx; height: 44rpx; margin-right: 12rpx; border-radius: 22rpx; flex-shrink: 0; border: 1rpx solid $v3-steps-line; align-items: center; justify-content: center; }
-	.step-active { border-color: $v2-gold; background-color: $v2-gold; }
+	.buyers-row { flex-direction: row; align-items: center; margin-bottom: 8rpx; }
+	.buyer-avatars { flex-direction: row; align-items: center; margin-right: 10rpx; }
+	.buyer-av { width: 38rpx; height: 38rpx; border-radius: 19rpx; border: 2rpx solid $v4-white; background-color: $v4-img-bg; }
+	.buyer-av-overlap { margin-left: -12rpx; }
+	.sold { margin-bottom: 8rpx; font-size: 24rpx; color: $v4-text-3; }
+	.stock { margin-left: 16rpx; margin-bottom: 8rpx; padding: 2rpx 12rpx; border-radius: 6rpx; background-color: $v4-danger-soft; }
+	.stock-text { font-size: 22rpx; color: $v4-danger; }
+	.steps { margin: 16rpx 24rpx 0; height: 100rpx; flex-direction: row; align-items: center; padding-left: 24rpx; border-radius: 24rpx; background-image: linear-gradient(to right, $v4-white, $v4-cream-bg); box-shadow: $v4-card-shadow; }
+	.step { width: 42rpx; height: 42rpx; margin-right: 12rpx; border-radius: 21rpx; flex-shrink: 0; border: 1rpx solid $v3-steps-line; align-items: center; justify-content: center; }
+	.step-active { border-color: $v4-gold; background-color: $v4-gold; }
 	.step-num { font-size: 22rpx; color: $v3-steps-line; }
 	.step-chevron { margin-right: 12rpx; }
-	.step-num-active { color: $color-white; }
-	.step-info { flex: 1; align-items: flex-start; padding: 0 12rpx; }
-	.step-title { font-size: 24rpx; font-weight: 600; color: $v2-text; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-	.step-sub { margin-top: 4rpx; font-size: 20rpx; color: $color-text-4; }
-	.step-tag { height: 64rpx; padding: 0 24rpx; margin-right: 12rpx; border-radius: $radius-pill; background-color: $v2-gold-light; justify-content: center; }
-	.step-tag-text { font-size: 22rpx; color: $v3-step-tag-text; white-space: nowrap; }
+	.step-num-active { color: $v4-white; }
+	.step-info { flex: 1; align-items: flex-start; padding: 0 10rpx; }
+	.step-title { font-size: 26rpx; font-weight: 500; color: $v4-text-primary; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.step-sub { margin-top: 4rpx; font-size: 20rpx; color: $v4-text-3; }
+	.step-tag { height: 54rpx; padding: 0 22rpx; margin-right: 18rpx; border-radius: $radius-pill; background-color: $v4-gold-soft; justify-content: center; }
+	.step-tag-text { font-size: 22rpx; color: $v4-gold-deep; font-weight: 500; white-space: nowrap; }
 	.chevron { width: 24rpx; height: 24rpx; flex-shrink: 0; }
-	.feature-icon { width: 36rpx; height: 36rpx; flex-shrink: 0; }
+	.feature-icon { width: 36rpx; height: 36rpx; flex-shrink: 0; margin-right: 16rpx; }
 	.row-icon { width: 34rpx; height: 34rpx; margin-right: 18rpx; }
-	.deal { margin-top: 20rpx; padding: 12rpx; border-radius: 16rpx; background-color: $v2-bg; flex-direction: row; align-items: center; }
-	.deal-img { width: 72rpx; height: 72rpx; border-radius: $radius-sm; }
+	.deal { margin-top: 20rpx; padding: 14rpx 16rpx; border-radius: 16rpx; border-left: 6rpx solid $v4-gold; background-color: $v4-page-bg-warm; flex-direction: row; align-items: center; }
+	.deal-img { width: 72rpx; height: 72rpx; border-radius: 12rpx; }
 	.deal-metrics { flex: 1; flex-direction: row; justify-content: flex-end; }
 	.deal-metric { flex-direction: row; align-items: center; padding: 4rpx 10rpx; }
-	.deal-label { font-size: 20rpx; color: $v2-text-3; }
-	.deal-value { margin-left: 8rpx; font-size: 26rpx; font-weight: 600; color: $v2-text; }
-	.brief { margin-top: 12rpx; font-size: 24rpx; color: $v2-text-2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.deal-label { font-size: 20rpx; color: $v4-text-3; }
+	.deal-value { margin-left: 8rpx; font-size: 26rpx; font-weight: 600; color: $v4-text-primary; }
+	.brief { margin-top: 12rpx; font-size: 24rpx; color: $v4-text-2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-	.features { flex-direction: row; align-items: center; height: 68rpx; margin: 0 24rpx; padding: 0 20rpx; border-radius: 16rpx; background-color: $v2-gold-bg; }
-	.feature { font-size: 24rpx; color: $v2-text; padding: 0 16rpx; }
+	/* 权益条 + 发行统计合并白卡 */
+	.issue-card { margin: 16rpx 24rpx 0; border-radius: 24rpx; background-color: $v4-white; box-shadow: $v4-card-shadow; overflow: hidden; }
+	.features { flex-direction: row; align-items: center; height: 76rpx; padding: 0 24rpx; background-color: $v4-cream-bg; }
+	.feature { font-size: 24rpx; color: $v4-gold-deep; font-weight: 500; padding: 0 16rpx; }
+	.feature-sep { border-left: 2rpx solid $v4-cream-border; }
+	.issue-body { padding: 24rpx 20rpx 22rpx; }
 
-	.block { margin: 20rpx 24rpx 0; padding: 28rpx 28rpx; border-radius: $v2-radius-lg; background-color: $v2-card; }
+	.block { margin: 16rpx 24rpx 0; padding: 26rpx 28rpx; border-radius: 24rpx; background-color: $v4-white; box-shadow: $v4-card-shadow; }
 	.block-row { flex-direction: row; align-items: center; }
-	.issue-block { margin-top: 12rpx; padding: 24rpx; }
 	.stats { flex-direction: row; align-items: center; }
-	.stat-divider { width: 2rpx; height: 48rpx; background-color: $v2-line; }
+	.stat-divider { width: 2rpx; height: 40rpx; background-color: $v4-divider-light; }
 	.stat { flex: 1; align-items: center; }
-	.stat-value { font-size: 30rpx; color: $v2-text; font-weight: 700; white-space: nowrap; }
-	.stat-label { margin-top: 8rpx; font-size: 20rpx; color: $v2-text-2; }
-	.deposit { margin-top: 24rpx; padding: 12rpx 4rpx 0; border-top: 1rpx solid $v2-line; flex-direction: row; align-items: center; }
-	.deposit-icon { width: 56rpx; height: 56rpx; margin-right: 16rpx; align-items: center; justify-content: center; border-radius: 16rpx; background-color: $v2-gold-bg; }
+	.stat-val-row { flex-direction: row; align-items: flex-end; }
+	.stat-value { font-size: 28rpx; color: $v4-text-primary; font-weight: 600; white-space: nowrap; }
+	.stat-unit { margin-left: 4rpx; margin-bottom: 2rpx; font-size: 20rpx; color: $v4-text-3; }
+	.stat-label { margin-top: 8rpx; font-size: 20rpx; color: $v4-text-3; }
+	.deposit { margin-top: 22rpx; padding: 18rpx 4rpx 0; border-top: 1rpx solid $v4-divider-light; flex-direction: row; align-items: center; }
+	.deposit-icon { width: 52rpx; height: 52rpx; margin-right: 16rpx; align-items: center; justify-content: center; border-radius: 14rpx; background-color: $v4-cream-bg; }
 	.deposit-symbol { width: 32rpx; height: 32rpx; }
-	.deposit-title { font-size: $font-sm; color: $color-text; font-weight: 500; }
-	.deposit-desc { margin-left: 16rpx; font-size: $font-sm; color: $color-text-3; }
-	.row-title { flex: 1; font-size: 28rpx; font-weight: 700; color: $v2-text; }
-	.row-link { height: 52rpx; line-height: 52rpx; padding: 0 20rpx; border-radius: $radius-pill; border: 1rpx solid $v2-line; font-size: 24rpx; color: $v2-text-2; }
-	.author-avatar { width: 80rpx; height: 80rpx; border-radius: 40rpx; background-color: $color-bg-block; }
-	.author-avatar-text { background-color: $color-primary-light; align-items: center; justify-content: center; }
-	.author-initial { font-size: $font-lg; color: $color-primary; }
-	.author-info { flex: 1; margin-left: 16rpx; }
-	.author-name { font-size: 30rpx; font-weight: 700; color: $v2-text; }
-	.author-sub { margin-top: 6rpx; font-size: 22rpx; color: $color-text-4; }
-	.section-title-row { flex-direction: row; align-items: center; justify-content: center; margin-bottom: 24rpx; }
-	.section-line { width: 60rpx; height: 2rpx; margin: 0 20rpx; background-color: $v2-text-3; }
-	.section-title { font-size: 30rpx; font-weight: 700; color: $v2-text; }
-	.desc { font-size: 26rpx; line-height: 44rpx; color: $v2-text-2; }
+	.deposit-title { font-size: 26rpx; color: $v4-text-primary; font-weight: 500; }
+	.deposit-desc { margin-left: 16rpx; font-size: 24rpx; color: $v4-text-3; }
+	.row-title { flex: 1; font-size: 28rpx; font-weight: 600; color: $v4-text-primary; }
+	.row-link { height: 62rpx; line-height: 62rpx; padding: 0 24rpx; border-radius: $radius-pill; border: 1rpx solid $v4-border-strong; font-size: 24rpx; color: $v4-text-primary; }
+	.author-av-wrap { width: 88rpx; height: 88rpx; }
+	.author-avatar { width: 88rpx; height: 88rpx; border-radius: 44rpx; background-color: $v4-img-bg; }
+	.author-v { position: absolute; right: -2rpx; bottom: -2rpx; width: 28rpx; height: 28rpx; }
+	.author-avatar-text { background-color: $v4-gold-soft; align-items: center; justify-content: center; }
+	.author-initial { font-size: 36rpx; color: $v4-gold-deep; font-weight: 600; }
+	.author-info { flex: 1; margin-left: 20rpx; }
+	.author-name-line { flex-direction: row; align-items: center; }
+	.author-name { font-size: 30rpx; font-weight: 600; color: $v4-text-primary; }
+	.author-lv { margin-left: 10rpx; width: 92rpx; height: 32rpx; padding-left: 34rpx; justify-content: center; align-items: center; }
+	.author-lv-bg { position: absolute; left: 0; top: 0; width: 92rpx; height: 32rpx; }
+	.author-lv-text { font-size: 16rpx; font-weight: 600; font-style: italic; color: $v4-white; line-height: 20rpx; }
+	.author-sub { margin-top: 6rpx; font-size: 22rpx; color: $v4-text-3; }
+	.story-section { margin-top: 28rpx; }
+	.story-imgs { width: 750rpx; }
+	.story-text-card { margin: 0 24rpx; padding: 28rpx; border-radius: 24rpx; background-color: $v4-white; box-shadow: $v4-card-shadow; }
+	.section-title-row { flex-direction: row; align-items: center; justify-content: center; margin-bottom: 20rpx; }
+	.section-line { width: 60rpx; height: 2rpx; margin: 0 20rpx; background-color: $v4-border-strong; }
+	.section-title { font-size: 30rpx; font-weight: 600; color: $v4-text-primary; }
+	.desc { font-size: 26rpx; line-height: 44rpx; color: $v4-text-2; }
 	.desc-html { width: 100%; }
 
 	/* 底部 */
-	.bottom { position: fixed; left: 0; right: 0; bottom: 0; z-index: 80; background-color: $v2-card; box-shadow: $v2-shadow-card; }
-	.phase-mask { position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 300; background-color: $color-sheet-mask; align-items: center; justify-content: center; }
-	.phase-pop { width: 630rpx; padding: 40rpx; border-radius: 32rpx; background-color: $v2-card; }
-	.phase-head { flex-direction: row; align-items: flex-start; margin-bottom: 20rpx; }
+	.bottom { position: fixed; left: 0; right: 0; bottom: 0; z-index: 80; background-color: $v4-white; box-shadow: $v4-card-shadow; }
+	.phase-mask { position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 300; background-color: $v4-scrim; align-items: center; justify-content: center; }
+	.phase-pop { width: 630rpx; padding: 40rpx; border-radius: 32rpx; background-color: $v4-white; }
+	.phase-head { flex-direction: row; align-items: center; margin-bottom: 24rpx; }
 	.phase-head-info { flex: 1; }
-	.phase-pop-title { font-size: 32rpx; font-weight: 700; color: $v2-text; }
-	.phase-pop-sub { margin-top: 6rpx; font-size: 22rpx; color: $v2-text-3; }
-	.phase-close { font-size: 30rpx; color: $v2-text-3; padding: 6rpx; }
+	.phase-pop-title { font-size: 32rpx; font-weight: 700; color: $v4-text-primary; }
+	.phase-pop-sub { margin-top: 6rpx; font-size: 22rpx; color: $v4-text-3; }
+	.phase-close { font-size: 32rpx; color: $v4-text-2; padding: 8rpx; }
 	.phase-list { width: 100%; }
 	.phase-row { flex-direction: row; height: 108rpx; }
 	.phase-rail { width: 20rpx; align-items: center; padding-top: 12rpx; }
-	.phase-dot { width: 20rpx; height: 20rpx; border-radius: 10rpx; background-color: #e5e7eb; }
-	.phase-connector { flex: 1; width: 2rpx; margin-top: 8rpx; background-color: #e5e7eb; }
-	.phase-dot-ended { background-color: $v2-text; }
-	.phase-dot-active { background-color: $v3-consign-red; }
+	.phase-dot { width: 20rpx; height: 20rpx; border-radius: 10rpx; background-color: $v4-border-strong; }
+	.phase-connector { flex: 1; width: 2rpx; margin-top: 8rpx; background-color: $v4-border-strong; }
+	.phase-dot-ended { background-color: $v4-text-primary; }
+	.phase-dot-active { background-color: $v4-crimson; }
 	.phase-row-info { flex: 1; margin-left: 24rpx; padding: 4rpx 0 10rpx; }
 	.phase-row-line { flex-direction: row; justify-content: space-between; align-items: center; }
-	.phase-row-name { flex: 1; font-size: 28rpx; color: $v2-text; }
+	.phase-row-name { flex: 1; font-size: 28rpx; color: $v4-text-primary; }
 	.phase-row-name-active { font-weight: 600; }
-	.phase-row-name-ended { color: $v2-text-3; }
-	.phase-tag { padding: 2rpx 12rpx; border-radius: 6rpx; font-size: 20rpx; white-space: nowrap; }
-	.phase-tag-ended { color: $v2-text-2; background-color: $v3-chip-bg; }
-	.phase-tag-active { color: #b42328; background-color: #fff1ef; }
-	.phase-tag-unknown { color: $v2-text-3; background-color: $v3-chip-bg; }
-	.phase-tag-coming { color: $v3-wallet-text; background-color: $v3-wallet-bg; }
-	.phase-row-sub { margin-top: 6rpx; font-size: 24rpx; color: $v2-text-3; }
-	.phase-note { margin-top: 24rpx; font-size: 24rpx; color: $v2-text-3; }
+	.phase-row-name-ended { color: $v4-text-3; }
+	.phase-tag { padding: 4rpx 14rpx; border-radius: 8rpx; font-size: 22rpx; white-space: nowrap; }
+	.phase-tag-ended { color: $v4-text-2; background-color: $v4-tag-muted-bg; }
+	.phase-tag-active { color: $v4-crimson; background-color: $v4-crimson-soft; }
+	.phase-tag-unknown { color: $v4-text-3; background-color: $v4-tag-muted-bg; }
+	.phase-tag-coming { color: $v4-gold-deep; background-color: $v4-gold-soft; }
+	.phase-row-sub { margin-top: 6rpx; font-size: 24rpx; color: $v4-text-3; }
+	.phase-note { margin-top: 24rpx; font-size: 24rpx; color: $v4-text-3; }
 	.phase-btns { flex-direction: row; margin-top: 24rpx; }
 	.phase-btn { flex: 1; height: 88rpx; border-radius: $radius-pill; align-items: center; justify-content: center; }
-	.phase-btn-light { border: 1rpx solid $v2-line; background-color: $v2-card; }
-	.phase-btn-gold { background-color: $v3-wallet-bg; }
+	.phase-btn-light { border: 2rpx solid $v4-border-strong; background-color: $v4-white; }
+	.phase-btn-gold { background-color: $v4-gold-soft; }
 	.phase-btn-spaced { margin-left: 24rpx; }
-	.phase-btn-remind { color: $v3-wallet-text; }
-	.phase-btn-text { font-size: 28rpx; font-weight: 700; color: $v2-text; }
+	.phase-btn-remind { color: $v4-gold-deep; }
+	.phase-btn-text { font-size: 28rpx; font-weight: 600; color: $v4-text-primary; }
 	.bar { flex-direction: row; align-items: center; padding: 20rpx 32rpx 0; }
 	/* 价格不参与压缩、不换行；主按钮占剩余宽度，文字过长时省略 */
 	.bar-price { flex-direction: row; align-items: flex-end; flex-shrink: 0; margin-right: 8rpx; }
-	.bar-unit { font-size: $font-sm; color: $color-text; margin-bottom: 6rpx; white-space: nowrap; }
-	.bar-value { font-size: 48rpx; color: $v2-text; font-weight: 700; white-space: nowrap; }
-	.bar-btn { height: 88rpx; border-radius: $radius-pill; padding: 0 32rpx; justify-content: center; align-items: center; margin-left: 12rpx; flex-shrink: 0; }
-	.bar-btn-gray { background-color: $v2-card; border: 1rpx solid $v2-line; }
+	.bar-unit { font-size: 26rpx; color: $v4-text-primary; margin-bottom: 6rpx; white-space: nowrap; }
+	.bar-value { font-size: 48rpx; color: $v4-text-primary; font-weight: 700; white-space: nowrap; }
+	.bar-btn { height: 88rpx; border-radius: $radius-pill; padding: 0 32rpx; justify-content: center; align-items: center; margin-left: 20rpx; flex-shrink: 0; }
+	.bar-btn-gray { background-color: $v4-white; border: 2rpx solid $v4-border-strong; }
 	.bar-space { flex: 1; }
 	.bar-sell { width: 164rpx; padding: 0; flex-shrink: 1; }
-	.bar-btn-main { width: 224rpx; flex-shrink: 1; padding: 0 16rpx; background-color: $v3-black; }
-	.bar-btn-disabled { width: 254rpx; flex-shrink: 1; padding: 0 16rpx; background-color: $color-text-4; }
-	.bar-btn-text { font-size: 28rpx; font-weight: 700; color: $color-white; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-	.bar-btn-text-gray { color: $v2-text; font-weight: 400; }
+	.bar-btn-main { width: 224rpx; flex-shrink: 1; padding: 0 16rpx; background-color: $v4-text-primary; }
+	.bar-btn-disabled { width: 254rpx; flex-shrink: 1; padding: 0 16rpx; background-color: $v4-login-btn-off; }
+	.bar-btn-text { font-size: 28rpx; font-weight: 600; color: $v4-white; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.bar-btn-text-gray { color: $v4-text-primary; font-weight: 500; }
 	/* v4 商城-04 补充 */
-	.nav-icon-text { font-size: 38rpx; color: $color-white; }
-	.nav-icon-dark { color: $v2-text; }
-	.price-dec { font-size: 28rpx; font-weight: 700; color: $v2-price; margin-bottom: 6rpx; }
-	.limit-tag { margin-left: 12rpx; padding: 2rpx 10rpx; background-color: $v3-black; font-size: 20rpx; color: $v2-gold-light; }
-	.limit-num { padding: 2rpx 10rpx; background-color: $v2-gold-bg; font-size: 20rpx; color: $v3-wallet-text; }
-	.feature-icon { font-size: 22rpx; color: $v2-gold; margin-right: 16rpx; }
-	.feature-sep { border-left: 1rpx solid $v2-gold-light; }
-	.sale-panel { padding: 24rpx 32rpx 0; border-top: 1rpx solid #eee0cc; border-top-left-radius: 32rpx; border-top-right-radius: 32rpx; background-image: linear-gradient(to bottom, #fdf6ec, #fff); }
+	.nav-icon-text { font-size: 38rpx; color: $v4-white; }
+	.nav-icon-dark { color: $v4-text-primary; }
+	.price-dec { font-size: 28rpx; font-weight: 700; color: $v4-cinnabar; margin-bottom: 6rpx; }
+	.sale-panel { padding: 24rpx 32rpx 0; border-top: 1rpx solid $v4-cream-border; border-top-left-radius: 32rpx; border-top-right-radius: 32rpx; background-image: linear-gradient(to bottom, $v4-cream-bg, $v4-white); }
 	.sale-head { flex-direction: row; align-items: center; }
 	.sale-info { flex: 1; }
 	.sale-heading { flex-direction: row; align-items: center; }
-	.sale-quantity { margin-left: 12rpx; font-size: 32rpx; font-weight: 600; color: $v2-gold; }
-	.sale-title { font-size: 28rpx; font-weight: 700; color: $v2-text; }
-	.sale-sub { margin-top: 4rpx; font-size: 20rpx; color: $v2-text-3; }
-	.sale-more { font-size: 22rpx; color: $v2-text-2; }
+	.sale-quantity { margin-left: 12rpx; font-size: 32rpx; font-weight: 600; color: $v4-gold; }
+	.sale-title { font-size: 28rpx; font-weight: 700; color: $v4-text-primary; }
+	.sale-sub-row { margin-top: 4rpx; flex-direction: row; align-items: center; }
+	.sale-sub-icon { width: 22rpx; height: 22rpx; margin-right: 6rpx; }
+	.sale-sub { font-size: 20rpx; color: $v4-text-3; }
+	.sale-more { font-size: 22rpx; color: $v4-text-2; }
 	.single-phase { margin-top: 14rpx; flex-direction: row; align-items: center; }
-	.single-phase-name { padding: 6rpx 16rpx; border-radius: 12rpx; background-color: $v2-gold-bg; font-size: 24rpx; font-weight: 600; color: $v3-step-tag-text; }
-	.single-phase-status { margin-left: 16rpx; font-size: 22rpx; color: $v2-text-2; }
+	.single-phase-name { padding: 6rpx 16rpx; border-radius: 12rpx; background-color: $v4-gold-soft; font-size: 24rpx; font-weight: 600; color: $v4-gold-deep; }
+	.single-phase-status { margin-left: 16rpx; font-size: 22rpx; color: $v4-text-2; }
 	.timeline-scroll { width: 100%; margin-top: 16rpx; }
-	.timeline { flex-direction: row; border-radius: 12rpx; overflow: hidden; background-color: $v3-tile-bg; }
-	.tl { flex: 1; min-width: 148rpx; height: 88rpx; border-right: 2rpx solid #fff; align-items: center; justify-content: center; }
-	.tl-on { background-image: linear-gradient(to right, $v2-gold-bg, $v2-gold-light); }
-	.tl-name { font-size: 22rpx; color: $v2-text-3; }
-	.tl-name-on { font-size: 24rpx; color: $v2-text; font-weight: 700; }
-	.tl-time { margin-top: 2rpx; font-size: 26rpx; font-weight: 700; color: $v2-text; }
+	.timeline { flex-direction: row; border-radius: 12rpx; overflow: hidden; background-color: $v4-chip-bg; }
+	.tl { flex: 1; min-width: 148rpx; height: 88rpx; border-right: 2rpx solid $v4-white; align-items: center; justify-content: center; }
+	.tl-on { background-image: linear-gradient(to right, $v4-gold-soft, $v4-gold-mid); }
+	.tl-name { font-size: 22rpx; color: $v4-text-3; }
+	.tl-name-on { font-size: 24rpx; color: $v4-text-primary; font-weight: 700; }
+	.tl-time { margin-top: 2rpx; font-size: 26rpx; font-weight: 700; color: $v4-text-primary; }
 </style>

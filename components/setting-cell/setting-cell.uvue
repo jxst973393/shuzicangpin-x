@@ -54,8 +54,8 @@
 	.desc { margin-top: 4rpx; font-size: 20rpx; color: $v2-text-3; }
 	.cell-compact { min-height: 102rpx; padding: 0 32rpx; }
 	.cell-detail { min-height: 128rpx; }
-	.title-compact { color: #111827; }
-	.desc-compact { font-size: 24rpx; color: #999999; }
+	.title-compact { color: $v4-text-primary; }
+	.desc-compact { font-size: 24rpx; color: $v4-text-3; }
 	.arrow-icon { width: 24rpx; height: 24rpx; }
 	.switch-compact { transform: scale(0.85); }
 </style>

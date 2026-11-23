@@ -2,7 +2,7 @@
 	<!-- 验真结果（无设计稿）：正品 → 藏品卡 + 当前持有人 + 链上哈希（可复制）+ 流转记录，可「查看藏品」/「寄回托管」；
 	     未通过 → 提示可能是仿品或验真码错误。数据见 api/verify.uts（MOCK_VERIFY 切换）
 	     参数 code；入口：NFC 验真弹窗 -->
-	<view class="page">
+	<view class="page" :style="{ paddingBottom: (bottomPad + rpx(120)) + 'px' }">
 		<page-nav title="验真结果" />
 		<view v-if="result == null" class="state" @click="load"><text class="state-text">{{ loadError ? '验真失败，点击重试' : '正在查询链上档案…' }}</text></view>
 		<view v-else>
@@ -36,7 +36,7 @@
 			<text v-else class="bad-tip">请核对验真码是否输入正确；如仍无法验证，可能为非官方实物，请联系客服。</text>
 		</view>
 
-		<view v-if="result != null && result!.valid" class="bottom" :style="{ paddingBottom: bottomPad + 'px' }">
+		<view v-if="result != null && resultV.valid" class="bottom" :style="{ paddingBottom: bottomPad + 'px' }">
 			<view class="btn btn-gray" @click="toShip"><text class="btn-text btn-text-gray">寄回托管</text></view>
 			<view class="btn" @click="toItem"><text class="btn-text">查看藏品</text></view>
 		</view>
@@ -91,7 +91,7 @@
 </script>
 
 <style lang="scss">
-	.page { flex: 1; background-color: $color-bg-page; padding-bottom: 200rpx; }
+	.page { background-color: $color-bg-page; padding-bottom: 200rpx; }
 	.state { padding: 160rpx 0; align-items: center; }
 	.state-text { font-size: $font-base; color: $color-text-4; }
 	.banner { margin: 20rpx 18rpx 0; padding: 40rpx 0; border-radius: $radius-lg; align-items: center; }

@@ -2,7 +2,7 @@
 	<!-- 消息通知（design/figma/v4 我的-14）：系统消息通知（跳系统设置）、订阅发售日历、订阅活动上新
 	     订阅开关见 api/message.uts（MOCK_MESSAGE 时存本机）；入口：消息页右上角、设置「消息通知」 -->
 	<view class="page">
-		<page-nav title="消息通知" neutral />
+		<page-nav title="消息通知" :paper="true" />
 		<view class="card">
 			<setting-cell compact title="系统消息通知" value="去设置" :last="true" @select="openSystem" />
 		</view>
@@ -69,7 +69,7 @@
 </script>
 
 <style lang="scss">
-	.page { flex: 1; background-color: $v4-home-bg; }
+	.page { background-color: $v4-page-bg-warm; }
 	.card { margin: 24rpx 32rpx 0; background-color: $v2-card; border-radius: 24rpx; overflow: hidden; }
 	.section { margin: 22rpx 40rpx 0; font-size: 24rpx; color: $v2-text-3; }
 	.unavailable { padding: 32rpx; font-size: 26rpx; color: $v2-text-2; }

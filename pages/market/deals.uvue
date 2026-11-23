@@ -18,12 +18,12 @@
 			<view class="stats">
 				<view class="stat">
 					<text class="stat-label">总成交量</text>
-					<text class="stat-value">{{ m.totalVolume != '' ? `${m.totalVolume} 份` : '—' }}</text>
+					<text class="stat-value">{{ m.totalVolume != '' ? `${thousands(m.totalVolume)} 份` : '—' }}</text>
 				</view>
 				<view class="stat stat-right">
 					<text class="stat-label">24H成交量</text>
 					<view class="stat-line">
-						<text class="stat-value">{{ m.dayVolume != '' ? `${m.dayVolume} 份` : '—' }}</text>
+						<text class="stat-value">{{ m.dayVolume != '' ? `${thousands(m.dayVolume)} 份` : '—' }}</text>
 						<text v-if="m.dayChange != ''" :class="isDown ? 'chg chg-down' : 'chg chg-up'">{{ m.dayChange }}</text>
 					</view>
 				</view>
@@ -96,6 +96,13 @@
 	const m = computed((): MarketInfo => info.value ?? EMPTY_INFO)
 	const records = ref<DealRecord[]>([])
 	const listStatus = ref('loading')
+
+	// 整数部分千分位格式化（如 5420 → 5,420）
+	const thousands = (v: string): string => {
+		const parts = v.split('.')
+		const intPart = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',')
+		return parts.length > 1 ? `${intPart}.${parts[1]}` : intPart
+	}
 
 	// 走势区间、数据、加载中
 	const ranges: TabOption[] = [{ label: '24H', value: '24h' }, { label: '7天', value: '7d' }, { label: '30天', value: '30d' }, { label: '全部', value: 'all' }]

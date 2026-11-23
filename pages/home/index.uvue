@@ -389,15 +389,15 @@
 
 	/* 分区标题：图标 14px、标题 14px Medium、更多 10px 灰 + 箭头 */
 	.sec-head { flex-direction: row; align-items: center; height: 40rpx; padding: 0 32rpx; }
-	.sec-head-act { margin-top: 24rpx; }
+	.sec-head-act { margin-top: 16rpx; }
 	.box-icon { width: 28rpx; height: 28rpx; margin-right: 8rpx; }
 	.box-title { flex: 1; font-size: 28rpx; font-weight: 500; line-height: 40rpx; color: $v4-text-primary; }
 	.box-more { flex-direction: row; align-items: center; }
 	.box-more-text { font-size: 20rpx; line-height: 28rpx; color: $v4-text-3; }
 	.box-more-arrow { margin-left: 2rpx; font-size: 22rpx; line-height: 28rpx; color: $v4-text-3; }
 
-	/* 发售日历：时间行 20px + 卡片 68px，间距 4px；卡宽 149px、间距 8px */
-	.cal-scroll { width: 750rpx; height: 200rpx; margin-top: 8rpx; }
+	/* 发售日历：时间行 20px + 卡片 68px，间距 4px；卡宽 149px、间距 8px（184rpx + 8rpx 阴影余量 = 192rpx，叠加 .sec-head-act 16rpx 总视觉间距 24rpx） */
+	.cal-scroll { width: 750rpx; height: 192rpx; margin-top: 8rpx; }
 	.cal-track { flex-direction: row; padding: 0 32rpx; }
 	.cal-item { width: 298rpx; margin-right: 16rpx; }
 	.cal-time-row { flex-direction: row; align-items: center; height: 40rpx; padding-left: 12rpx; }
@@ -432,7 +432,7 @@
 	.market-item { width: 164rpx; height: 192rpx; margin-right: 24rpx; padding: 9rpx; border-radius: 8rpx; border: 1rpx solid $v4-market-item-border; background-image: linear-gradient(to bottom, $v4-market-item-top, $v4-market-item-bottom); }
 	.market-img { width: 144rpx; height: 144rpx; border-radius: 8rpx; background-color: $v4-white; }
 	.market-name { margin-top: 8rpx; text-align: center; font-size: 16rpx; line-height: 22rpx; color: $v4-market-item-name; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-	.market-change { position: absolute; right: 0; top: 0; width: 64rpx; height: 24rpx; border-bottom-left-radius: 10rpx; background-image: linear-gradient(to left, $v4-change-badge-start, $v4-change-badge-end); align-items: center; justify-content: center; }
+	.market-change { position: absolute; right: 0; top: 0; min-width: 64rpx; height: 24rpx; padding: 0 6rpx; border-bottom-left-radius: 10rpx; background-image: linear-gradient(to left, $v4-change-badge-start, $v4-change-badge-end); align-items: center; justify-content: center; }
 	.market-change-text { font-size: 16rpx; line-height: 22rpx; color: $v4-change-badge-text; white-space: nowrap; }
 	.market-bottom-shade { position: absolute; left: 0; bottom: 0; width: 686rpx; height: 106rpx; background-image: linear-gradient(to top, $v4-market-bottom, $v4-market-bottom-0); }
 	.market-more { position: absolute; left: 0; right: 0; top: 296rpx; flex-direction: row; justify-content: center; align-items: center; }

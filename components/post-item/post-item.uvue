@@ -10,6 +10,10 @@
 			<view class="author-col">
 				<view class="author">
 					<text class="name">{{ item.author.name }}</text>
+					<view v-if="feed && !profile" class="lv-badge">
+						<image class="lv-bg" src="/static/images/community/c03-lv-bronze.svg" mode="aspectFit" />
+						<text class="lv-num">LV.{{ displayLevel }}</text>
+					</view>
 				</view>
 				<view v-if="item.author.verified && !profile && !discussion" :class="feed ? 'cert feed-cert' : 'cert'">
 					<image v-if="feed" class="cert-star" src="/static/images/community/author-star.svg" mode="aspectFit" />
@@ -19,15 +23,18 @@
 			</view>
 			<text v-if="profile" class="more" @click.stop="onMore">···</text>
 			<view v-else-if="!item.isSelf" :class="feed ? (item.author.followed ? 'follow follow-done feed-follow-done' : 'follow feed-follow') : (item.author.followed ? 'follow follow-done' : 'follow')" @click.stop="emit('follow', item.author)">
-				<text :class="item.author.followed ? 'follow-text follow-text-done' : 'follow-text'">{{ item.author.followed ? '已关注' : '+ 关注' }}</text>
+				<text :class="item.author.followed ? 'follow-text follow-text-done' : 'follow-text'">{{ item.author.followed ? '已关注' : (heartFollow ? '♡ 关注' : '+ 关注') }}</text>
 			</view>
 		</view>
 
 		<text v-if="item.title != '' && (!feed || item.content == '')" class="post-title">{{ item.title }}</text>
 		<text v-if="item.content != ''" :class="discussion ? 'content discussion-content' : (feed ? 'content feed-content' : 'content')">{{ feed && item.title != '' ? item.title + ' ｜ ' : '' }}{{ item.content }}</text>
 
-		<view v-if="item.images.length > 0" :class="feed ? 'images feed-images' : 'images'">
-			<image v-for="(img, i) in item.images" :key="i" :class="feed ? (item.images.length == 1 ? 'img feed-single' : (item.images.length == 2 ? (i == 0 ? 'img feed-pair feed-gap' : 'img feed-pair') : (i % 3 == 2 ? 'img feed-img' : 'img feed-img feed-gap'))) : 'img'" :src="img" mode="aspectFill" @click.stop="preview(i)" />
+		<view v-if="item.images.length == 1" class="single-wrap" @click.stop="preview(0)">
+			<image class="single-img" :src="item.images[0]" mode="widthFix" />
+		</view>
+		<view v-else-if="item.images.length > 1" :class="feed ? 'images feed-images' : 'images'">
+			<image v-for="(img, i) in item.images" :key="i" :class="feed ? (item.images.length == 2 ? (i == 0 ? 'img feed-pair feed-gap' : 'img feed-pair') : (i % 3 == 2 ? 'img feed-img' : 'img feed-img feed-gap')) : (i % 3 == 2 ? 'img img-last' : 'img')" :src="img" mode="aspectFill" @click.stop="preview(i)" />
 		</view>
 
 		<!-- 话题 + 时间（showTimeInHead 保留参数兼容，时间统一放在这一行右侧） -->
@@ -64,8 +71,8 @@
 <script setup lang="uts">
 	import { Post, Author } from '@/types/index.uts'
 
-	// showTimeInHead：设计稿第一条时间在话题行，其余在头部
-	const props = withDefaults(defineProps<{ item: Post, showTimeInHead?: boolean, profile?: boolean, feed?: boolean, discussion?: boolean }>(), { showTimeInHead: false, profile: false, feed: false, discussion: false })
+	// showTimeInHead：设计稿第一条时间在话题行，其余在头部；heartFollow：话题页关注胶囊显示心形「♡ 关注」
+	const props = withDefaults(defineProps<{ item: Post, showTimeInHead?: boolean, profile?: boolean, feed?: boolean, discussion?: boolean, heartFollow?: boolean }>(), { showTimeInHead: false, profile: false, feed: false, discussion: false, heartFollow: false })
 	const emit = defineEmits<{
 		(e: 'open', item: Post): void
 		(e: 'user', author: Author): void
@@ -74,6 +81,12 @@
 		(e: 'comment', item: Post): void
 		(e: 'topic', item: Post): void
 	}>()
+
+	// 作者等级展示：后端返回 userLevel/level 时显示真实等级，暂缺时按 1 级占位
+	const displayLevel = computed((): number => {
+		const lv = props.item.author.level ?? 0
+		return lv > 0 ? lv : 1
+	})
 
 	// 分享帖子：拉起系统分享面板（正文摘要）；不支持时复制正文
 	const onShare = () => {
@@ -105,59 +118,64 @@
 </script>
 
 <style lang="scss">
-	.post { margin-bottom: 16rpx; padding: 32rpx 32rpx 0; background-color: $v2-card; }
+	.post { margin-bottom: 16rpx; padding: 32rpx 32rpx 0; background-color: $v4-white; }
 	.head { flex-direction: row; align-items: center; }
 	.avatar-wrap { width: 64rpx; height: 64rpx; }
-	.feed-avatar-wrap { width: 72rpx; height: 72rpx; }
-	.avatar { width: 64rpx; height: 64rpx; border-radius: 32rpx; background-color: $v2-line; }
+	.feed-avatar-wrap { width: 80rpx; height: 80rpx; }
+	.avatar { width: 64rpx; height: 64rpx; border-radius: 32rpx; background-color: $v4-img-bg; }
 	.author-col { flex: 1; margin-left: 16rpx; }
 	.author { flex-direction: row; align-items: center; }
-	.head-time { margin-top: 2rpx; font-size: 20rpx; color: $v2-text-3; }
-	.more { padding: 0 8rpx; font-size: 32rpx; font-weight: 700; color: $v2-text; }
-	.name { font-size: 30rpx; font-weight: 500; color: $v2-text; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 360rpx; }
+	.head-time { margin-top: 2rpx; font-size: 20rpx; color: $v4-text-3; }
+	.more { padding: 0 8rpx; font-size: 32rpx; font-weight: 700; color: $v4-text-primary; }
+	.name { font-size: 30rpx; font-weight: 500; color: $v4-text-primary; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 280rpx; }
+	.lv-badge { margin-left: 10rpx; width: 108rpx; height: 38rpx; padding-left: 40rpx; justify-content: center; align-items: center; }
+	.lv-bg { position: absolute; left: 0; top: 0; width: 108rpx; height: 38rpx; }
+	.lv-num { font-size: 20rpx; font-weight: 600; font-style: italic; color: $v4-white; line-height: 24rpx; }
 	.verified-icon { margin-left: 10rpx; width: 28rpx; height: 28rpx; }
-	.follow { height: 56rpx; padding: 0 24rpx; border-radius: $radius-pill; border: 1rpx solid $v2-text-3; background-color: $v3-tile-bg; align-items: center; justify-content: center; }
-	.follow-done { border-color: $v2-line; background-color: $v2-card; }
-	.follow-text { white-space: nowrap; font-size: 22rpx; color: $v2-text; }
-	.follow-text-done { color: $v2-text-3; }
-	.post-title { margin-top: 20rpx; font-size: 30rpx; font-weight: 700; color: $v2-text; line-height: 44rpx; }
-	.content { margin-top: 20rpx; font-size: 28rpx; line-height: 48rpx; color: $v2-text; }
-	.images { margin-top: 20rpx; flex-direction: row; }
-	.img { width: 218rpx; height: 218rpx; border-radius: 12rpx; margin-right: 16rpx; background-color: $v2-line; }
+	.follow { height: 56rpx; padding: 0 24rpx; border-radius: $radius-pill; border: 1rpx solid $v4-border-strong; background-color: $v4-tag-muted-bg; align-items: center; justify-content: center; }
+	.follow-done { border-color: $v4-divider-light; background-color: $v4-white; }
+	.follow-text { white-space: nowrap; font-size: 22rpx; color: $v4-text-primary; }
+	.follow-text-done { color: $v4-text-3; }
+	.post-title { margin-top: 20rpx; font-size: 30rpx; font-weight: 700; color: $v4-text-primary; line-height: 44rpx; }
+	.content { margin-top: 20rpx; font-size: 28rpx; line-height: 48rpx; color: $v4-text-primary; }
+	.images { margin-top: 20rpx; flex-direction: row; flex-wrap: wrap; }
+	.img { width: 218rpx; height: 218rpx; border-radius: 12rpx; margin: 0 16rpx 12rpx 0; background-color: $v4-img-bg; }
+	.img-last { margin-right: 0; }
 	.meta { margin-top: 16rpx; flex-direction: row; align-items: center; }
 	.fill { flex: 1; }
-	.topic-name { font-size: 22rpx; color: $v3-wallet-text; }
-	.time { white-space: nowrap; font-size: 24rpx; color: $v2-text-2; }
-	.actions { flex-direction: row; align-items: center; height: 88rpx; margin-top: 16rpx; border-top: 1rpx solid $v2-line; }
+	.topic-name { font-size: 22rpx; color: $v4-gold-deep; }
+	.time { white-space: nowrap; font-size: 24rpx; color: $v4-text-2; }
+	.actions { flex-direction: row; align-items: center; height: 88rpx; margin-top: 16rpx; border-top: 1rpx solid $v4-divider-light; }
 	.action { flex: 1; flex-direction: row; align-items: center; justify-content: center; }
 	.action-icon { width: 36rpx; height: 36rpx; }
-	.action-num { white-space: nowrap; margin-left: 12rpx; font-size: 28rpx; color: $v2-text; }
-	.action-num-liked { color: $v2-price; }
-	.cert { margin-top: 4rpx; align-self: flex-start; padding: 0 10rpx; border-radius: 6rpx; background-color: $v3-up; }
-	.cert-text { font-size: 18rpx; color: $color-white; }
+	.action-num { white-space: nowrap; margin-left: 12rpx; font-size: 28rpx; color: $v4-text-primary; }
+	.action-num-liked { color: $v4-cinnabar; }
+	.cert { margin-top: 8rpx; align-self: flex-start; height: 38rpx; padding: 0 14rpx 0 8rpx; border-radius: 10rpx; background-color: $v4-danger; justify-content: center; }
+	.cert-text { font-size: 22rpx; font-weight: 500; color: $v4-white; line-height: 28rpx; }
 	.topic-row { margin-top: 12rpx; flex-direction: row; }
-	.topic { padding: 4rpx 16rpx; border-radius: $radius-pill; background-color: $v2-gold-bg; }
-	.feed-avatar { width: 72rpx; height: 72rpx; border-radius: 36rpx; }
-	.feed-verified { position: absolute; width: 37.33rpx; height: 37.33rpx; right: -8rpx; bottom: -9rpx; }
-	.feed-follow { background-color: $v2-card; border-color: $v2-line; }
-	.feed-follow-done { background-color: $v3-tile-bg; }
+	.topic { padding: 4rpx 16rpx; border-radius: $radius-pill; background-color: $v4-gold-soft; }
+	.feed-avatar { width: 80rpx; height: 80rpx; border-radius: 40rpx; }
+	.feed-verified { position: absolute; width: 32rpx; height: 32rpx; right: -2rpx; bottom: -2rpx; }
+	.feed-follow { background-color: $v4-white; border-color: $v4-border-strong; }
+	.feed-follow-done { background-color: $v4-tag-muted-bg; }
 	.feed-content { line-height: 40rpx; }
 	.discussion-content { line-height: 48rpx; }
+	.single-wrap { margin: 16rpx 0 12rpx; width: 686rpx; max-height: 720rpx; border-radius: 16rpx; overflow: hidden; background-color: $v4-img-bg; }
+	.single-img { width: 686rpx; border-radius: 16rpx; }
 	.feed-images { flex-wrap: wrap; margin-top: 16rpx; }
-	.feed-single { width: 686rpx; height: 300rpx; margin: 0 0 12rpx; border-radius: 16rpx; }
 	.feed-img { width: 220rpx; height: 220rpx; margin: 0 0 12rpx; border-radius: 16rpx; }
-	.feed-pair { width: 337rpx; height: 220rpx; margin: 0 0 12rpx; border-radius: 16rpx; }
+	.feed-pair { width: 337rpx; height: 260rpx; margin: 0 0 12rpx; border-radius: 16rpx; }
 	.feed-gap { margin-right: 12rpx; }
 	.feed-meta { margin-top: 8rpx; }
-	.feed-time { font-size: 20rpx; color: $v2-text-3; }
+	.feed-time { font-size: 20rpx; color: $v4-text-3; }
 	.feed-topic { padding: 6rpx 16rpx; }
 	.feed-actions { height: 72rpx; margin-top: 8rpx; border-top-width: 0; }
 	.feed-action-icon { width: 32rpx; height: 32rpx; }
-	.feed-action-num { font-size: 24rpx; color: $v2-text-2; }
-	.feed-action-num-liked { color: $v2-price; }
-	.feed-cert { flex-direction: row; align-items: center; background-image: linear-gradient(to right, #ff984c, #e64b2d); }
-	.cert-star { width: 32rpx; height: 32rpx; margin-right: 4rpx; }
+	.feed-action-num { font-size: 24rpx; color: $v4-text-2; }
+	.feed-action-num-liked { color: $v4-cinnabar; }
+	.feed-cert { flex-direction: row; align-items: center; background-image: linear-gradient(to right, $v4-cert-start, $v4-cert-end); }
+	.cert-star { width: 26rpx; height: 26rpx; margin-right: 6rpx; }
 	.discussion-meta { flex-direction: row; align-items: center; padding: 10rpx 16rpx 0; }
-	.discussion-meta-text { font-size: 24rpx; color: $v2-text-3; }
-	.discussion-actions { height: 76rpx; margin-top: 16rpx; border-bottom: 1rpx solid $v2-line; }
+	.discussion-meta-text { font-size: 24rpx; color: $v4-text-3; }
+	.discussion-actions { height: 76rpx; margin-top: 16rpx; border-bottom: 1rpx solid $v4-divider-light; }
 </style>

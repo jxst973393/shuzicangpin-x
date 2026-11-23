@@ -3,7 +3,7 @@
 	     数据：余额 / 明细走现有代币接口 getUserTokenList、getUserTokenLog（见 api/shop.uts）；获取 / 消耗在前端按正负筛选
 	     入口：文脉专区「积分记录」、我的「文脉」、兑换完成页 -->
 	<view class="page">
-		<page-nav title="文脉积分记录" neutral />
+		<page-nav title="文脉积分记录" :paper="true" />
 		<view class="head">
 			<text class="head-label">{{ nickname != '' ? `当前账户 · ${nickname}` : '当前账户' }}</text>
 			<view class="head-line"><text class="head-value">{{ pointsText }}</text><text v-if="points != null" class="head-unit">文脉</text></view>
@@ -23,7 +23,7 @@
 			<view v-for="(r, index) in shown" :key="r.id" :class="index < shown.length - 1 ? 'row row-separated' : 'row'">
 				<view class="row-info">
 					<text class="row-title">{{ r.title }}</text>
-					<text v-if="r.time != ''" class="row-time">{{ r.time }}</text>
+					<text v-if="subtitleOf(r) != ''" class="row-time">{{ subtitleOf(r) }}</text>
 				</view>
 				<text :class="r.amount >= 0 ? 'row-amount row-in' : 'row-amount'">{{ r.amount >= 0 ? `+${r.amount}` : `${r.amount}` }}</text>
 			</view>
@@ -65,6 +65,17 @@
 	})
 	const visibleListStatus = computed((): string => listStatus.value == 'noMore' && shown.value.length == 0 ? 'empty' : listStatus.value)
 	const emptyText = computed((): string => tab.value == 'in' ? '暂无积分获取记录' : (tab.value == 'out' ? '暂无积分消耗记录' : '暂无积分记录'))
+	// 明细行副标题：来源 · 时间
+	const subtitleOf = (r: PointRecord): string => {
+		let src = r.amount >= 0 ? '积分获取' : '积分消耗'
+		if (r.title.includes('签到')) src = '每日签到'
+		else if (r.title.includes('任务')) src = '任务奖励'
+		else if (r.title.includes('藏馆') || r.title.includes('展台')) src = '藏馆收益'
+		else if (r.title.includes('邀请')) src = '邀请奖励'
+		else if (r.title.includes('兑换')) src = '文脉兑换'
+		return r.time != '' ? `${src} · ${r.time}` : src
+	}
+
 	// 当前账户昵称、积分千分位
 	const nickname = computed((): string => authState.user?.nickname ?? '')
 	const pointsText = computed((): string => points.value == null ? '—' : `${points.value}`.replace(/\B(?=(\d{3})+(?!\d))/g, ','))
@@ -101,26 +112,26 @@
 </script>
 
 <style lang="scss">
-	.page { flex: 1; background-color: $v4-home-bg; padding-bottom: 40rpx; }
-	.head { margin: 8rpx 32rpx 0; padding: 32rpx 36rpx; border-radius: 24rpx; background-image: linear-gradient(to right, #1e2023, #45331c); }
-	.head-label { font-size: 24rpx; line-height: 34rpx; color: #9ca3af; }
+	.page { background-color: $v4-page-bg-warm; padding-bottom: 40rpx; }
+	.head { margin: 8rpx 32rpx 0; padding: 32rpx 36rpx; border-radius: 24rpx; background-image: linear-gradient(to right, $v4-ink-dark, $v4-brown-mid); }
+	.head-label { font-size: 24rpx; line-height: 34rpx; color: $v4-text-placeholder; }
 	.head-line { flex-direction: row; align-items: flex-end; margin-top: 8rpx; }
-	.head-value { font-size: 64rpx; line-height: 76rpx; font-weight: 600; color: #cba066; }
-	.head-unit { margin-left: 12rpx; margin-bottom: 6rpx; font-size: 28rpx; color: #cba066; }
+	.head-value { font-size: 64rpx; line-height: 76rpx; font-weight: 600; color: $v4-gold-badge; }
+	.head-unit { margin-left: 12rpx; margin-bottom: 6rpx; font-size: 28rpx; color: $v4-gold-badge; }
 	.head-links { flex-direction: row; margin-top: 16rpx; }
-	.head-link { margin-right: 32rpx; font-size: 24rpx; line-height: 34rpx; color: #f1e2ca; }
+	.head-link { margin-right: 32rpx; font-size: 24rpx; line-height: 34rpx; color: $v4-gold-soft; }
 	.tabs { flex-direction: row; margin: 24rpx 32rpx 0; }
 	.tab { flex: 1; align-items: center; }
-	.tab-text { font-size: 28rpx; line-height: 40rpx; color: #666666; }
-	.tab-text-on { color: #111827; font-weight: 500; }
+	.tab-text { font-size: 28rpx; line-height: 40rpx; color: $v4-text-2; }
+	.tab-text-on { color: $v4-text-primary; font-weight: 500; }
 	.tab-line { margin-top: 10rpx; width: 36rpx; height: 5rpx; border-radius: 4rpx; }
-	.tab-line-on { background-color: #111827; }
-	.card { margin: 24rpx 32rpx 0; padding: 8rpx 28rpx; border-radius: 24rpx; background-color: #ffffff; }
+	.tab-line-on { background-color: $v4-text-primary; }
+	.card { margin: 24rpx 32rpx 0; padding: 8rpx 28rpx; border-radius: 24rpx; background-color: $v4-white; }
 	.row { flex-direction: row; align-items: center; padding: 24rpx 0; }
-	.row-separated { border-bottom: 2rpx solid #f3f4f6; }
+	.row-separated { border-bottom: 2rpx solid $v4-divider-light; }
 	.row-info { flex: 1; margin-right: 20rpx; }
-	.row-title { font-size: 28rpx; line-height: 40rpx; font-weight: 500; color: #111827; }
-	.row-time { margin-top: 4rpx; font-size: 24rpx; line-height: 34rpx; color: #999999; }
-	.row-amount { font-size: 32rpx; line-height: 44rpx; font-weight: 600; color: #111827; }
-	.row-in { color: #b38947; }
+	.row-title { font-size: 28rpx; line-height: 40rpx; font-weight: 500; color: $v4-text-primary; }
+	.row-time { margin-top: 4rpx; font-size: 24rpx; line-height: 34rpx; color: $v4-text-3; }
+	.row-amount { font-size: 32rpx; line-height: 44rpx; font-weight: 600; color: $v4-text-primary; }
+	.row-in { color: $v4-gold; }
 </style>

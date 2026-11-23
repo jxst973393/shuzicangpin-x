@@ -117,7 +117,17 @@ const mockChats: ChatMessage[] = [
 // 后端私信 → ChatMessage（myId 为当前用户 ID，用来判断是否我发出的）
 function toChat(item: any, myId: string): ChatMessage {
 	const o = asObj(item)
-	return { id: jStr(o, 'id'), fromMe: jStrAny(o, ['fromUserId', 'senderId']) == myId, content: jStr(o, 'content'), time: jStrAny(o, ['createTime', 'time']).substring(0, 16) } as ChatMessage
+	return {
+		id: jStr(o, 'id'),
+		fromMe: jStrAny(o, ['fromUserId', 'senderId']) == myId,
+		content: jStr(o, 'content'),
+		time: jStrAny(o, ['createTime', 'time']).substring(0, 16),
+		cardTitle: jStrAny(o, ['cardTitle', 'collectionName', 'goodsName']),
+		cardImage: jStrAny(o, ['cardImage', 'collectionImage', 'goodsImage']),
+		cardPrice: jStrAny(o, ['cardPrice', 'price']),
+		cardSerial: jStrAny(o, ['cardSerial', 'displaySerial']),
+		cardId: jStrAny(o, ['cardId', 'collectionId', 'goodsId'])
+	} as ChatMessage
 }
 
 // 私信记录（按时间从早到晚返回，方便页面直接展示）

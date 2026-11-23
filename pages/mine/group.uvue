@@ -64,7 +64,7 @@
 </script>
 
 <style lang="scss">
-	.page { flex: 1; background-color: $v2-bg; }
+	.page { background-color: $v2-bg; }
 	.state { padding: 160rpx 0; align-items: center; }
 	.state-text { font-size: $font-base; color: $v2-text-3; }
 	.card { margin: 30rpx 30rpx 0; padding: 40rpx 30rpx; align-items: center; border-radius: $v2-radius-lg; background-color: $v2-card; }

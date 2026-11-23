@@ -1,7 +1,7 @@
 <template>
 	<!-- 购物车结算确认：实物、数字和混合订单沿用现有数据及提交路径。 -->
 	<view class="page">
-		<page-nav :title="mixed ? '核对所选商品' : (digital.length > 0 ? '订单确认' : '实物订单确认')" :neutral="true" />
+		<page-nav :title="mixed ? '核对所选商品' : (digital.length :paper="true"> 0 ? '订单确认' : '实物订单确认')" :paper="true" />
 		<scroll-view class="scroll" direction="vertical">
 			<list-status v-if="cartState != 'done'" :status="cartState" empty-text="没有已选商品，请返回购物车选择" @retry="load" />
 			<view v-if="digital.length > 0" class="warn">
@@ -61,6 +61,7 @@
 				<view class="pay">
 					<view class="pay-icon"><image class="pay-wallet" src="/static/images/market/h04-wallet.svg" mode="aspectFit" /></view>
 					<view class="pay-info"><text class="pay-name">钱包余额</text><text v-if="balance != ''" class="pay-sub">可用 ¥{{ balance }}</text></view>
+					<view class="pay-check"><text class="pay-check-mark">✓</text></view>
 				</view>
 			</view>
 			<view v-if="physical.length > 0" class="agree" @click="agreed = !agreed">
@@ -73,19 +74,19 @@
 				<text class="agree-text">和</text>
 				<text class="agree-link" @click.stop="openTerms('buy')">《购买须知》</text>
 			</view>
+			<view class="scroll-pad" />
 		</scroll-view>
 
-		<view v-if="cartState == 'done'" :class="mixed ? 'bottom bottom-mixed' : 'bottom'">
+		<view v-if="cartState == 'done'" :class="mixed ? 'bottom bottom-mixed' : 'bottom'" :style="{ paddingBottom: bottomPad + 'px' }">
 			<view class="summary">
 				<view class="total-row">
-					<text class="total-label">{{ mixed ? '实物小计' : '商品小计' }}</text>
+					<text class="total-label">{{ mixed ? '实物小计' : '支付总额' }}</text>
 					<text :class="mixed || digital.length > 0 ? 'total total-dark' : 'total'">¥{{ mixed ? physicalTotal : totalText }}</text>
 				</view>
 				<text v-if="mixed" class="summary-all">所选商品合计 ¥{{ totalText }}</text>
-				<text v-if="physical.length > 0" class="summary-all">应付金额和支付方式以订单为准</text>
 			</view>
 			<view class="fill" />
-			<view v-if="physical.length > 0" class="btn" @click="submit"><text class="btn-text">{{ mixed ? '提交实物订单' : '提交订单' }}</text></view>
+			<view v-if="physical.length > 0" class="btn" @click="submit"><text class="btn-text">{{ mixed ? '提交实物订单' : '确认支付' }}</text></view>
 		</view>
 
 	</view>
@@ -97,10 +98,13 @@
 	import { handleShopOrderResult, pickCoupon } from '@/utils/shop.uts'
 	import { authState } from '@/utils/auth.uts'
 	import { errorMessage } from '@/utils/validate.uts'
+	import { SAFE_BOTTOM, rpx } from '@/utils/device.uts'
 
 	// 分组：digital 数字商品 / physical 实物商品
 	type CartGroup = { key: string, items: CartItem[] }
 
+	// 底部操作栏安全区留白（px）
+	const bottomPad = SAFE_BOTTOM + rpx(20)
 	const items = ref<CartItem[]>([])
 	const cartState = ref('loading')
 	const addrLabel = ref('')
@@ -206,57 +210,60 @@
 </script>
 
 <style lang="scss">
-	.page { flex: 1; background-color: $v4-home-bg; }
+	.page { flex: 1; background-color: $v4-page-bg-warm; }
 	.scroll { flex: 1; }
+	.scroll-pad { height: 40rpx; }
 	.fill { flex: 1; }
-	.warn { flex-direction: row; align-items: center; margin: 12rpx 32rpx 0; padding: 18rpx 24rpx; border-radius: 16rpx; background-color: $v3-wallet-bg; }
+	.warn { flex-direction: row; align-items: center; margin: 12rpx 32rpx 0; padding: 18rpx 24rpx; border-radius: 16rpx; background-color: $v4-gold-soft; }
 	.warn-icon { width: 28rpx; height: 28rpx; margin-right: 12rpx; flex-shrink: 0; }
-	.warn-text { flex: 1; font-size: 24rpx; line-height: 34rpx; color: $v3-wallet-text; }
-	.card { margin: 24rpx 32rpx 0; padding: 28rpx; border-radius: 24rpx; background-color: $v2-card; }
+	.warn-text { flex: 1; font-size: 24rpx; line-height: 34rpx; color: $v4-gold-deep; }
+	.card { margin: 24rpx 32rpx 0; padding: 28rpx; border-radius: 24rpx; background-color: $v4-white; box-shadow: $v4-card-shadow; }
 	.addr { flex-direction: row; align-items: center; }
 	.addr-icon { width: 36rpx; height: 36rpx; margin-right: 24rpx; flex-shrink: 0; }
 	.addr-info { flex: 1; margin-right: 12rpx; }
-	.addr-title { font-size: 28rpx; font-weight: 500; line-height: 40rpx; color: $v2-text; }
-	.addr-text { font-size: 24rpx; line-height: 34rpx; color: $v2-text-2; }
-	.addr-empty { color: $v2-text-3; }
+	.addr-title { font-size: 28rpx; font-weight: 500; line-height: 40rpx; color: $v4-text-primary; }
+	.addr-text { font-size: 24rpx; line-height: 34rpx; color: $v4-text-2; }
+	.addr-empty { color: $v4-text-3; }
 	.arrow { width: 28rpx; height: 28rpx; flex-shrink: 0; }
 	.grp-head { flex-direction: row; align-items: center; margin-bottom: 24rpx; }
-	.grp-tag { padding: 4rpx 12rpx; border-radius: 8rpx; background-color: $v3-wallet-bg; font-size: 20rpx; color: $v3-wallet-text; }
-	.grp-tag-digital { background-color: $v3-tile-bg; color: $v2-text-2; }
-	.grp-title { margin-left: 12rpx; font-size: 24rpx; color: $v2-text-2; }
+	.grp-tag { padding: 4rpx 12rpx; border-radius: 8rpx; background-color: $v4-gold-soft; font-size: 20rpx; color: $v4-gold-deep; }
+	.grp-tag-digital { background-color: $v4-tag-muted-bg; color: $v4-text-2; }
+	.grp-title { margin-left: 12rpx; font-size: 24rpx; color: $v4-text-2; }
 	.goods { flex-direction: row; align-items: center; margin-bottom: 20rpx; }
-	.goods-img { width: 128rpx; height: 128rpx; border-radius: 16rpx; background-color: $v2-line; }
+	.goods-img { width: 128rpx; height: 128rpx; border-radius: 16rpx; background-color: $v4-img-bg; }
 	.goods-info { flex: 1; margin-left: 24rpx; }
-	.goods-name { font-size: 28rpx; line-height: 40rpx; font-weight: 500; color: $v2-text; }
-	.goods-sub { margin-top: 6rpx; font-size: 24rpx; line-height: 34rpx; color: $v2-text-3; }
-	.sub-line { flex-direction: row; align-items: center; min-height: 56rpx; padding-top: 20rpx; border-top: 1rpx solid #f3f4f6; }
-	.sub-total { font-size: 32rpx; font-weight: 600; color: $v2-text; }
-	.checkout-details { border-top: 1rpx solid #f3f4f6; padding-top: 8rpx; }
+	.goods-name { font-size: 28rpx; line-height: 40rpx; font-weight: 500; color: $v4-text-primary; }
+	.goods-sub { margin-top: 6rpx; font-size: 24rpx; line-height: 34rpx; color: $v4-text-3; }
+	.sub-line { flex-direction: row; align-items: center; min-height: 56rpx; padding-top: 20rpx; border-top: 1rpx solid $v4-divider-light; }
+	.sub-total { font-size: 32rpx; font-weight: 600; color: $v4-text-primary; }
+	.checkout-details { border-top: 1rpx solid $v4-divider-light; padding-top: 8rpx; }
 	.row { flex-direction: row; align-items: center; justify-content: space-between; min-height: 56rpx; }
-	.label { font-size: 24rpx; color: $v2-text-2; }
-	.value { font-size: 26rpx; color: $v2-text; }
-	.value-gray { font-size: 24rpx; color: $v2-text-3; }
+	.label { font-size: 24rpx; color: $v4-text-2; }
+	.value { font-size: 26rpx; color: $v4-text-primary; }
+	.value-gray { font-size: 24rpx; color: $v4-text-3; }
 	.coupon-value { flex-direction: row; align-items: center; }
-	.pay { flex-direction: row; align-items: center; padding: 20rpx 24rpx; border: 2rpx solid $v3-black; border-radius: 16rpx; }
-	.pay-icon { width: 64rpx; height: 64rpx; border-radius: 16rpx; background-color: $v3-wallet-bg; align-items: center; justify-content: center; }
+	.pay { flex-direction: row; align-items: center; padding: 20rpx 24rpx; border: 2rpx solid $v4-text-primary; border-radius: 16rpx; }
+	.pay-icon { width: 64rpx; height: 64rpx; border-radius: 16rpx; background-color: $v4-gold-soft; align-items: center; justify-content: center; }
 	.pay-wallet { width: 36rpx; height: 36rpx; }
 	.pay-info { flex: 1; margin-left: 24rpx; }
-	.pay-name { font-size: 28rpx; font-weight: 500; line-height: 40rpx; color: $v2-text; }
-	.pay-sub { margin-top: 4rpx; font-size: 24rpx; color: $v2-text-3; }
+	.pay-name { font-size: 28rpx; font-weight: 500; line-height: 40rpx; color: $v4-text-primary; }
+	.pay-sub { margin-top: 4rpx; font-size: 24rpx; color: $v4-text-3; }
+	.pay-check { width: 40rpx; height: 40rpx; border-radius: 20rpx; background-color: $v4-text-primary; align-items: center; justify-content: center; flex-shrink: 0; }
+	.pay-check-mark { font-size: 22rpx; color: $v4-white; font-weight: 700; }
 	.agree { margin: 24rpx 32rpx; flex-direction: row; align-items: center; flex-wrap: wrap; }
 	.check-slot { width: 32rpx; height: 32rpx; align-items: center; justify-content: center; margin-right: 12rpx; }
 	.check-icon { width: 32rpx; height: 32rpx; }
-	.check-off { width: 22rpx; height: 22rpx; border-radius: 4rpx; border: 2rpx solid $v2-text-3; }
-	.agree-text { font-size: 24rpx; color: $v2-text-2; }
-	.agree-link { font-size: 24rpx; color: $v2-gold; }
-	.bottom { min-height: 152rpx; flex-direction: row; align-items: center; padding: 20rpx 32rpx 60rpx; background-color: $v2-card; border-top: 1rpx solid #f3f4f6; }
+	.check-off { width: 22rpx; height: 22rpx; border-radius: 4rpx; border: 2rpx solid $v4-text-3; }
+	.agree-text { font-size: 24rpx; color: $v4-text-2; }
+	.agree-link { font-size: 24rpx; color: $v4-gold-deep; }
+	.bottom { flex-direction: row; align-items: center; padding: 20rpx 32rpx 0; background-color: $v4-white; border-top: 1rpx solid $v4-divider-light; }
 	.bottom-mixed { padding-top: 16rpx; }
 	.summary { flex-shrink: 1; margin-right: 12rpx; }
 	.total-row { flex-direction: row; align-items: center; }
-	.summary-all { margin-top: 4rpx; font-size: 22rpx; color: $v2-text-3; }
-	.total-label { font-size: 24rpx; color: $v2-text-2; }
-	.total { margin-left: 8rpx; font-size: 36rpx; font-weight: 600; color: #e04545; }
-	.total-dark { color: $v2-text; }
-	.btn { height: 88rpx; padding: 0 48rpx; border-radius: $radius-pill; background-color: $v3-black; align-items: center; justify-content: center; }
-	.btn-text { font-size: 32rpx; font-weight: 500; color: $color-white; white-space: nowrap; }
+	.summary-all { margin-top: 4rpx; font-size: 22rpx; color: $v4-text-3; }
+	.total-label { font-size: 24rpx; color: $v4-text-2; }
+	.total { margin-left: 8rpx; font-size: 36rpx; font-weight: 600; color: $v4-danger; }
+	.total-dark { color: $v4-text-primary; }
+	.btn { height: 88rpx; padding: 0 48rpx; border-radius: $radius-pill; background-color: $v4-text-primary; align-items: center; justify-content: center; }
+	.btn-text { font-size: 32rpx; font-weight: 500; color: $v4-white; white-space: nowrap; }
 </style>

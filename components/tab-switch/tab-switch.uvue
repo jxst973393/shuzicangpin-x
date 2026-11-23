@@ -33,14 +33,14 @@
 </script>
 
 <style lang="scss">
-	.tabs { flex-direction: row; align-items: flex-end; height: 88rpx; }
+	.tabs { flex-direction: row; align-items: flex-end; height: 68rpx; }
 	.tabs-center { justify-content: center; }
-	.tab { margin-right: 64rpx; height: 88rpx; justify-content: center; align-items: center; }
+	.tab { margin-right: 48rpx; height: 68rpx; justify-content: center; align-items: center; }
 	.tab-center { flex: 1; margin-right: 0; }
-	.text { white-space: nowrap; font-size: 28rpx; color: $v2-text-3; }
-	.text-active { font-size: 30rpx; color: $v2-text; font-weight: 700; }
-	.text-center { font-size: 30rpx; color: $v2-text-3; }
-	.text-center-active { font-size: 30rpx; color: $v2-text; font-weight: 700; }
-	.line { position: absolute; left: 50%; bottom: 6rpx; width: 40rpx; height: 6rpx; margin-left: -20rpx; background-color: $v2-text; border-radius: 2rpx; }
-	.line-gold { width: 32rpx; margin-left: -16rpx; background-color: $v2-gold; }
+	.text { white-space: nowrap; font-size: 28rpx; color: $v4-text-3; }
+	.text-active { font-size: 30rpx; color: $v4-text-primary; font-weight: 700; }
+	.text-center { font-size: 30rpx; color: $v4-text-3; }
+	.text-center-active { font-size: 30rpx; color: $v4-text-primary; font-weight: 700; }
+	.line { position: absolute; left: 50%; bottom: 0; width: 48rpx; height: 6rpx; margin-left: -24rpx; background-color: $v4-text-primary; border-radius: 3rpx; }
+	.line-gold { width: 36rpx; margin-left: -18rpx; background-color: $v4-gold; }
 </style>

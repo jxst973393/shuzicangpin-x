@@ -3,27 +3,55 @@
 	     接口见 api/message.uts（后端暂无，MOCK_MESSAGE 时内存模拟；接口不存在时提示「私信暂未开放」）
 	     参数 userId、name、avatar（可选）；入口：他人主页「私信」 -->
 	<view class="page">
-		<page-nav :title="name != '' ? name : '私信'" :neutral="true" />
-		<scroll-view class="list" direction="vertical" :scroll-into-view="bottomId" :style="{ bottom: (bottomPad + rpx(98)) + 'px', top: (navHeight + rpx(12)) + 'px' }">
+		<page-nav :title="name != '' ? name : '私信'" :paper="true" />
+		<scroll-view class="list" direction="vertical" :scroll-into-view="bottomId" :style="{ bottom: (bottomPad + rpx(98)) + 'px', top: navHeight + 'px' }">
 			<text v-if="status == 'loading'" class="state">加载中…</text>
 			<text v-else-if="status == 'unavailable'" class="state">私信暂未开放</text>
 			<text v-else-if="status == 'error'" class="state" @click="load">加载失败，点击重试</text>
 			<text v-else-if="list.length == 0" class="state">还没有聊天记录，打个招呼吧</text>
 			<text v-if="list.length > 0 && list[0].time != ''" class="day">{{ list[0].time }}</text>
 			<view v-for="m in list" :key="m.id" :class="m.fromMe ? 'row row-me' : 'row'">
-				<image v-if="!m.fromMe" class="avatar avatar-them" :src="otherAvatar" mode="aspectFill" />
-				<view :class="m.fromMe ? 'bubble bubble-me' : 'bubble'">
+				<view v-if="!m.fromMe" class="avatar-wrap avatar-them">
+					<image class="avatar" :src="otherAvatar" mode="aspectFill" />
+					<image class="avatar-v" src="/static/images/community/c03-verified.svg" mode="aspectFit" />
+				</view>
+				<view v-if="(m.cardTitle ?? '') != ''" class="card-bubble" @click="openCard(m)">
+					<image v-if="(m.cardImage ?? '') != ''" class="card-cover" :src="m.cardImage ?? ''" mode="aspectFill" />
+					<view class="card-info">
+						<text class="card-title">{{ m.cardTitle }}</text>
+						<view v-if="(m.cardSerial ?? '') != ''" class="card-serial">
+							<image class="card-chain" src="/static/images/market/h04-chain.svg" mode="aspectFit" />
+							<text class="card-serial-text">{{ m.cardSerial }}</text>
+						</view>
+						<text v-if="(m.cardPrice ?? '') != ''" class="card-price">¥{{ m.cardPrice }}</text>
+					</view>
+				</view>
+				<view v-else :class="m.fromMe ? 'bubble bubble-me' : 'bubble'">
 					<text :class="m.fromMe ? 'bubble-text bubble-text-me' : 'bubble-text'">{{ m.content }}</text>
 				</view>
-				<image v-if="m.fromMe" class="avatar avatar-me" :src="myAvatar" mode="aspectFill" />
+				<view v-if="m.fromMe" class="avatar-wrap avatar-me">
+					<image class="avatar" :src="myAvatar" mode="aspectFill" />
+					<image class="avatar-v" src="/static/images/community/c03-verified.svg" mode="aspectFit" />
+				</view>
 			</view>
 			<view id="chat-bottom" class="anchor" />
 		</scroll-view>
 
 		<view v-if="status != 'unavailable'" class="bar" :style="{ paddingBottom: bottomPad + 'px' }">
 			<view class="bar-row">
+				<view class="plus-btn" @click="showMore = !showMore"><text class="plus-text">+</text></view>
 				<input v-model="text" class="input" placeholder="说点什么…" placeholder-class="placeholder" confirm-type="send" maxlength="500" @confirm="send" />
 				<view :class="text.trim() != '' && !sending ? 'send' : 'send send-off'" @click="send"><text class="send-text">发送</text></view>
+			</view>
+			<view v-if="showMore" class="more-panel">
+				<view class="more-item" @click="onMoreAction('分享藏品')">
+					<view class="more-icon"><text class="more-glyph">藏</text></view>
+					<text class="more-label">分享藏品</text>
+				</view>
+				<view class="more-item" @click="onMoreAction('发送图片')">
+					<view class="more-icon"><text class="more-glyph">图</text></view>
+					<text class="more-label">发送图片</text>
+				</view>
 			</view>
 		</view>
 	</view>
@@ -36,7 +64,7 @@
 	import { errorMessage } from '@/utils/validate.uts'
 	import { statusBarTop, SAFE_BOTTOM, rpx } from '@/utils/device.uts'
 
-	const navHeight = statusBarTop() + rpx(88)
+	const navHeight = statusBarTop() + rpx(100)
 	const bottomPad = SAFE_BOTTOM + rpx(16)
 	let userId = ''
 	const name = ref('')
@@ -45,6 +73,17 @@
 	const status = ref('loading')
 	const text = ref('')
 	const sending = ref(false)
+	const showMore = ref(false)
+	// 点击卡片消息：有藏品 ID 时进入藏品详情
+	const openCard = (m: ChatMessage) => {
+		const id = m.cardId ?? ''
+		if (id != '') uni.navigateTo({ url: `/pages/collection/detail?id=${id}` })
+	}
+	// 点击底部扩展功能（接口支持富媒体私信后可直接接入）
+	const onMoreAction = (label: string) => {
+		showMore.value = false
+		uni.showToast({ title: `${label}功能即将开放`, icon: 'none' })
+	}
 	// 滚动到底部的锚点 ID（数据变化后重新设置触发滚动）
 	const bottomId = ref('')
 	// 头像：对方取参数（没有用默认头像），自己取登录信息
@@ -101,25 +140,42 @@
 </script>
 
 <style lang="scss">
-	.page { flex: 1; background-color: $v4-home-bg; }
+	.page { flex: 1; background-color: $v4-page-bg-warm; }
 	.list { position: fixed; left: 0; right: 0; padding: 0 32rpx; }
-	.state { padding: 80rpx 0; text-align: center; font-size: 26rpx; color: $v2-text-3; }
-	.day { margin-top: 24rpx; text-align: center; font-size: 20rpx; line-height: 28rpx; color: #98A2B3; }
+	.state { padding: 80rpx 0; text-align: center; font-size: 26rpx; color: $v4-text-3; }
+	.day { margin-top: 24rpx; text-align: center; font-size: 20rpx; line-height: 28rpx; color: $v4-text-muted; }
 	.row { margin-top: 32rpx; flex-direction: row; align-items: flex-start; }
 	.row-me { justify-content: flex-end; }
-	.avatar { width: 72rpx; height: 72rpx; border-radius: 36rpx; background-color: $v2-line; }
+	.avatar-wrap { width: 72rpx; height: 72rpx; }
+	.avatar { width: 72rpx; height: 72rpx; border-radius: 36rpx; background-color: $v4-img-bg; }
+	.avatar-v { position: absolute; right: -4rpx; bottom: -4rpx; width: 28rpx; height: 28rpx; }
 	.avatar-them { margin-right: 16rpx; }
 	.avatar-me { margin-left: 16rpx; }
-	.bubble { max-width: 508rpx; padding: 18rpx 24rpx; border-radius: 28rpx; border-top-left-radius: 8rpx; background-color: $v2-card; }
-	.bubble-me { border-top-left-radius: 28rpx; border-top-right-radius: 8rpx; background-color: $v3-black; }
-	.bubble-text { font-size: 28rpx; line-height: 40rpx; color: $v3-navy; }
-	.bubble-text-me { color: $color-white; }
+	.bubble { max-width: 508rpx; padding: 18rpx 24rpx; border-radius: 28rpx; border-top-left-radius: 8rpx; background-color: $v4-white; }
+	.bubble-me { border-top-left-radius: 28rpx; border-top-right-radius: 8rpx; background-color: $v4-text-primary; }
+	.bubble-text { font-size: 28rpx; line-height: 40rpx; color: $v4-text-primary; }
+	.bubble-text-me { color: $v4-white; }
+	.card-bubble { width: 460rpx; padding: 20rpx; border-radius: 24rpx; background-color: $v4-white; box-shadow: $v4-card-shadow; flex-direction: row; align-items: center; }
+	.card-cover { width: 108rpx; height: 108rpx; border-radius: 14rpx; background-color: $v4-img-bg; margin-right: 18rpx; flex-shrink: 0; }
+	.card-info { flex: 1; }
+	.card-title { font-size: 26rpx; font-weight: 500; color: $v4-text-primary; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.card-serial { align-self: flex-start; flex-direction: row; align-items: center; height: 32rpx; margin-top: 8rpx; padding: 0 8rpx; border-radius: $radius-pill; border: 1.5rpx solid $v4-chain-border; background-image: linear-gradient(to right, $v4-chain-start, $v4-chain-end); }
+	.card-chain { width: 18rpx; height: 18rpx; margin-right: 4rpx; }
+	.card-serial-text { font-size: 18rpx; color: $v4-gold-deep; }
+	.card-price { margin-top: 8rpx; font-size: 26rpx; font-weight: 600; color: $v4-cinnabar; }
 	.anchor { height: 48rpx; }
-	.bar { position: fixed; left: 0; right: 0; bottom: 0; padding: 16rpx 32rpx 0; background-color: $v2-card; border-top: 2rpx solid #F3F4F6; }
+	.bar { position: fixed; left: 0; right: 0; bottom: 0; padding: 16rpx 24rpx 0; background-color: $v4-white; border-top: 2rpx solid $v4-divider-light; }
 	.bar-row { flex-direction: row; align-items: center; }
-	.input { flex: 1; height: 80rpx; padding: 0 28rpx; border-radius: $radius-pill; background-color: #F5F6F7; font-size: 28rpx; color: $v3-navy; }
-	.placeholder { color: #98A2B3; }
-	.send { margin-left: 20rpx; height: 56rpx; padding: 0 24rpx; border-radius: $radius-pill; background-color: $v3-black; justify-content: center; }
+	.plus-btn { width: 64rpx; height: 64rpx; margin-right: 16rpx; border-radius: 32rpx; border: 2rpx solid $v4-border-strong; background-color: $v4-white; align-items: center; justify-content: center; flex-shrink: 0; }
+	.plus-text { font-size: 38rpx; line-height: 40rpx; color: $v4-text-primary; }
+	.more-panel { flex-direction: row; padding: 24rpx 16rpx 12rpx; }
+	.more-item { align-items: center; margin-right: 48rpx; }
+	.more-icon { width: 96rpx; height: 96rpx; border-radius: 24rpx; background-color: $v4-chip-bg; align-items: center; justify-content: center; }
+	.more-glyph { font-size: 32rpx; font-weight: 500; color: $v4-text-primary; }
+	.more-label { margin-top: 10rpx; font-size: 22rpx; color: $v4-text-2; }
+	.input { flex: 1; height: 80rpx; padding: 0 28rpx; border-radius: $radius-pill; background-color: $v4-chip-bg; font-size: 28rpx; color: $v4-text-primary; }
+	.placeholder { color: $v4-text-muted; }
+	.send { margin-left: 20rpx; height: 56rpx; padding: 0 24rpx; border-radius: $radius-pill; background-color: $v4-text-primary; justify-content: center; }
 	.send-off { opacity: 0.4; }
-	.send-text { font-size: 24rpx; color: $color-white; }
+	.send-text { font-size: 24rpx; color: $v4-white; }
 </style>

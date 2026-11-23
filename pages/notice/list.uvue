@@ -78,7 +78,7 @@
 
 <style lang="scss">
 	/* 尺寸按 Figma H01 标注换算（1px = 2rpx）：内容区上 8px、左右 16px，卡片间距 12px；卡片内边距 16px、圆角 12px */
-	.page { flex: 1; background-color: $v4-page-bg-warm; padding-bottom: 48rpx; }
+	.page { background-color: $v4-page-bg-warm; padding-bottom: 48rpx; }
 	.list { padding: 16rpx 32rpx 0; }
 	.card { margin-bottom: 24rpx; padding: 32rpx; border-radius: 24rpx; background-color: $v4-white; box-shadow: $v4-card-shadow; }
 	.main { flex-direction: row; align-items: flex-start; }

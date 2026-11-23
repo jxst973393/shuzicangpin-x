@@ -2,27 +2,27 @@
 	<!-- 优惠券（design/figma/v4 我的-06 / 10 / 11，前版 design/优惠券.png）：分段 Tab，未使用 / 已使用 / 已过期 / 领券中心（领取）；券面 = 商品图 + 类型标签 + 名称 + 有效期，右侧黑色面额块「去使用」
 	     数据来自 api/shop.uts（MOCK_SHOP 切换假数据 / 真实接口）。入口：侧边栏 / 我的「卡券」 -->
 	<view class="page">
-		<page-nav title="优惠券" :neutral="true" />
+		<page-nav title="优惠券" :paper="true" />
 		<view class="seg">
 			<view v-for="t in tabs" :key="t.value" :class="tab == t.value ? 'seg-item seg-on' : 'seg-item'" @click="switchTab(t.value)">
 				<text :class="tab == t.value ? 'seg-text seg-text-on' : 'seg-text'">{{ t.label }}</text>
 			</view>
 		</view>
 		<view v-for="c in coupons" :key="c.id" class="coupon">
-			<view :class="tab == 'unused' || tab == 'center' ? 'left' : 'left left-off'">
+			<view :class="tab == 'unused' ? 'left' : 'left left-off'">
 				<image v-if="c.image != ''" class="img" :src="c.image" mode="aspectFill" />
 				<view class="info">
 					<view class="name-line">
 						<text v-if="c.kind == 'digital' || c.kind == 'physical'" :class="c.kind == 'physical' ? 'tag tag-gold' : 'tag'">{{ c.kind == 'digital' ? '数字券' : '实体券' }}</text>
 						<text class="name">{{ c.name }}</text>
 					</view>
-					<text v-if="c.expireTime != ''" class="expire">有效期至{{ c.expireTime }}</text>
+					<text v-if="c.expireTime != ''" class="expire">有效期至 {{ c.expireTime }}</text>
 				</view>
 			</view>
-			<view :class="tab == 'unused' || tab == 'center' ? 'right' : 'right right-off'" @click="use(c)">
+			<view :class="tab == 'unused' ? 'right' : 'right right-off'" @click="use(c)">
 				<view class="amount-line"><text v-if="c.amount != ''" class="yen">¥</text><text class="amount">{{ c.amount != '' ? moneyText(c.amount) : '—' }}</text></view>
 				<text class="threshold">{{ thresholdText(c.threshold) }}</text>
-				<view :class="tab == 'unused' || (tab == 'center' && !c.received) ? 'use' : 'use use-off'"><text :class="tab == 'unused' || (tab == 'center' && !c.received) ? 'use-text' : 'use-text use-text-off'">{{ useText(c) }}</text></view>
+				<view :class="tab == 'unused' ? 'use' : 'use use-off'"><text :class="tab == 'unused' ? 'use-text' : 'use-text use-text-off'">{{ useText(c) }}</text></view>
 			</view>
 			<image class="notch notch-top" src="/static/images/coupon/u03-notch.svg" mode="aspectFit" />
 			<image class="notch notch-bottom" src="/static/images/coupon/u03-notch.svg" mode="aspectFit" />
@@ -36,23 +36,42 @@
 
 <script setup lang="uts">
 	import { Coupon, TabOption } from '@/types/index.uts'
-	import { getCoupons, getCouponCenter, receiveCoupon } from '@/api/shop.uts'
-	import { errorMessage } from '@/utils/validate.uts'
+	import { getCoupons } from '@/api/shop.uts'
 
-	const tabs: TabOption[] = [{ label: '可使用', value: 'unused' }, { label: '已使用', value: 'used' }, { label: '已过期', value: 'expired' }, { label: '领券中心', value: 'center' }]
+	const unusedCount = ref(0)
+	const usedCount = ref(0)
+	const expiredCount = ref(0)
+	// 分段 Tab（带三态数量）
+	const tabs = computed((): TabOption[] => [
+		{ label: `可使用 ${unusedCount.value}`, value: 'unused' },
+		{ label: `已使用 ${usedCount.value}`, value: 'used' },
+		{ label: `已过期 ${expiredCount.value}`, value: 'expired' }
+	])
 	const tab = ref('unused')
 	const coupons = ref<Coupon[]>([])
 	const status = ref('loading')
 	const emptyText = computed((): string => {
 		if (tab.value == 'used') return '暂无已使用优惠券'
 		if (tab.value == 'expired') return '暂无已过期优惠券'
-		if (tab.value == 'center') return '暂无可领取优惠券'
 		return '暂无可使用优惠券'
 	})
 	let requestId = 0
 
 	const moneyText = (v: string): string => v.endsWith('.00') ? v.substring(0, v.length - 3) : v
-	const thresholdText = (v: string): string => v == '' || moneyText(v) == '0' ? '无门槛' : `满${moneyText(v)}元使用`
+	const thresholdText = (v: string): string => v == '' || moneyText(v) == '0' ? '无门槛' : `满${moneyText(v)}元可用`
+
+	// 更新对应状态的卡券数量
+	function setCount(k: string, n: number) {
+		if (k == 'unused') unusedCount.value = n
+		else if (k == 'used') usedCount.value = n
+		else if (k == 'expired') expiredCount.value = n
+	}
+
+	// 预加载其余 Tab 数量（失败忽略）
+	async function loadOtherCounts(): Promise<void> {
+		try { usedCount.value = (await getCoupons('used')).length } catch (e) {}
+		try { expiredCount.value = (await getCoupons('expired')).length } catch (e) {}
+	}
 
 	// 切换 Tab 后重新加载
 	const switchTab = (v: string) => {
@@ -68,9 +87,10 @@
 		status.value = 'loading'
 		coupons.value = []
 		try {
-			const list = selected == 'center' ? await getCouponCenter() : await getCoupons(selected)
+			const list = await getCoupons(selected)
 			if (id != requestId) return
 			coupons.value = list
+			setCount(selected, list.length)
 			status.value = 'done'
 		} catch (e) {
 			if (id == requestId) status.value = 'error'
@@ -78,38 +98,24 @@
 	}
 
 	// 右侧按钮文字
-	const useText = (c: Coupon): string => {
-		if (tab.value == 'center') return c.received ? '已领取' : '立即领取'
-		return tab.value == 'unused' ? '去使用' : (tab.value == 'used' ? '已使用' : '已过期')
-	}
+	const useText = (_: Coupon): string => tab.value == 'unused' ? '去使用' : (tab.value == 'used' ? '已使用' : '已过期')
 
-	// 领券中心：领取（成功后标记已领取）
-	function receive(c: Coupon) {
-		if (c.received) return
-		receiveCoupon(c.couponId).then(() => {
-			uni.showToast({ title: '领取成功', icon: 'none' })
-			// 是否还能继续领（每人限领次数）以后端为准：重新拉领券中心
-			load()
-		}).catch((e) => {
-			const msg = errorMessage(e)
-			uni.showToast({ title: msg != '' ? msg : '领取失败', icon: 'none' })
-		})
-	}
-
-	// 去使用：数字券去商城，实体券去商城实体藏品（暂统一回商城）；领券中心为领取
-	const use = (c: Coupon) => {
-		if (tab.value == 'center') { receive(c); return }
+	// 去使用：数字券去商城，实体券去商城实体藏品（暂统一回商城）
+	const use = (_: Coupon) => {
 		if (tab.value != 'unused') return
 		uni.switchTab({ url: '/pages/mall/index' })
 	}
 
-	onLoad((_) => { load() })
+	onLoad((_) => {
+		load()
+		loadOtherCounts()
+	})
 </script>
 
 <style lang="scss">
-	.page { flex: 1; background-color: $v4-home-bg; padding-bottom: 40rpx; }
+	.page { background-color: $v4-page-bg-warm; padding-bottom: 40rpx; }
 	.coupon-empty { padding: 108rpx 32rpx; text-align: center; font-size: 24rpx; color: $v2-text-2; }
-	.seg { flex-direction: row; margin: 8rpx 32rpx 0; padding: 6rpx; border-radius: $radius-pill; background-color: #F2F2F2; }
+	.seg { flex-direction: row; margin: 8rpx 32rpx 0; padding: 6rpx; border-radius: $radius-pill; background-color: $v4-surface-muted; }
 	.seg-item { flex: 1; height: 60rpx; border-radius: $radius-pill; align-items: center; justify-content: center; }
 	.seg-on { background-color: $v2-card; }
 	.seg-text { font-size: 24rpx; color: $v2-text-2; }
@@ -120,22 +126,22 @@
 	.img { width: 128rpx; height: 128rpx; margin-right: 24rpx; border-radius: 16rpx; background-color: $v4-home-bg; }
 	.info { flex: 1; }
 	.name-line { flex-direction: row; align-items: center; }
-	.tag { margin-right: 12rpx; padding: 0 12rpx; height: 40rpx; line-height: 40rpx; border-radius: 8rpx; background-color: #F2F2F2; font-size: 20rpx; color: $v2-text-2; }
+	.tag { margin-right: 12rpx; padding: 0 12rpx; height: 40rpx; line-height: 40rpx; border-radius: 8rpx; background-color: $v4-surface-muted; font-size: 20rpx; color: $v2-text-2; }
 	.tag-gold { background-color: $v3-wallet-bg; color: $v4-serial-text; }
 	.name { flex: 1; font-size: 28rpx; font-weight: 500; color: $v3-navy; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 	.expire { margin-top: 12rpx; font-size: 24rpx; color: $v2-text-3; }
-	.right { width: 208rpx; background-color: #151719; align-items: center; justify-content: center; }
-	.right-off { background-color: #808283; }
+	.right { width: 208rpx; background-color: $v4-ink-dark; align-items: center; justify-content: center; }
+	.right-off { background-color: $v4-text-sub; }
 	.amount-line { flex-direction: row; align-items: flex-end; }
-	.yen { font-size: 24rpx; color: #F1E2CA; margin: 0 4rpx 6rpx 0; }
-	.amount { font-size: 48rpx; color: #F1E2CA; font-weight: 600; }
-	.threshold { margin-top: 2rpx; font-size: 20rpx; color: #BAC0C9; }
+	.yen { font-size: 24rpx; color: $v4-gold-soft; margin: 0 4rpx 6rpx 0; }
+	.amount { font-size: 48rpx; color: $v4-gold-soft; font-weight: 600; }
+	.threshold { margin-top: 2rpx; font-size: 20rpx; color: $v4-text-muted; }
 	.use { margin-top: 8rpx; height: 56rpx; padding: 0 24rpx; border-radius: $radius-pill; background-color: $v3-wallet-bg; justify-content: center; }
-	.use-off { height: 36rpx; padding: 0 16rpx; border: 2rpx solid #BAC0C9; background-color: transparent; }
+	.use-off { height: 36rpx; padding: 0 16rpx; border: 2rpx solid $v4-text-muted; background-color: transparent; }
 	.use-text { font-size: 24rpx; color: $v4-serial-text; }
-	.use-text-off { font-size: 20rpx; color: #E5E7EB; }
+	.use-text-off { font-size: 20rpx; color: $v4-border-strong; }
 	.notch { position: absolute; right: 196rpx; width: 24rpx; height: 24rpx; }
 	.notch-top { top: -12rpx; }
 	.notch-bottom { bottom: -12rpx; }
-	.note { margin: 24rpx 32rpx 0; padding: 20rpx 24rpx; border-radius: 16rpx; background-color: #F2F2F2; font-size: 24rpx; line-height: 34rpx; color: $v2-text-2; }
+	.note { margin: 24rpx 32rpx 0; padding: 20rpx 24rpx; border-radius: 16rpx; background-color: $v4-surface-muted; font-size: 24rpx; line-height: 34rpx; color: $v2-text-2; }
 </style>

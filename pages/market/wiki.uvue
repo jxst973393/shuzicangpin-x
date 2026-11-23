@@ -1,7 +1,7 @@
 <template>
 	<!-- H12 / H13：百科与筛选。沿用集市分类及藏品数据，创作者随接口返回展示。 -->
 	<view class="page">
-		<page-nav title="藏品百科" :neutral="true">
+		<page-nav title="藏品百科" :paper="true">
 			<template v-slot:right>
 				<image class="nav-img" src="/static/images/market/h12-filter.svg" mode="aspectFit" @click="showFilter = true" />
 				<image class="nav-img" src="/static/images/market/h12-search.svg" mode="aspectFit" @click="searching = !searching" />
@@ -60,7 +60,7 @@
 				</scroll-view>
 				<view class="drawer-btns" :style="{ paddingBottom: bottomPad + 'px' }">
 					<view class="dbtn dbtn-gray" @click="resetFilter"><text class="dbtn-text dbtn-text-dark">重置</text></view>
-					<view class="dbtn" @click="applyFilter"><text class="dbtn-text">确认</text></view>
+					<view class="dbtn" @click="applyFilter"><text class="dbtn-text">确认（{{ draftCount }}）</text></view>
 				</view>
 			</view>
 		</view>
@@ -95,8 +95,8 @@
 	const draftMarket = ref('')
 	const draftCat = ref('')
 
-	// 顶部快捷胶囊按实际地板价字段筛选。
-	const quickChips: TabOption[] = [{ label: '全部', value: '' }, { label: '热门', value: 'hot' }, ...marketOptions]
+	// 顶部快捷胶囊按实际地板价字段筛选（UTS 不支持数组展开，用 concat 拼接）
+	const quickChips: TabOption[] = ([{ label: '全部', value: '' } as TabOption, { label: '热门', value: 'hot' } as TabOption] as TabOption[]).concat(marketOptions)
 	const quick = ref('')
 	// 筛选抽屉：选择创作者（藏品返回创作者时才有选项）
 	const creator = ref('')
@@ -123,6 +123,17 @@
 		if (creator.value != '' && g.goods.creatorName != creator.value) return false
 		return true
 	}).sort((a: WikiGoods, b: WikiGoods): number => quick.value == 'hot' ? volOf(b) - volOf(a) : 0))
+	// 抽屉草稿条件实时命中数量
+	const draftCount = computed((): number => all.value.filter((g: WikiGoods): boolean => {
+		if (draftMarket.value == 'on' && g.goods.price == '') return false
+		if (draftMarket.value == 'off' && g.goods.price != '') return false
+		if (draftCat.value != '' && g.catId != draftCat.value) return false
+		if (keyword.value != '' && !g.goods.name.includes(keyword.value)) return false
+		if (quick.value == 'on' && g.goods.price == '') return false
+		if (quick.value == 'off' && g.goods.price != '') return false
+		if (draftCreator.value != '' && g.goods.creatorName != draftCreator.value) return false
+		return true
+	}).length)
 	// 分到左右两列（交替放，高图 / 矮图错开形成瀑布流）
 	const columns = computed((): WikiColumn[] => {
 		const left: WikiGoods[] = []
@@ -184,46 +195,46 @@
 </script>
 
 <style lang="scss">
-	.page { flex: 1; background-color: $v4-home-bg; padding-bottom: 48rpx; }
+	.page { flex: 1; background-color: $v4-page-bg-warm; padding-bottom: 48rpx; }
 	.nav-img { width: 48rpx; height: 48rpx; margin-left: 24rpx; }
 	.search { padding: 8rpx 32rpx; }
-	.search-input { height: 72rpx; padding: 0 24rpx; border-radius: $radius-pill; background-color: $v2-card; font-size: $font-sm; }
-	.placeholder { color: $color-placeholder; }
+	.search-input { height: 72rpx; padding: 0 24rpx; border-radius: $radius-pill; background-color: $v4-white; font-size: $font-sm; color: $v4-text-primary; }
+	.placeholder { color: $v4-text-placeholder; }
 	.cols { flex-direction: row; justify-content: space-between; padding: 24rpx 32rpx 0; }
 	.col { width: 332rpx; }
-	.card { margin-bottom: 22rpx; background-color: $v2-card; border-radius: 24rpx; overflow: hidden; }
-	.img { width: 332rpx; }
+	.card { margin-bottom: 22rpx; background-color: $v4-white; border-radius: 24rpx; box-shadow: $v4-card-shadow; overflow: hidden; }
+	.img { width: 332rpx; background-color: $v4-img-bg; }
 	.img-left-tall { height: 400rpx; }
 	.img-left-short { height: 320rpx; }
 	.img-right-short { height: 340rpx; }
 	.img-right-tall { height: 420rpx; }
 	.body { padding: 20rpx 20rpx 24rpx; }
-	.name { font-size: 28rpx; line-height: 40rpx; font-weight: 500; color: $v3-navy; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.name { font-size: 28rpx; line-height: 40rpx; font-weight: 500; color: $v4-text-primary; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 	.limit { margin-top: 12rpx; flex-direction: row; }
 	.creator { flex-direction: row; align-items: center; margin-top: 12rpx; }
-	.creator-avatar { width: 32rpx; height: 32rpx; margin-right: 12rpx; border-radius: 16rpx; background-color: $v2-line; }
-	.creator-name { flex: 1; font-size: 24rpx; line-height: 34rpx; color: $v2-text-2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.creator-avatar { width: 32rpx; height: 32rpx; margin-right: 12rpx; border-radius: 16rpx; background-color: $v4-img-bg; }
+	.creator-name { flex: 1; font-size: 24rpx; line-height: 34rpx; color: $v4-text-2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 	.qchips { width: 100%; height: 62rpx; }
 	.chips-track { flex-direction: row; align-items: center; height: 62rpx; padding: 8rpx 32rpx 0; }
-	.qchip { height: 54rpx; padding: 0 28rpx; margin-right: 16rpx; border-radius: $radius-pill; background-color: $v2-card; justify-content: center; }
-	.qchip-on { background-color: $v3-black; }
-	.qchip-text { font-size: 24rpx; color: $v2-text-2; white-space: nowrap; }
-	.qchip-text-on { color: $color-white; }
+	.qchip { height: 54rpx; padding: 0 28rpx; margin-right: 16rpx; border-radius: $radius-pill; background-color: $v4-white; justify-content: center; }
+	.qchip-on { background-color: $color-limit-dark; }
+	.qchip-text { font-size: 24rpx; color: $v4-text-2; white-space: nowrap; }
+	.qchip-text-on { color: $v4-white; }
 
-	.mask { position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 300; background-color: $color-sheet-mask; align-items: flex-end; }
-	.drawer { width: 600rpx; height: 100%; padding: 0 40rpx; border-top-left-radius: 32rpx; border-bottom-left-radius: 32rpx; background-color: $v2-card; }
-	.drawer-head { flex-direction: row; align-items: center; justify-content: space-between; height: 92rpx; }
-	.drawer-title { font-size: 32rpx; font-weight: 500; color: $v3-navy; }
+	.mask { position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 300; background-color: $v4-scrim; align-items: flex-end; }
+	.drawer { width: 600rpx; height: 100%; padding: 0 40rpx; border-top-left-radius: 32rpx; background-color: $v4-white; }
+	.drawer-head { flex-direction: row; align-items: center; justify-content: space-between; height: 76rpx; }
+	.drawer-title { font-size: 32rpx; font-weight: 500; color: $v4-text-primary; }
 	.drawer-close { width: 48rpx; height: 60rpx; align-items: center; justify-content: center; }
 	.drawer-close-icon { width: 44rpx; height: 44rpx; }
 	.drawer-scroll { flex: 1; }
-	.group { margin-top: 20rpx; font-size: 28rpx; line-height: 40rpx; font-weight: 500; color: $v3-navy; }
+	.group { margin-top: 20rpx; font-size: 28rpx; line-height: 40rpx; font-weight: 500; color: $v4-text-primary; }
 	.chips { flex-direction: row; flex-wrap: wrap; justify-content: space-between; margin: 0 0 20rpx; }
-	.chip { width: 250rpx; height: 68rpx; line-height: 68rpx; margin-top: 20rpx; text-align: center; border-radius: $radius-pill; background-color: #F5F6F7; font-size: 24rpx; color: $v2-text-2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-	.chip-on { border: 2rpx solid #B38947; background-color: $v3-wallet-bg; color: $v4-serial-text; }
+	.chip { width: 250rpx; height: 68rpx; line-height: 68rpx; margin-top: 20rpx; text-align: center; border-radius: $radius-pill; background-color: $v4-chip-bg; font-size: 24rpx; color: $v4-text-2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.chip-on { border: 2rpx solid $v4-gold; background-color: $v4-gold-soft; color: $v4-gold-deep; }
 	.drawer-btns { flex-direction: row; justify-content: space-between; padding-top: 20rpx; }
-	.dbtn { width: 248rpx; height: 88rpx; border-radius: $radius-pill; background-color: $v3-black; align-items: center; justify-content: center; }
-	.dbtn-gray { border: 2rpx solid #E5E7EB; background-color: $v2-card; }
-	.dbtn-text { font-size: 32rpx; font-weight: 500; color: $color-white; }
-	.dbtn-text-dark { color: $v3-navy; }
+	.dbtn { width: 248rpx; height: 88rpx; border-radius: $radius-pill; background-color: $color-limit-dark; align-items: center; justify-content: center; }
+	.dbtn-gray { border: 2rpx solid $v4-border-strong; background-color: $v4-white; }
+	.dbtn-text { font-size: 32rpx; font-weight: 500; color: $v4-white; }
+	.dbtn-text-dark { color: $v4-text-primary; }
 </style>

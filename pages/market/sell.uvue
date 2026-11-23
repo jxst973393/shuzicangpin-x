@@ -1,6 +1,6 @@
 <template>
 	<view class="page">
-		<page-nav title="卖同款" :neutral="true" />
+		<page-nav title="卖同款" :paper="true" />
 		<sell-same-panel v-if="collectionId != ''" :collection-id="collectionId" :name="name" :image="image" :floor="floor" />
 		<list-status v-else status="empty" empty-text="缺少藏品信息" />
 	</view>
@@ -21,5 +21,5 @@
 </script>
 
 <style lang="scss">
-	.page { flex: 1; background-color: $v4-home-bg; }
+	.page { background-color: $v4-page-bg-warm; }
 </style>

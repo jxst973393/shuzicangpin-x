@@ -54,7 +54,7 @@
 </script>
 
 <style lang="scss">
-	.page { flex: 1; background-color: $color-bg; }
+	.page { background-color: $color-bg; }
 	.nfc { align-items: center; padding: 80rpx 0 50rpx; }
 	.ring { width: 220rpx; height: 220rpx; border-radius: 110rpx; border: 10rpx solid $color-primary-light; background-color: $color-primary; align-items: center; justify-content: center; }
 	.ring-text { font-size: 44rpx; font-weight: 700; color: $color-white; }
