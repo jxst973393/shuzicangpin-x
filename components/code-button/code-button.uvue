@@ -12,7 +12,7 @@
 
 	const COUNTDOWN = 60
 	const props = withDefaults(defineProps<{ phone: string, scene: string, deferSend?: boolean }>(), { deferSend: false })
-	const emit = defineEmits<{ (e: 'before-send', resume: () => void): void }>()
+	const emit = defineEmits<{ (e: 'before-send', resume: (proof: string) => void): void }>()
 
 	const seconds = ref(0)
 	const sending = ref(false)
@@ -39,11 +39,11 @@
 	}
 
 	// 调用发送验证码接口，成功后开始倒计时；失败提示原因
-	async function doSend(phone: string): Promise<void> {
+	async function doSend(phone: string, proof: string = ''): Promise<void> {
 		if (counting.value || sending.value || phone != props.phone) return
 		sending.value = true
 		try {
-			await sendSmsCode(phone, props.scene)
+			await sendSmsCode(phone, props.scene, proof)
 			toast('验证码已发送')
 			markSmsSent(props.scene, COUNTDOWN)
 			tick()
@@ -54,14 +54,14 @@
 		sending.value = false
 	}
 
-	// 先校验手机号，需预览验证的入口由外层决定何时继续发送。
+	// 先校验手机号，需滑块验证的入口由外层决定何时继续发送。
 	const send = () => {
 		if (counting.value || sending.value) return
 		const phone = props.phone
 		const err = checkPhone(phone)
 		if (err != '') { toast(err); return }
 		if (props.deferSend) {
-			emit('before-send', () => { doSend(phone) })
+			emit('before-send', (proof: string) => { doSend(phone, proof) })
 			return
 		}
 		doSend(phone)

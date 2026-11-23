@@ -90,16 +90,20 @@ function basicUser(loginData: any | null, phone: string): UserInfo {
 }
 
 // 发送短信验证码，scene：login 登录 | reset 找回 / 设置登录密码 | pay 设置支付密码
-export async function sendSmsCode(phone: string, scene: string): Promise<boolean> {
+export async function sendSmsCode(phone: string, scene: string, proof: string = ''): Promise<boolean> {
 	if (MOCK_AUTH) return await mockSendSms(phone, scene)
-	await post('/api/user/sendMsg', { phone: phone, captchaType: captchaTypeOf(scene) } as UTSJSONObject)
+	const body = { phone: phone, captchaType: captchaTypeOf(scene) } as UTSJSONObject
+	if (proof != '') body['captchaVerification'] = proof
+	await post('/api/user/sendMsg', body)
 	return true
 }
 
 // 密码登录：后端要求同时校验验证码（login 类型），code 必传
-export async function loginByPassword(phone: string, password: string, code: string): Promise<LoginResult> {
+export async function loginByPassword(phone: string, password: string, code: string, proof: string = ''): Promise<LoginResult> {
 	if (MOCK_AUTH) return await mockLoginByPassword(phone, password, code)
-	return await doLogin({ phone: phone, password: password, code: code, loginType: LOGIN_TYPE_PASSWORD } as UTSJSONObject)
+	const body = { phone: phone, password: password, code: code, loginType: LOGIN_TYPE_PASSWORD } as UTSJSONObject
+	if (proof != '') body['captchaVerification'] = proof
+	return await doLogin(body)
 }
 
 // 验证码登录（免注册：未注册手机号自动注册；接口要求 password 字段必传，传空字符串）

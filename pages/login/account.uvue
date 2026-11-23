@@ -9,7 +9,7 @@
 				<!-- 验证码登录（登录-03 / 05）：右侧获取验证码 -->
 				<form-row :login-row="true" v-else v-model="code" kind="code" placeholder="请输入验证码" :phone="phone" scene="login">
 					<template v-slot:code-action>
-						<code-button :phone="phone" scene="login" :defer-send="LOGIN_CAPTCHA_PREVIEW" @before-send="openCaptcha" />
+						<code-button :phone="phone" scene="login" :defer-send="true" @before-send="openCaptcha" />
 					</template>
 				</form-row>
 			</view>
@@ -21,13 +21,12 @@
 				<text v-if="mode == 'sms'" class="link" @click="toOneKey">一键登录</text>
 			</view>
 		</view>
-		<captcha-slider v-if="showCaptcha" @close="closeCaptcha" @preview-complete="afterCaptchaPreview" />
+		<captcha-slider v-if="showCaptcha" @close="closeCaptcha" @verified="afterCaptcha" />
 	</auth-layout>
 </template>
 
 <script setup lang="uts">
 	import { loginByPassword, loginBySms } from '@/api/auth.uts'
-	import { LOGIN_CAPTCHA_PREVIEW } from '@/config/env.uts'
 	import { afterLogin } from '@/utils/auth.uts'
 	import { checkPhone, checkSmsCode, checkLoginPassword, toast, errorMessage, askAgreement } from '@/utils/validate.uts'
 
@@ -38,11 +37,11 @@
 	const password = ref('')
 	const code = ref('')
 	const showCaptcha = ref(false)
-	let pendingAction: (() => void) | null = null
+	let pendingAction: ((proof: string) => void) | null = null
 	let redirect = ''
 
-	// 预览期间仅保留一次待执行操作。
-	function openCaptcha(resume: () => void) {
+	// 验证期间仅保留一次待执行操作。
+	function openCaptcha(resume: (proof: string) => void) {
 		if (showCaptcha.value) return
 		uni.hideKeyboard()
 		pendingAction = resume
@@ -55,11 +54,11 @@
 		pendingAction = null
 	}
 
-	// 本地拼图通过后继续现有流程，正式接入时在此处改用服务端验证凭证。
-	function afterCaptchaPreview() {
+	// 服务端通过后消费一次凭证，继续原操作。
+	function afterCaptcha(proof: string) {
 		const action = pendingAction
 		closeCaptcha()
-		if (action != null) action()
+		if (action != null) action(proof)
 	}
 
 	// 切换密码登录 / 验证码登录（左侧 ⇋ 按钮和右侧文字链接都会调用）
@@ -75,11 +74,11 @@
 	const toReset = () => { uni.navigateTo({ url: `/pages/login/reset?phone=${phone.value}` }) }
 
 	// 调用密码/验证码登录接口；成功后交给 afterLogin：保存登录态，未设置密码时提示设置，然后跳回
-	async function doLogin(): Promise<void> {
+	async function doLogin(proof: string = ''): Promise<void> {
 		loading.value = true
 		try {
 			const res = mode.value == 'password'
-				? await loginByPassword(phone.value, password.value, '')
+				? await loginByPassword(phone.value, password.value, '', proof)
 				: await loginBySms(phone.value, code.value)
 			afterLogin(res.token, res.user, redirect, mode.value == 'password')
 		} catch (e) {
@@ -89,14 +88,14 @@
 		loading.value = false
 	}
 
-	// 密码登录演示先弹滑块；短信登录只在获取短信时弹出。
+	// 密码登录先弹滑块；短信登录只在获取短信时弹出。
 	function startLogin() {
 		if (loading.value || showCaptcha.value) return
-		if (LOGIN_CAPTCHA_PREVIEW && mode.value == 'password') {
+		if (mode.value == 'password') {
 			const currentPhone = phone.value
 			const currentPassword = password.value
-			openCaptcha(() => {
-				if (mode.value == 'password' && phone.value == currentPhone && password.value == currentPassword) doLogin()
+			openCaptcha((proof: string) => {
+				if (mode.value == 'password' && phone.value == currentPhone && password.value == currentPassword) doLogin(proof)
 			})
 			return
 		}

@@ -1,5 +1,5 @@
 <template>
-	<!-- 登录滑块预览：使用本地素材演示拖动、重试与关闭。 -->
+	<!-- 登录安全验证：展示服务端拼图，按实际拖动距离提交校验。 -->
 	<view class="captcha-mask" @click="close">
 		<view class="captcha-panel" @click.stop>
 			<view class="captcha-header">
@@ -7,11 +7,8 @@
 				<text class="captcha-close" @click="close">×</text>
 			</view>
 			<view class="captcha-picture">
-				<image class="captcha-image" :src="previewImage" mode="aspectFill" />
-				<view class="captcha-target" :style="{ left: targetLeft + 'px' }" />
-				<view class="captcha-piece" :style="{ left: offset + 'px' }">
-					<image class="captcha-image captcha-crop" :style="{ left: -targetLeft + 'px' }" :src="previewImage" mode="aspectFill" />
-				</view>
+				<image v-if="background != ''" class="captcha-image" :src="background" mode="scaleToFill" @error="imageError" />
+				<image v-if="piece != ''" class="captcha-piece" :style="{ left: offset + 'px' }" :src="piece" mode="scaleToFill" @error="imageError" />
 			</view>
 			<view class="captcha-track">
 				<text class="captcha-instruction">拖动滑块完成拼图</text>
@@ -20,8 +17,8 @@
 				</view>
 			</view>
 			<view class="captcha-footer">
-				<text :class="failed ? 'captcha-hint captcha-error' : 'captcha-hint'">{{ failed ? '拼图未对齐，请重试' : '本地预览' }}</text>
-				<text class="captcha-refresh" @click="refresh">换个位置</text>
+				<text :class="failed ? 'captcha-hint captcha-error' : 'captcha-hint'">{{ hint }}</text>
+				<text class="captcha-refresh" @click="refresh">换一张</text>
 			</view>
 		</view>
 	</view>
@@ -30,19 +27,25 @@
 <script setup lang="uts">
 	import { rpx } from '@/utils/device.uts'
 
-	const emit = defineEmits<{ (e: 'close'): void, (e: 'preview-complete'): void }>()
-	const previewImage = '/static/images/home/temp-hero-bronze.png'
-	const travel = rpx(464)
-	const targetLeft = ref(travel * (0.42 + Math.random() * 0.36))
+	import { getCaptcha, checkCaptcha, CaptchaChallenge } from '@/api/captcha.uts'
+	import { errorMessage } from '@/utils/validate.uts'
+
+	const emit = defineEmits<{ (e: 'close'): void, (e: 'verified', proof: string): void }>()
+	const travel = rpx(540) * (310 - 47) / 310
+	const background = ref('')
+	const piece = ref('')
 	const offset = ref(0)
+	const hint = ref('')
 	const failed = ref(false)
+	let challenge: CaptchaChallenge | null = null
+	let generation = 0
+	let checking = false
 	let startX = 0
 	let fingerId = -1
-	let completed = false
 
 	// 记录按住滑块的手指和起点，避免其他手指改变位置。
 	function startDrag(event: UniTouchEvent) {
-		if (completed || fingerId != -1 || event.changedTouches.length == 0) return
+		if (challenge == null || checking || fingerId != -1 || event.changedTouches.length == 0) return
 		const touch = event.changedTouches[0]
 		fingerId = touch.identifier
 		startX = touch.clientX
@@ -57,18 +60,28 @@
 		offset.value = Math.max(0, Math.min(travel, touch.clientX - startX))
 	}
 
-	// 松手后比对本地拼图位置，未对齐则复位并提示重试。
-	function finishDrag(event: UniTouchEvent) {
+	// 松手后将位置折算到协议的 310 点画布，丢弃已关闭或换图的旧回调。
+	async function finishDrag(event: UniTouchEvent): Promise<void> {
 		if (fingerId == -1 || !event.changedTouches.some((item: UniTouch): boolean => item.identifier == fingerId)) return
 		moveDrag(event)
 		fingerId = -1
-		if (Math.abs(offset.value - targetLeft.value) <= rpx(18)) {
-			completed = true
-			emit('preview-complete')
-			return
+		const current = challenge
+		if (current == null || checking) return
+		const id = generation
+		checking = true
+		hint.value = '正在验证…'
+		try {
+			const proof = await checkCaptcha(current, Math.round(offset.value * 310 / rpx(540)))
+			if (id == generation) emit('verified', proof)
+		} catch (e) {
+			if (id == generation) {
+				challenge = null
+				checking = false
+				offset.value = 0
+				failed.value = true
+				hint.value = errorMessage(e) + '，请换一张'
+			}
 		}
-		offset.value = 0
-		failed.value = true
 	}
 
 	// 系统打断手势时复位，等待下一次拖动。
@@ -77,18 +90,46 @@
 		offset.value = 0
 	}
 
-	// 重置当前拖动并更换缺口位置。
-	function refresh() {
+	// 换图时立即废弃旧挑战，避免慢响应覆盖用户正在操作的拼图。
+	async function refresh(): Promise<void> {
+		const id = ++generation
 		cancelDrag()
+		checking = false
+		challenge = null
+		background.value = ''
+		piece.value = ''
 		failed.value = false
-		const relative = targetLeft.value / travel
-		targetLeft.value = travel * (relative < 0.60 ? relative + 0.18 : relative - 0.18)
+		hint.value = '正在获取拼图…'
+		try {
+			const result = await getCaptcha()
+			if (generation != id) return
+			challenge = result
+			background.value = result.background
+			piece.value = result.piece
+			hint.value = '拖动滑块对齐缺口'
+		} catch (e) {
+			if (generation != id) return
+			failed.value = true
+			hint.value = errorMessage(e)
+		}
 	}
 
-	// 关闭弹窗，由外层丢弃本次待执行操作。
+	// 图片解码失败时阻止提交当前挑战。
+	function imageError() {
+		if (challenge == null) return
+		generation++
+		challenge = null
+		failed.value = true
+		hint.value = '图片加载失败，请换一张'
+	}
+
+	// 关闭弹窗使未结束的请求失效。
 	function close() {
+		generation++
 		emit('close')
 	}
+	onMounted(() => { refresh() })
+	onUnmounted(() => { generation++ })
 </script>
 
 <style lang="scss">
@@ -97,11 +138,11 @@
 	.captcha-header { flex-direction: row; justify-content: space-between; align-items: center; margin-bottom: 16rpx; }
 	.captcha-title { color: $v4-text-primary; font-size: 34rpx; font-weight: 600; }
 	.captcha-close { width: 64rpx; height: 64rpx; line-height: 64rpx; text-align: center; color: $v4-text-2; font-size: 44rpx; }
-	.captcha-picture { position: relative; width: 540rpx; height: 272rpx; border-radius: 16rpx; overflow: hidden; background-color: $v4-gold-soft; }
-	.captcha-image { width: 540rpx; height: 272rpx; }
-	.captcha-target { position: absolute; top: 96rpx; width: 76rpx; height: 76rpx; border-radius: 8rpx; background-color: $v2-mask; border: 2rpx solid $v4-white; }
-	.captcha-piece { position: absolute; top: 96rpx; width: 76rpx; height: 76rpx; border-radius: 8rpx; overflow: hidden; background-color: $v4-gold-soft; border: 2rpx solid $v4-white; }
-	.captcha-crop { position: absolute; top: -96rpx; }
+	.captcha-picture { position: relative; width: 540rpx; height: 270rpx; border-radius: 16rpx; overflow: hidden; background-color: $v4-gold-soft; }
+	.captcha-image { width: 540rpx; height: 270rpx; }
+
+	.captcha-piece { position: absolute; top: 0; width: 81.87rpx; height: 270rpx; }
+
 	.captcha-track { position: relative; width: 540rpx; height: 76rpx; margin-top: 20rpx; justify-content: center; align-items: center; border-radius: 12rpx; background-color: $v4-page-bg-warm; }
 	.captcha-instruction { color: $v4-text-2; font-size: 26rpx; }
 	.captcha-handle { position: absolute; top: 0; width: 76rpx; height: 76rpx; justify-content: center; align-items: center; border-radius: 12rpx; background-color: $color-limit-dark; }
