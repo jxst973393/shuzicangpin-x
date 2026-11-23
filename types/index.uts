@@ -804,6 +804,8 @@ export type ChatMessage = {
 
 // 话题详情 / 话题列表项（后端暂无，见 api/topic.uts）
 export type TopicInfo = {
+	viewCountText?: string // 服务端独立返回的浏览量
+	official?: boolean // 服务端标识的官方话题
 	id: string
 	name: string // 不带 #
 	image: string

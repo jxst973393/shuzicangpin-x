@@ -26,7 +26,7 @@
 					</view>
 					<view class="info">
 						<text :class="picked == t.id ? 'name name-on' : 'name'">#{{ t.name }}</text>
-						<text v-if="t.views != ''" class="views">{{ t.views }}{{ t.views.includes('内容') || t.views.includes('关注') || t.views.includes('浏览') ? '' : ' 浏览' }}</text>
+						<text v-if="statLabel(t) != ''" class="views">{{ statLabel(t) }}</text>
 					</view>
 					<image class="radio" :src="picked == t.id ? '/static/images/community/c05-radio-on.svg' : '/static/images/community/c05-radio-off.svg'" mode="aspectFit" />
 				</view>
@@ -71,7 +71,17 @@
 	const noop = () => {}
 	// 关闭
 	const close = () => { emit('close') }
-	// 选中
+	// 优先展示浏览数；仅服务端标明的话题附加官方标记。
+	function statLabel(t: TopicInfo): string {
+		let label = t.viewCountText ?? ''
+		if (label == '') label = t.views
+		if (/^\d+(\.\d+)?$/.test(label)) {
+			const n = parseFloat(label)
+			label = n >= 10000 ? `${parseFloat((n / 10000).toFixed(1))}万浏览` : `${label} 浏览`
+		} else if (label.endsWith('万')) label += '浏览'
+		if (t.official == true) return label == '' ? '官方' : `${label} · 官方`
+		return label
+	}
 	// 按关键词过滤的话题
 	const shown = computed((): TopicInfo[] => {
 		const k = keyword.value.trim()
@@ -80,7 +90,7 @@
 	// 选中：打勾后返回
 	const pick = (t: TopicInfo) => {
 		picked.value = t.id
-		setTimeout(() => { emit('select', t) }, 150)
+		emit('select', t)
 	}
 
 	// 首次打开时加载
@@ -94,7 +104,7 @@
 
 <style lang="scss">
 	.mask { position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 300; background-color: $v4-scrim; justify-content: flex-end; }
-	.sheet { height: 800rpx; padding: 32rpx 32rpx 0; border-top-left-radius: 32rpx; border-top-right-radius: 32rpx; background-color: $v4-white; }
+	.sheet { height: 800rpx; padding: 32rpx 32rpx 0; border-top-left-radius: 16px; border-top-right-radius: 16px; background-color: $v4-white; }
 	.head { flex-direction: row; align-items: center; justify-content: space-between; }
 	.title { font-size: 32rpx; font-weight: 500; line-height: 44rpx; color: $v4-text-primary; }
 	.sub { margin-top: 4rpx; font-size: 24rpx; line-height: 34rpx; color: $v4-text-3; }
@@ -106,7 +116,7 @@
 	.placeholder { color: $v4-text-placeholder; }
 	.list { flex: 1; margin-top: 8rpx; }
 	.row { flex-direction: row; align-items: center; padding: 24rpx 0; margin-bottom: 8rpx; }
-	.hash { width: 72rpx; height: 72rpx; border-radius: 16rpx; background-color: $v4-tag-muted-bg; align-items: center; justify-content: center; }
+	.hash { width: 72rpx; height: 72rpx; border-radius: 8px; background-color: $v4-tag-muted-bg; align-items: center; justify-content: center; }
 	.hash-on { background-color: $v4-gold-soft; }
 	.hash-text { font-size: 32rpx; font-weight: 500; color: $v4-text-2; }
 	.hash-text-on { color: $v4-gold-deep; }

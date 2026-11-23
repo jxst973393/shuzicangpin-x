@@ -9,7 +9,7 @@
 import { TopicInfo, Post, PageResult } from '@/types/index.uts'
 import { MOCK_TOPIC } from '@/config/env.uts'
 import { get } from '@/utils/request.uts'
-import { asObj, jStr, jStrAny, rawPage } from '@/utils/json.uts'
+import { asObj, jStr, jStrAny, jBoolAny, rawPage } from '@/utils/json.uts'
 import { getPublicPosts, toPost } from '@/api/community.uts'
 import { delay } from '@/mock/common.uts'
 
@@ -40,6 +40,8 @@ function toTopic(item: any): TopicInfo {
 		name: jStrAny(o, ['name', 'title']).replace(/^#/, ''),
 		image: jStrAny(o, ['coverUrl', 'image', 'cover', 'icon']),
 		desc: jStrAny(o, ['description', 'desc']),
+		viewCountText: jStrAny(o, ['viewText', 'viewCount', 'views']),
+		official: jBoolAny(o, ['isOfficial', 'official'], false),
 		views: topicStat(o)
 	} as TopicInfo
 }

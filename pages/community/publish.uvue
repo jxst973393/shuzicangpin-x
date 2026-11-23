@@ -1,45 +1,52 @@
 <template>
 	<!-- C06 发布帖子：标题、正文、图片（最多 9 张，可删除）、话题、确认
 	     入口：社区右下角发布按钮；发布成功后通知社区列表刷新 -->
-	<view class="page" :style="{ paddingBottom: (bottomPad + 120) + 'px' }">
-		<page-nav title="发表" :white="true" />
+	<view class="page">
+		<page-nav title="发表" :white="true" :intercept-back="true" @back="backFromEditor" />
+		<scroll-view class="editor" direction="vertical">
 		<view class="body">
-			<input v-model="title" :class="title != '' ? 'title-input title-filled' : 'title-input'" placeholder="标题" maxlength="30" />
-			<textarea v-model="content" class="content-input" placeholder="说出你想说的话" placeholder-class="content-placeholder" maxlength="2000" :auto-height="true" />
+			<input v-model="title" :class="title != '' ? 'title-input title-filled' : 'title-input'" placeholder="标题" placeholder-class="title-placeholder" maxlength="30" />
+			<textarea v-model="content" :class="filled ? 'content-input content-filled' : 'content-input'" placeholder="说出你想说的话" placeholder-class="content-placeholder" maxlength="2000" :auto-height="true" />
 
+			<view v-if="topicName != ''" :class="filled ? 'topic-chip' : 'topic-prefix'" @click="clearTopic">
+				<text :class="filled ? 'chip-text' : 'prefix-text'">#{{ topicName }}</text>
+				<text v-if="filled" class="chip-x">×</text>
+			</view>
 			<view class="images">
-				<view v-for="(img, i) in images" :key="img" :class="(i % 3) == 2 ? 'img-wrap img-wrap-last' : 'img-wrap'">
-					<image class="img" :src="img" mode="aspectFill" @click="preview(i)" />
-					<view class="img-del"
+				<view v-for="(img, i) in images" :key="i" :class="(i % 3) == 2 ? 'img-wrap img-wrap-last' : (filled ? 'img-wrap wrap-filled' : 'img-wrap')">
+					<image :class="filled ? 'img img-filled' : 'img'" :src="img" mode="aspectFill" @click="preview(i)" />
+					<view :class="filled ? 'img-del del-filled' : 'img-del'"
 						<!-- #ifdef WEB -->
 						aria-label="删除图片"
 						<!-- #endif -->
 						@click="removeImage(i)">
-						<image class="img-del-icon" src="/static/images/community/c06-delete.svg" mode="aspectFit" />
+						<text v-if="filled" class="del-cross">×</text>
+						<image v-else class="img-del-icon" src="/static/images/community/c06-delete.svg" mode="aspectFit" />
 					</view>
 				</view>
-				<view v-if="images.length < MAX_IMAGES" :class="images.length > 0 ? 'img-add img-add-count' : 'img-add'"
+				<view v-if="images.length < MAX_IMAGES" :class="filled && images.length > 0 ? 'img-add img-add-count' : 'img-add'"
 					<!-- #ifdef WEB -->
 					aria-label="添加图片"
 					<!-- #endif -->
 					@click="chooseImages">
-					<image :class="images.length > 0 ? 'img-add-icon img-add-icon-small' : 'img-add-icon'" src="/static/images/community/c06-add.svg" mode="aspectFit" />
-					<text v-if="images.length > 0" class="img-count">{{ images.length }} / {{ MAX_IMAGES }}</text>
+					<image :class="filled && images.length > 0 ? 'img-add-icon img-add-icon-small' : 'img-add-icon'" src="/static/images/community/c06-add.svg" mode="aspectFit" />
+					<text v-if="filled && images.length > 0" class="img-count">{{ images.length }} / {{ MAX_IMAGES }}</text>
 				</view>
 			</view>
 
 			<!-- 话题：选择后随帖子提交 topicId（2026-11-16 新版发布接口） -->
-			<view class="topic" @click="showTopic = true">
-				<text class="topic-icon">#</text>
-				<text class="topic-text">{{ topicName != '' ? `#${topicName}` : '话题' }}</text>
-				<text v-if="topicName != ''" class="topic-arrow" @click.stop="clearTopic">×</text>
-				<image v-else class="topic-chevron" src="/static/images/community/c06-chevron.svg" mode="aspectFit" />
+			<view :class="filled ? 'topic topic-filled' : 'topic'" @click="showTopic = true">
+				<text :class="filled ? 'topic-icon icon-filled' : 'topic-icon'">#</text>
+				<text class="topic-text">话题</text>
+				<text v-if="filled && topicName != ''" class="topic-choice">#{{ topicName }}</text>
+				<image class="topic-chevron" src="/static/images/community/c06-chevron.svg" mode="aspectFit" />
 			</view>
 		</view>
+		</scroll-view>
 		<topic-sheet :show="showTopic" :selected-id="topicId" @close="showTopic = false" @select="onTopicSelect" />
 		<!-- 未发布离开确认（v4 社区-21） -->
 		<view v-if="showLeave" class="lmask" @click="showLeave = false">
-			<view class="lsheet" :style="{ paddingBottom: bottomPad + 'px' }" @click.stop="noopLeave">
+			<view class="lsheet" :style="{ paddingBottom: SAFE_BOTTOM + 'px' }" @click.stop="noopLeave">
 				<view class="lgrip" />
 				<view class="licon"><image class="licon-img" src="/static/images/community/publish-leave-info.svg" mode="aspectFit" /></view>
 				<text class="ltitle">当前内容尚未发布</text>
@@ -49,8 +56,8 @@
 			</view>
 		</view>
 
-		<view class="bottom" :style="{ paddingBottom: bottomPad + 'px' }">
-			<view :class="canSubmit && !submitting ? 'btn' : 'btn btn-disabled'" @click="submit">
+		<view :class="filled ? 'bottom bottom-filled' : 'bottom'" :style="{ paddingBottom: (filled ? SAFE_BOTTOM : bottomPad) + 'px' }">
+			<view :class="canSubmit && !submitting ? (filled ? 'btn btn-filled' : 'btn') : 'btn btn-disabled'" @click="submit">
 				<text :class="canSubmit && !submitting ? 'btn-text' : 'btn-text btn-text-disabled'">{{ submitting ? progressText : '发布' }}</text>
 			</view>
 		</view>
@@ -69,18 +76,22 @@
 
 	const title = ref('')
 	const content = ref('')
+	// 填写文本后的紧凑配图布局。
+	const filled = computed((): boolean => title.value != '' || content.value != '')
 	// 已选的本地图片路径（发布时再上传）
 	const images = ref<string[]>([])
 	const submitting = ref(false)
 	// 未发布离开确认
 	const showLeave = ref(false)
 	let leaving = false
+	// 点击面板内的空白位置保留编辑状态。
 	const noopLeave = () => {}
 	// 放弃并返回
 	const giveUp = () => {
 		leaving = true
 		showLeave.value = false
-		uni.navigateBack({})
+		if (getCurrentPages().length > 1) uni.navigateBack({})
+		else uni.switchTab({ url: '/pages/community/index' })
 	}
 	// 上传进度文字（如「上传图片 2/5」）
 	const progressText = ref('发布中…')
@@ -151,13 +162,22 @@
 
 	// 参数 topicId / topicName：从话题页进入时预选话题；shareTitle / shareImage：从分享海报「分享至动态」进入时预填
 	// 返回时有未发布内容：先弹确认（发布成功跳转用 redirectTo，不会经过这里）
-	onBackPress((_: OnBackPressOptions): boolean => {
+	// 原生返回和导航栏箭头都先检查编辑状态。
+	function interceptReturn(): boolean {
 		if (leaving) return false
-		const dirty = title.value.trim() != '' || content.value.trim() != '' || images.value.length > 0
+		if (submitting.value) return true
+		if (showLeave.value) { showLeave.value = false; return true }
+		if (showTopic.value) { showTopic.value = false; return true }
+		const dirty = title.value.trim() != '' || content.value.trim() != '' || images.value.length > 0 || topicId.value != ''
 		if (!dirty) return false
 		showLeave.value = true
 		return true
-	})
+	}
+	// 点击顶部箭头：没有待保留内容时直接退出。
+	function backFromEditor() {
+		if (!interceptReturn()) giveUp()
+	}
+	onBackPress((_: OnBackPressOptions): boolean => interceptReturn())
 
 	onLoad((options: OnLoadOptions) => {
 		topicId.value = options['topicId'] ?? ''
@@ -170,42 +190,58 @@
 </script>
 
 <style lang="scss">
-	.page { background-color: $v4-white; }
+	.editor { flex: 1; }
+	.page { flex: 1; background-color: $v4-white; }
 	.body { padding: 0 32rpx; }
+	.title-placeholder { color: $v4-text-primary; }
 	.title-input { height: 72rpx; font-size: 38rpx; color: $v4-text-primary; }
-	.title-filled { height: 92rpx; border-bottom: 1rpx solid $v4-divider-light; font-size: 40rpx; font-weight: 500; }
-	.content-input { width: 100%; min-height: 80rpx; padding: 12rpx 0; font-size: 30rpx; line-height: 42rpx; color: $v4-text-primary; border-bottom: 1rpx solid $v4-divider-light; }
+	.title-filled { height: 100rpx; border-bottom: 1rpx solid $v4-divider-light; font-size: 40rpx; font-weight: 500; }
+	.content-input { width: 100%; min-height: 80rpx; padding: 20rpx 0; font-size: 30rpx; line-height: 42rpx; color: $v4-text-primary; border-bottom: 1rpx solid $v4-divider-light; }
 	.content-placeholder { color: $v4-text-placeholder; }
-	.images { margin-top: 16rpx; flex-direction: row; flex-wrap: wrap; }
+	.content-filled { padding: 28rpx 0 0; border-bottom-width: 0; }
+	.topic-chip { flex-direction: row; align-self: flex-start; align-items: center; margin-top: 24rpx; padding: 4rpx 16rpx; border-radius: 14px; background-color: #F2E1C7; }
+	.chip-text { font-size: 24rpx; color: #684331; }
+	.chip-x { margin-left: 8rpx; font-size: 24rpx; color: #684331; }
+	.topic-prefix { align-self: flex-start; margin-top: 28rpx; margin-bottom: 12rpx; }
+	.prefix-text { font-size: 28rpx; color: $v4-text-primary; }
+	.images { margin-top: 36rpx; flex-direction: row; flex-wrap: wrap; }
 	.img-wrap { width: 208rpx; height: 212rpx; margin: 0 31rpx 28rpx 0; }
+	.wrap-filled { margin-right: 16rpx; }
 	.img-wrap-last { margin-right: 0; }
-	.img { width: 208rpx; height: 212rpx; border-radius: 28rpx; background-color: $v4-tag-muted-bg; }
+	.img { width: 208rpx; height: 212rpx; border-radius: 12px; background-color: $v4-tag-muted-bg; }
+	.img-filled { height: 208rpx; border-radius: 8px; }
 	.img-del { position: absolute; top: 16rpx; right: 16rpx; width: 48rpx; height: 48rpx; border-radius: 12rpx; background-color: $v4-cover-badge; align-items: center; justify-content: center; }
+	.del-filled { width: 36rpx; height: 36rpx; top: 8rpx; right: 8rpx; border-radius: 9px; }
+	.del-cross { font-size: 24rpx; color: white; }
 	.img-del-icon { width: 28rpx; height: 28rpx; }
-	.img-add { width: 208rpx; height: 212rpx; margin-bottom: 28rpx; border-radius: 32rpx; border: 2rpx solid $v4-border-strong; align-items: center; justify-content: center; }
-	.img-add-count { border-radius: 20rpx; border-style: dashed; background-color: $v4-tag-muted-bg; }
+	.img-add { width: 208rpx; height: 212rpx; margin-bottom: 28rpx; border-radius: 14px; border: 2rpx solid $v4-border-strong; align-items: center; justify-content: center; }
+	.img-add-count { height: 208rpx; border-radius: 8px; border-style: dashed; background-color: $v4-tag-muted-bg; }
 	.img-add-icon { width: 64rpx; height: 64rpx; }
 	.img-add-icon-small { width: 46rpx; height: 46rpx; }
 	.img-count { margin-top: 4rpx; font-size: 20rpx; color: $v4-text-3; }
 	.topic { margin-top: 20rpx; height: 112rpx; padding: 0 16rpx; flex-direction: row; align-items: center; border-top: 1rpx solid $v4-divider-light; border-bottom: 1rpx solid $v4-divider-light; }
 	.topic-icon { width: 40rpx; text-align: center; font-size: 28rpx; color: $v4-text-primary; }
 	.topic-text { flex: 1; margin-left: 20rpx; font-size: 32rpx; color: $v4-text-primary; }
-	.topic-arrow { font-size: $font-lg; color: $v4-text-3; }
+	.topic-filled { height: 96rpx; padding: 0; margin-top: 0; border-bottom-width: 0; }
+	.icon-filled { width: 20rpx; color: #AD8556; }
+	.topic-choice { font-size: 24rpx; color: $v4-text-3; margin-right: 12rpx; }
 	.topic-chevron { width: 32rpx; height: 32rpx; }
-	.bottom { position: fixed; left: 0; right: 0; bottom: 0; padding: 32rpx 32rpx 0; background-color: $v4-white; border-top: 1rpx solid $v4-divider-light; }
-	.btn { height: 96rpx; border-radius: $radius-pill; background-color: $v4-text-primary; align-items: center; justify-content: center; }
+	.bottom { padding: 32rpx 32rpx 0; background-color: $v4-white; border-top: 1rpx solid $v4-divider-light; }
+	.bottom-filled { border-top-width: 0; }
+	.btn { height: 96rpx; border-radius: $radius-pill; background-color: #000000; align-items: center; justify-content: center; }
+	.btn-filled { height: 88rpx; }
 	.btn-disabled { background-color: $v4-chip-bg; }
 	.btn-text { font-size: 32rpx; color: $v4-white; }
 	.btn-text-disabled { color: $v4-text-3; }
 	.lmask { position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 300; background-color: $v4-scrim; justify-content: flex-end; }
-	.lsheet { padding: 16rpx 40rpx 0; border-top-left-radius: 32rpx; border-top-right-radius: 32rpx; background-color: $v4-white; align-items: center; }
+	.lsheet { padding: 16rpx 40rpx 0; border-top-left-radius: 16px; border-top-right-radius: 16px; background-color: $v4-white; align-items: center; }
 	.lgrip { width: 72rpx; height: 8rpx; margin-bottom: 56rpx; border-radius: 4rpx; background-color: $v4-border-strong; }
 	.licon { width: 104rpx; height: 104rpx; border-radius: 52rpx; background-color: $v4-gold-soft; align-items: center; justify-content: center; }
 	.licon-img { width: 52rpx; height: 52rpx; }
 	.ltitle { margin-top: 20rpx; font-size: 32rpx; font-weight: 500; color: $v4-text-primary; }
 	.ldesc { margin-top: 20rpx; font-size: 24rpx; line-height: 34rpx; color: $v4-text-2; text-align: center; }
 	.lbtn { align-self: stretch; height: 88rpx; margin-top: 20rpx; border-radius: $radius-pill; align-items: center; justify-content: center; }
-	.lbtn-dark { margin-top: 64rpx; background-color: $v4-text-primary; }
+	.lbtn-dark { margin-top: 64rpx; background-color: #000000; }
 	.lbtn-light { background-color: $v4-tag-muted-bg; }
 	.lbtn-text { font-size: 32rpx; font-weight: 500; color: $v4-white; }
 	.lbtn-text-dark { color: $v4-text-primary; }

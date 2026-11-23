@@ -22,7 +22,8 @@
 	// warm：浅金底（v4 订单详情等浅金渐变头部的页面用，和页面渐变顶部同色）
 	// glow：更浅的暖金底 #FDECD3（Figma H18 更多活动等 Top Glow 渐变页面，与渐变起点同色）
 	// paper：#FAFAF9（Figma v4 bg/page，发售日历 / 公告等页面底色，导航与页面同色无接缝）
-	withDefaults(defineProps<{ title: string, warm?: boolean, glow?: boolean, paper?: boolean, neutral?: boolean, white?: boolean, transparent?: boolean }>(), { warm: false, glow: false, paper: false, neutral: false, white: false, transparent: false })
+	const props = withDefaults(defineProps<{ title: string, warm?: boolean, glow?: boolean, paper?: boolean, neutral?: boolean, white?: boolean, transparent?: boolean, interceptBack?: boolean }>(), { warm: false, glow: false, paper: false, neutral: false, white: false, transparent: false, interceptBack: false })
+	const emit = defineEmits<{ (e: 'back'): void }>()
 
 	// 顶部上边距：随 iPhone Duo 展开 / 合上变化（普通手机 = 状态栏高度）
 	const statusBarHeight = computed((): number => duoState.top)
@@ -31,6 +32,7 @@
 
 	// 返回：有上一页就返回；直接打开（如分享、推送进入）没有上一页则回首页
 	const back = () => {
+		if (props.interceptBack) { emit('back'); return }
 		if (getCurrentPages().length > 1) uni.navigateBack({})
 		else uni.switchTab({ url: '/pages/home/index' })
 	}
