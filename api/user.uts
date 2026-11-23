@@ -1,6 +1,6 @@
 // 用户 / 我的 接口
 import { fillList, fillPage, orDemo } from '@/utils/demo.uts'
-import { UserInfo, UserAssets, OrderCounts, Moment, CollectionItem, FollowUser, PageResult, CreatorWork, TransferReceiver } from '@/types/index.uts'
+import { UserInfo, UserAssets, OrderCounts, Topic, Moment, CollectionItem, FollowUser, PageResult, CreatorWork, TransferReceiver } from '@/types/index.uts'
 import { MOCK_AUTH, MOCK_MINE, MOCK_PENDING, API_LOG, BASE_URL, TOKEN_PREFIX } from '@/config/env.uts'
 import { get, del, post, getToken } from '@/utils/request.uts'
 import { jStr, jNum, asObj, jStrAny, jNumAny, jBoolAny, rawPage, parseImages } from '@/utils/json.uts'
@@ -114,6 +114,7 @@ function toMoment(item: any): Moment {
 		title: jStr(o, 'title'),
 		content: jStr(o, 'content'),
 		images: parseImages(o?.get('mediaList')),
+		topic: jStr(o, 'topicName') == '' ? null : ({ id: jNum(o, 'topicId'), name: jStr(o, 'topicName') } as Topic),
 		likeCount: jNum(o, 'likeCount'),
 		commentCount: jNum(o, 'commentCount')
 	} as Moment

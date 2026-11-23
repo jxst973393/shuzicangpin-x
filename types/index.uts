@@ -226,6 +226,7 @@ export type UserInfo = {
 
 // 我的动态（来自 GET /api/post/my-posts，后端帖子字段见 api/user.uts 的 toMoment）
 export type Moment = {
+	topic?: Topic | null
 	id: string // 后端 Long，用字符串避免精度丢失
 	createTime: string // yyyy-MM-dd HH:mm:ss，后端未返回时为空（时间轴不显示日期气泡）
 	timeText: string // 相对时间（后端 timeDisplay，如「1小时前」）

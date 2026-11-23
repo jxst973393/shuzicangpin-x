@@ -31,11 +31,11 @@
 		<text v-if="item.title != '' && (!feed || item.content == '')" class="post-title">{{ item.title }}</text>
 		<text v-if="item.content != ''" :class="discussion ? 'content discussion-content' : (feed ? 'content feed-content' : 'content')">{{ feed && item.title != '' ? item.title + ' ｜ ' : '' }}{{ item.content }}</text>
 
-		<view v-if="item.images.length == 1" class="single-wrap" @click.stop="preview(0)">
-			<image class="single-img" :src="item.images[0]" mode="widthFix" />
+		<view v-if="item.images.length == 1" class="single-wrap" :style="minePanel ? { width: '100%' } : {}" @click.stop="preview(0)">
+			<image class="single-img" :style="minePanel ? { width: '100%' } : {}" :src="item.images[0]" mode="widthFix" />
 		</view>
 		<view v-else-if="item.images.length > 1" :class="feed ? 'images feed-images' : 'images'">
-			<image v-for="(img, i) in item.images" :key="i" :style="discussion ? { borderRadius: '8px' } : {}" :class="feed ? (item.images.length == 2 ? (latestTopic ? (i == 0 ? 'img topic-pair feed-gap' : 'img topic-pair') : (i == 0 ? 'img feed-pair feed-gap' : 'img feed-pair')) : (i % 3 == 2 ? 'img feed-img' : 'img feed-img feed-gap')) : (i % 3 == 2 ? 'img img-last' : 'img')" :src="img" mode="aspectFill" @click.stop="preview(i)" />
+			<image v-for="(img, i) in item.images" :key="i" :style="minePanel ? { width: item.images.length == 2 ? '48.8%' : '31.7%', borderRadius: '6px' } : (discussion ? { borderRadius: '8px' } : {})" :class="feed ? (item.images.length == 2 ? (latestTopic ? (i == 0 ? 'img topic-pair feed-gap' : 'img topic-pair') : (i == 0 ? 'img feed-pair feed-gap' : 'img feed-pair')) : (i % 3 == 2 ? 'img feed-img' : 'img feed-img feed-gap')) : (i % 3 == 2 ? 'img img-last' : 'img')" :src="img" mode="aspectFill" @click.stop="preview(i)" />
 		</view>
 
 		<!-- 话题 + 时间（showTimeInHead 保留参数兼容，时间统一放在这一行右侧） -->
@@ -73,7 +73,7 @@
 	import { Post, Author } from '@/types/index.uts'
 
 	// showTimeInHead：设计稿第一条时间在话题行，其余在头部；heartFollow：话题页关注胶囊显示心形「♡ 关注」
-	const props = withDefaults(defineProps<{ item: Post, showTimeInHead?: boolean, profile?: boolean, feed?: boolean, discussion?: boolean, authorPage?: boolean, memberHome?: boolean, detail?: boolean, communityList?: boolean, latestTopic?: boolean, heartFollow?: boolean }>(), { showTimeInHead: false, profile: false, feed: false, discussion: false, authorPage: false, memberHome: false, detail: false, communityList: false, latestTopic: false, heartFollow: false })
+	const props = withDefaults(defineProps<{ item: Post, minePanel?: boolean, showTimeInHead?: boolean, profile?: boolean, feed?: boolean, discussion?: boolean, authorPage?: boolean, memberHome?: boolean, detail?: boolean, communityList?: boolean, latestTopic?: boolean, heartFollow?: boolean }>(), { minePanel: false, showTimeInHead: false, profile: false, feed: false, discussion: false, authorPage: false, memberHome: false, detail: false, communityList: false, latestTopic: false, heartFollow: false })
 	const emit = defineEmits<{
 		(e: 'open', item: Post): void
 		(e: 'user', author: Author): void

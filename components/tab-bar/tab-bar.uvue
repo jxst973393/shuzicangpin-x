@@ -34,7 +34,7 @@
 		{ key: 'mine', text: '我的', path: '/pages/mine/index', isTab: true }
 	]
 	// 胶囊距底：与 utils/device.uts 的 TABBAR_BOTTOM 保持统一（避开安卓底部虚拟按键与系统安全区）
-	const bottom = computed((): number => (props.current == 'community' || props.current == 'home') ? floatingBarBottom() : TABBAR_BOTTOM)
+	const bottom = computed((): number => (props.current == 'community' || props.current == 'home' || props.current == 'mine') ? floatingBarBottom() : TABBAR_BOTTOM)
 
 	// iPhone Duo 右侧竖列宽度（px）；0 表示普通手机，用底部导航
 	const side = computed((): number => duoState.side)

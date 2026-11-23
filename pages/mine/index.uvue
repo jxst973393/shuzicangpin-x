@@ -47,7 +47,7 @@
 				</view>
 
 				<!-- 资产卡：区块链地址、资产预估 + 收益率、藏品 / 文脉 / 卡券、我的钱包 -->
-				<view class="card">
+				<view class="card asset-card">
 					<view v-if="h.wallet != ''" class="chain" @click="copy(h.wallet, '区块链地址')">
 						<view class="chain-bar" />
 						<text class="chain-text">区块链地址：{{ shortAddress }}</text>
@@ -130,9 +130,9 @@
 					</view>
 				</view>
 				<view class="timeline">
-					<post-item v-for="p in momentPosts" :key="p.id" :item="p" :feed="true" @open="openPost" @user="openMyHome" @comment="openPost" @like="openPost" />
+					<post-item v-for="p in momentPosts" :key="p.id" :item="p" :feed="true" :mine-panel="true" @topic="openMomentTopic" @open="openPost" @user="openMyHome" @comment="openPost" @like="openPost" />
 				</view>
-				<list-status :status="momentStatus" empty-text="还没有发布过动态" @retry="loadMoments(false)" />
+				<list-status v-if="momentStatus != 'noMore'" :status="momentStatus" empty-text="还没有发布过动态" @retry="loadMoments(false)" />
 			</view>
 
 			<!-- 藏品展示 -->
@@ -143,7 +143,6 @@
 						<view class="search-divider" />
 						<input v-model="keyword" class="search-input" placeholder="藏品名称" confirm-type="search" @confirm="searchCollections" />
 						<text v-if="keyword != ''" class="search-clear" @click="clearKeyword">×</text>
-						<view class="search-btn" @click="loadCollections(true)"><text class="search-btn-text">搜索</text></view>
 					</view>
 					<view class="filter-wrap" @click="onFilter">
 						<image class="filter" src="/static/images/mine/p04-filter.svg" mode="aspectFit" />
@@ -168,7 +167,7 @@
 						</view>
 					</view>
 				</view>
-				<list-status :status="collectionStatus" :empty-text="keyword != '' ? '没有找到相关藏品' : '还没有藏品'" @retry="loadCollections(false)" />
+				<list-status v-if="collectionStatus != 'noMore'" :status="collectionStatus" :empty-text="keyword != '' ? '没有找到相关藏品' : '还没有藏品'" @retry="loadCollections(false)" />
 			</view>
 		</view>
 
@@ -182,12 +181,13 @@
 			<view class="nav-bar">
 				<image class="nav-icon" src="/static/images/mine/p02-menu.svg" mode="aspectFit" @click="showDrawer = true" />
 				<view class="nav-right">
-					<image class="nav-icon" src="/static/images/mine/icon-scan.png" mode="aspectFit" @click="go('/pages/verify/index')" />
-					<image class="nav-icon nav-icon-bell" src="/static/images/mine/icon-bell.png" mode="aspectFit" @click="openMessages" />
+					<image class="nav-icon" src="/static/images/home/scan-outline.svg" mode="aspectFit" @click="go('/pages/verify/index')" />
+					<image class="nav-icon nav-icon-bell" src="/static/images/home/bell-outline.svg" mode="aspectFit" @click="openMessages" />
 				</view>
 			</view>
 		</view>
 
+		<view v-if="duoState.side == 0" class="dock-bg" :style="{ height: (floatingBarBottom() + rpx(120)) + 'px' }" />
 		<tab-bar current="mine" />
 
 		<!-- 侧边栏：层级最高，盖住导航和底部 TabBar -->
@@ -198,7 +198,7 @@
 <script setup lang="uts">
 	import { UserInfo, Moment, Post, Author, CollectionItem, PageResult, TabOption } from '@/types/index.uts'
 	import { getUserInfo, getMyMoments, getMyCollections, deleteMoment } from '@/api/user.uts'
-	import { TABBAR_SPACE, rpx, duoState, tabbarSpaceOf } from '@/utils/device.uts'
+	import { TABBAR_SPACE, rpx, duoState, tabbarSpaceOf, floatingBarBottom } from '@/utils/device.uts'
 	import { authState, requireLogin, updateUser } from '@/utils/auth.uts'
 	import { handleDrawerSelect, openMessages } from '@/utils/drawer.uts'
 	import { openShop } from '@/utils/shop.uts'
@@ -213,9 +213,9 @@
 	const ASSETS_KEY = 'mine_show_assets'
 	// 顶部上边距、导航高度：随 iPhone Duo 展开 / 合上变化（普通手机按状态栏高度）
 	const statusBarHeight = computed((): number => duoState.top)
-	const navHeight = computed((): number => duoState.top + rpx(96))
+	const navHeight = computed((): number => duoState.top + rpx(88))
 	// 底部导航占位（px）：普通手机为底部导航高度；iPhone Duo 导航在右侧，只留安全区
-	const tabbarSpace = computed((): number => tabbarSpaceOf())
+	const tabbarSpace = computed((): number => duoState.side > 0 ? tabbarSpaceOf() : floatingBarBottom() + rpx(144))
 	// iPhone Duo 右侧竖列宽度（px），普通手机为 0：页面内容和吸顶元素右侧让出这一列
 	const sideSpace = computed((): number => duoState.side)
 	// iPhone Duo 顶部导航右侧让位（含状态栏胶囊），普通手机为 0
@@ -250,14 +250,14 @@
 	type FuncEntry = { key: string, label: string, sub: string, icon: string }
 	// 按 v4 我的-02「常用功能」：藏品百科 / 藏馆 / 邀请好友 / 图鉴 / 任务中心 / 验真托管 / 典当行 / 租赁（图标为设计稿裁剪临时图）
 	const funcEntries: FuncEntry[] = [
-		{ key: 'wiki', label: '藏品百科', sub: '', icon: '/static/images/mine/temp-svc-handbook.png' },
-		{ key: 'museum', label: '藏馆', sub: '文脉传承', icon: '/static/images/drawer/icon-dna.png' },
-		{ key: 'invite', label: '邀请好友', sub: '', icon: '/static/images/mine/temp-svc-invite.png' },
-		{ key: 'handbook', label: '图鉴', sub: '', icon: '/static/images/drawer/icon-handbook.png' },
-		{ key: 'task', label: '任务中心', sub: '', icon: '/static/images/drawer/icon-task.png' },
-		{ key: 'ship', label: '验真托管', sub: '寄回托管', icon: '/static/images/mine/temp-svc-verify.png' },
-		{ key: 'pawn', label: '典当行', sub: '', icon: '/static/images/mine/temp-svc-pawn.png' },
-		{ key: 'rent', label: '租赁', sub: '', icon: '/static/images/mine/temp-svc-rent.png' }
+		{ key: 'wiki', label: '藏品百科', sub: '', icon: '/static/images/mine/p02-entry-wiki.png' },
+		{ key: 'museum', label: '藏馆', sub: '文脉传承', icon: '/static/images/mine/p02-entry-museum.png' },
+		{ key: 'invite', label: '邀请好友', sub: '', icon: '/static/images/mine/p02-entry-invite.png' },
+		{ key: 'handbook', label: '图鉴', sub: '', icon: '/static/images/mine/p02-entry-handbook.png' },
+		{ key: 'task', label: '任务中心', sub: '', icon: '/static/images/mine/p02-entry-task.png' },
+		{ key: 'ship', label: '验真托管', sub: '寄回托管', icon: '/static/images/mine/p02-entry-ship.png' },
+		{ key: 'pawn', label: '典当行', sub: '', icon: '/static/images/mine/p02-entry-pawn.png' },
+		{ key: 'rent', label: '租赁', sub: '', icon: '/static/images/mine/p02-entry-rent.png' }
 	]
 	// 功能区点击：藏品百科 / 藏馆 / 任务中心直接进入，其余与侧边栏菜单同一套处理
 	const onFunc = (key: string) => {
@@ -298,7 +298,7 @@
 	})
 
 	// 订单入口图标（待发货使用 v4 临时切图）
-	const orderIcon = (key: string): string => `/static/images/mine/temp-order-${key}.png`
+	const orderIcon = (key: string): string => `/static/images/mine/p02-entry-${key}.png`
 	// 订单总数（各入口角标之和，用于「共 N 单」）
 	const orderTotal = computed((): number => {
 		const u = user.value
@@ -343,10 +343,10 @@
 	// 出售：集市「我的交易」
 	const openMarketMine = () => { openMarket('/pages/market/mine') }
 
-	// 钱包地址只显示前 8 位，点击可复制完整地址
+	// 较长的钱包地址保留首尾，点击可复制完整地址
 	const shortAddress = computed((): string => {
 		const addr = user.value?.walletAddress ?? ''
-		return addr.length > 8 ? `${addr.substring(0, 8)}...` : addr
+		return addr.length > 12 ? `${addr.substring(0, 7)}...${addr.slice(-4)}` : addr
 	})
 
 	// 订单入口角标数量（按订单状态 key 取值）
@@ -394,6 +394,12 @@
 			data: data,
 			success: (_) => { uni.showToast({ title: `${name}已复制`, icon: 'none' }) }
 		})
+	}
+
+	// 打开当前动态关联的话题。
+	const openMomentTopic = (post: Post) => {
+		const t = post.topic
+		if (t != null) go(`/pages/topic/index?id=${t.id}&name=${encodeURIComponent(t.name)}`)
 	}
 
 	// 动态图片全屏预览
@@ -447,7 +453,7 @@
 	// 将我的动态转为社区 Post 结构，复用 post-item 展示完整社区卡片样式
 	const momentPosts = computed((): Post[] => {
 		const uid = user.value?.id ?? ''
-		const author = { id: uid, name: h.value.nickname, avatar: h.value.avatar, verified: h.value.verified, followed: false } as Author
+		const author = { id: uid, name: h.value.nickname, avatar: h.value.avatar, verified: h.value.verified, level: h.value.level, followed: false } as Author
 		return moments.value.map((m: Moment): Post => {
 			return {
 				id: m.id,
@@ -455,7 +461,7 @@
 				title: m.title,
 				content: briefOf(m),
 				images: m.images,
-				topic: null,
+				topic: m.topic ?? null,
 				timeText: m.timeText != '' ? m.timeText : m.createTime,
 				commentCount: m.commentCount,
 				likeCount: m.likeCount,
@@ -673,8 +679,9 @@
 
 	/* 导航 */
 	.nav { position: fixed; top: 0; left: 0; right: 0; z-index: 90; }
+	.dock-bg { position: fixed; bottom: 0; left: 0; right: 0; z-index: 94; background-color: $v4-page-bg-warm; }
 	.nav-solid { background-color: $v4-glow-warm; }
-	.nav-bar { height: 96rpx; flex-direction: row; align-items: center; justify-content: space-between; padding: 0 18rpx 0 34rpx; }
+	.nav-bar { height: 88rpx; flex-direction: row; align-items: center; justify-content: space-between; padding: 0 18rpx 0 34rpx; }
 	.nav-right { flex-direction: row; align-items: center; }
 	.nav-icon { width: 40rpx; height: 42rpx; }
 	.nav-icon-bell { margin-left: 44rpx; }
@@ -696,7 +703,7 @@
 
 	/* 用户信息 */
 	.user { flex-direction: row; align-items: center; margin: 16rpx 28rpx 0; }
-	.avatar { width: 112rpx; height: 112rpx; border-radius: 56rpx; border: 4rpx solid $v2-gold-light; }
+	.avatar { width: 124rpx; height: 124rpx; border-radius: 56rpx; border: 4rpx solid $v2-gold-light; }
 	.user-info { flex: 1; margin-left: 20rpx; }
 	.user-row { flex-direction: row; align-items: center; }
 	.nickname { font-size: 34rpx; color: $color-white; font-weight: 700; max-width: 300rpx; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -708,7 +715,7 @@
 	.meta-copy { margin-left: 10rpx; font-size: 24rpx; color: $v2-text-3; }
 
 	/* 会员中心 */
-	.member { margin: 28rpx 24rpx 0; border-radius: $v2-radius-lg; background-color: $v2-card; overflow: hidden; box-shadow: $v2-shadow-card; }
+	.member { margin: 28rpx 24rpx 0; border-radius: 12px; background-color: $v2-card; overflow: hidden; box-shadow: $v2-shadow-card; }
 	.member-head { flex-direction: row; align-items: center; height: 80rpx; padding: 0 24rpx; background-image: linear-gradient(to right, $v3-member-top, $v2-gold-bg); }
 	.member-v { width: 36rpx; height: 36rpx; margin-right: 10rpx; }
 	.member-title { font-size: 28rpx; font-weight: 700; color: $v3-member-text; }
@@ -716,7 +723,7 @@
 	.member-more { height: 40rpx; padding: 0 18rpx; border-radius: $radius-pill; background-color: $v2-white-80; justify-content: center; }
 	.member-more-text { font-size: 20rpx; color: $v3-member-text; }
 	.member-body { flex-direction: row; padding: 20rpx; }
-	.member-tile { flex: 1; height: 150rpx; padding: 28rpx 24rpx; border-radius: $v2-radius-card; overflow: hidden; }
+	.member-tile { flex: 1; height: 150rpx; padding: 28rpx 24rpx; border-radius: 8px; overflow: hidden; }
 	.member-art { position: absolute; right: 12rpx; top: 18rpx; width: 116rpx; height: 116rpx; }
 	.member-tile-1 { margin-right: 16rpx; background-image: linear-gradient(to bottom right, $v3-member-tile-1, $v2-gold-bg); }
 	.member-tile-2 { background-image: linear-gradient(to bottom right, $v3-member-tile-2, $v2-gold-bg); }
@@ -724,9 +731,9 @@
 	.member-tile-sub { margin-top: 10rpx; font-size: 22rpx; color: $v2-text-2; }
 
 	/* 卡片 */
-	.card { margin: 20rpx 28rpx 0; padding: 28rpx 28rpx; background-color: $v4-white; border-radius: $v2-radius-lg; box-shadow: $v4-card-shadow; }
+	.card { margin: 20rpx 28rpx 0; padding: 28rpx 28rpx; background-color: $v4-white; border-radius: 12px; box-shadow: $v4-card-shadow; }
 	.card-row { flex-direction: row; align-items: center; }
-	.card-head { flex-direction: row; align-items: center; padding-bottom: 20rpx; margin-bottom: 24rpx; border-bottom: 1rpx solid $v4-divider-light; }
+	.card-head { min-height: 60rpx; flex-direction: row; align-items: center; padding-bottom: 20rpx; margin-bottom: 24rpx; border-bottom: 1rpx solid $v4-divider-light; }
 	.card-title { font-size: 32rpx; font-weight: 700; color: $v4-text-primary; }
 	.arrow { font-size: 32rpx; color: $v4-text-3; }
 	.eye { width: 28rpx; height: 28rpx; margin-left: 12rpx; }
@@ -752,7 +759,7 @@
 	.stat-value { white-space: nowrap; font-size: 32rpx; color: $v2-text; font-weight: 700; }
 	.stat-unit { margin-left: 4rpx; margin-bottom: 4rpx; font-size: 20rpx; color: $v2-text-2; }
 	.stat-label { white-space: nowrap; margin-top: 8rpx; font-size: 22rpx; color: $v2-text-2; }
-	.wallet { width: 168rpx; height: 166rpx; border-radius: 24rpx; background-image: linear-gradient(to bottom, $v4-gold-warm-bg, $v4-gold-mid); align-items: center; justify-content: center; }
+	.wallet { width: 168rpx; height: 166rpx; border-radius: 10px; background-image: linear-gradient(to bottom, $v4-gold-warm-bg, $v4-gold-mid); align-items: center; justify-content: center; }
 	.wallet-icon-wrap { width: 72rpx; height: 72rpx; border-radius: 36rpx; background-color: $v2-card; align-items: center; justify-content: center; }
 	.wallet-icon { width: 36rpx; height: 36rpx; }
 	.wallet-label { margin-top: 8rpx; font-size: 24rpx; color: $v2-text-2; }
@@ -768,14 +775,14 @@
 	.order-icon { width: 48rpx; height: 48rpx; }
 	.badge { position: absolute; top: -12rpx; right: -18rpx; min-width: 30rpx; height: 30rpx; padding: 0 6rpx; border-radius: $radius-pill; background-color: $v2-price; align-items: center; justify-content: center; }
 	.badge-text { white-space: nowrap; font-size: 18rpx; color: $color-white; }
-	.order-label { white-space: nowrap; margin-top: 14rpx; font-size: 24rpx; color: $v2-text-2; }
+	.order-label { white-space: nowrap; margin-top: 36rpx; font-size: 24rpx; color: $v2-text-2; }
 	.func-grid { flex-direction: row; flex-wrap: wrap; }
-	.func { width: 25%; align-items: center; margin-bottom: 28rpx; }
+	.func { width: 25%; align-items: center; margin-bottom: 40rpx; }
 	.func-icon { width: 52rpx; height: 52rpx; }
-	.func-label { margin-top: 14rpx; font-size: 24rpx; color: $v2-text-2; white-space: nowrap; }
+	.func-label { margin-top: 24rpx; font-size: 24rpx; color: $v2-text-2; white-space: nowrap; }
 
 	/* 面板 */
-	.panel { margin: 0 24rpx; background-color: $v2-card; border-radius: $v2-radius-lg; min-height: 800rpx; }
+	.panel { margin: 0 24rpx; background-color: $v2-card; border-radius: 12px; padding-bottom: 16rpx; }
 	.panel-tabs { background-color: $v2-card; border-top-left-radius: $radius-xl; border-top-right-radius: $radius-xl; padding: 0 36rpx; }
 	.panel-tabs-fixed { position: fixed; left: 0; right: 0; z-index: 80; border-top-left-radius: 0; border-top-right-radius: 0; }
 
@@ -784,7 +791,7 @@
 	.compose-input { flex: 1; height: 72rpx; border-radius: $radius-pill; background-color: $v3-tile-bg; flex-direction: row; align-items: center; padding: 0 24rpx; }
 	.compose-icon { width: 32rpx; height: 32rpx; }
 	.compose-text { flex: 1; white-space: nowrap; overflow: hidden; margin-left: 12rpx; font-size: 24rpx; color: $v2-text-3; }
-	.timeline { padding: 0 24rpx; }
+	.timeline { padding: 0; }
 	.moment { padding: 28rpx 0 18rpx; border-bottom: 1rpx solid $v2-line; }
 	.moment-head { flex-direction: row; align-items: center; justify-content: space-between; }
 	.moment-avatar { width: 68rpx; height: 68rpx; border-radius: 34rpx; background-color: $v3-tile-bg; }
@@ -818,8 +825,8 @@
 	.filter { width: 34rpx; height: 34rpx; }
 	.grid { flex-direction: row; flex-wrap: wrap; padding: 28rpx 24rpx 0; }
 	.grid-item { width: 32%; margin-right: 2%; margin-bottom: 24rpx; }
-	.grid-cover-box { width: 100%; height: 188rpx; border-radius: $v2-radius-card; background-color: $v2-line; overflow: hidden; }
-	.grid-cover { width: 100%; height: 188rpx; }
+	.grid-cover-box { width: 100%; height: 196rpx; border-radius: 8px; background-color: $v2-line; overflow: hidden; }
+	.grid-cover { width: 100%; height: 196rpx; }
 	.grid-badge { position: absolute; right: 8rpx; top: 8rpx; height: 34rpx; padding: 0 12rpx; border-radius: $radius-pill; background-color: $color-badge-dark; justify-content: center; }
 	.grid-badge-text { font-size: $font-xs; color: $color-bg; font-weight: 700; }
 	.grid-info { padding-top: 10rpx; }
@@ -830,20 +837,21 @@
 	.grid-count { font-size: 22rpx; color: $v2-text-3; line-height: 30rpx; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 	.grid-item-last { margin-right: 0; }
 	/* v4 用户卡 */
-	.ucard { margin: 16rpx 28rpx 0; padding: 28rpx 28rpx 0; border-radius: $v2-radius-lg; overflow: hidden; background-image: linear-gradient(to right, $v2-dark-2, $v2-dark); }
+	.ucard { margin: 0 28rpx; padding: 36rpx 32rpx 0; border-radius: 12px; overflow: hidden; background-image: linear-gradient(to right, $v2-dark-2, $v2-dark); }
 	.ucard-texture { position: absolute; top: 0; right: 0; left: 0; bottom: 0; width: 100%; height: 100%; opacity: 0.12; }
 	.ucard-row { flex-direction: row; align-items: center; }
-	.ucard-avatar { width: 112rpx; height: 112rpx; }
+	.ucard-avatar { width: 124rpx; height: 124rpx; }
 	.ucard-verified { position: absolute; right: -6rpx; bottom: -6rpx; width: 52rpx; height: 52rpx; }
 	.home-link { font-size: 24rpx; color: $v2-white-80; }
-	.ucard-member { margin-top: 24rpx; padding: 18rpx 0 22rpx; border-top: 1rpx solid $v2-dark-2; }
+	.ucard-member { margin-top: 24rpx; padding: 18rpx 0 28rpx; border-top: 1rpx solid $v2-dark-2; }
 	.ucard-member-line { flex-direction: row; align-items: center; }
 	.ucard-member-title { font-size: 24rpx; font-weight: 700; color: $v2-gold-light; }
 	.ucard-member-sub { margin-left: 12rpx; font-size: 20rpx; color: $v2-white-80; }
 	.growth-bar { margin-top: 12rpx; width: 620rpx; height: 6rpx; border-radius: 3rpx; background-color: $v2-dark-2; overflow: hidden; }
 	.growth-fill { height: 6rpx; border-radius: 3rpx; background-color: $v2-gold-light; }
 	/* v4 资产卡 */
-	.chain { flex-direction: row; align-items: center; padding-bottom: 20rpx; }
+	.asset-card { margin-top: 28rpx; padding: 36rpx 32rpx 40rpx; background-image: linear-gradient(to bottom, #FAEAD5, #FFFFFF); }
+	.chain { flex-direction: row; align-items: center; padding-bottom: 44rpx; }
 	.chain-bar { width: 6rpx; height: 26rpx; border-radius: 3rpx; background-color: $v3-consign-red; margin-right: 12rpx; }
 	.chain-text { font-size: 26rpx; color: $v2-text; }
 	.asset-row { flex-direction: row; align-items: center; }
@@ -851,13 +859,13 @@
 	.asset-label-row { flex-direction: row; align-items: center; }
 	.asset-label { font-size: 22rpx; color: $v3-consign-red; }
 	.asset-line { flex-direction: row; align-items: flex-end; margin-top: 8rpx; }
-	.asset-value { font-size: 52rpx; font-weight: 700; color: $v3-consign-red; }
+	.asset-value { font-size: 56rpx; font-weight: 700; color: $v3-consign-red; }
 	.asset-dec { margin-bottom: 6rpx; font-size: 28rpx; font-weight: 700; color: $v3-consign-red; }
-	.mini-stats { flex-direction: row; margin-top: 20rpx; }
+	.mini-stats { flex-direction: row; margin-top: 32rpx; }
 	.mini { margin-right: 48rpx; }
 	.mini-value { font-size: 30rpx; font-weight: 700; color: $v2-text; }
 	.mini-label { margin-top: 2rpx; font-size: 20rpx; color: $v2-text-3; }
 	.trade-head-right { width: 36%; flex-direction: row; align-items: center; }
-	.func-title { margin-bottom: 24rpx; }
+	.func-title { margin-bottom: 36rpx; }
 	.func-sub { margin-top: 2rpx; font-size: 18rpx; color: $v2-text-3; }
 </style>
