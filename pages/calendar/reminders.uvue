@@ -4,7 +4,7 @@
 	<view class="page">
 		<page-nav title="我的开售提醒" />
 		<view v-for="item in list" :key="item.phaseId != '' ? item.phaseId : item.id" class="card-wrap">
-			<sale-card :item="item" :now="now" @open="onOpen" @remind="onRemind" @buy="onBuy" />
+			<sale-card :item="item" @open="onOpen" @remind="onRemind" @buy="onBuy" />
 		</view>
 		<list-status :status="listStatus" empty-text="还没有设置开售提醒" @retry="load" />
 	</view>
@@ -14,10 +14,6 @@
 	import { SaleItem } from '@/types/index.uts'
 	import { getMyReminders, setSaleReminder } from '@/api/calendar.uts'
 	import { toast } from '@/utils/validate.uts'
-
-	// 当前时间：每秒更新，驱动倒计时
-	const now = ref(Date.now())
-	let timer = 0
 
 	const list = ref<SaleItem[]>([])
 	const listStatus = ref('loading')
@@ -59,18 +55,9 @@
 	// 已开售：进入藏品详情购买
 	const onBuy = (item: SaleItem) => { uni.navigateTo({ url: `/pages/collection/detail?id=${item.id}` }) }
 
-	// 启动倒计时（页面显示时）
-	function startTimer() {
-		clearInterval(timer)
-		now.value = Date.now()
-		timer = setInterval(() => { now.value = Date.now() }, 1000)
-	}
-
 	onLoad((_) => { load() })
 	// 从详情页回来时刷新（可能在详情里取消了提醒）
-	onShow(() => { startTimer(); if (listStatus.value != 'loading') load() })
-	onHide(() => { clearInterval(timer) })
-	onUnload(() => { clearInterval(timer) })
+	onShow(() => { if (listStatus.value != 'loading') load() })
 	onPullDownRefresh(() => { load().then(() => { uni.stopPullDownRefresh() }) })
 </script>
 

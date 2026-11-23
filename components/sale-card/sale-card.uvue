@@ -29,19 +29,15 @@
 	import { SaleItem } from '@/types/index.uts'
 	import { formatHourMinute, slashDate } from '@/utils/time.uts'
 
-	// now：当前时间戳，由页面统一每秒更新（所有卡片共用一个定时器）
-	const props = defineProps<{ item: SaleItem, now: number }>()
+	// 场次的状态与库存以接口返回为准。
+	const props = defineProps<{ item: SaleItem }>()
 	const emit = defineEmits<{
 		(e: 'open', item: SaleItem): void
 		(e: 'remind', item: SaleItem): void
 		(e: 'buy', item: SaleItem): void
 	}>()
 
-	// 实际状态：未开售的到了开售时间自动视为已开售（不用等刷新）
-	const status = computed((): string => {
-		if (props.item.status == 'upcoming' && props.now >= props.item.saleTime) return 'onsale'
-		return props.item.status
-	})
+	const status = computed((): string => props.item.status)
 
 	// 封面左上角标签（按 Figma）：未开售显示开售时间「10/22 20:00」，发售中显示「正在发售」，其余显示状态
 	const coverText = computed((): string => {
@@ -102,15 +98,15 @@
 
 <style lang="scss">
 	/* 尺寸按 Figma H02 Drop Card 标注（1px = 2rpx）：内边距 8px、圆角 12px、封面 96px、信息区间距 4px */
-	.card { flex-direction: row; align-items: center; padding: 16rpx; background-color: $v4-white; border-radius: 24rpx; box-shadow: $v4-card-shadow; }
-	.cover-wrap { width: 192rpx; height: 192rpx; border-radius: 16rpx; overflow: hidden; }
+	.card { flex-direction: row; align-items: center; padding: 16rpx; background-color: $v4-white; border-radius: 12px; box-shadow: $v4-card-shadow; }
+	.cover-wrap { width: 192rpx; height: 192rpx; border-radius: 8px; overflow: hidden; }
 	.cover { width: 192rpx; height: 192rpx; background-color: $v4-img-bg; }
-	.badge { position: absolute; top: 12rpx; left: 12rpx; padding: 4rpx 12rpx; border-radius: 8rpx; background-color: $v4-cover-badge; }
+	.badge { position: absolute; top: 12rpx; left: 12rpx; padding: 4rpx 12rpx; border-radius: 4px; background-color: $v4-cover-badge; }
 	.badge-text { font-size: 20rpx; line-height: 28rpx; color: $v4-white; white-space: nowrap; }
 	.info { flex: 1; margin-left: 16rpx; }
 	.name { font-size: 28rpx; line-height: 40rpx; font-weight: 500; color: $v4-text-primary; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 	.tags { margin-top: 8rpx; flex-direction: row; }
-	.ribbon { margin-top: 8rpx; padding: 6rpx 16rpx; border-radius: 8rpx; background-color: $v4-gold-soft; }
+	.ribbon { margin-top: 8rpx; padding: 6rpx 16rpx; border-radius: 4px; background-color: $v4-gold-soft; }
 	.ribbon-text { font-size: 20rpx; line-height: 28rpx; color: $v4-gold-deep; white-space: nowrap; }
 	.bottom { margin-top: 8rpx; flex-direction: row; align-items: center; }
 	.price { flex: 1; font-size: 36rpx; line-height: 48rpx; font-weight: 600; color: $v4-text-primary; white-space: nowrap; }

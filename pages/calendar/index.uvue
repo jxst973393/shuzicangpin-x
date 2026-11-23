@@ -1,9 +1,9 @@
 <template>
 	<!-- 发售日历：默认显示连续 7 天，右上月历可选日期；发售状态使用日接口。 -->
-	<view class="page">
+	<view class="page" :style="{ minHeight: pageHeight + 'px' }">
 		<page-nav title="发售日历" :paper="true">
 			<template v-slot:right>
-				<view class="nav-calendar" @click="openCalendar"><image class="nav-calendar-icon" src="/static/images/home/icon-calendar.png" mode="aspectFit" /></view>
+				<view class="nav-calendar" @click="openCalendar"><image class="nav-calendar-icon" src="/static/images/calendar/month.svg" mode="aspectFit" /></view>
 			</template>
 		</page-nav>
 
@@ -24,7 +24,7 @@
 			<view v-for="(slot, i) in slots" :key="slot.key" class="slot">
 				<view class="rail">
 					<view :class="slot.label == '正在发售' ? 'rail-dot rail-dot-on' : 'rail-dot'" />
-					<view :class="i < slots.length - 1 ? 'rail-line' : 'rail-line rail-line-last'" />
+					<view v-if="i < slots.length - 1" class="rail-line" />
 				</view>
 				<view class="slot-body">
 					<view class="slot-head">
@@ -32,7 +32,7 @@
 						<text v-if="slot.time > 0" :class="slot.label == '正在发售' ? 'time-text time-text-on' : 'time-text'">{{ slotTimeText(slot) }}</text>
 					</view>
 					<view v-for="item in slot.items" :key="item.phaseId != '' ? item.phaseId : item.id" class="card-wrap">
-						<sale-card :item="item" :now="now" @open="onOpen" @remind="onRemind" @buy="onBuy" />
+						<sale-card :item="item" @open="onOpen" @remind="onRemind" @buy="onBuy" />
 					</view>
 				</view>
 			</view>
@@ -42,7 +42,7 @@
 			<text class="note-icon">ⓘ</text>
 			<text class="note-text">开售提醒仅用于通知，不会创建购买订单</text>
 		</view>
-		<text class="reminders" @click="toMyReminders">我的开售提醒 ›</text>
+
 
 		<view v-if="showCalendar" class="mask" @click="showCalendar = false">
 			<view class="month-sheet" :style="{ paddingBottom: sheetBottom + 'px' }" @click.stop="noop">
@@ -66,6 +66,7 @@
 						</view>
 					</view>
 				</view>
+				<text class="reminders" @click="toMyReminders">我的开售提醒 ›</text>
 				<text class="month-note">{{ monthLoading ? '正在查询发售日期…' : (monthUnavailable ? '暂时无法查询发售标记，仍可选择日期' : '有圆点的日期有发售安排') }}</text>
 			</view>
 		</view>
@@ -83,6 +84,8 @@
 	type DayCell = { key: string, day: number, weekday: number }
 	type SaleSlot = { key: string, time: number, label: string, items: SaleItem[] }
 
+	const pageHeight = ref(uni.getWindowInfo().windowHeight)
+	onResize((_) => { pageHeight.value = uni.getWindowInfo().windowHeight })
 	const week = ['周日', '周一', '周二', '周三', '周四', '周五', '周六']
 	const now = ref(Date.now())
 	const todayKey = computed((): string => formatDayKey(now.value))
@@ -285,9 +288,9 @@
 	.nav-calendar-icon { width: 48rpx; height: 48rpx; }
 
 	/* 日期条 */
-	.days { margin-top: 16rpx; }
-	.days-track { flex-direction: row; align-items: flex-start; padding: 0 32rpx 8rpx; }
-	.dchip { width: 124rpx; margin-right: 16rpx; padding: 16rpx 0; border-radius: 16rpx; background-color: $v4-white; box-shadow: $v4-card-shadow; align-items: center; }
+	.days { margin: 16rpx 32rpx 0; }
+	.days-track { flex-direction: row; align-items: flex-start; padding: 0; }
+	.dchip { width: 124rpx; margin-right: 16rpx; padding: 16rpx 0; border-radius: 8px; background-color: $v4-white; box-shadow: $v4-card-shadow; align-items: center; }
 	.dchip-on { background-color: $color-limit-dark; }
 	.dchip-week { font-size: 20rpx; line-height: 28rpx; color: $v4-text-3; white-space: nowrap; }
 	.dchip-week-on { color: $v4-gold-badge; }
@@ -302,7 +305,6 @@
 	.rail-dot { width: 26rpx; height: 26rpx; border-radius: 13rpx; border: 6rpx solid $v4-gold-soft; background-color: $v4-gold-badge; }
 	.rail-dot-on { border-color: $v4-dot-red-ring; background-color: $v4-cinnabar; }
 	.rail-line { position: absolute; top: 36rpx; bottom: -10rpx; left: 13rpx; width: 2rpx; background-color: $v4-border-strong; }
-	.rail-line-last { bottom: 32rpx; }
 	.slot-body { flex: 1; margin-left: 20rpx; padding-bottom: 32rpx; }
 	.slot-head { flex-direction: row; align-items: center; height: 40rpx; }
 	.status-text { margin-right: 16rpx; font-size: 28rpx; line-height: 40rpx; font-weight: 500; color: $v4-text-primary; white-space: nowrap; }
