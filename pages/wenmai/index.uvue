@@ -35,30 +35,32 @@
 		<!-- 精选兑换 -->
 		<view v-if="featured.length > 0" class="sec-head">
 			<text class="sec-title">精选兑换</text>
-			<text class="sec-sub">左右滑动查看</text>
+			<text v-if="featured.length > 1" class="sec-sub">左右滑动查看</text>
 		</view>
-		<scroll-view v-if="featured.length > 0" class="featured" direction="horizontal" :show-scrollbar="false">
-			<view class="featured-track">
-				<view v-for="(g, i) in featured" :key="g.id" :class="i == 1 && featured.length > 2 ? 'feat feat-focus' : 'feat'" @click="toDetail(g)">
-					<image :class="i == 1 && featured.length > 2 ? 'feat-img feat-img-focus' : 'feat-img'" :src="g.image" mode="aspectFill" />
-					<view v-if="g.limitTotal > 0" class="feat-limit"><limit-tag :count="g.limitTotal" :warm="true" /></view>
-					<view class="feat-body">
-						<view class="feat-line-top">
-							<text class="feat-name">{{ g.name }}</text>
-							<text v-if="g.tag != ''" class="feat-tag">{{ g.tag }}</text>
-						</view>
-						<view class="feat-line">
-							<view v-if="g.creatorName != ''" class="feat-author">
-								<image class="feat-avatar" src="/static/images/common/avatar-default.png" mode="aspectFill" />
-								<text class="feat-creator">{{ g.creatorName }}</text>
+		<swiper v-if="featured.length > 0" :key="featuredKey" class="featured" :current="featuredIndex" :previous-margin="featuredMargin" :next-margin="featuredMargin" @change="onFeatured">
+			<swiper-item v-for="(g, i) in featured" :key="g.id">
+				<view class="feat-slot">
+					<view :class="i == featuredIndex ? 'feat feat-focus' : 'feat'" @click="toDetail(g)">
+						<image :class="i == featuredIndex ? 'feat-img feat-img-focus' : 'feat-img'" :src="g.image" mode="aspectFill" />
+						<view v-if="g.limitTotal > 0" class="feat-limit"><limit-tag :count="g.limitTotal" :warm="true" /></view>
+						<view class="feat-body">
+							<view class="feat-line-top">
+								<text class="feat-name">{{ g.name }}</text>
+								<text v-if="g.tag != ''" class="feat-tag">{{ g.tag }}</text>
 							</view>
-							<view v-else class="fill" />
-							<view v-if="g.price != ''" class="feat-cost"><text class="feat-price">{{ g.price }}</text><text class="feat-unit">文脉</text></view>
+							<view class="feat-line">
+								<view v-if="g.creatorName != ''" class="feat-author">
+									<image class="feat-avatar" :src="g.creatorAvatar || '/static/images/common/avatar-default.png'" mode="aspectFill" />
+									<text class="feat-creator">{{ g.creatorName }}</text>
+								</view>
+								<view v-else class="fill" />
+								<view v-if="g.price != ''" class="feat-cost"><text class="feat-price">{{ displayPrice(g) }}</text><text v-if="!g.cashPrice" class="feat-unit">文脉</text></view>
+							</view>
 						</view>
 					</view>
 				</view>
-			</view>
-		</scroll-view>
+			</swiper-item>
+		</swiper>
 
 		<!-- 全部兑换藏品 -->
 		<view class="sec-head"><text class="sec-title">全部兑换藏品</text></view>
@@ -77,8 +79,8 @@
 						<text v-if="g.tag != ''" :class="cardTagClass(g.tag)">{{ g.tag }}</text>
 						<view class="fill" />
 						<view v-if="g.price != ''" class="card-cost">
-							<text class="card-price">{{ g.price }}</text>
-							<text class="card-unit">文脉</text>
+							<text :class="g.cashPrice ? 'card-price cash-price' : 'card-price'">{{ displayPrice(g) }}</text>
+							<text v-if="!g.cashPrice" class="card-unit">文脉</text>
 						</view>
 					</view>
 				</view>
@@ -88,7 +90,7 @@
 			<text class="soon-title">文脉商品暂不可用</text>
 			<text class="soon-sub">可稍后下拉刷新</text>
 		</view>
-		<list-status v-else :status="status" empty-text="暂无商品" @retry="loadGoods" />
+		<list-status v-else-if="status != 'noMore'" :status="status" empty-text="暂无商品" @retry="loadGoods" />
 		<notice-dialog :show="ruleVisible" title="相关说明" :sections="RULE_SECTIONS" button-text="关闭" @close="ruleVisible = false" />
 	</view>
 </template>
@@ -105,6 +107,8 @@
 	// 规则说明分段
 	const RULE_SECTIONS: NoticeSection[] = [{ title: '获取方式', text: '每日签到、完成任务、藏馆收益可获得文脉积分。' }, { title: '使用说明', text: '文脉积分可在文脉专区兑换数字藏品和实物好物，具体规则以平台公告为准。' }]
 	const FEATURED_COUNT = 3
+	// 原生轮播前后间距使用 px，保证三张卡均有可见宽度。
+	const featuredMargin = `${uni.rpx2px(180)}px`
 	const points = ref<number | null>(null)
 	const goods = ref<WenmaiGoods[]>([])
 	const status = ref('loading')
@@ -115,8 +119,20 @@
 
 	// 积分千分位
 	const pointsText = computed((): string => points.value == null ? '—' : `${points.value}`.replace(/\B(?=(\d{3})+(?!\d))/g, ','))
-	// 精选兑换：前 FEATURED_COUNT 个
-	const featured = computed((): WenmaiGoods[] => goods.value.slice(0, FEATURED_COUNT))
+	// 优先使用后端精选标记，未标记时沿用列表前三件。
+	const featured = computed((): WenmaiGoods[] => {
+		const selected = goods.value.filter((g: WenmaiGoods): boolean => g.featured == true)
+		return (selected.length > 0 ? selected : goods.value).slice(0, FEATURED_COUNT)
+	})
+	const featuredKey = computed((): string => featured.value.map((g: WenmaiGoods): string => g.id).join('|'))
+	const featuredIndex = ref(0)
+	// 滑动后放大居中的卡片。
+	function onFeatured(e: UniSwiperChangeEvent) { featuredIndex.value = e.detail.current }
+	// 仅在列表明确标记人民币时使用货币格式。
+	function displayPrice(g: WenmaiGoods): string {
+		const amount = parseFloat(g.price)
+		return g.cashPrice == true && !isNaN(amount) ? `¥ ${amount.toFixed(2)}` : g.price
+	}
 	// 分类胶囊：全部 + 商品里出现过的分类（后端返回 category 才有）
 	const categories = computed((): string[] => {
 		const list: string[] = ['全部']
@@ -148,6 +164,8 @@
 		goodsMissing.value = false
 		try {
 			goods.value = await getWenmaiGoods()
+			featuredIndex.value = featured.value.length > 2 ? 1 : 0
+			if (!categories.value.includes(cat.value)) cat.value = '全部'
 			status.value = goods.value.length == 0 ? 'empty' : 'noMore'
 		} catch (e) {
 			if (errorMessage(e).startsWith('接口不存在')) {
@@ -182,7 +200,7 @@
 	.page { background-color: $v4-page-bg-warm; padding-bottom: 48rpx; }
 	.fill { flex: 1; }
 	/* M05 积分卡 */
-	.points { margin: 8rpx 32rpx 0; border-radius: 32rpx; border: 1rpx solid $v4-white-50; overflow: hidden; background-image: linear-gradient(to bottom right, $v4-gold-soft, $v4-gold-mid); box-shadow: $v4-card-shadow; }
+	.points { margin: 8rpx 32rpx 0; border-radius: 16px; border: 1rpx solid $v4-white-50; overflow: hidden; background-image: linear-gradient(to bottom right, $v4-gold-soft, $v4-gold-mid); box-shadow: $v4-card-shadow; }
 	.points-art { position: absolute; left: 180rpx; top: -20rpx; width: 520rpx; height: 320rpx; opacity: 0.22; }
 	.points-top { flex-direction: row; align-items: center; padding: 36rpx 36rpx 32rpx; }
 	.points-info { flex: 1; min-width: 0; }
@@ -191,7 +209,7 @@
 	.points-value { font-size: 60rpx; font-weight: 700; color: $v4-gold-deep; }
 	.points-unit { margin-left: 8rpx; margin-bottom: 8rpx; font-size: 24rpx; font-weight: 500; color: $v4-gold-deep; }
 	.points-sub { margin-top: 8rpx; font-size: 20rpx; line-height: 28rpx; color: $v4-gold-deep; opacity: 0.6; }
-	.earn { flex-shrink: 0; margin-left: 24rpx; height: 56rpx; padding: 0 24rpx; border-radius: $radius-pill; background-color: $v4-text-primary; align-items: center; justify-content: center; }
+	.earn { flex-shrink: 0; margin-left: 24rpx; height: 56rpx; padding: 0 24rpx; border-radius: $radius-pill; background-color: #000000; align-items: center; justify-content: center; }
 	.earn-text { font-size: 24rpx; color: $v4-white; white-space: nowrap; }
 	.points-links { flex-direction: row; align-items: center; height: 82rpx; padding: 0 12rpx; border-top: 1rpx solid $v4-cream-border; background-color: $v4-white-40; }
 	.link { flex: 1; flex-direction: row; align-items: center; justify-content: center; }
@@ -200,13 +218,13 @@
 	.link-chevron { width: 24rpx; height: 24rpx; margin-left: 12rpx; }
 	.link-split { width: 2rpx; height: 28rpx; background-color: $v4-cream-border; }
 
-	.sec-head { flex-direction: row; align-items: center; justify-content: space-between; padding: 28rpx 32rpx; }
+	.sec-head { flex-direction: row; align-items: center; justify-content: space-between; padding: 32rpx 32rpx; }
 	.sec-title { font-size: 32rpx; font-weight: 600; color: $v4-text-primary; }
 	.sec-sub { font-size: 24rpx; color: $v4-text-3; }
 
 	.featured { width: 100%; height: 360rpx; }
-	.featured-track { flex-direction: row; align-items: center; padding: 0 32rpx; height: 360rpx; }
-	.feat { width: 320rpx; height: 320rpx; margin-right: 32rpx; border-radius: 24rpx; background-color: $v4-text-primary; overflow: hidden; }
+	.feat-slot { height: 360rpx; align-items: center; justify-content: center; }
+	.feat { width: 320rpx; height: 320rpx; border-radius: 12px; background-color: $v4-text-primary; overflow: hidden; }
 	.feat-focus { width: 360rpx; height: 360rpx; box-shadow: $v4-to-top-shadow; }
 	.feat-img { position: absolute; left: 0; top: 0; width: 320rpx; height: 320rpx; }
 	.feat-img-focus { width: 360rpx; height: 360rpx; }
@@ -226,12 +244,12 @@
 	.cats { width: 100%; height: 60rpx; }
 	.cats-track { flex-direction: row; align-items: center; height: 60rpx; padding: 0 32rpx; }
 	.cat { height: 56rpx; padding: 0 28rpx; margin-right: 16rpx; border-radius: $radius-pill; background-color: $v4-white; justify-content: center; }
-	.cat-on { background-color: $v4-text-primary; }
+	.cat-on { background-color: #000000; }
 	.cat-text { font-size: 24rpx; color: $v4-text-2; white-space: nowrap; }
 	.cat-text-on { color: $v4-white; }
 
-	.grid { flex-direction: row; flex-wrap: wrap; padding: 28rpx 32rpx 0; }
-	.card { width: 331rpx; margin-bottom: 24rpx; background-color: $v4-white; border-radius: 24rpx; overflow: hidden; box-shadow: $v4-card-shadow; }
+	.grid { flex-direction: row; flex-wrap: wrap; padding: 32rpx 32rpx 0; }
+	.card { width: 331rpx; margin-bottom: 24rpx; background-color: $v4-white; border-radius: 16px; overflow: hidden; box-shadow: $v4-card-shadow; }
 	.card-right { margin-left: 24rpx; }
 	.card-img { width: 331rpx; height: 330rpx; background-color: $v4-img-bg; }
 	.card-limit { position: absolute; left: 20rpx; top: 20rpx; flex-direction: row; }
@@ -243,6 +261,7 @@
 	.card-tag-teal { color: $v4-teal-text; background-color: $v4-teal-bg; }
 	.card-cost { flex-direction: row; align-items: flex-end; }
 	.card-price { font-size: 32rpx; font-weight: 600; color: $v4-wenmai-price; white-space: nowrap; }
+	.cash-price { color: $v4-text-primary; }
 	.card-unit { margin-left: 4rpx; margin-bottom: 2rpx; font-size: 20rpx; color: $v4-text-3; }
 	.soon { align-items: center; padding: 120rpx 0; }
 	.soon-title { font-size: 30rpx; font-weight: 700; color: $v4-text-primary; }

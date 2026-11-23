@@ -742,6 +742,9 @@ export type Address = {
 
 // 文脉专区商品
 export type WenmaiGoods = {
+	cashPrice?: boolean
+	featured?: boolean
+	creatorAvatar?: string
 	displaySerial?: string
 	id: string
 	name: string

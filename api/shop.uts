@@ -417,6 +417,9 @@ function toWenmai(item: any): WenmaiGoods {
 		tag: jStrAny(o, ['tag', 'typeName']),
 		limitTotal: jNumAny(o, ['limitTotal', 'totalSupply'], 0),
 		price: jStrAny(o, ['price', 'points']),
+		cashPrice: jStr(o, 'priceType') == 'cash',
+		featured: jBoolAny(o, ['isFeatured', 'featured']),
+		creatorAvatar: jStrAny(o, ['creatorAvatar', 'authorAvatar']),
 		creatorName: jStrAny(o, ['creatorName', 'authorName']),
 		category: jStrAny(o, ['category', 'categoryName'])
 	} as WenmaiGoods
