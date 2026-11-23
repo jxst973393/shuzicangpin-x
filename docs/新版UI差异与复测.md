@@ -369,7 +369,7 @@
 | U03｜优惠券 · 可使用 | [index](../pages/coupon/index.uvue) | [已复拍](UI核对/v4-我的-06.jpg) |
 | U03｜优惠券 · 已使用 | [index](../pages/coupon/index.uvue) | [已复拍](UI核对/v4-我的-10.jpg) |
 | U03｜优惠券 · 已过期 | [index](../pages/coupon/index.uvue) | [已复拍](UI核对/v4-我的-11.jpg) |
-| P01｜侧边栏 | [side-drawer](../components/side-drawer/side-drawer.uvue) | 待同状态截图复核 |
+| P01｜侧边栏 | [side-drawer](../components/side-drawer/side-drawer.uvue) | [我的-01 三栏对照](UI核对/v4-我的-01.jpg) |
 | U07｜我的个人主页 | [home](../pages/user/home.uvue) | 待同状态截图复核 |
 | U07｜我的个人主页-1 | [home](../pages/user/home.uvue) | 待同状态截图复核 |
 | U10｜他人个人主页 · 动态 | [home](../pages/user/home.uvue) | 待同状态截图复核 |
@@ -437,3 +437,7 @@
 ### 我的钱包 · 我的-04
 
 [原稿、修改前、汇付已开通、汇付未开通](UI核对/v4-我的-04.jpg)。入口为我的 → 我的钱包。第一张卡顶约 y=122，第二张约 y=308；右侧按钮面板延伸至 x=367。按现有业务约定展示平台积分与汇付两张卡，原稿中的智付、易宝及卡号尾号未展示。两种开户状态均用本地只读样例复拍。
+
+### 我的-01 · 侧边栏
+
+[原稿、修改前、修改后](UI核对/v4-我的-01.jpg)。375 点宽模拟器，抽屉宽 285 点；第一组菜单从约 y=126 上移到原图 y=118。调整组间留白、头像认证标、圆角及昵称字号。样例昵称、等级和任务数仅用于复拍。系统状态栏和遮罩后的底页随运行环境变化。

@@ -76,6 +76,9 @@ export function toUserInfo(data: any | null): UserInfo {
 			balance: jNum(o, 'balance').toFixed(2),
 			yieldRate: jStrAny(o, ['yieldRate', 'profitRate', 'incomeRate']),
 			couponCount: jNumAny(o, ['couponCount', 'couponNum'], 0),
+			rankUpdatedAt: jStr(o, 'rankUpdatedAt'),
+			dailyTaskCompleted: jNumAny(o, ['dailyTaskCompleted'], -1),
+			dailyTaskTotal: jNumAny(o, ['dailyTaskTotal'], 0),
 			taskOngoing: jNumAny(o, ['taskOngoing', 'taskCount', 'ongoingTaskCount'], 0),
 			signDays: jNumAny(o, ['signDays', 'continuousSignDays', 'signInDays'], 0)
 		} as UserAssets,

@@ -173,6 +173,9 @@ export type Activity = {
 
 /* ---------- 我的 ---------- */
 export type UserAssets = {
+	rankUpdatedAt?: string // 榜单更新时间，有值时展示
+	dailyTaskCompleted?: number // 当日已完成任务数
+	dailyTaskTotal?: number // 当日任务总数
 	collectionCount: number
 	estimate: string
 	points: number

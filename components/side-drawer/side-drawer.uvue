@@ -63,7 +63,7 @@
 		(e: 'select', key: string): void
 	}>()
 
-	const panelTop = statusBarTop() + rpx(20)
+	const panelTop = statusBarTop() + rpx(4)
 	const panelBottom = SAFE_BOTTOM + rpx(24)
 	const LOGOUT: DrawerItem = { key: 'logout', label: '退出账号', tip: '' }
 	// 顶部用户信息（未登录用默认头像，点击去登录）
@@ -75,6 +75,7 @@
 	const level = computed((): number => authState.user?.level ?? 0)
 	const uid = computed((): string => authState.user?.uid ?? '')
 	const verified = computed((): boolean => authState.user?.verified ?? false)
+	// 菜单项与本地图标对应。
 	const iconPath = (key: string): string => {
 		if (key == 'play' || key == 'dna' || key == 'group') return `/static/images/drawer/icon-${key}.png`
 		return `/static/images/drawer/v4-${key}.svg`
@@ -91,23 +92,23 @@
 		else uni.navigateTo({ url: '/pages/login/index' })
 	}
 
-	// 榜单更新时间提示（MM/DD 更新）
+	// 榜单提示用服务端的实际更新时间。
 	const rankUpdateTip = computed((): string => {
-		const now = new Date()
-		const m = now.getMonth() + 1
-		const d = now.getDate()
-		const mm = m < 10 ? `0${m}` : `${m}`
-		const dd = d < 10 ? `0${d}` : `${d}`
-		return `${mm}/${dd} 更新`
+		const stamp = authState.user?.assets.rankUpdatedAt ?? ''
+		return /^\d{4}-\d{2}-\d{2}/.test(stamp) ? stamp.substring(5, 10).replace('-', '/') + ' 更新' : ''
 	})
-
-	// 菜单分组（v4 我的-01）：榜单 / 每日任务 / 邀请好友 / 客服中心 / 收货地址 / 优惠券；合成活动 / 藏品帮 DNA / 我的社群（设计稿无，保留功能）；设置单独一组；退出账号放底部
-	// 图鉴、NFC 验真、寄回托管已在「我的」常用功能里
+	// 同时返回当日完成数与总数时显示进度，旧数据沿用进行中的任务数。
+	const taskProgress = computed((): string => {
+		const done = authState.user?.assets.dailyTaskCompleted ?? -1
+		const total = authState.user?.assets.dailyTaskTotal ?? 0
+		return done >= 0 && total > 0 && done <= total ? `今日 ${done}/${total}` : props.taskTip
+	})
+	// 菜单顺序与分组对应 v4 我的-01。
 	const groups = computed((): DrawerItem[][] => {
 		const list: DrawerItem[][] = [
 			[
 				{ key: 'rank', label: '榜单', tip: rankUpdateTip.value },
-				{ key: 'task', label: '每日任务', tip: props.taskTip }
+				{ key: 'task', label: '每日任务', tip: taskProgress.value }
 			],
 			[
 				{ key: 'invite', label: '邀请好友', tip: '得文脉积分' },
@@ -131,15 +132,15 @@
 
 <style lang="scss">
 	.drawer { position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 200; flex-direction: row; }
-	.panel { width: $drawer-width; height: 100%; background-color: $v4-page-bg-warm; border-top-right-radius: 32rpx; border-bottom-right-radius: 32rpx; padding-left: 28rpx; padding-right: 28rpx; }
+	.panel { width: $drawer-width; height: 100%; background-color: $v4-page-bg-warm; border-top-right-radius: 16px; border-bottom-right-radius: 16px; padding-left: 28rpx; padding-right: 28rpx; }
 	.mask { flex: 1; height: 100%; background-color: $v4-scrim; }
-	.user { flex-direction: row; align-items: center; height: 124rpx; }
+	.user { flex-direction: row; align-items: center; height: 120rpx; }
 	.avatar-wrap { width: 88rpx; height: 88rpx; }
 	.avatar { width: 88rpx; height: 88rpx; border-radius: 44rpx; background-color: $v2-line; }
-	.verified { position: absolute; width: 32rpx; height: 32rpx; right: -3rpx; bottom: -3rpx; }
+	.verified { position: absolute; width: 40rpx; height: 40rpx; right: -6rpx; bottom: -6rpx; }
 	.user-info { flex: 1; margin-left: 20rpx; }
 	.user-line { flex-direction: row; align-items: center; }
-	.nickname { font-size: 30rpx; font-weight: 700; color: $v2-text; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 220rpx; }
+	.nickname { font-size: 28rpx; font-weight: 600; color: $v2-text; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 220rpx; }
 	.lv { margin-left: 10rpx; width: 96rpx; height: 34rpx; padding-left: 36rpx; justify-content: center; align-items: center; }
 	.lv-bg { position: absolute; left: 0; top: 0; width: 96rpx; height: 34rpx; }
 	.lv-text { font-size: 18rpx; font-weight: 700; color: $v4-gold-bright; font-style: italic; line-height: 22rpx; }
@@ -147,8 +148,8 @@
 	.close { width: 44rpx; height: 64rpx; align-items: center; justify-content: center; }
 	.close-icon { width: 44rpx; height: 44rpx; }
 	.list { flex: 1; }
-	.group { margin-top: 20rpx; padding: 0 24rpx; border-radius: $v2-radius-lg; background-color: $v2-card; }
-	.item { flex-direction: row; align-items: center; height: 92rpx; border-bottom: 1rpx solid $v2-line; }
+	.group { margin-top: 24rpx; padding: 0 24rpx; border-radius: 11px; background-color: $v2-card; }
+	.item { flex-direction: row; align-items: center; height: 94rpx; border-bottom: 1rpx solid $v2-line; }
 	.item-last { border-bottom-width: 0; }
 	.icon { width: 36rpx; height: 36rpx; }
 	.label { flex: 1; margin-left: 20rpx; font-size: 28rpx; color: $v2-text; white-space: nowrap; }
@@ -156,5 +157,5 @@
 	.tip-gold { color: $v2-gold; }
 	.arrow { font-size: 30rpx; color: $v2-text-3; }
 	.label-danger { color: $v4-cinnabar; }
-	.logout { flex-direction: row; align-items: center; height: 92rpx; margin-top: 20rpx; padding: 0 24rpx; border-radius: $v2-radius-lg; background-color: $v2-card; }
+	.logout { flex-direction: row; align-items: center; height: 92rpx; margin-top: 20rpx; padding: 0 24rpx; border-radius: 11px; background-color: $v2-card; }
 </style>
