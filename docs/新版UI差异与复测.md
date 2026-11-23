@@ -244,9 +244,9 @@
 |---|---|---|
 | H18｜更多活动 | [more](../pages/activity/more.uvue) | [已核对 8 张活动卡及页尾，模拟器首屏与页尾拼接](UI核对/v4-H18-更多活动.jpg) |
 | H17｜首页 · 优化版-1 | [index](../pages/home/index.uvue) | 待同状态截图复核 |
-| H05｜市场详情 · 当前寄售 | [detail](../pages/market/detail.uvue) | 待同状态截图复核 |
-| H06｜市场详情 · 当前求购 | [detail](../pages/market/detail.uvue) | 待同状态截图复核 |
-| H07｜成交记录 | [deals](../pages/market/deals.uvue) | 待同状态截图复核 |
+| H05｜市场详情 · 当前寄售 | [detail](../pages/market/detail.uvue) | [市场-03 首屏及滚动复拍](UI核对/v4-藏品集市与市场-03.jpg) |
+| H06｜市场详情 · 当前求购 | [detail](../pages/market/detail.uvue) | [市场-04 首屏及滚动复拍](UI核对/v4-藏品集市与市场-04.jpg) |
+| H07｜成交记录 | [deals](../pages/market/deals.uvue) | [市场-05 统计、走势及成交列表复拍](UI核对/v4-藏品集市与市场-05.jpg) |
 | H03｜卖同款 · 我的藏品 | [sell-same-panel](../components/sell-same-panel/sell-same-panel.uvue) | [市场-01 三图对照](UI核对/v4-藏品集市与市场-01.jpg) |
 | X_CANCEL_LISTING_CONFIRM｜取消挂售确认 | [cancel-listing-dialog](../components/cancel-listing-dialog/cancel-listing-dialog.uvue) | 待同状态截图复核 |
 | H04｜发布寄售 | [consign-sheet](../components/consign-sheet/consign-sheet.uvue) | [市场-02 三图对照](UI核对/v4-藏品集市与市场-02.jpg) |
@@ -578,3 +578,7 @@
 ### 藏品集市与市场-01、02
 
 从市场详情展开「卖同款」，对照三件持有藏品，覆盖寄售中、可寄售两种操作。半屏列表按 375 点高度显示，点击「共 N 件」可进入完整管理页使用批量操作。发布寄售的收款区展示当前支持的汇付钱包及暂未开通的其他渠道，协议和提交按钮固定在滚动区下方。寄售价 ¥199.00 按 v4 的 2.5% 预估手续费 ¥4.98、收益 ¥194.02。真实费用以成交回执为准。建议上限有返回才展示，不从地板价推算。对照图从左至右依次为 v4 原稿、修改前和修改后。
+
+### 藏品集市与市场-03、04
+
+两张原稿与模拟器均按 375 点宽比对，长页另取滚动截图。寄售标签使用市场总量，样例中已加载 4 件、市场总量 142 件。创作者等级取接口值；没有等级时隐藏徽章。求购页签显示同一走势区间的均价、最低价、最高价和成交量，缺失统计显示占位。折线经过实际采样点，气泡保留最新报价，数据提供时刻时同时显示时刻。对照图从左至右是原稿、修改前、修改后及下段复拍。

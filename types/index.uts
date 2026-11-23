@@ -563,6 +563,7 @@ export type MarketGoods = {
 
 // 市场藏品详情（GET /api/market/getCollectionMarketInfo?id=），字段文档未写，见 api/market.uts
 export type MarketInfo = {
+	creatorLevel?: number
 	suggestMaxPrice?: string
 	buyUserCount?: number
 	buyUserAvatars?: string[]
@@ -611,6 +612,8 @@ export type FloorPoint = {
 
 // 地板价走势
 export type FloorTrend = {
+	minPrice?: string // 区间最低地板价
+	tradeCount?: string // 同一区间内的成交量
 	maxPrice: string // 区间最高地板价
 	avgPrice: string // 区间平均地板价
 	points: FloorPoint[]

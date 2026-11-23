@@ -16,6 +16,7 @@
 				</view>
 			</view>
 			<view class="stats">
+				<view class="stat-pair">
 				<view class="stat">
 					<text class="stat-label">总成交量</text>
 					<text class="stat-value">{{ m.totalVolume != '' ? `${thousands(m.totalVolume)} 份` : '—' }}</text>
@@ -27,6 +28,8 @@
 						<text v-if="m.dayChange != ''" :class="isDown ? 'chg chg-down' : 'chg chg-up'">{{ m.dayChange }}</text>
 					</view>
 				</view>
+				</view>
+				<view class="stat-pair stat-second">
 				<view class="stat">
 					<text class="stat-label">最高成交价</text>
 					<text class="stat-value">{{ priceText(m.highPrice) }}</text>
@@ -35,7 +38,9 @@
 					<text class="stat-label">最新成交价</text>
 					<view class="stat-line">
 						<text class="stat-value">{{ priceText(latestPrice) }}</text>
+						<text v-if="lastChange != ''" :class="lastChange.startsWith('-') ? 'chg chg-down' : 'chg chg-up'">{{ lastChange }}</text>
 					</view>
+				</view>
 				</view>
 			</view>
 		</view>
@@ -76,7 +81,7 @@
 					</view>
 				</view>
 			</view>
-			<list-status :status="listStatus" empty-text="暂无成交记录" @retry="load" />
+			<list-status v-if="listStatus != 'noMore'" :status="listStatus" empty-text="暂无成交记录" @retry="load" />
 		</view>
 	</view>
 </template>
@@ -110,7 +115,20 @@
 	const trend = ref<FloorTrend>({ maxPrice: '', avgPrice: '', points: [] as FloorPoint[] } as FloorTrend)
 	const trendLoading = ref(false)
 
-	const priceText = (price: string): string => price != '' ? `¥${price}` : '—'
+	// 交易价格统一显示到分，缺失时保留占位。
+	const priceText = (price: string): string => {
+		const n = parseFloat(price)
+		return isNaN(n) ? '—' : `¥${n.toFixed(2)}`
+	}
+	// 仅在最新一笔与统计卡的最新价格相符时，按相邻两笔成交计算变化率。
+	const lastChange = computed((): string => {
+		if (records.value.length < 2) return ''
+		const last = parseFloat(records.value[0].price)
+		const prior = parseFloat(records.value[1].price)
+		if (isNaN(last) || !(prior > 0) || (m.value.lastDealPrice != '' && parseFloat(m.value.lastDealPrice) != last)) return ''
+		const pct = (last - prior) / prior * 100
+		return `${pct > 0 ? '+' : ''}${pct.toFixed(1)}%`
+	})
 	// 24h 涨跌幅是否为跌（以「-」开头）
 	const isDown = computed((): boolean => m.value.dayChange.startsWith('-'))
 	// 最新成交价：优先市场详情的最近成交价，没有时取成交记录第一条
@@ -132,11 +150,16 @@
 	}
 
 	// 加载地板价走势（失败只显示「暂无走势数据」）
+	let trendRequest = 0
 	async function loadTrend(): Promise<void> {
+		const request = ++trendRequest
 		trendLoading.value = true
 		try {
-			trend.value = await getFloorTrend(collectionId, range.value)
+			const data = await getFloorTrend(collectionId, range.value)
+			if (request != trendRequest) return
+			trend.value = data
 		} catch (e) {
+			if (request != trendRequest) return
 			trend.value = { maxPrice: '', avgPrice: '', points: [] as FloorPoint[] } as FloorTrend
 		}
 		trendLoading.value = false
@@ -181,18 +204,20 @@
 <style lang="scss">
 	/* 尺寸按 Figma H07 标注换算（1px = 2rpx）：内容区上 8px、左右 16px，卡片间距 12px；卡片内边距 16px、圆角 12px、内部间距 12px */
 	.page { background-color: $v4-page-bg-warm; padding-bottom: 60rpx; }
-	.card { margin: 24rpx 32rpx 0; padding: 32rpx; background-color: $v4-white; border-radius: 24rpx; box-shadow: $v4-card-shadow; }
+	.card { margin: 24rpx 32rpx 0; padding: 32rpx; background-color: $v4-white; border-radius: 12px; box-shadow: $v4-card-shadow; }
 	.card-title { font-size: 32rpx; line-height: 44rpx; font-weight: 500; color: $v4-text-primary; white-space: nowrap; }
 	.fill { flex: 1; }
 	/* 藏品：缩略图 44px 圆角 8px，间距 12px；名称 14px Medium，说明 12px 灰 */
 	.head { flex-direction: row; align-items: center; }
-	.head-img { width: 88rpx; height: 88rpx; border-radius: 16rpx; background-color: $v4-img-bg; }
+	.head-img { width: 88rpx; height: 88rpx; border-radius: 8px; background-color: $v4-img-bg; }
 	.head-info { flex: 1; margin-left: 24rpx; }
 	.head-name { font-size: 28rpx; line-height: 40rpx; font-weight: 500; color: $v4-text-primary; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 	.head-sub { margin-top: 4rpx; font-size: 24rpx; line-height: 34rpx; color: $v4-text-3; }
 	/* 统计格：两列、间距 8px；#F8F9FA 底、内边距 8/10px、圆角 8px；标签 10px 灰，数值 14px Medium，涨跌 10px */
-	.stats { flex-direction: row; flex-wrap: wrap; margin-top: 24rpx; }
-	.stat { width: 307rpx; margin-bottom: 16rpx; padding: 16rpx 20rpx; background-color: $v4-subtle-bg; border-radius: 16rpx; }
+	.stats { margin-top: 24rpx; }
+	.stat-pair { flex-direction: row; }
+	.stat-second { margin-top: 16rpx; }
+	.stat { flex: 1; padding: 16rpx 20rpx; background-color: $v4-subtle-bg; border-radius: 8px; }
 	.stat-right { margin-left: 16rpx; }
 	.stat-label { font-size: 20rpx; line-height: 28rpx; color: $v4-text-3; }
 	.stat-line { flex-direction: row; align-items: flex-end; }
@@ -203,7 +228,7 @@
 
 	/* 区间切换：#F5F5F4 底、内边距 2px、圆角 8px；每项 3/10px，选中白底圆角 6px Medium */
 	.trend-head { flex-direction: row; align-items: center; margin-bottom: 0; }
-	.ranges { flex-direction: row; padding: 4rpx; border-radius: 16rpx; background-color: $v4-tag-muted-bg; }
+	.ranges { flex-direction: row; padding: 4rpx; border-radius: 8px; background-color: $v4-tag-muted-bg; }
 	.range { padding: 6rpx 20rpx; border-radius: 12rpx; font-size: 24rpx; line-height: 34rpx; color: $v4-text-2; }
 	.range-on { color: $v4-text-primary; font-weight: 500; background-color: $v4-white; }
 

@@ -4,7 +4,7 @@
 	     成交详情卡：总成交量 / 24H 成交 / 24H 涨跌 / 最高价 + 最近一笔成交（查看更多进成交详情）
 	     当前寄售 N / 当前求购 N 两个 Tab，列表直接在页内（寄售点一条购买，求购点「出售」）
 	     底部：寄售 Tab 批量购买 + 立即购买；求购 Tab 发布求购。参数 id = 藏品 ID -->
-	<view class="page" :style="{ paddingBottom: (bottomPad + 150) + 'px' }">
+	<view class="page" :style="{ paddingBottom: (bottomPad + rpx(132)) + 'px' }">
 		<page-nav title="市场详情" :paper="true">
 			<template v-slot:right>
 				<image class="nav-bell" src="/static/images/home/icon-bell.png" mode="aspectFit" @click="openMessages" />
@@ -30,9 +30,9 @@
 					<view v-if="m.creatorName != ''" class="head-creator" @click="toCreator">
 						<image v-if="m.creatorAvatar != ''" class="head-avatar" :src="m.creatorAvatar" mode="aspectFill" />
 						<text class="head-creator-name">创作者 · {{ m.creatorName }}</text>
-						<view class="head-lv">
-							<image class="head-lv-bg" src="/static/images/community/c03-lv-bronze.svg" mode="aspectFit" />
-							<text class="head-lv-text">LV.1</text>
+						<view v-if="(m.creatorLevel ?? 0) > 0" class="head-lv">
+							<image class="head-lv-bg" src="/static/images/market/creator-level.svg" mode="aspectFit" />
+							<text class="head-lv-text">LV.{{ m.creatorLevel }}</text>
 						</view>
 					</view>
 					<view v-if="m.totalSupply > 0" class="head-tags"><limit-tag :count="m.totalSupply" /></view>
@@ -53,9 +53,9 @@
 				</view>
 				<view v-else class="stats">
 					<view class="stat"><text class="stat-label">平均价格</text><text class="stat-value">{{ trend.avgPrice != '' ? `¥${thousands(trend.avgPrice)}` : '--' }}</text></view>
-					<view class="stat"><text class="stat-label">最低价格</text><text class="stat-value">{{ m.lowPrice != '' ? `¥${thousands(m.lowPrice)}` : '--' }}</text></view>
-					<view class="stat"><text class="stat-label">最高价格</text><text class="stat-value">{{ m.highPrice != '' ? `¥${thousands(m.highPrice)}` : '--' }}</text></view>
-					<view class="stat stat-last"><text class="stat-label">成交量</text><text class="stat-value">{{ m.totalVolume != '' ? thousands(m.totalVolume) : '--' }}</text></view>
+					<view class="stat"><text class="stat-label">最低价格</text><text class="stat-value">{{ (trend.minPrice ?? '') != '' ? `¥${thousands(trend.minPrice ?? '')}` : '--' }}</text></view>
+					<view class="stat"><text class="stat-label">最高价格</text><text class="stat-value">{{ trend.maxPrice != '' ? `¥${thousands(trend.maxPrice)}` : '--' }}</text></view>
+					<view class="stat stat-last"><text class="stat-label">成交量</text><text class="stat-value">{{ (trend.tradeCount ?? '') != '' ? thousands(trend.tradeCount ?? '') : '--' }}</text></view>
 				</view>
 				<market-floor-chart v-if="tab == 'want' && hasFloorTrend" :trend="trend" />
 				<text v-if="tab == 'want' && hasFloorTrend" class="trend-note">7天 · 实时链上撮合</text>
@@ -69,7 +69,7 @@
 					</view>
 					<view class="last-right">
 						<text class="last-price">¥{{ m.lastDealPrice }}</text>
-						<text class="last-time">最新成交{{ m.lastDealTime != '' ? ' · ' + m.lastDealTime : '' }}</text>
+						<text class="last-time">最新成交{{ lastDealAge != '' ? ' · ' + lastDealAge : '' }}</text>
 					</view>
 				</view>
 			</view>
@@ -78,7 +78,7 @@
 			<view class="card">
 				<view class="tabs">
 					<view class="tab" @click="switchTab('sell')">
-						<text :class="tab == 'sell' ? 'tab-text tab-text-on' : 'tab-text'">当前寄售 {{ consignments.length }}</text>
+						<text :class="tab == 'sell' ? 'tab-text tab-text-on' : 'tab-text'">当前寄售 {{ listedCount }}</text>
 						<view :class="tab == 'sell' ? 'tab-line tab-line-on' : 'tab-line'" />
 					</view>
 					<view class="tab" @click="switchTab('want')">
@@ -156,7 +156,7 @@
 		<!-- 批量下单弹窗 -->
 		<batch-sheet :show="showBatch" :name="info?.name ?? ''" :image="info?.image ?? ''" :floor-price="floorPrice" :total-supply="info?.totalSupply ?? 0" :max-num="consignments.length" @close="showBatch = false" @confirm="onBatchConfirm" />
 		<!-- 发布求购弹窗 -->
-		<want-sheet :show="showWant" :name="info?.name ?? ''" :image="info?.image ?? ''" :floor-price="floorPrice" :creator="info?.creatorName ?? ''" :top-want="maxWant" :on-sale="Math.max(m.consignCount, consignments.length)" @close="showWant = false" @confirm="onWantConfirm" />
+		<want-sheet :show="showWant" :name="info?.name ?? ''" :image="info?.image ?? ''" :floor-price="floorPrice" :creator="info?.creatorName ?? ''" :top-want="maxWant" :on-sale="listedCount" @close="showWant = false" @confirm="onWantConfirm" />
 		<!-- 确认出售（Figma X_WANTED_SELL）：藏品卡 + 编号牌 + 费用明细 + 收款账户 -->
 		<view v-if="showSellConfirm || showPwd" class="mask" @click="showSellConfirm = false">
 			<view class="sheet" :style="{ paddingBottom: SAFE_BOTTOM + 'px' }" @click.stop="noop">
@@ -252,6 +252,7 @@
 </template>
 
 <script setup lang="uts">
+	import { parseTime } from '@/utils/time.uts'
 	import { LaunchDetail, IssuerNotice, MarketInfo, Consignment, WantOrder, PageResult, FloorTrend, FloorPoint } from '@/types/index.uts'
 	import { getLaunchDetail } from '@/api/collection.uts'
 	import { marketPhotos, openMarketPhotos, MarketPhoto } from '@/utils/market.uts'
@@ -275,6 +276,15 @@
 	// 模板用的非空数据（info 为空时用空值占位，避免模板里强制解包 info! 在原生端崩溃）
 	const EMPTY_INFO = { id: '', name: '', image: '', creatorName: '', creatorAvatar: '', totalSupply: 0, circulation: 0, totalVolume: '', dayVolume: '', dayChange: '', highPrice: '', lowPrice: '', consignCount: 0, wantCount: 0, lastDealPrice: '', lastDealSerial: '', lastDealTime: '', followed: false, creatorId: '', txHash: '', chainAddress: '', protocol: '', secondCreation: '' } as MarketInfo
 	const m = computed((): MarketInfo => info.value ?? EMPTY_INFO)
+	// 将当天的最近成交时间换算成相对时间，其他日期保留原始时间。
+	const lastDealAge = computed((): string => {
+		const value = m.value.lastDealTime
+		const timestamp = parseTime(value)
+		const minutes = Math.floor((Date.now() - timestamp) / 60000)
+		if (timestamp <= 0 || minutes < 0 || minutes >= 1440) return value
+		if (minutes == 0) return '刚刚'
+		return minutes < 60 ? `${minutes}分钟前` : `${Math.floor(minutes / 60)}小时前`
+	})
 	const infoError = ref(false)
 	const tab = ref('sell')
 
@@ -326,6 +336,8 @@
 
 	// 寄售列表（接口一次返回全部）；condition 1 价格低→高、2 价格高→低
 	const consignments = ref<Consignment[]>([])
+	// 已加载的寄售单可能只是总量的一部分。
+	const listedCount = computed((): number => Math.max(m.value.consignCount, consignments.value.length))
 	const sellStatus = ref('loading')
 	const condition = ref(1)
 
@@ -351,7 +363,7 @@
 
 	// 数字加千分位，整数价格去掉末尾 .00（设计稿「20,034 份」「¥1,990 起」）
 	const thousands = (v: string): string => {
-		let s = v.endsWith('.00') ? v.substring(0, v.length - 3) : v
+		const s = v.includes('.') ? v.replace(/0+$/, '').replace(/\.$/, '') : v
 		const dot = s.indexOf('.')
 		const intPart = dot >= 0 ? s.substring(0, dot) : s
 		const dec = dot >= 0 ? s.substring(dot) : ''
@@ -736,7 +748,7 @@
 	.state-text { font-size: 26rpx; color: $v4-text-3; }
 	/* 头部：封面 108px 圆角 12px，与信息间距 14px；名称 16px Medium；创作者行头像 18px、12px #666；行距 8px */
 	.head { flex-direction: row; align-items: center; padding: 24rpx 32rpx 8rpx; }
-	.head-img { width: 216rpx; height: 216rpx; border-radius: 24rpx; background-color: $v4-img-bg; }
+	.head-img { width: 216rpx; height: 216rpx; border-radius: 12px; background-color: $v4-img-bg; }
 	.head-info { flex: 1; margin-left: 28rpx; }
 	.head-title-row { flex-direction: row; align-items: center; }
 	.head-name { flex: 1; font-size: 32rpx; line-height: 44rpx; font-weight: 500; color: $v4-text-primary; }
@@ -759,14 +771,14 @@
 	.float-sell-x { font-size: 18rpx; line-height: 20rpx; color: $v4-white; }
 
 	/* 卡片：内边距 16px、圆角 12px、内部间距 12px；标题 16px Medium；查看更多 12px 灰 + 14px 箭头 */
-	.card { margin: 24rpx 32rpx 0; padding: 32rpx; border-radius: 24rpx; background-color: $v4-white; box-shadow: $v4-card-shadow; }
+	.card { margin: 24rpx 32rpx 0; padding: 32rpx; border-radius: 12px; background-color: $v4-white; box-shadow: $v4-card-shadow; }
 	.card-head { flex-direction: row; align-items: center; justify-content: space-between; }
 	.card-title { font-size: 32rpx; line-height: 44rpx; font-weight: 500; color: $v4-text-primary; }
 	.card-more { font-size: 24rpx; line-height: 34rpx; color: $v4-text-3; }
 	.card-link { flex-direction: row; align-items: center; }
 	/* 统计格：间距 8px，内边距 8/10px，圆角 8px，#F8F9FA 底；标签 10px 灰，数值 14px Medium */
 	.stats { flex-direction: row; margin-top: 24rpx; }
-	.stat { flex: 1; padding: 16rpx 20rpx; margin-right: 16rpx; border-radius: 16rpx; background-color: $v4-subtle-bg; }
+	.stat { flex: 1; padding: 16rpx 20rpx; margin-right: 16rpx; border-radius: 8px; background-color: $v4-subtle-bg; }
 	.stat-last { margin-right: 0; }
 	.stat-label { font-size: 20rpx; line-height: 28rpx; color: $v4-text-3; white-space: nowrap; }
 	.stat-value { margin-top: 4rpx; font-size: 28rpx; line-height: 40rpx; font-weight: 500; color: $v4-text-primary; white-space: nowrap; }
