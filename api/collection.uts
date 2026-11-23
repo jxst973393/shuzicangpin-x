@@ -270,14 +270,18 @@ async function fetchOwnedDetail(itemId: string): Promise<OwnedItemDetail> {
 	} as OwnedItemDetail
 }
 
+// 转赠回执可缺少时间与链上哈希。
+export type TransferReceipt = { time: string, hash: string }
+
 /**
  * 转赠藏品（不可撤销）
  * 接口：POST /api/controller/transferCollection { collectionItemId, userCode（接收方花藏号）, payPassword }
  */
-export async function transferItem(itemId: string, receiverCode: string, payPassword: string): Promise<boolean> {
-	if (MOCK_MALL) return await delay<boolean>(true, 400)
-	await post('/api/controller/transferCollection', { collectionItemId: itemId, userCode: receiverCode, payPassword: payPassword } as UTSJSONObject)
-	return true
+export async function transferItem(itemId: string, receiverCode: string, payPassword: string): Promise<TransferReceipt> {
+	if (MOCK_MALL) return await delay<TransferReceipt>({ time: '', hash: '' } as TransferReceipt, 400)
+	const data = await post('/api/controller/transferCollection', { collectionItemId: itemId, userCode: receiverCode, payPassword: payPassword } as UTSJSONObject)
+	const o = asObj(data)
+	return { time: jStrAny(o, ['transferTime', 'createTime']), hash: jStrAny(o, ['txHash', 'transactionHash', 'hash']) } as TransferReceipt
 }
 
 /**

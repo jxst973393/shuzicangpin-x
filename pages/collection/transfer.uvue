@@ -36,11 +36,13 @@
 				</view>
 				<view class="search">
 					<image class="search-icon" src="/static/images/collection/transfer-search.svg" mode="aspectFit" />
-					<input class="search-input" placeholder-class="search-placeholder" v-model="receiver" :placeholder="placeholder" @confirm="lookup" @blur="lookup" />
+					<text v-if="receiver != '' && !editing" class="search-value" @click="editing = true">{{ receiver }}</text>
+					<input v-else class="search-input" :focus="editing" @focus="editing = true" placeholder-class="search-placeholder" :value="receiver" @input="inputReceiver" :placeholder="placeholder" @confirm="lookup" @blur="finishInput" />
 					<text class="paste" @click="paste">粘贴</text>
 				</view>
 				<view v-if="found != null" class="who">
-					<image class="who-avatar" :src="w.avatar" mode="aspectFill" />
+					<view class="avatar-wrap"><image class="who-avatar" :src="w.avatar" mode="aspectFill" />
+						<image v-if="w.realName" class="verified" src="/static/images/community/c03-verified.svg" mode="aspectFit" /></view>
 					<view class="who-info">
 						<view class="who-line">
 							<text class="who-name">{{ w.nickname }}</text>
@@ -76,7 +78,7 @@
 
 		<!-- 接收人信息未通过校验（转赠-04） -->
 		<view v-if="showSelfErr" class="mask" @click="showSelfErr = false">
-			<view class="sheet" :style="{ paddingBottom: bottomPad + 'px' }" @click.stop="">
+			<view class="sheet" :style="{ paddingBottom: (bottomPad + 4) + 'px' }" @click.stop="">
 				<view class="sheet-head">
 					<text class="sheet-title">接收人信息未通过校验</text>
 					<view class="fill" />
@@ -88,7 +90,8 @@
 					<text class="err-desc">你填写的接收人是当前登录账号，请更换为其他用户的花藏号或手机号。</text>
 				</view>
 				<view class="who who-plain">
-					<image class="who-avatar" :src="myAvatar" mode="aspectFill" />
+					<view class="avatar-wrap"><image class="who-avatar" :src="myAvatar" mode="aspectFill" />
+						<image v-if="authState.user?.verified == true" class="verified" src="/static/images/community/c03-verified.svg" mode="aspectFit" /></view>
 					<view class="who-info">
 						<view class="who-line">
 							<text class="who-name">{{ myName }}</text>
@@ -103,7 +106,7 @@
 			</view>
 		</view>
 
-		<pay-password :show="showPwd" title="输入支付密码" :goods-name="`${d.name}  ${d.serial}`" :goods-qty="`${receiverName} · 免手续费`" qty-label="接收人" confirm-text="确认转赠" @close="showPwd = false" @confirm="onPwd" />
+		<pay-password :show="showPwd" title="输入交易密码" :transfer-dialog="true" :goods-name="d.name" :goods-serial="d.serial" amount="免费" amount-label="转赠费用" :goods-qty="`${receiverName} · 免手续费`" qty-label="接收人" confirm-text="确认转赠" @close="showPwd = false" @confirm="onPwd" />
 	</view>
 </template>
 
@@ -113,7 +116,7 @@
 	import { findTransferReceiver } from '@/api/user.uts'
 	import { authState } from '@/utils/auth.uts'
 	import { errorMessage } from '@/utils/validate.uts'
-	import { SAFE_BOTTOM, rpx } from '@/utils/device.uts'
+	import { SAFE_BOTTOM } from '@/utils/device.uts'
 
 	// 接收人方式
 	const TYPES: TabOption[] = [
@@ -124,16 +127,25 @@
 	// 藏品显示数据（非空，避免模板强制解包）
 	type GoodsView = { name: string, serial: string, cover: string, price: string }
 
-	const bottomPad = SAFE_BOTTOM + rpx(20)
+	const bottomPad = SAFE_BOTTOM
 	let itemId = ''
 	const detail = ref<OwnedItemDetail | null>(null)
 	const type = ref('uid')
 	const receiver = ref('')
+	const editing = ref(false)
+	let lookupVersion = 0
+	let confirmedCode = ''
 	const found = ref<TransferReceiver | null>(null)
 	const agreed = ref(false)
 	const showPwd = ref(false)
 	const showSelfErr = ref(false)
 	const submitting = ref(false)
+	// 输入变化立即清空上一位接收人的资料。
+	const inputReceiver = (e: UniInputEvent) => {
+		receiver.value = e.detail.value
+		lookupVersion++
+		found.value = null
+	}
 
 	const d = computed((): GoodsView => {
 		const x = detail.value
@@ -158,7 +170,9 @@
 	// 切换接收方式：清空输入和查询结果
 	const switchType = (v: string) => {
 		if (type.value == v) return
+		lookupVersion++
 		type.value = v
+		editing.value = false
 		receiver.value = ''
 		found.value = null
 	}
@@ -174,10 +188,18 @@
 
 	// 查接收人（输完或粘贴后）
 	async function lookup(): Promise<void> {
+		const version = ++lookupVersion
+		const mode = type.value
 		const v = receiver.value.trim()
 		found.value = null
 		if (v == '' || isSelf(v)) return
-		found.value = await findTransferReceiver(type.value, v)
+		const result = await findTransferReceiver(mode, v)
+		if (version == lookupVersion && mode == type.value && v == receiver.value.trim()) found.value = result
+	}
+	// 结束输入后显示已填值并核对接收人。
+	const finishInput = () => {
+		editing.value = false
+		lookup()
 	}
 	// 粘贴剪贴板并查询
 	const paste = () => {
@@ -187,29 +209,38 @@
 	// 修改接收人：关掉校验弹层并清空
 	const fixReceiver = () => {
 		showSelfErr.value = false
+		editing.value = true
 		receiver.value = ''
 		found.value = null
 	}
 
 	// 确认转赠：校验后弹密码
-	const submit = () => {
+	const submit = async () => {
 		if (!canSubmit.value) {
 			if (receiver.value.trim() == '') uni.showToast({ title: placeholder.value, icon: 'none' })
 			else if (!agreed.value) uni.showToast({ title: '请先勾选转赠协议', icon: 'none' })
 			return
 		}
-		if (isSelf(receiver.value.trim())) { showSelfErr.value = true; return }
+		const input = receiver.value.trim()
+		const mode = type.value
+		if (isSelf(input)) { showSelfErr.value = true; return }
+		if (mode != 'uid' && found.value == null) await lookup()
+		if (input != receiver.value.trim() || mode != type.value || !canSubmit.value || showPwd.value) return
+		confirmedCode = mode == 'uid' ? input : (found.value?.uid ?? '')
+		if (confirmedCode == '') { uni.showToast({ title: '未查到接收人，请核对或使用花藏号', icon: 'none' }); return }
+		if (isSelf(confirmedCode)) { showSelfErr.value = true; return }
 		showPwd.value = true
 	}
 
 	// 输入密码后转赠：成功进入转赠已完成（转赠-08）
 	async function doTransfer(pwd: string): Promise<void> {
+		if (submitting.value || !showPwd.value || confirmedCode == '') return
 		submitting.value = true
 		try {
-			await transferItem(itemId, receiver.value.trim(), pwd)
+			const receipt = await transferItem(itemId, confirmedCode, pwd)
 			showPwd.value = false
 			uni.$emit('collection:changed', null)
-			const q = `kind=transfer&name=${encodeURIComponent(d.value.name)}&image=${encodeURIComponent(d.value.cover)}&serial=${encodeURIComponent(d.value.serial)}&from=${encodeURIComponent(myName.value)}&to=${encodeURIComponent(receiverName.value)}`
+			const q = `kind=transfer&name=${encodeURIComponent(d.value.name)}&image=${encodeURIComponent(d.value.cover)}&serial=${encodeURIComponent(d.value.serial)}&from=${encodeURIComponent(myName.value)}&to=${encodeURIComponent(receiverName.value)}&time=${encodeURIComponent(receipt.time)}&hash=${encodeURIComponent(receipt.hash)}`
 			uni.redirectTo({ url: `/pages/order/result?${q}` })
 		} catch (e) {
 			const msg = errorMessage(e)
@@ -234,12 +265,12 @@
 	.scroll { flex: 1; }
 	.scroll-pad { height: 40rpx; }
 	.fill { flex: 1; }
-	.card { margin: 24rpx 32rpx 0; padding: 32rpx; border-radius: 24rpx; background-color: $v4-white; }
+	.card { margin: 24rpx 32rpx 0; padding: 32rpx; border-radius: 12px; background-color: $v4-white; }
 	.card-first { margin-top: 16rpx; }
 	.card-summary { padding-top: 24rpx; padding-bottom: 24rpx; }
 	.card-title { font-size: 32rpx; line-height: 44rpx; font-weight: 500; color: $v4-text-primary; margin-bottom: 24rpx; }
 	.goods { flex-direction: row; align-items: center; }
-	.goods-img { width: 160rpx; height: 160rpx; border-radius: 16rpx; background-color: $v4-img-bg; }
+	.goods-img { width: 160rpx; height: 160rpx; border-radius: 8px; background-color: $v4-img-bg; }
 	.goods-info { flex: 1; margin-left: 24rpx; }
 	.goods-line { flex-direction: row; align-items: center; }
 	.goods-name { flex: 1; margin-right: 12rpx; font-size: 28rpx; font-weight: 500; color: $v4-text-primary; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -258,10 +289,13 @@
 	.search { margin-top: 24rpx; height: 88rpx; flex-direction: row; align-items: center; padding: 0 24rpx; border-radius: 16rpx; background-color: $v4-chip-bg; }
 	.search-icon { width: 32rpx; height: 32rpx; }
 	.search-input { flex: 1; height: 100%; margin-left: 16rpx; font-size: 32rpx; font-weight: 600; color: $v4-text-primary; }
+	.search-value { flex: 1; margin-left: 16rpx; font-size: 32rpx; font-weight: 600; color: $v4-text-primary; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 	.search-placeholder { color: $v4-text-muted; }
 	.paste { padding-left: 12rpx; font-size: 24rpx; color: $v4-text-muted; }
 	.who { margin-top: 24rpx; flex-direction: row; align-items: center; padding: 24rpx; border-radius: 20rpx; background-color: $v4-gold-soft; }
 	.who-plain { margin-top: 28rpx; background-color: $v4-chip-bg; }
+	.avatar-wrap { width: 80rpx; height: 80rpx; }
+	.verified { position: absolute; right: -2rpx; bottom: -2rpx; width: 32rpx; height: 32rpx; }
 	.who-avatar { width: 80rpx; height: 80rpx; border-radius: 40rpx; background-color: $v4-img-bg; }
 	.who-info { flex: 1; margin-left: 24rpx; }
 	.who-line { flex-direction: row; align-items: center; }
@@ -283,7 +317,7 @@
 	.bottom { flex-direction: row; padding: 20rpx 32rpx 0; background-color: $v4-white; border-top: 2rpx solid $v4-divider-light; }
 	.btn { flex: 1; height: 88rpx; border-radius: $radius-pill; align-items: center; justify-content: center; }
 	.btn-light { margin-right: 24rpx; background-color: $v4-white; border: 2rpx solid $v4-border-strong; }
-	.btn-dark { background-color: $v4-text-primary; }
+	.btn-dark { background-color: #000000; }
 	.btn-off { background-color: $v4-login-btn-off; }
 	.btn-text { font-size: 32rpx; font-weight: 500; color: $v4-white; }
 	.btn-text-dark { color: $v4-text-primary; }
@@ -299,5 +333,5 @@
 	.err-title { margin-top: 24rpx; font-size: 28rpx; font-weight: 500; color: $v4-err-red; }
 	.err-desc { margin-top: 20rpx; font-size: 24rpx; line-height: 34rpx; color: $v4-text-2; text-align: center; }
 	.sheet-tip { margin-top: 28rpx; font-size: 24rpx; line-height: 34rpx; color: $v4-text-3; }
-	.sheet-btn { margin-top: 36rpx; height: 88rpx; border-radius: $radius-pill; background-color: $v4-text-primary; align-items: center; justify-content: center; }
+	.sheet-btn { margin-top: 36rpx; height: 88rpx; border-radius: $radius-pill; background-color: #000000; align-items: center; justify-content: center; }
 </style>
