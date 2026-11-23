@@ -222,6 +222,7 @@ function toWant(item: any): WantOrder {
 	return {
 		id: jStr(o, 'id'),
 		price: jStrAny(o, ['price', 'wantPrice', 'targetPrice']),
+		displaySerial: jStrAny(o, ['displaySerial', 'serialNo']),
 		quantity: jNumAny(o, ['quantity', 'num', 'wantNum', 'surplusNum'], 0),
 		walletName: walletOf(o)
 	} as WantOrder

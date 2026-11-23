@@ -61,7 +61,7 @@
 </template>
 
 <script setup lang="uts">
-	import { SAFE_BOTTOM, rpx, sheetBodyMax } from '@/utils/device.uts'
+	import { SAFE_BOTTOM, sheetBodyMax } from '@/utils/device.uts'
 
 	const props = withDefaults(defineProps<{
 		show: boolean
@@ -81,7 +81,7 @@
 
 	// 单次最多求购数量（TODO 后端限制未知）
 	const MAX_NUM = 99
-	const bottomPad = SAFE_BOTTOM + rpx(20)
+	const bottomPad = SAFE_BOTTOM
 	const price = ref('')
 	const num = ref(1)
 	// 数量输入框显示的文字（清空时为空字符串，num 记为 0）
@@ -144,7 +144,7 @@
 <style lang="scss">
 	/* 尺寸按 Figma X_WANTED_FORM 换算（1px = 2rpx）：弹层 #FAFAF9、上 8px 左右 16px、模块间距 12px；卡片白底、内边距 14px、圆角 12px */
 	.mask { position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 300; background-color: $v4-scrim; justify-content: flex-end; }
-	.sheet { background-color: $v4-page-bg-warm; border-top-left-radius: 32rpx; border-top-right-radius: 32rpx; padding: 16rpx 32rpx 0; }
+	.sheet { background-color: $v4-page-bg-warm; border-top-left-radius: 16px; border-top-right-radius: 16px; padding: 16rpx 32rpx 0; }
 	.grip { align-self: center; width: 72rpx; height: 8rpx; border-radius: 4rpx; background-color: $v4-border-strong; margin-bottom: 24rpx; }
 	.head { flex-direction: row; justify-content: space-between; align-items: center; }
 	.title { font-size: 32rpx; line-height: 44rpx; font-weight: 500; color: $v4-text-primary; }
@@ -152,33 +152,33 @@
 	.close { width: 44rpx; height: 44rpx; }
 	.close-icon { width: 44rpx; height: 44rpx; }
 	/* 藏品卡：封面 56px 圆角 8px、间距 12px；名称 14px Medium；说明 12px #999 */
-	.info { flex-direction: row; align-items: center; margin-top: 24rpx; padding: 28rpx; border-radius: 24rpx; background-color: $v4-white; }
-	.img { width: 112rpx; height: 112rpx; margin-right: 24rpx; border-radius: 16rpx; background-color: $v4-img-bg; }
+	.info { flex-direction: row; align-items: center; margin-top: 24rpx; padding: 28rpx; border-radius: 12px; background-color: $v4-white; }
+	.img { width: 112rpx; height: 112rpx; margin-right: 24rpx; border-radius: 8px; background-color: $v4-img-bg; }
 	.info-right { flex: 1; }
 	.name { font-size: 28rpx; line-height: 40rpx; font-weight: 500; color: $v4-text-primary; }
 	.floor { margin-top: 6rpx; font-size: 24rpx; line-height: 34rpx; color: $v4-text-3; }
 	/* 参数卡：标题 14px Medium + 右侧 12px #999；输入框 48px #F8F9FA 圆角 8px；行间距 12px */
-	.form-card { margin-top: 24rpx; padding: 28rpx; border-radius: 24rpx; background-color: $v4-white; }
+	.form-card { margin-top: 24rpx; padding: 28rpx; border-radius: 12px; background-color: $v4-white; }
 	.label-line { flex-direction: row; justify-content: space-between; align-items: center; }
 	.quantity-label { margin-top: 24rpx; }
 	.label { font-size: 28rpx; line-height: 40rpx; font-weight: 500; color: $v4-text-primary; }
 	.hint { font-size: 24rpx; line-height: 34rpx; color: $v4-text-3; }
-	.box { flex-direction: row; align-items: center; margin-top: 24rpx; height: 96rpx; padding: 0 28rpx; border-radius: 16rpx; background-color: $v4-subtle-bg; }
+	.box { flex-direction: row; align-items: center; margin-top: 24rpx; height: 96rpx; padding: 0 28rpx; border-radius: 8px; background-color: $v4-subtle-bg; }
 	.yen { font-size: 32rpx; font-weight: 600; color: $v4-text-primary; margin-right: 12rpx; }
 	.input { flex: 1; height: 88rpx; font-size: 32rpx; font-weight: 600; color: $v4-text-primary; }
 	.unit { font-size: 24rpx; color: $v4-text-3; }
 	.placeholder { color: $v4-text-3; }
 	/* 数量：减 / 加 48px 方块，中间输入，间距 10px */
 	.stepper { flex-direction: row; align-items: center; margin-top: 24rpx; }
-	.step { width: 96rpx; height: 96rpx; border-radius: 16rpx; background-color: $v4-subtle-bg; align-items: center; justify-content: center; }
+	.step { width: 96rpx; height: 96rpx; border-radius: 8px; background-color: $v4-subtle-bg; align-items: center; justify-content: center; }
 	.step-bar { width: 30rpx; height: 3rpx; border-radius: 2rpx; background-color: $v4-text-primary; }
 	.step-vbar { position: absolute; left: 47rpx; top: 33rpx; width: 3rpx; height: 30rpx; border-radius: 2rpx; background-color: $v4-text-primary; }
-	.step-box { flex: 1; flex-direction: row; align-items: center; height: 96rpx; margin: 0 20rpx; padding: 0 28rpx; border-radius: 16rpx; background-color: $v4-subtle-bg; }
+	.step-box { flex: 1; flex-direction: row; align-items: center; height: 96rpx; margin: 0 20rpx; padding: 0 28rpx; border-radius: 8px; background-color: $v4-subtle-bg; }
 	.step-input { flex: 1; height: 88rpx; text-align: center; font-size: 32rpx; font-weight: 600; color: $v4-text-primary; }
 	/* 支付方式：选中项 1.2px 黑描边、内边距 10/12px、圆角 8px；图标块 32px 浅金底 */
 	.pay-card { padding: 28rpx; }
-	.pay { flex-direction: row; align-items: center; padding: 20rpx 24rpx; border-radius: 16rpx; border: 2.4rpx solid $color-limit-dark; }
-	.pay-icon { width: 64rpx; height: 64rpx; border-radius: 16rpx; background-color: $v4-gold-soft; align-items: center; justify-content: center; }
+	.pay { flex-direction: row; align-items: center; padding: 20rpx 24rpx; border-radius: 8px; border: 2.4rpx solid $color-limit-dark; }
+	.pay-icon { width: 64rpx; height: 64rpx; border-radius: 8px; background-color: $v4-gold-soft; align-items: center; justify-content: center; }
 	.pay-wallet { width: 36rpx; height: 36rpx; }
 	.pay-info { flex: 1; margin-left: 24rpx; }
 	.pay-name { font-size: 28rpx; line-height: 40rpx; font-weight: 500; color: $v4-text-primary; }

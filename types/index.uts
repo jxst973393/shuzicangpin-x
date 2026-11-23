@@ -597,6 +597,7 @@ export type Consignment = {
 // 求购单（GET /api/market/itemPurchaseList?id=）
 export type WantOrder = {
 	id: string
+	displaySerial?: string // 回执或求购单提供的藏品编号
 	price: string // 目标价
 	quantity: number // 求购数量
 	walletName: string

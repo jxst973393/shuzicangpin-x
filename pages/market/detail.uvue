@@ -156,13 +156,10 @@
 		<!-- 批量下单弹窗 -->
 		<batch-sheet :show="showBatch" :name="info?.name ?? ''" :image="info?.image ?? ''" :floor-price="floorPrice" :total-supply="info?.totalSupply ?? 0" :max-num="consignments.length" @close="showBatch = false" @confirm="onBatchConfirm" />
 		<!-- 发布求购弹窗 -->
-		<want-sheet :show="showWant" :name="info?.name ?? ''" :image="info?.image ?? ''" :floor-price="floorPrice" :creator="info?.creatorName ?? ''" :top-want="maxWant" :on-sale="consignments.length" @close="showWant = false" @confirm="onWantConfirm" />
-		<!-- 出售给求购：支付密码 -->
-		<!-- 资产管理密码（Figma X_WANTED_SELL_PASSWORD）：用 pay-password 的 payAccount 模式 -->
-		<pay-password :show="showPwd" title="输入资产管理密码" :goods-name="info?.name ?? ''" :goods-serial="sellSerial" :amount="wantedAmount" amount-label="预计到账" :pay-account="sellWalletName" confirm-text="确认出售" @close="showPwd = false" @confirm="onSellPwd" />
+		<want-sheet :show="showWant" :name="info?.name ?? ''" :image="info?.image ?? ''" :floor-price="floorPrice" :creator="info?.creatorName ?? ''" :top-want="maxWant" :on-sale="Math.max(m.consignCount, consignments.length)" @close="showWant = false" @confirm="onWantConfirm" />
 		<!-- 确认出售（Figma X_WANTED_SELL）：藏品卡 + 编号牌 + 费用明细 + 收款账户 -->
-		<view v-if="showSellConfirm" class="mask" @click="showSellConfirm = false">
-			<view class="sheet" :style="{ paddingBottom: bottomPad + 'px' }" @click.stop="noop">
+		<view v-if="showSellConfirm || showPwd" class="mask" @click="showSellConfirm = false">
+			<view class="sheet" :style="{ paddingBottom: SAFE_BOTTOM + 'px' }" @click.stop="noop">
 				<view class="sheet-grip" />
 				<view class="sheet-head">
 					<view>
@@ -183,7 +180,7 @@
 								<image class="sc-chain-icon" src="/static/images/market/h04-chain.svg" mode="aspectFit" />
 								<text class="sc-chain-no">{{ sellSerial }}</text>
 							</view>
-							<text class="sc-avail">· 可用</text>
+							<text class="sc-avail">{{ sellSerial != '' ? '· 可用' : '可用' }}</text>
 						</view>
 					</view>
 				</view>
@@ -196,20 +193,24 @@
 					<view class="sc-row sc-total-row"><text class="sc-total-label">预计到账</text><text class="sc-total">{{ wantedNet != '' ? '¥' + wantedNet : '—' }}</text></view>
 				</view>
 				<!-- 收款账户：只用汇付钱包 -->
-				<view class="sc-pay">
+				<view v-if="showPwd" class="sc-account"><text class="sc-label">收款账户</text><text class="sc-value">{{ sellWalletName }}</text></view>
+				<view v-else class="sc-wallet-card"><view class="sc-pay">
 					<view class="sc-pay-icon"><image class="sc-pay-wallet" src="/static/images/market/h04-wallet.svg" mode="aspectFit" /></view>
 					<view class="sc-pay-info">
 						<text class="sc-pay-name">{{ sellWalletName != '' ? sellWalletName : '汇付钱包' }}</text>
-						<text class="sc-pay-sub">可用 ¥{{ sellWalletBalance }}</text>
+						<text class="sc-pay-sub">收款账户</text>
 					</view>
 					<image class="sc-pay-check" src="/static/images/market/h14-checked.svg" mode="aspectFit" />
-				</view>
+				</view></view>
 				<view class="sc-btns">
 					<view class="btn btn-light sc-btn-light" @click="showSellConfirm = false"><text class="btn-text btn-text-dark sc-btn-text">取消</text></view>
 					<view class="btn btn-dark" @click="confirmSell"><text class="btn-text sc-btn-text">确认出售</text></view>
 				</view>
 			</view>
 		</view>
+		<!-- 出售给求购：支付密码 -->
+		<!-- 资产管理密码（Figma X_WANTED_SELL_PASSWORD）：用 pay-password 的 payAccount 模式 -->
+		<pay-password :show="showPwd" title="输入资产管理密码" :goods-name="info?.name ?? ''" :goods-serial="sellSerial" :amount="wantedNet == '' ? '' : '¥' + wantedNet" amount-label="预计到账" :asset-sale="true" :pay-account="sellWalletName" confirm-text="确认出售" @close="backToSellConfirm" @confirm="onSellPwd" />
 		<!-- 出售成功弹窗（Figma X_WANTED_SELL_SUCCESS）：绿圈对勾 + 藏品行 + 明细 + 实际到账 -->
 		<view v-if="showSellSuccess" class="mask ss-mask" @click.stop="noop">
 			<view class="ss-panel" @click.stop="noop">
@@ -615,17 +616,17 @@
 		return ((Math.round(p * 100) - Math.round(parseFloat(wantedFee.value) * 100)) / 100).toFixed(2)
 	})
 	// 收款账户名称（从求购单 walletName 取）
-	const sellWalletName = computed((): string => sellingWant.value?.walletName ?? '')
-	// 收款钱包余额（求购单无余额字段，显示「已开通」）
-	const sellWalletBalance = ref('已开通')
+	const sellWalletName = computed((): string => sellingWant.value?.walletName || '汇付钱包')
 	// 确认出售弹层里的编号牌：只有单份确认时才有（求购单 displaySerial，接口无则空）
-	const sellSerial = computed((): string => '')
+	const sellSerial = computed((): string => sellingWant.value?.displaySerial ?? '')
 	let selling = false
 	// 确认出售 → 输入资产管理密码
 	const confirmSell = () => {
 		showSellConfirm.value = false
 		showPwd.value = true
 	}
+	// 取消密码输入后返回本次出售的确认面板。
+	const backToSellConfirm = () => { showPwd.value = false; showSellConfirm.value = true }
 	const onSellToWant = (w: WantOrder) => {
 		if (!requireLogin() || !requireRealName()) return
 		sellingWant.value = w
@@ -826,7 +827,7 @@
 	.btn-text { font-size: 32rpx; line-height: 44rpx; font-weight: 500; color: $v4-white; }
 	.btn-text-dark { color: $v4-text-primary; }
 	.mask { position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 300; background-color: $color-sheet-mask; justify-content: flex-end; }
-	.sheet { padding: 16rpx 32rpx 0; border-top-left-radius: 32rpx; border-top-right-radius: 32rpx; background-color: $v4-home-bg; }
+	.sheet { padding: 16rpx 32rpx 0; border-top-left-radius: 16px; border-top-right-radius: 16px; background-color: $v4-home-bg; }
 	.sheet-grip { align-self: center; width: 72rpx; height: 8rpx; margin-bottom: 24rpx; border-radius: 4rpx; background-color: $v4-border-strong; }
 	.sheet-head { flex-direction: row; justify-content: space-between; align-items: center; }
 	.sheet-title { font-size: 32rpx; line-height: 44rpx; font-weight: 500; color: $v4-text-primary; }
@@ -834,7 +835,7 @@
 	.sheet-close { width: 44rpx; height: 64rpx; align-items: center; justify-content: center; }
 	.sheet-close-icon { width: 44rpx; height: 44rpx; }
 	/* 确认出售：藏品卡换 v4 变量，加编号牌 / 费用行 / 收款账户 */
-	.sc-goods { flex-direction: row; align-items: center; margin-top: 24rpx; padding: 28rpx; border-radius: 24rpx; background-color: $v4-white; }
+	.sc-goods { flex-direction: row; align-items: center; margin-top: 24rpx; padding: 28rpx; border-radius: 12px; background-color: $v4-white; }
 	.sc-img { width: 112rpx; height: 112rpx; margin-right: 24rpx; border-radius: 16rpx; background-color: $v4-img-bg; }
 	.sc-goods-info { flex: 1; }
 	.sc-name { font-size: 28rpx; line-height: 40rpx; font-weight: 500; color: $v4-text-primary; }
@@ -843,7 +844,7 @@
 	.sc-chain-icon { width: 24rpx; height: 24rpx; margin-right: 4rpx; }
 	.sc-chain-no { font-size: 22rpx; line-height: 32rpx; font-weight: 500; color: $v4-gold-deep; white-space: nowrap; }
 	.sc-avail { margin-left: 12rpx; font-size: 24rpx; line-height: 34rpx; color: $v4-text-3; }
-	.sc-box { margin-top: 24rpx; padding: 16rpx 28rpx; border-radius: 24rpx; background-color: $v4-white; }
+	.sc-box { margin-top: 24rpx; padding: 16rpx 28rpx; border-radius: 12px; background-color: $v4-white; }
 	.sc-row { flex-direction: row; justify-content: space-between; align-items: center; height: 60rpx; }
 	.sc-label { font-size: 24rpx; line-height: 34rpx; color: $v4-text-3; }
 	.sc-confirm-label { color: $v4-text-2; }
@@ -855,7 +856,9 @@
 	.sc-total-label { font-size: 28rpx; font-weight: 500; color: $v4-text-primary; }
 	.sc-total { font-size: 32rpx; font-weight: 600; color: $v4-text-primary; }
 	/* 收款账户行 */
-	.sc-pay { flex-direction: row; align-items: center; margin-top: 24rpx; padding: 20rpx 24rpx; border-radius: 16rpx; border: 2.4rpx solid $color-limit-dark; background-color: $v4-white; }
+	.sc-account { flex-direction: row; align-items: center; justify-content: space-between; background-color: $v4-white; margin-top: 24rpx; padding: 28rpx; border-radius: 12px; }
+	.sc-wallet-card { margin-top: 24rpx; padding: 28rpx; border-radius: 12px; background-color: $v4-white; }
+	.sc-pay { flex-direction: row; align-items: center; padding: 20rpx 24rpx; border-radius: 16rpx; border: 2.4rpx solid $color-limit-dark; background-color: $v4-white; }
 	.sc-pay-icon { width: 64rpx; height: 64rpx; border-radius: 16rpx; background-color: $v4-gold-soft; align-items: center; justify-content: center; }
 	.sc-pay-wallet { width: 36rpx; height: 36rpx; }
 	.sc-pay-info { flex: 1; margin-left: 24rpx; }
