@@ -4,9 +4,9 @@
 		<page-nav :title="mixed ? '核对所选商品' : (digital.length > 0 ? '订单确认' : '实物订单确认')" :paper="true" />
 		<scroll-view class="scroll" direction="vertical">
 			<list-status v-if="cartState != 'done'" :status="cartState" empty-text="没有已选商品，请返回购物车选择" @retry="load" />
-			<view v-if="digital.length > 0" class="warn">
+			<view v-if="mixed" class="warn">
 				<image class="warn-icon" src="/static/images/goods/cart-confirm-info.svg" mode="aspectFit" />
-				<text class="warn-text">{{ mixed ? '实物商品可单独下单，数字商品暂不支持购物车结算' : '数字商品暂不支持购物车结算' }}</text>
+				<text class="warn-text">数字与实物商品交付方式不同，需分别确认下单</text>
 			</view>
 
 			<view v-if="physical.length > 0 && !mixed" class="card addr" @click="toAddress">
@@ -19,52 +19,48 @@
 			</view>
 
 			<!-- 分组（混合时）/ 单组 -->
-			<view v-for="grp in groups" :key="grp.key" class="card">
+			<view v-for="grp in groups" :key="grp.key" :class="mixed ? 'card group-card' : 'card'">
 				<view v-if="mixed" class="grp-head">
 					<text :class="grp.key == 'digital' ? 'grp-tag grp-tag-digital' : 'grp-tag'">{{ grp.key == 'digital' ? '数字' : '实物' }}</text>
-					<text class="grp-title">{{ grp.key == 'digital' ? '数字商品 · 默认寄存' : (addrLabel != '' ? '实物商品 · 快递寄送' : '实物商品 · 需选择地址') }}</text>
+					<text class="grp-title">{{ grp.key == 'digital' ? '数字商品 · 默认寄存' : '实物商品 · 需选择地址' }}</text>
 				</view>
 				<view v-for="c in grp.items" :key="c.id" class="goods">
 					<image class="goods-img" :src="c.image" mode="aspectFill" />
 					<view class="goods-info">
 						<text class="goods-name">{{ c.name }}</text>
-						<text v-if="grp.key == 'physical'" class="goods-sub">实物商品{{ c.spec != '' ? ` · ${c.spec}` : '' }}</text>
+						<text v-if="!mixed && grp.key == 'physical'" class="goods-sub">实物商品{{ c.spec != '' ? ` · ${c.spec}` : '' }}{{ (c.creatorName ?? '') != '' ? ` · ${c.creatorName}` : '' }}</text>
 						<text v-if="mixed || grp.items.length > 1" class="goods-sub">{{ c.quantity }} × ¥{{ c.price }} = ¥{{ lineTotal(c) }}</text>
 					</view>
 				</view>
 				<view v-if="mixed" class="sub-line">
 					<text class="sub-total">小计 ¥{{ groupTotal(grp.items) }}</text>
 					<view class="fill" />
+					<view class="group-btn" @click="openGroup(grp.key)"><text class="group-action">{{ grp.key == 'digital' ? '数字商品确认' : '实物商品确认' }}</text></view>
 				</view>
-				<view v-if="!mixed || grp.key == 'physical'" class="checkout-details">
-					<template v-if="!mixed">
-						<view class="row"><text class="label">配送方式</text><text class="value">{{ grp.key == 'digital' ? '数字寄存' : '快递寄送' }}</text></view>
-						<view v-if="grp.items.length == 1" class="row"><text class="label">商品单价</text><text class="value">¥{{ grp.items[0].price }}</text></view>
-						<view class="row"><text class="label">购买数量</text><text class="value">{{ totalQty }} {{ grp.key == 'digital' ? '份' : '件' }}</text></view>
-					</template>
-					<view v-if="grp.key == 'physical'" class="row" @click="chooseCoupon">
+				<view v-if="!mixed" class="checkout-details">
+					<view class="row"><text class="label">配送方式</text><text class="value">{{ grp.key == 'digital' ? '数字寄存' : '快递寄送' }}</text></view>
+					<view v-if="grp.items.length == 1" class="row"><text class="label">商品单价</text><text class="value">{{ unitPrice(grp.items[0]) }}</text></view>
+					<view class="row"><text class="label">购买数量</text><text class="value">{{ totalQty }} {{ grp.key == 'digital' ? '份' : '件' }}</text></view>
+					<view class="row" @click="chooseCoupon">
 						<text class="label">优惠券</text>
 						<view class="coupon-value"><text class="value value-gray">{{ couponLabel }}</text><image class="arrow" src="/static/images/goods/checkout-chevron.svg" mode="aspectFit" /></view>
 					</view>
 				</view>
 			</view>
 
-			<view v-if="mixed && physical.length > 0" class="card addr" @click="toAddress">
-				<image class="addr-icon" src="/static/images/goods/checkout-location.svg" mode="aspectFit" />
-				<view class="addr-info">
-					<text class="addr-title">{{ addrContact != '' ? addrContact : '收货地址' }}</text>
-					<text :class="addrLabel != '' ? 'addr-text' : 'addr-text addr-empty'">{{ addrLabel != '' ? addrLabel : '请选择收货地址' }}</text>
-				</view>
-				<image class="arrow" src="/static/images/goods/checkout-chevron.svg" mode="aspectFit" />
-			</view>
-			<view v-if="physical.length > 0" class="card">
+			<view v-if="!mixed && cartState == 'done'" class="card">
 				<view class="pay">
 					<view class="pay-icon"><image class="pay-wallet" src="/static/images/market/h04-wallet.svg" mode="aspectFit" /></view>
 					<view class="pay-info"><text class="pay-name">钱包余额</text><text v-if="balance != ''" class="pay-sub">可用 ¥{{ balance }}</text></view>
 					<view class="pay-check"><text class="pay-check-mark">✓</text></view>
 				</view>
+				<view class="pay pay-off">
+					<view class="pay-icon wechat"><image class="pay-wallet" src="/static/images/share/m01-wechat.svg" mode="aspectFit" /></view>
+					<view class="pay-info"><text class="pay-name">微信支付</text><text class="pay-sub">暂未开通</text></view>
+					<view class="radio-off" />
+				</view>
 			</view>
-			<view v-if="physical.length > 0" class="agree" @click="agreed = !agreed">
+			<view v-if="!mixed && cartState == 'done'" class="agree" @click="agreed = !agreed">
 				<view class="check-slot">
 					<image v-if="agreed" class="check-icon" src="/static/images/goods/checkout-checked.svg" mode="aspectFit" />
 					<view v-else class="check-off" />
@@ -80,13 +76,12 @@
 		<view v-if="cartState == 'done'" :class="mixed ? 'bottom bottom-mixed' : 'bottom'" :style="{ paddingBottom: bottomPad + 'px' }">
 			<view class="summary">
 				<view class="total-row">
-					<text class="total-label">{{ mixed ? '实物小计' : '支付总额' }}</text>
-					<text :class="mixed || digital.length > 0 ? 'total total-dark' : 'total'">¥{{ mixed ? physicalTotal : totalText }}</text>
+					<text class="total-label">{{ mixed ? '商品合计' : '支付总额' }}</text>
+					<text :class="mixed ? 'total total-dark' : 'total'">¥{{ totalText }}</text>
 				</view>
-				<text v-if="mixed" class="summary-all">所选商品合计 ¥{{ totalText }}</text>
 			</view>
 			<view class="fill" />
-			<view v-if="physical.length > 0" class="btn" @click="submit"><text class="btn-text">{{ mixed ? '提交实物订单' : '确认支付' }}</text></view>
+			<view v-if="!mixed" class="btn" @click="submit"><text class="btn-text">确认支付</text></view>
 		</view>
 
 	</view>
@@ -94,17 +89,18 @@
 
 <script setup lang="uts">
 	import { CartItem, Address } from '@/types/index.uts'
-	import { getCart, getAddresses, checkoutCart, addressText } from '@/api/shop.uts'
+	import { getCart, getAddresses, checkoutCart, addressText, getUsableCoupons } from '@/api/shop.uts'
 	import { handleShopOrderResult, pickCoupon } from '@/utils/shop.uts'
 	import { authState } from '@/utils/auth.uts'
 	import { errorMessage } from '@/utils/validate.uts'
-	import { SAFE_BOTTOM, rpx } from '@/utils/device.uts'
+	import { SAFE_BOTTOM } from '@/utils/device.uts'
 
 	// 分组：digital 数字商品 / physical 实物商品
 	type CartGroup = { key: string, items: CartItem[] }
 
 	// 底部操作栏安全区留白（px）
-	const bottomPad = SAFE_BOTTOM + rpx(20)
+	const bottomPad = SAFE_BOTTOM
+	let selectedGroup = ''
 	const items = ref<CartItem[]>([])
 	const cartState = ref('loading')
 	const addrLabel = ref('')
@@ -126,6 +122,11 @@
 		if (physical.value.length > 0) list.push({ key: 'physical', items: physical.value } as CartGroup)
 		return list
 	})
+	// 订单单价保留两位小数。
+	const unitPrice = (item: CartItem): string => {
+		const value = parseFloat(item.price)
+		return isNaN(value) ? '—' : `¥${value.toFixed(2)}`
+	}
 	// 单行小计
 	const lineTotal = (c: CartItem): string => (parseFloat(c.price) * c.quantity).toFixed(2)
 	// 分组小计
@@ -135,10 +136,16 @@
 		return t.toFixed(2)
 	}
 	const totalText = computed((): string => groupTotal(items.value))
-	const physicalTotal = computed((): string => groupTotal(physical.value))
-	watch(physicalTotal, () => {
+	const couponAmount = computed((): string => mixed.value ? '' : totalText.value)
+	let couponRequest = 0
+	// 金额变化后核对可用券，过期请求不覆盖新金额的结果。
+	watch(couponAmount, (amount) => {
+		const request = ++couponRequest
 		couponId.value = ''
 		couponLabel.value = '选择优惠券'
+		if (parseFloat(amount) > 0) getUsableCoupons(amount).then((coupons) => {
+			if (request == couponRequest && coupons.length == 0) couponLabel.value = '暂无可用优惠券'
+		}).catch((_) => { /* 保留手动查询入口。 */ })
 	})
 	const totalQty = computed((): number => {
 		let n = 0
@@ -147,8 +154,12 @@
 	})
 	const balance = computed((): string => authState.user?.assets.balance ?? '')
 
+	// 从混合购物车按交付类型进入独立的确认页。
+	function openGroup(key: string) { uni.navigateTo({ url: `/pages/cart/confirm?group=${key}` }) }
+
 	// 选地址
-	const toAddress = () => { uni.navigateTo({ url: '/pages/address/index?select=1' }) }
+	let choosingAddress = false
+	const toAddress = () => { choosingAddress = true; uni.navigateTo({ url: '/pages/address/index?select=1' }) }
 	const setAddress = (a: Address) => {
 		address = a
 		addrLabel.value = addressText(a)
@@ -159,9 +170,9 @@
 	const openTerms = (t: string) => { uni.navigateTo({ url: `/pages/common/agreement?type=${t}` }) }
 	// 选优惠券
 	const chooseCoupon = () => {
-		const amount = physicalTotal.value
+		const amount = couponAmount.value
 		pickCoupon(amount).then((selection) => {
-			if (selection == null || physicalTotal.value != amount) return
+			if (selection == null || couponAmount.value != amount) return
 			couponId.value = selection.id
 			couponLabel.value = selection.label
 		})
@@ -169,7 +180,9 @@
 
 	// 先创建实物订单，支付和密码验证交给收银台或待付款订单详情。
 	const submit = () => {
-		if (submitting || physical.value.length == 0) return
+		if (submitting || mixed.value) return
+		if (digital.value.length > 0) { uni.showToast({ title: '数字商品购物车支付暂未开通', icon: 'none' }); return }
+		if (physical.value.length == 0) return
 		const a = address
 		if (a == null) { toAddress(); return }
 		if (!agreed.value) { uni.showToast({ title: '请先阅读并同意服务条款和购买须知', icon: 'none' }); return }
@@ -188,11 +201,12 @@
 		cartState.value = 'loading'
 		try {
 			const list = await getCart()
-			items.value = list.filter((c: CartItem): boolean => c.checked)
+			items.value = list.filter((c: CartItem): boolean => c.checked && (selectedGroup == '' || (c.spec == '3D' ? 'digital' : 'physical') == selectedGroup))
 			cartState.value = items.value.length > 0 ? 'done' : 'empty'
 		} catch (e) {
 			cartState.value = 'error'
 		}
+		if (physical.value.length == 0 || mixed.value) return
 		try {
 			const addrs = await getAddresses()
 			const def = addrs.find((x: Address): boolean => x.isDefault) ?? (addrs.length > 0 ? addrs[0] : null)
@@ -200,13 +214,20 @@
 		} catch (e) {}
 	}
 
-	onLoad((_) => {
+	// 仅由发起选址的确认页接收返回值。
+	function addressSelected(x: any | null) {
+		if (!choosingAddress || x == null) return
+		choosingAddress = false
+		setAddress(x as Address)
+	}
+
+	onLoad((options: OnLoadOptions) => {
+		const group = options['group'] ?? ''
+		if (group == 'digital' || group == 'physical') selectedGroup = group
 		load()
-		uni.$on('address:selected', (x: any | null) => {
-			if (x != null) setAddress(x as Address)
-		})
+		uni.$on('address:selected', addressSelected)
 	})
-	onUnload(() => { uni.$off('address:selected', null) })
+	onUnload(() => { uni.$off('address:selected', addressSelected) })
 </script>
 
 <style lang="scss">
@@ -214,10 +235,10 @@
 	.scroll { flex: 1; }
 	.scroll-pad { height: 40rpx; }
 	.fill { flex: 1; }
-	.warn { flex-direction: row; align-items: center; margin: 12rpx 32rpx 0; padding: 18rpx 24rpx; border-radius: 16rpx; background-color: $v4-gold-soft; }
+	.warn { flex-direction: row; align-items: center; margin: 12rpx 32rpx 0; padding: 18rpx 24rpx; border-radius: 8px; background-color: $v4-gold-soft; }
 	.warn-icon { width: 28rpx; height: 28rpx; margin-right: 12rpx; flex-shrink: 0; }
 	.warn-text { flex: 1; font-size: 24rpx; line-height: 34rpx; color: $v4-gold-deep; }
-	.card { margin: 24rpx 32rpx 0; padding: 28rpx; border-radius: 24rpx; background-color: $v4-white; box-shadow: $v4-card-shadow; }
+	.card { margin: 24rpx 32rpx 0; padding: 28rpx; border-radius: 12px; background-color: $v4-white; box-shadow: $v4-card-shadow; }
 	.addr { flex-direction: row; align-items: center; }
 	.addr-icon { width: 36rpx; height: 36rpx; margin-right: 24rpx; flex-shrink: 0; }
 	.addr-info { flex: 1; margin-right: 12rpx; }
@@ -225,12 +246,13 @@
 	.addr-text { font-size: 24rpx; line-height: 34rpx; color: $v4-text-2; }
 	.addr-empty { color: $v4-text-3; }
 	.arrow { width: 28rpx; height: 28rpx; flex-shrink: 0; }
-	.grp-head { flex-direction: row; align-items: center; margin-bottom: 24rpx; }
-	.grp-tag { padding: 4rpx 12rpx; border-radius: 8rpx; background-color: $v4-gold-soft; font-size: 20rpx; color: $v4-gold-deep; }
+	.group-card { padding-top: 32rpx; padding-bottom: 32rpx; }
+	.grp-head { flex-direction: row; align-items: center; margin-bottom: 32rpx; }
+	.grp-tag { padding: 4rpx 12rpx; border-radius: 4px; background-color: $v4-gold-soft; font-size: 20rpx; color: $v4-gold-deep; }
 	.grp-tag-digital { background-color: $v4-tag-muted-bg; color: $v4-text-2; }
 	.grp-title { margin-left: 12rpx; font-size: 24rpx; color: $v4-text-2; }
 	.goods { flex-direction: row; align-items: center; margin-bottom: 20rpx; }
-	.goods-img { width: 128rpx; height: 128rpx; border-radius: 16rpx; background-color: $v4-img-bg; }
+	.goods-img { width: 128rpx; height: 128rpx; border-radius: 8px; background-color: $v4-img-bg; }
 	.goods-info { flex: 1; margin-left: 24rpx; }
 	.goods-name { font-size: 28rpx; line-height: 40rpx; font-weight: 500; color: $v4-text-primary; }
 	.goods-sub { margin-top: 6rpx; font-size: 24rpx; line-height: 34rpx; color: $v4-text-3; }
@@ -242,13 +264,13 @@
 	.value { font-size: 26rpx; color: $v4-text-primary; }
 	.value-gray { font-size: 24rpx; color: $v4-text-3; }
 	.coupon-value { flex-direction: row; align-items: center; }
-	.pay { flex-direction: row; align-items: center; padding: 20rpx 24rpx; border: 2rpx solid $v4-text-primary; border-radius: 16rpx; }
-	.pay-icon { width: 64rpx; height: 64rpx; border-radius: 16rpx; background-color: $v4-gold-soft; align-items: center; justify-content: center; }
+	.pay { flex-direction: row; align-items: center; padding: 20rpx 24rpx; border: 2rpx solid $v4-text-primary; border-radius: 8px; }
+	.pay-icon { width: 64rpx; height: 64rpx; border-radius: 8px; background-color: $v4-gold-soft; align-items: center; justify-content: center; }
 	.pay-wallet { width: 36rpx; height: 36rpx; }
 	.pay-info { flex: 1; margin-left: 24rpx; }
 	.pay-name { font-size: 28rpx; font-weight: 500; line-height: 40rpx; color: $v4-text-primary; }
 	.pay-sub { margin-top: 4rpx; font-size: 24rpx; color: $v4-text-3; }
-	.pay-check { width: 40rpx; height: 40rpx; border-radius: 20rpx; background-color: $v4-text-primary; align-items: center; justify-content: center; flex-shrink: 0; }
+	.pay-check { width: 32rpx; height: 32rpx; border-radius: 8px; background-color: $v4-text-primary; align-items: center; justify-content: center; flex-shrink: 0; }
 	.pay-check-mark { font-size: 22rpx; color: $v4-white; font-weight: 700; }
 	.agree { margin: 24rpx 32rpx; flex-direction: row; align-items: center; flex-wrap: wrap; }
 	.check-slot { width: 32rpx; height: 32rpx; align-items: center; justify-content: center; margin-right: 12rpx; }
@@ -260,10 +282,14 @@
 	.bottom-mixed { padding-top: 16rpx; }
 	.summary { flex-shrink: 1; margin-right: 12rpx; }
 	.total-row { flex-direction: row; align-items: center; }
-	.summary-all { margin-top: 4rpx; font-size: 22rpx; color: $v4-text-3; }
+	.group-btn { height: 56rpx; padding: 0 24rpx; border-radius: $radius-pill; background-color: #000000; justify-content: center; }
+	.group-action { font-size: 24rpx; color: $v4-white; }
+	.pay-off { margin-top: 16rpx; opacity: 0.34; border-color: $v4-border-strong; }
+	.wechat { background-color: #E1F6ED; }
+	.radio-off { width: 32rpx; height: 32rpx; border-radius: 8px; border: 2rpx solid $v4-border-strong; }
 	.total-label { font-size: 24rpx; color: $v4-text-2; }
 	.total { margin-left: 8rpx; font-size: 36rpx; font-weight: 600; color: $v4-danger; }
 	.total-dark { color: $v4-text-primary; }
-	.btn { height: 88rpx; padding: 0 48rpx; border-radius: $radius-pill; background-color: $v4-text-primary; align-items: center; justify-content: center; }
+	.btn { height: 88rpx; padding: 0 48rpx; border-radius: $radius-pill; background-color: #000000; align-items: center; justify-content: center; }
 	.btn-text { font-size: 32rpx; font-weight: 500; color: $v4-white; white-space: nowrap; }
 </style>

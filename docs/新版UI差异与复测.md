@@ -320,8 +320,8 @@
 | M08｜确认订单 | [detail](../pages/goods/detail.uvue) | 待同状态截图复核 |
 | M09｜购物车 | [index](../pages/cart/index.uvue) | [按商城-10 两组商品复拍](UI核对/v4-商城-10.jpg) |
 | M10｜发售历程 | [detail](../pages/collection/detail.uvue) | [按商城-11 三阶段复拍](UI核对/v4-商城-11.jpg) |
-| X_CART_CASH_ORDER｜购物车订单确认 | [confirm](../pages/cart/confirm.uvue) | 待同状态截图复核 |
-| X_CART_PHYSICAL_ORDER｜购物车实物订单确认 | [confirm](../pages/cart/confirm.uvue) | 待同状态截图复核 |
+| X_CART_CASH_ORDER｜购物车订单确认 | [confirm](../pages/cart/confirm.uvue) | [商城-21 模拟器复拍](UI核对/v4-商城-21.jpg) |
+| X_CART_PHYSICAL_ORDER｜购物车实物订单确认 | [confirm](../pages/cart/confirm.uvue) | [商城-24 模拟器复拍](UI核对/v4-商城-24.jpg) |
 | X_CASH_DIGITAL_ORDER｜确认数字订单 | [confirm](../pages/cart/confirm.uvue) | 待同状态截图复核 |
 | X_CART_GROUPED_PREVIEW｜分别确认商品 | [confirm](../pages/cart/confirm.uvue) | 待同状态截图复核 |
 | X_SUCCESS_CASH｜支付成功 | [result](../pages/order/result.uvue) | 待同状态截图复核 |
@@ -535,3 +535,7 @@
 ### 商城-12 商城实物购买后的订单详情
 
 [原稿、修改前、修改后](UI核对/v4-商城-12.jpg)为 375 点宽 iOS 模拟器对照。入口为商城实物购买结果页的「查看本笔订单」，当前订单仍待发货时展示商品摘要、金额、收货摘要与下单时间。复测了两个底部入口，「我的订单」打开统一列表，「返回商品」打开该商品；订单数据缺少商品 ID 时使用购买时传递的商品 ID。测试通过本地样例触发原页面导航函数，未建单或付款。真实收银台回跳与订单字段待联调。
+
+### 商城-21、23、24 购物车分组确认
+
+[商城-23 混合购物车](UI核对/v4-商城-23.jpg)分别展示两份数字商品小计 ¥376.00 和一件实物小计 ¥188.00，底部合计 ¥564.00。两个分组按钮各自打开本组确认页，保留另一组勾选状态。[商城-21 数字商品](UI核对/v4-商城-21.jpg)核对了数字寄存、数量、可用券及支付方式。[商城-24 实物商品](UI核对/v4-商城-24.jpg)另核对了收货地址、商品规格和创作者。三图从左至右为原稿、修改前、修改后。后两张复拍通过混合页的分组入口进入。使用本地测试商品、地址、余额及空券列表。数字商品购物车支付接口仍待提供，确认时提示暂未开通。未创建真实订单。

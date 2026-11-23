@@ -699,6 +699,7 @@ export type ShopGoodsDetail = {
 
 // 购物车条目
 export type CartItem = {
+	creatorName?: string
 	id: string
 	goodsId: string
 	name: string
