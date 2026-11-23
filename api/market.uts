@@ -206,7 +206,8 @@ function toConsignment(item: any): Consignment {
 		sellerId: jStrAny(o, ['sellerId', 'userId', 'ownerId']),
 		sellerName: jStrAny(o, ['sellerNickName', 'nickName', 'userName', 'ownerNickname']),
 		sellerAvatar: jStrAny(o, ['sellerAvatar', 'avatar', 'headImg']),
-		sellerLevel: jStrAny(o, ['sellerLevel', 'level', 'levelName'])
+		sellerLevel: jStrAny(o, ['sellerLevel', 'level', 'levelName']),
+		sellerVerified: jBoolAny(o, ['sellerVerified', 'ownerVerified'])
 	} as Consignment
 }
 

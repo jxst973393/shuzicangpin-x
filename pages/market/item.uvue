@@ -5,7 +5,7 @@
 	     立即购买：通过 uni.$emit('market-buy-one', 寄售单 ID) 回到市场详情走原有下单流程
 	     入口：市场详情「当前寄售」列表点某一行 -->
 	<view class="page">
-		<scroll-view class="scroll" direction="vertical">
+		<scroll-view id="item-content" class="scroll" direction="vertical">
 			<view class="hero">
 				<image class="hero-img" :src="c.image != '' ? c.image : m.image" mode="aspectFill" @click="preview" />
 				<view class="nav" :style="{ paddingTop: statusBarHeight + 'px' }">
@@ -56,7 +56,7 @@
 			<view v-if="c.sellerName != ''" class="card owner" @click="toOwner">
 				<view v-if="c.sellerAvatar != ''" class="owner-avatar-wrap">
 					<image class="owner-avatar" :src="c.sellerAvatar" mode="aspectFill" />
-					<image class="owner-v" src="/static/images/common/icon-verified.png" mode="aspectFit" />
+					<image v-if="c.sellerVerified" class="owner-v" src="/static/images/common/icon-verified.png" mode="aspectFit" />
 				</view>
 				<text class="owner-name">{{ c.sellerName }}</text>
 				<text v-if="c.sellerLevel != ''" class="owner-lv">{{ c.sellerLevel }}</text>
@@ -68,10 +68,17 @@
 				</view>
 			</view>
 
-			<view v-if="m.image != '' || m.story != ''" class="card">
+			<view v-if="gallery.length > 0 || m.story != '' || m.image != ''" class="card">
 				<text class="title">藏品详情</text>
-				<image v-if="m.image != ''" class="detail-img" :src="m.image" mode="widthFix" />
-				<text v-if="m.story != ''" class="detail-text">{{ m.story }}</text>
+				<rich-text v-if="isHtml" class="detail-html" :nodes="m.story" />
+				<template v-else>
+					<view v-for="photo in gallery" :key="photo.url" class="detail-img">
+						<fit-image :src="photo.url" :width="622" />
+						<text v-if="photo.description != ''" class="detail-text">{{ photo.description }}</text>
+					</view>
+					<view v-if="gallery.length == 0 && m.image != ''" class="detail-img"><fit-image :src="m.image" :width="622" /></view>
+					<text v-if="storyText != ''" class="detail-text">{{ storyText }}</text>
+				</template>
 			</view>
 
 			<view class="card">
@@ -83,6 +90,7 @@
 				<view class="tech-head">
 					<text class="title">技术信息</text>
 					<view class="fill" />
+					<view v-if="m.txHash != '' || m.chainAddress != ''" class="owner-link-row" @click="onCert"><text class="owner-link">查看存证信息</text><image class="owner-chevron" src="/static/images/market/h05-chevron.svg" mode="aspectFit" /></view>
 				</view>
 				<view v-if="m.txHash != ''" class="tech-row" @click="copy(m.txHash, '交易 Hash')">
 					<text class="tech-label">交易 Hash</text>
@@ -122,21 +130,22 @@
 </template>
 
 <script setup lang="uts">
-	import { statusBarTop, SAFE_BOTTOM, rpx } from '@/utils/device.uts'
+	import { statusBarTop, SAFE_BOTTOM } from '@/utils/device.uts'
 	import { marketPhotos, openMarketPhotos, MarketPhoto } from '@/utils/market.uts'
-	import { jStr, jNum, asObj } from '@/utils/json.uts'
+	import { getLaunchDetail } from '@/api/collection.uts'
+	import { jStr, jNum, jBoolAny, asObj } from '@/utils/json.uts'
 
 	// 寄售单（来自市场详情）
-	type ItemView = { id: string, serial: string, image: string, price: string, sellerId: string, sellerName: string, sellerAvatar: string, sellerLevel: string }
+	type ItemView = { id: string, serial: string, image: string, price: string, sellerId: string, sellerName: string, sellerAvatar: string, sellerLevel: string, sellerVerified: boolean }
 	// 藏品信息（来自市场详情）：desc 简介、story 详情文字（后端暂无，空则不显示）
 	type InfoView = { name: string, image: string, total: number, desc: string, story: string, modelUrl: string, txHash: string, chainAddress: string, protocol: string, secondCreation: string }
 
 	const statusBarHeight = statusBarTop()
 	// 底部操作栏安全区留白（px）
-	const bottomPad = SAFE_BOTTOM + rpx(20)
+	const bottomPad = SAFE_BOTTOM
 	const gallery = ref<MarketPhoto[]>([])
 	let collectionId = ''
-	const c = ref<ItemView>({ id: '', serial: '', image: '', price: '', sellerId: '', sellerName: '', sellerAvatar: '', sellerLevel: '' } as ItemView)
+	const c = ref<ItemView>({ id: '', serial: '', image: '', price: '', sellerId: '', sellerName: '', sellerAvatar: '', sellerLevel: '', sellerVerified: false } as ItemView)
 	const m = ref<InfoView>({ name: '', image: '', total: 0, desc: '', story: '', modelUrl: '', txHash: '', chainAddress: '', protocol: '', secondCreation: '' } as InfoView)
 
 	// 长串中间省略：0x7f3a…c21e
@@ -177,20 +186,39 @@
 		uni.navigateBack({})
 	}
 
-	// 点击存证证书：有交易 Hash 时复制提示，暂无时弹出链上存证说明
+	// 展示已有的完整存证信息。
 	const onCert = () => {
-		if (m.value.txHash != '') { copy(m.value.txHash, '交易 Hash'); return }
-		uni.showToast({ title: '已由花藏联盟链存证', icon: 'none' })
+		const lines: string[] = []
+		if (m.value.txHash != '') lines.push(`交易 Hash：${m.value.txHash}`)
+		if (m.value.chainAddress != '') lines.push(`DID：${m.value.chainAddress}`)
+		if (lines.length == 0) { uni.showToast({ title: '暂无存证信息', icon: 'none' }); return }
+		uni.showModal({ title: '存证信息', content: lines.join('\n'), showCancel: false })
+	}
+	const isHtml = computed((): boolean => m.value.story.includes('<'))
+	// 图片地址或图片列表只显示为图，普通描述保留为正文。
+	const storyText = computed((): string => marketPhotos(m.value.story).length == 0 ? m.value.story : '')
+	// 二级详情可在首发图文请求完成前打开，按藏品 ID 独立补齐详情。
+	async function loadDescription() {
+		if (collectionId == '') return
+		try {
+			const data = await getLaunchDetail(collectionId)
+			m.value.desc = data.brief ?? ''
+			m.value.story = data.description
+			if (data.modelUrl != '') m.value.modelUrl = data.modelUrl
+			const photos = marketPhotos(data.description)
+			if (photos.length > 0) gallery.value = photos
+		} catch (e) { console.log('[二级藏品详情] 图文加载失败') }
 	}
 
 	// 解析参数
 	onLoad((options: OnLoadOptions) => {
 		collectionId = options['id'] ?? ''
 		const io = asObj(JSON.parse(decodeURIComponent(options['item'] ?? '{}')))
-		c.value = { id: jStr(io, 'id'), serial: jStr(io, 'displaySerial'), image: jStr(io, 'image'), price: jStr(io, 'price'), sellerId: jStr(io, 'sellerId'), sellerName: jStr(io, 'sellerName'), sellerAvatar: jStr(io, 'sellerAvatar'), sellerLevel: jStr(io, 'sellerLevel') } as ItemView
+		c.value = { id: jStr(io, 'id'), serial: jStr(io, 'displaySerial'), image: jStr(io, 'image'), price: jStr(io, 'price'), sellerId: jStr(io, 'sellerId'), sellerName: jStr(io, 'sellerName'), sellerAvatar: jStr(io, 'sellerAvatar'), sellerLevel: jStr(io, 'sellerLevel'), sellerVerified: jBoolAny(io, ['sellerVerified']) } as ItemView
 		const mo = asObj(JSON.parse(decodeURIComponent(options['info'] ?? '{}')))
 		gallery.value = marketPhotos(mo?.get('gallery') ?? null)
 		m.value = { name: jStr(mo, 'name'), image: jStr(mo, 'image'), total: jNum(mo, 'totalSupply'), desc: jStr(mo, 'desc'), story: jStr(mo, 'story'), modelUrl: jStr(mo, 'modelUrl'), txHash: jStr(mo, 'txHash'), chainAddress: jStr(mo, 'chainAddress'), protocol: jStr(mo, 'protocol'), secondCreation: jStr(mo, 'secondCreation') } as InfoView
+		loadDescription()
 	})
 </script>
 
@@ -207,13 +235,13 @@
 	.d3-icon-wrap { width: 28rpx; height: 28rpx; margin-right: 8rpx; border-radius: 14rpx; background-color: $v4-gold-soft; align-items: center; justify-content: center; }
 	.d3-icon { width: 22rpx; height: 22rpx; }
 	.d3-text { font-size: 24rpx; line-height: 32rpx; color: $v4-white; }
-	.card { margin: 16rpx 24rpx 0; padding: 28rpx; border-radius: 24rpx; background-color: $v4-white; box-shadow: $v4-card-shadow; }
-	.name { font-size: 36rpx; line-height: 48rpx; font-weight: 500; color: $v4-text-primary; }
+	.card { margin: 24rpx 32rpx 0; padding: 32rpx; border-radius: 12px; background-color: $v4-white; box-shadow: $v4-card-shadow; }
+	.name { font-size: 40rpx; line-height: 54rpx; font-weight: 500; color: $v4-text-primary; }
 	.limit { flex-direction: row; margin-top: 14rpx; }
 	.desc { margin-top: 14rpx; font-size: 24rpx; line-height: 36rpx; color: $v4-text-2; }
-	.two { flex-direction: row; margin: 16rpx 24rpx 0; }
-	.cell { flex: 1; padding: 22rpx 24rpx; border-radius: 24rpx; background-color: $v4-white; box-shadow: $v4-card-shadow; }
-	.cell-gap { margin-right: 16rpx; }
+	.two { flex-direction: row; margin: 24rpx 32rpx 0; }
+	.cell { flex: 1; padding: 22rpx 24rpx; border-radius: 12px; background-color: $v4-white; box-shadow: $v4-card-shadow; }
+	.cell-gap { margin-right: 24rpx; }
 	.cell-head { flex-direction: row; align-items: center; }
 	.cell-icon { width: 26rpx; height: 26rpx; margin-right: 8rpx; }
 	.cell-label { font-size: 22rpx; line-height: 32rpx; color: $v4-text-3; }
@@ -224,9 +252,9 @@
 	.serial { flex-direction: row; align-items: center; height: 36rpx; padding: 0 10rpx; border-radius: $radius-pill; border: 1.5rpx solid $v4-chain-border; background-image: linear-gradient(to right, $v4-chain-start, $v4-chain-end); flex-shrink: 1; }
 	.serial-icon { width: 22rpx; height: 22rpx; margin-right: 4rpx; flex-shrink: 0; }
 	.serial-text { font-size: 20rpx; line-height: 30rpx; font-weight: 500; color: $v4-gold-deep; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-	.owner { flex-direction: row; align-items: center; padding: 24rpx 28rpx; }
-	.owner-avatar-wrap { width: 72rpx; height: 72rpx; margin-right: 18rpx; }
-	.owner-avatar { width: 72rpx; height: 72rpx; border-radius: 36rpx; background-color: $v4-img-bg; }
+	.owner { flex-direction: row; align-items: center; padding: 32rpx; }
+	.owner-avatar-wrap { width: 80rpx; height: 80rpx; margin-right: 18rpx; }
+	.owner-avatar { width: 80rpx; height: 80rpx; border-radius: 20px; background-color: $v4-img-bg; }
 	.owner-v { position: absolute; right: -2rpx; bottom: -2rpx; width: 24rpx; height: 24rpx; }
 	.owner-name { max-width: 220rpx; font-size: 28rpx; line-height: 40rpx; font-weight: 500; color: $v4-text-primary; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 	.owner-lv { margin-left: 10rpx; padding: 2rpx 10rpx; border-radius: 6rpx; background-color: $v4-gold-soft; font-size: 18rpx; color: $v4-gold-deep; }
@@ -234,8 +262,9 @@
 	.owner-link-row { flex-direction: row; align-items: center; }
 	.owner-link { font-size: 24rpx; line-height: 34rpx; color: $v4-text-3; }
 	.owner-chevron { width: 24rpx; height: 24rpx; margin-left: 4rpx; }
-	.title { font-size: 30rpx; line-height: 42rpx; font-weight: 500; color: $v4-text-primary; }
-	.detail-img { margin-top: 20rpx; width: 646rpx; border-radius: 16rpx; }
+	.title { font-size: 32rpx; line-height: 44rpx; font-weight: 500; color: $v4-text-primary; }
+	.detail-img { margin-top: 24rpx; border-radius: 8px; overflow: hidden; }
+	.detail-html { margin-top: 24rpx; }
 	.detail-text { margin-top: 18rpx; font-size: 26rpx; line-height: 42rpx; color: $v4-text-2; }
 	.notice { margin-top: 14rpx; font-size: 24rpx; line-height: 36rpx; color: $v4-text-2; }
 	.tech-head { flex-direction: row; align-items: center; margin-bottom: 8rpx; }
@@ -244,7 +273,7 @@
 	.tech-label { font-size: 24rpx; line-height: 34rpx; color: $v4-text-2; }
 	.tech-value { font-size: 24rpx; line-height: 34rpx; font-weight: 600; color: $v4-text-primary; }
 	.bottom-space { height: 48rpx; }
-	.bar { flex-direction: row; align-items: center; padding: 16rpx 28rpx 0; background-color: $v4-white; border-top: 2rpx solid $v4-divider-light; }
+	.bar { flex-direction: row; align-items: center; padding: 20rpx 32rpx 0; background-color: $v4-white; border-top: 2rpx solid $v4-divider-light; }
 	.bar-price-wrap { flex-direction: row; align-items: flex-end; }
 	.bar-label { margin-bottom: 6rpx; font-size: 24rpx; line-height: 34rpx; color: $v4-text-2; }
 	.bar-price { margin-left: 8rpx; font-size: 40rpx; line-height: 48rpx; font-weight: 600; color: $v4-text-primary; }
