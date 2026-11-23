@@ -28,7 +28,7 @@
 
 <script setup lang="uts">
 	import { AFTERSALE_REASONS, ReasonGroup } from '@/api/aftersale.uts'
-	import { SAFE_BOTTOM, rpx, sheetBodyMax } from '@/utils/device.uts'
+	import { SAFE_BOTTOM, sheetBodyMax } from '@/utils/device.uts'
 
 	const props = defineProps<{ show: boolean, value: string }>()
 	const emit = defineEmits<{
@@ -39,7 +39,7 @@
 	const bodyMax = sheetBodyMax()
 
 	const groups: ReasonGroup[] = AFTERSALE_REASONS
-	const bottomPad = SAFE_BOTTOM + rpx(20)
+	const bottomPad = SAFE_BOTTOM
 	const picked = ref('')
 
 	// 阻止点击面板关闭
@@ -60,7 +60,7 @@
 	.mask { position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 300; background-color: $v4-scrim; justify-content: flex-end; }
 	.sheet { background-color: $v4-page-bg-warm; border-top-left-radius: 32rpx; border-top-right-radius: 32rpx; padding: 16rpx 32rpx 0; }
 	.grip { align-self: center; width: 72rpx; height: 8rpx; border-radius: 4rpx; background-color: $v4-border-strong; }
-	.head { flex-direction: row; align-items: center; margin-top: 24rpx; }
+	.head { flex-direction: row; align-items: center; margin-top: 36rpx; }
 	.head-text { flex: 1; }
 	.title { font-size: 32rpx; font-weight: 500; color: $v4-text-primary; }
 	.sub { margin-top: 6rpx; font-size: 24rpx; color: $v2-text-3; }
@@ -73,7 +73,7 @@
 	.reason-selected { font-weight: 500; }
 	.radio { width: 40rpx; height: 40rpx; }
 	.btn { margin-top: 40rpx; height: 88rpx; border-radius: $radius-pill; background-color: $v3-black; align-items: center; justify-content: center; }
-	.btn-off { background-color: $v4-login-btn-off; }
+	.btn-off { background-color: #A2A2A2; }
 	.btn-text { font-size: 32rpx; font-weight: 500; color: $color-white; }
 	.sheet-body { flex-shrink: 1; }
 </style>

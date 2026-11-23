@@ -29,8 +29,8 @@ export type AftersaleForm = {
 // 退货原因分组（design/退货原因.png）
 export type ReasonGroup = { title: string, reasons: string[] }
 export const AFTERSALE_REASONS: ReasonGroup[] = [
-	{ title: '个人原因', reasons: ['多拍/错拍/不想要', '商品太贵'] } as ReasonGroup,
-	{ title: '商家原因', reasons: ['商家质量不好', '商品与描述不符合', '少发', '假商品'] } as ReasonGroup
+	{ title: '个人原因', reasons: ['多拍 / 错拍 / 不想要', '商品价格偏高'] } as ReasonGroup,
+	{ title: '商家原因', reasons: ['商品质量问题', '商品与描述不符', '少发 / 漏发', '疑似假冒商品'] } as ReasonGroup
 ]
 
 // 寄件方式
