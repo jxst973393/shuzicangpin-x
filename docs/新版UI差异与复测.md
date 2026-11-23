@@ -138,6 +138,15 @@
 
 三张运行图均为 375 点宽 iOS 模拟器，本地响应提供会话、文字与卡片。样例头像、封面与系统状态栏随环境变化。私信接口和照片发送仍待后端联调。
 
+### 设置首页和隐私设置
+
+| 入口 | 实测 |
+|---|---|
+| 侧边栏 → 设置 | [我的-24 对照](UI核对/v4-我的-24.jpg)。两组设置行分割线缩进到文字起点，修正卡片圆角、灰色箭头和退出按钮底部留白。版本号来自运行环境。 |
+| 设置 → 隐私设置 | [我的-12 对照](UI核对/v4-我的-12.jpg)。补齐「对他人展示我的商品」，调整开关区域高度和说明。公告更新日期按返回值展示。 |
+
+隐私数据为模拟器本地样例。旧回执省略商品展示字段时，该行显示「暂不可用」。真实保存及系统权限跳转待真机联调。
+
 历史代码基线为 main 的 ca6f734，默认 dev。核对 13 个导出包的同名最新稿，排除两张备选首页及一张透明素材。每张设计稿的原文件已与上轮提取件按 SHA-256 比对。
 
 ## 历史对照记录
@@ -317,9 +326,9 @@
 | U10｜他人个人主页 · 动态 | [home](../pages/user/home.uvue) | 待同状态截图复核 |
 | U10｜他人个人主页 · 商城 | [home](../pages/user/home.uvue) | 待同状态截图复核 |
 | U10｜他人个人主页 · 发售藏品 | [home](../pages/user/home.uvue) | 待同状态截图复核 |
-| U13｜设置 | [index](../pages/settings/index.uvue) | 待同状态截图复核 |
+| U13｜设置 | [index](../pages/settings/index.uvue) | [已复拍](UI核对/v4-我的-24.jpg) |
 | U02｜账号与安全 | [account](../pages/settings/account.uvue) | 10 |
-| U04｜隐私设置 | [privacy](../pages/settings/privacy.uvue) | 待同状态截图复核 |
+| U04｜隐私设置 | [privacy](../pages/settings/privacy.uvue) | [已复拍](UI核对/v4-我的-12.jpg) |
 | U04｜隐私设置-1 | [privacy](../pages/settings/privacy.uvue) | 待同状态截图复核 |
 | U06｜消息通知 | [settings](../pages/message/settings.uvue) | 待同状态截图复核 |
 | U09｜通用设置 | [general](../pages/settings/general.uvue) | 已复拍，见设置与通用弹窗对照 |

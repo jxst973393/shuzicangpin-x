@@ -1,17 +1,18 @@
 <template>
 	<!-- 设置行（design/设置.png、账号安全.png、隐私信息.png、通用设置.png 共用）：
 	     左侧图标（可选）+ 标题；右侧 说明文字 + 箭头，或开关（isSwitch）；last 为分组最后一行时不画分割线 -->
-	<view :class="['cell', last ? '' : 'cell-line', compact ? (desc != '' ? 'cell-compact cell-detail' : 'cell-compact') : '']" @click="onTap">
+	<view :class="['cell', last || inset ? '' : 'cell-line', compact ? (desc != '' ? 'cell-compact cell-detail' : 'cell-compact') : '']" @click="onTap">
 		<image v-if="icon != ''" class="icon" :src="icon" mode="aspectFit" />
 		<view class="title-box">
 			<text :class="['title', danger ? 'title-danger' : '', compact ? 'title-compact' : '']">{{ title }}</text>
 			<text v-if="desc != ''" :class="compact ? 'desc desc-compact' : 'desc'">{{ desc }}</text>
 		</view>
 		<text v-if="!isSwitch && value != ''" class="value">{{ value }}</text>
-		<image v-if="!isSwitch && compact" class="arrow-icon" src="/static/images/goods/icon-chevron.svg" mode="aspectFit" />
+		<image v-if="!isSwitch && compact" class="arrow-icon" :src="inset ? '/static/images/order/detail-light-arrow.svg' : '/static/images/goods/icon-chevron.svg'" mode="aspectFit" />
 		<text v-else-if="!isSwitch" class="arrow">›</text>
 		<!-- Vapor 通过选中轨道类控制颜色，保留原生开关的交互与禁用状态。 -->
 		<switch v-if="isSwitch" :class="compact ? 'switch switch-compact' : 'switch'" :checked="checked" :disabled="disabled" switch-active-class="track-on" activeBackgroundColor="#000000" @change="onSwitch" />
+		<view v-if="inset && !last" class="inset-line" />
 	</view>
 </template>
 
@@ -26,8 +27,9 @@
 		disabled?: boolean // 保存中禁用开关
 		danger?: boolean // 危险操作（如账号注销）标题标红
 		last?: boolean
+		inset?: boolean // 分割线对齐行内文字，保留整行点击区域
 		compact?: boolean
-	}>(), { desc: '', value: '', icon: '', isSwitch: false, checked: false, disabled: false, danger: false, last: false, compact: false })
+	}>(), { desc: '', value: '', icon: '', isSwitch: false, checked: false, disabled: false, danger: false, last: false, compact: false, inset: false })
 	const emit = defineEmits<{
 		(e: 'select'): void
 		(e: 'change', v: boolean): void
@@ -44,6 +46,7 @@
 	/* 新版（design/v2 U13）：行高 54px，细分割线 */
 	.cell { flex-direction: row; align-items: center; min-height: 108rpx; padding: 0 28rpx; }
 	.cell-line { border-bottom: 1rpx solid $v2-line; }
+	.inset-line { position: absolute; left: 32rpx; right: 32rpx; bottom: 0; height: 1px; background-color: $v4-divider-light; }
 	.icon { width: 40rpx; height: 40rpx; margin-right: 26rpx; }
 	.title-box { flex: 1; }
 	.title { font-size: 28rpx; color: $v2-text; white-space: nowrap; }

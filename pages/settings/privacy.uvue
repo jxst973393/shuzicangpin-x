@@ -1,27 +1,29 @@
 <template>
 	<!-- 隐私设置（design/figma/v4 我的-12）：系统权限管理；展示设置（展示藏品数、区块链浏览器可搜索）；隐私政策；更新公告
 	     以服务端隐私设置为准 -->
-	<view class="page">
+	<view class="page" :style="{ minHeight: windowHeight + 'px' }">
 		<page-nav title="隐私设置" :paper="true" />
-		<view class="group">
-			<setting-cell compact title="系统权限管理" value="相机、相册、通知" :last="true" @select="openSystemSettings" />
+		<view class="group group-first">
+			<setting-cell compact inset title="系统权限管理" value="相机、相册、通知" :last="true" @select="openSystemSettings" />
 		</view>
 		<text class="section">展示设置</text>
-		<view v-if="loadState == 'done'" class="group">
-			<setting-cell compact title="对他人展示我拥有的藏品数" :is-switch="true" :checked="showCount" :disabled="saving" @change="onShowCount" />
-			<setting-cell compact title="区块链浏览器可被他人搜索" desc="关闭后他人无法通过地址查到你的藏品" :is-switch="true" :checked="searchable" :disabled="saving" :last="true" @change="onSearchable" />
+		<view v-if="loadState == 'done'" class="group controls">
+			<setting-cell compact inset title="对他人展示我拥有的藏品数" :is-switch="true" :checked="showCount" :disabled="saving" @change="onShowCount" />
+			<setting-cell compact inset title="区块链浏览器可被他人搜索" desc="关闭后他人无法通过地址查到你的藏品" :is-switch="true" :checked="searchable" :disabled="saving" @change="onSearchable" />
+			<setting-cell v-if="showProducts != null" compact inset title="对他人展示我的商品" :is-switch="true" :checked="showProducts ?? false" :disabled="saving" :last="true" @change="onProducts" />
+			<view v-else class="unknown-row"><text class="unknown-title">对他人展示我的商品</text><text class="unknown-value">暂不可用</text></view>
 		</view>
 		<view v-else-if="loadState == 'unavailable'" class="group">
 			<text class="unavailable">展示设置暂不可用</text>
 		</view>
 		<list-status v-else :status="loadState" @retry="load" />
 		<view class="group">
-			<setting-cell compact title="隐私政策" @select="go('/pages/common/agreement?type=privacy')" />
-			<setting-cell compact title="更新公告" :last="true" @select="go('/pages/notice/list')" />
+			<setting-cell compact inset title="隐私政策" @select="go('/pages/common/agreement?type=privacy')" />
+			<setting-cell compact inset title="更新公告" :value="noticeDate" :last="true" @select="go('/pages/notice/list')" />
 		</view>
 		<view class="note">
 			<image class="note-icon" src="/static/images/collection/transfer-info.svg" mode="aspectFit" />
-			<text class="note-text">设置保存后生效</text>
+			<text class="note-text">调整后立即生效，不影响已完成的交易记录</text>
 		</view>
 	</view>
 </template>
@@ -30,7 +32,12 @@
 	import { getPrivacy, savePrivacy, PrivacySetting } from '@/api/user.uts'
 	import { errorMessage } from '@/utils/validate.uts'
 
-	// 两个隐私开关读取成功后再展示。
+	const windowHeight = ref(uni.getWindowInfo().windowHeight)
+	// 页面背景随可用窗口变化。
+	onResize(() => { windowHeight.value = uni.getWindowInfo().windowHeight })
+	const showProducts = ref<boolean | null>(null)
+	const noticeDate = ref('')
+	// 服务端返回隐私配置后展示开关。
 	const showCount = ref(false)
 	const searchable = ref(false)
 	const loadState = ref('loading')
@@ -43,6 +50,9 @@
 			const p = await getPrivacy()
 			showCount.value = p.showCollectionCount
 			searchable.value = p.chainSearchable
+			showProducts.value = p.showProducts ?? null
+			const date = p.noticeUpdateDate ?? ''
+			noticeDate.value = /^\d{4}-\d{2}-\d{2}/.test(date) ? `${date.substring(5, 7)}/${date.substring(8, 10)} 更新` : ''
 			loadState.value = 'done'
 		} catch (e) {
 			loadState.value = errorMessage(e).startsWith('接口不存在') ? 'unavailable' : 'error'
@@ -50,16 +60,19 @@
 	}
 
 	// 保存失败时还原当前页面的服务端状态。
-	async function sync(count: boolean, search: boolean): Promise<void> {
+	async function sync(count: boolean, search: boolean, products: boolean | null): Promise<void> {
 		if (saving.value) return
 		saving.value = true
+		const previousProducts = showProducts.value
 		const previousCount = showCount.value
 		const previousSearch = searchable.value
+		showProducts.value = products
 		showCount.value = count
 		searchable.value = search
 		try {
-			await savePrivacy({ showCollectionCount: count, chainSearchable: search } as PrivacySetting)
+			await savePrivacy({ showCollectionCount: count, chainSearchable: search, showProducts: products } as PrivacySetting)
 		} catch (e) {
+			showProducts.value = previousProducts
 			showCount.value = previousCount
 			searchable.value = previousSearch
 			uni.showToast({ title: '隐私设置保存失败，请重试', icon: 'none' })
@@ -82,19 +95,28 @@
 
 	// 切换「对他人展示拥有的藏品数」
 	const onShowCount = (v: boolean) => {
-		sync(v, searchable.value)
+		sync(v, searchable.value, showProducts.value)
 	}
 
 	// 切换「区块链浏览器可被他人搜索」
 	const onSearchable = (v: boolean) => {
-		sync(showCount.value, v)
+		sync(showCount.value, v, showProducts.value)
+	}
+	// 仅在服务端返回商品展示设置时允许修改。
+	const onProducts = (v: boolean) => {
+		if (showProducts.value != null) sync(showCount.value, searchable.value, v)
 	}
 </script>
 
 <style lang="scss">
 	.page { background-color: $v4-page-bg-warm; }
-	.group { margin: 24rpx 32rpx 0; background-color: $v2-card; border-radius: 24rpx; overflow: hidden; }
-	.section { margin: 22rpx 40rpx 0; font-size: 24rpx; color: $v4-text-3; }
+	.group { margin: 24rpx 32rpx 0; background-color: $v2-card; border-radius: 12px; overflow: hidden; box-shadow: 0 1px 2px rgba(0,0,0,0.04); }
+	.group-first { margin-top: 16rpx; }
+	.controls { padding: 12rpx 0 10rpx; }
+	.section { margin: 26rpx 40rpx 0; font-size: 24rpx; color: $v4-text-3; }
+	.unknown-row { height: 102rpx; padding: 0 32rpx; flex-direction: row; align-items: center; justify-content: space-between; }
+	.unknown-title { font-size: 28rpx; color: $v4-text-primary; }
+	.unknown-value { font-size: 24rpx; color: $v4-text-3; }
 	.unavailable { padding: 32rpx; font-size: 26rpx; color: $v2-text-2; }
 	.note { margin: 24rpx 40rpx 0; flex-direction: row; align-items: center; }
 	.note-icon { width: 28rpx; height: 28rpx; margin-right: 12rpx; }

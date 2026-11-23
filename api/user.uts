@@ -286,21 +286,27 @@ export function uploadImage(filePath: string): Promise<string> {
 /* ---------- 隐私设置 / 换绑手机 / 注销（后端待补，MOCK_PENDING 切换） ---------- */
 
 // 隐私设置
-export type PrivacySetting = { showCollectionCount: boolean, chainSearchable: boolean }
+export type PrivacySetting = { showCollectionCount: boolean, chainSearchable: boolean, showProducts?: boolean | null, noticeUpdateDate?: string }
 
 // 读取隐私设置：GET /api/user/privacy；假数据模式读本机
 export async function getPrivacy(): Promise<PrivacySetting> {
-	if (MOCK_PENDING) return { showCollectionCount: getPref('show_collection_count', true), chainSearchable: getPref('chain_searchable', false) } as PrivacySetting
+	if (MOCK_PENDING) return { showCollectionCount: getPref('show_collection_count', true), chainSearchable: getPref('chain_searchable', false), showProducts: getPref('show_products', true) } as PrivacySetting
 	const o = asObj(await get('/api/user/privacy', null))
-	return { showCollectionCount: jBoolAny(o, ['showCollectionCount'], true), chainSearchable: jBoolAny(o, ['chainSearchable'], false) } as PrivacySetting
+	return { showCollectionCount: jBoolAny(o, ['showCollectionCount'], true), chainSearchable: jBoolAny(o, ['chainSearchable'], false), showProducts: o.get('showProducts') == null ? null : jBoolAny(o, ['showProducts'], false), noticeUpdateDate: jStr(o, 'noticeUpdateDate') } as PrivacySetting
 }
 
-// 保存隐私设置：POST /api/user/privacy；本机同时保存一份
+// 保存隐私设置：POST /api/user/privacy；演示模式保存在本机
 export async function savePrivacy(s: PrivacySetting): Promise<void> {
-	setPref('show_collection_count', s.showCollectionCount)
-	setPref('chain_searchable', s.chainSearchable)
-	if (MOCK_PENDING) return
-	await post('/api/user/privacy', { showCollectionCount: s.showCollectionCount, chainSearchable: s.chainSearchable } as UTSJSONObject)
+	const products = s.showProducts
+	if (MOCK_PENDING) {
+		setPref('show_collection_count', s.showCollectionCount)
+		setPref('chain_searchable', s.chainSearchable)
+		if (products != null) setPref('show_products', products)
+		return
+	}
+	const body = { showCollectionCount: s.showCollectionCount, chainSearchable: s.chainSearchable } as UTSJSONObject
+	if (products != null) body.set('showProducts', products)
+	await post('/api/user/privacy', body)
 }
 
 // 换绑手机号：POST /api/user/changePhone { newPhone, code }（验证码发到新手机，类型 bind_phone）

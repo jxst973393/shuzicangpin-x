@@ -1,18 +1,17 @@
 <template>
 	<!-- 设置（design/figma/v4 我的-24 / 34）：账户与安全 / 消息通知 / 隐私设置 / 通用设置；关于花藏 / 用户协议 / 隐私政策；底部「退出登录」（二次确认）。侧边栏「设置」进入 -->
-	<view class="page">
+	<view class="page" :style="{ minHeight: windowHeight + 'px' }">
 		<page-nav title="设置" :paper="true" />
 		<view class="group group-first">
- 
-			<setting-cell compact title="账户与安全" @select="go('/pages/settings/account')" />
-			<setting-cell compact title="消息通知" @select="toNotify" />
-			<setting-cell compact title="隐私设置" @select="go('/pages/settings/privacy')" />
-			<setting-cell compact title="通用设置" :last="true" @select="go('/pages/settings/general')" />
+			<setting-cell compact inset title="账户与安全" @select="go('/pages/settings/account')" />
+			<setting-cell compact inset title="消息通知" @select="toNotify" />
+			<setting-cell compact inset title="隐私设置" @select="go('/pages/settings/privacy')" />
+			<setting-cell compact inset title="通用设置" :last="true" @select="go('/pages/settings/general')" />
 		</view>
-		<view class="group">
-			<setting-cell compact title="关于花藏" :value="version" @select="go('/pages/settings/about')" />
-			<setting-cell compact title="用户协议" @select="go('/pages/common/agreement?type=terms')" />
-			<setting-cell compact title="隐私政策" :last="true" @select="go('/pages/common/agreement?type=privacy')" />
+		<view class="group" :style="{ marginBottom: (loggedIn ? safeBottom + 56 : 12) + 'px' }">
+			<setting-cell compact inset title="关于花藏" :value="version" @select="go('/pages/settings/about')" />
+			<setting-cell compact inset title="用户协议" @select="go('/pages/common/agreement?type=terms')" />
+			<setting-cell compact inset title="隐私政策" :last="true" @select="go('/pages/common/agreement?type=privacy')" />
 		</view>
 		<view v-if="loggedIn" class="footer" :style="{ paddingBottom: safeBottom + 'px' }">
 			<view class="logout" @click="showLogout = true"><text class="logout-text">退出登录</text></view>
@@ -33,10 +32,13 @@
 <script setup lang="uts">
 	import { authState } from '@/utils/auth.uts'
 	import { finishLogout } from '@/utils/drawer.uts'
-	import { SAFE_BOTTOM, rpx } from '@/utils/device.uts'
+	import { SAFE_BOTTOM } from '@/utils/device.uts'
 
 	const showLogout = ref(false)
-	const safeBottom = SAFE_BOTTOM + rpx(24)
+	const windowHeight = ref(uni.getWindowInfo().windowHeight)
+	// 随设备可视高度铺满设置页底色。
+	onResize(() => { windowHeight.value = uni.getWindowInfo().windowHeight })
+	const safeBottom = SAFE_BOTTOM
 	const appVersion = uni.getAppBaseInfo().appVersion ?? ''
 	const version = appVersion == '' ? '' : `v${appVersion}`
 
@@ -57,28 +59,16 @@
 </script>
 
 <style lang="scss">
- 
-	.page { background-color: $v4-page-bg-warm; padding-bottom: 180rpx; }
-	.group { margin: 20rpx 32rpx 0; background-color: $v4-white; border-radius: 24rpx; overflow: hidden; box-shadow: $v4-card-shadow; }
-	.footer { position: fixed; left: 0; right: 0; bottom: 0; padding: 16rpx 32rpx 0; background-color: $v4-page-bg-warm; }
+	.page { background-color: $v4-page-bg-warm; }
+	.group { margin: 24rpx 32rpx 0; background-color: $v4-white; border-radius: 12px; overflow: hidden; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04); }
+	.group-first { margin-top: 16rpx; }
+	.footer { position: fixed; left: 0; right: 0; bottom: 0; padding: 0 32rpx; background-color: $v4-page-bg-warm; }
 	.logout { height: 88rpx; border-radius: $radius-pill; border: 2rpx solid $v4-border-strong; background-color: $v4-white; align-items: center; justify-content: center; }
-	.logout-text { font-size: 32rpx; color: $v4-danger; }
-	.mask { position: fixed; left: 0; right: 0; top: 0; bottom: 0; z-index: 400; background-color: $v4-scrim; align-items: center; justify-content: center; }
+	.logout-text { font-size: 32rpx; color: #DC2626; }
+	.mask { position: fixed; left: 0; right: 0; top: 0; bottom: 0; z-index: 400; background-color: rgba(0, 0, 0, 0.35); align-items: center; justify-content: center; }
 	.dialog { width: 590rpx; padding: 48rpx 40rpx 36rpx; border-radius: 32rpx; background-color: $v4-white; }
 	.dialog-title { color: $v4-text-primary; font-size: 32rpx; line-height: 46rpx; font-weight: 600; text-align: center; }
 	.dialog-note { margin-top: 16rpx; color: $v4-text-2; font-size: 24rpx; line-height: 34rpx; text-align: center; }
- 
-	.page { flex: 1; background-color: $v4-page-bg-warm; }
-	.group { margin: 24rpx 32rpx 0; background-color: $v2-card; border-radius: 24rpx; overflow: hidden; }
-	.group-first { margin-top: 16rpx; }
-	.footer { margin-top: auto; padding: 0 32rpx; }
-	.logout { height: 88rpx; border-radius: $radius-pill; border: 2rpx solid #e5e7eb; background-color: $v2-card; align-items: center; justify-content: center; }
-	.logout-text { font-size: 32rpx; color: #dc2626; }
-	.mask { position: fixed; left: 0; right: 0; top: 0; bottom: 0; z-index: 400; background-color: rgba(0, 0, 0, 0.35); align-items: center; justify-content: center; }
-	.dialog { width: 590rpx; padding: 48rpx 40rpx 36rpx; border-radius: 32rpx; background-color: #ffffff; }
-	.dialog-title { color: #111827; font-size: 32rpx; line-height: 46rpx; font-weight: 600; text-align: center; }
-	.dialog-note { margin-top: 16rpx; color: #666666; font-size: 24rpx; line-height: 34rpx; text-align: center; }
- 
 	.dialog-actions { flex-direction: row; margin-top: 40rpx; }
 	.dialog-button { flex: 1; height: 88rpx; border-radius: 44rpx; align-items: center; justify-content: center; }
 	.dialog-cancel { margin-right: 24rpx; border: 2rpx solid $v4-border-strong; }
