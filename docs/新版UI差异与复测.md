@@ -421,3 +421,7 @@
 | L03｜验证码登录 | [account](../pages/login/account.uvue) | 待同状态截图复核 |
 | X_LOGIN_PASSWORD｜密码已填写 | [account](../pages/login/account.uvue) | 12 |
 | X_LOGIN_CODE｜验证码已填写 | [account](../pages/login/account.uvue) | 待同状态截图复核 |
+
+### 藏馆 · 选择放入展位的藏品
+
+我的 → 藏馆 → 空展位。[我的-36 对照图](UI核对/v4-我的-36.jpg) 从左到右是原稿、修改前、修改后。标题和列表为系统状态栏留出安全区，较无状态栏原稿下移约 40 点；底部双按钮对齐。商品图和名称使用本地样例。用本机测试服务验证换选 902 后尝试选中寄售中的 903，最终收到 collectionItemId=902。

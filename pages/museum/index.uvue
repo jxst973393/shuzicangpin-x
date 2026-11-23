@@ -149,28 +149,30 @@
 			</view>
 		</view>
 
-		<!-- 选择放入展位的藏品（点空位） -->
+		<!-- 选择放入展位的藏品（按持仓编号选择） -->
 		<view v-if="showPick" class="mask" @click="showPick = false">
-			<view class="sheet pick-sheet" :style="{ paddingBottom: bottomPad + 'px' }" @click.stop="noop">
+			<view class="sheet pick-sheet" :style="{ paddingBottom: bottomPad + 'px', paddingTop: (statusBarHeight + rpx(32)) + 'px' }" @click.stop="noop">
 				<view class="dialog-head">
 					<view>
 						<text class="dialog-title">选择放入展位的藏品</text>
-						<text class="sheet-sub">放入后每日产出文脉积分</text>
+						<text class="sheet-sub">展位 {{ pickSlot }} · 放入后每日产出文脉积分</text>
 					</view>
 					<view class="dialog-close" @click="showPick = false"><image class="close-icon" src="/static/images/museum/dialog-close.svg" mode="aspectFit" /></view>
 				</view>
-				<scroll-view class="pick-list" direction="vertical">
-					<view v-for="g in groups" :key="g.id" :class="pickedId == g.id ? 'pick pick-on' : 'pick'" @click="pickedId = g.id">
+				<scroll-view class="pick-list" direction="vertical" @scrolltolower="loadPickRows">
+					<view v-for="g in pickRows" :key="g.id" :class="g.id == pickedId ? 'pick pick-on' : (g.available ? 'pick' : 'pick pick-disabled')" @click="selectPick(g)">
 						<image class="pick-img" :src="g.cover" mode="aspectFill" />
 						<view class="pick-info">
 							<text class="pick-name">{{ g.name }}</text>
-							<view v-if="g.serialNo != ''" class="goods-serial"><image class="chain-icon" src="/static/images/exchange/chain.svg" mode="aspectFit" /><text class="goods-serial-text">{{ g.serialNo }}</text></view>
-							<text v-else-if="g.count > 0" class="pick-sub">持有 {{ g.count }} 份</text>
+							<view class="pick-meta">
+								<view v-if="g.id == pickedId && g.serial != ''" class="goods-serial pick-serial"><image class="chain-icon" src="/static/images/exchange/chain.svg" mode="aspectFit" /><text class="goods-serial-text">{{ g.serial }}</text></view>
+								<text class="pick-sub">{{ (g.id != pickedId && g.serial != '' ? g.serial + ' · ' : '') + g.description }}</text>
+							</view>
 						</view>
-						<image v-if="pickedId == g.id" class="radio" src="/static/images/museum/radio-on.svg" mode="aspectFit" />
-						<image v-else class="radio" src="/static/images/museum/radio-off.svg" mode="aspectFit" />
+						<image class="radio" :src="pickedId == g.id ? '/static/images/museum/radio-on.svg' : '/static/images/museum/radio-off.svg'" mode="aspectFit" />
 					</view>
-					<text v-if="groups.length == 0" class="pick-empty">{{ pickLoading ? '加载中…' : '你还没有可放置的藏品' }}</text>
+					<text v-if="pickError" class="pick-empty" @click="loadPickRows">加载失败，点击重试</text>
+					<text v-else-if="pickLoading || pickRows.length == 0" class="pick-empty">{{ pickLoading ? '加载中…' : '你还没有可放置的藏品' }}</text>
 				</scroll-view>
 				<view class="dbtns">
 					<view class="dbtn dbtn-half dbtn-light" @click="showPick = false"><text class="dbtn-text dbtn-text-dark">取消</text></view>
@@ -182,7 +184,7 @@
 </template>
 
 <script setup lang="uts">
-	import { MuseumSummary, HallItem, PageResult, CollectionItem, OwnedItem } from '@/types/index.uts'
+	import { MuseumSummary, HallItem, PageResult, CollectionItem } from '@/types/index.uts'
 	import { getMuseumSummary, getMuseumItems, claimMuseum, getMuseumSlots, placeItem, autoPlace, MuseumSlots } from '@/api/museum.uts'
 	import { getMyCollections } from '@/api/user.uts'
 	import { getOwnedItems } from '@/api/collection.uts'
@@ -208,10 +210,19 @@
 	const showUnlock = ref(false)
 	const showRule = ref(false)
 	const showPick = ref(false)
-	// 选择藏品弹层：我的藏品系列、选中的系列、加载中
-	const groups = ref<CollectionItem[]>([])
+	// 选择单份持仓；系列只提供名称和封面。
+	type PickRow = { id: string, name: string, cover: string, serial: string, available: boolean, description: string }
+	const pickRows = ref<PickRow[]>([])
 	const pickedId = ref('')
+	const pickSlot = ref('')
 	const pickLoading = ref(false)
+	const pickError = ref(false)
+	let pickGroups: CollectionItem[] = []
+	let groupsLoaded = false
+	let groupIndex = 0
+	let itemPage = 1
+	let pickGeneration = 0
+	let placing = false
 	// 阻止点击弹层内容时关闭
 	const noop = () => {}
 	const summary = ref<MuseumSummary | null>(null)
@@ -328,48 +339,85 @@
 		})
 	}
 
-	// 打开「选择放入展位的藏品」：加载我的藏品系列
-	async function openPick(): Promise<void> {
-		showPick.value = true
-		pickedId.value = ''
+	// 分批读取持仓，滚动到底时从当前系列和页码继续。
+	async function loadPickRows(): Promise<void> {
+		if (pickLoading.value || !showPick.value) return
+		const generation = pickGeneration
 		pickLoading.value = true
+		pickError.value = false
 		try {
-			const res: PageResult<CollectionItem> = await getMyCollections('', 1, 50)
-			groups.value = res.list
+			if (!groupsLoaded) {
+				const res = await getMyCollections('', 1, 2147483647)
+				if (generation != pickGeneration || !showPick.value) return
+				pickGroups = res.list
+				groupsLoaded = true
+			}
+			const start = pickRows.value.length
+			while (groupIndex < pickGroups.length && pickRows.value.length - start < 15) {
+				const group = pickGroups[groupIndex]
+				const owned = await getOwnedItems(group.id, itemPage, 20)
+				if (generation != pickGeneration || !showPick.value) return
+				const previous = pickRows.value.length
+				for (const item of owned.list) {
+					if (item.id == '' || pickRows.value.some((row: PickRow): boolean => row.id == item.id)) continue
+					const available = item.status == 1
+					const description = available ? '本人持有 · 可放置' : (item.status == 7 ? '寄售中 · 不可放置' : '不可放置')
+					pickRows.value.push({ id: item.id, name: group.name != '' ? group.name : item.itemName, cover: group.cover, serial: item.displaySerial, available: available, description: description } as PickRow)
+					if (available && pickedId.value == '') pickedId.value = item.id
+				}
+				if (pickRows.value.length == previous || owned.list.length < 20 || (owned.total > 0 && itemPage * 20 >= owned.total)) {
+					groupIndex++
+					itemPage = 1
+				} else itemPage++
+			}
 		} catch (e) {
-			groups.value = [] as CollectionItem[]
+			if (generation == pickGeneration) pickError.value = true
+		} finally {
+			if (generation == pickGeneration) pickLoading.value = false
 		}
-		pickLoading.value = false
 	}
 
-	// 放入展位：取选中系列里第一份持有中的编号放置
-	const confirmPick = () => {
-		const id = pickedId.value
-		if (id == '') return
-		const g = groups.value.find((x: CollectionItem): boolean => x.id == id)
+	// 打开新的展位时丢弃上次请求和选中状态。
+	function openPick(slot: number) {
+		pickGeneration++
+		groupIndex = 0
+		itemPage = 1
+		groupsLoaded = false
+		pickRows.value = [] as PickRow[]
+		pickSlot.value = slot.toString().padStart(3, '0')
+		pickedId.value = ''
+		pickLoading.value = false
+		showPick.value = true
+		loadPickRows()
+	}
+
+	// 寄售中等不可放置的编号不能被选中。
+	function selectPick(row: PickRow) {
+		if (row.available && !placing) pickedId.value = row.id
+	}
+
+	// 将用户实际选中的单份持仓提交给放置接口。
+	async function confirmPick(): Promise<void> {
+		if (pickedId.value == '' || placing) return
+		placing = true
 		uni.showLoading({ title: '放置中' })
-		getOwnedItems(id, 1, 20).then((owned: PageResult<OwnedItem>) => {
-			const it = owned.list.find((x: OwnedItem): boolean => x.status == 1)
-			if (it == null) { uni.hideLoading(); uni.showToast({ title: `${g?.name ?? ''}没有可放置的编号`, icon: 'none' }); return }
-			placeItem(it.id).then(() => {
-				uni.hideLoading()
-				showPick.value = false
-				uni.showToast({ title: '已放入展位', icon: 'none' })
-				load()
-			}).catch((e) => {
-				uni.hideLoading()
-				const msg = errorMessage(e)
-				uni.showToast({ title: msg != '' ? msg : '放置失败', icon: 'none' })
-			})
-		}).catch((_) => {
+		try {
+			await placeItem(pickedId.value)
+			showPick.value = false
+			uni.showToast({ title: '已放入展位', icon: 'none' })
+			load()
+		} catch (e) {
+			const msg = errorMessage(e)
+			uni.showToast({ title: msg != '' ? msg : '放置失败', icon: 'none' })
+		} finally {
+			placing = false
 			uni.hideLoading()
-			uni.showToast({ title: '加载编号失败', icon: 'none' })
-		})
+		}
 	}
 
 	// 点格子：空位 → 选择藏品；未解锁 → 解锁展台说明；已放置 → 收益说明
 	const onCell = (s: MuseumCell) => {
-		if (s.kind == 'empty') { openPick(); return }
+		if (s.kind == 'empty') { openPick(cells.value.findIndex((cell: MuseumCell): boolean => cell.key == s.key) + 1); return }
 		if (s.kind == 'locked') { showUnlock.value = true; return }
 		boostOnly.value = false
 		detailCell.value = s
@@ -480,15 +528,18 @@
 	.dbtn-off { opacity: 0.4; }
 	.dbtn-text { font-size: 32rpx; font-weight: 500; color: $color-white; }
 	.dbtn-text-dark { color: $v4-text-primary; }
-	.pick-sheet { height: 94%; padding: 32rpx 32rpx 0; }
+	.pick-sheet { height: 100%; padding: 32rpx 32rpx 0; }
 	.pick-list { flex: 1; }
-	.pick { flex-direction: row; align-items: center; padding: 20rpx 24rpx; margin-bottom: 24rpx; border-radius: 20rpx; background-color: $v4-chip-bg; border: 2rpx solid transparent; }
+	.pick { flex-direction: row; align-items: center; padding: 20rpx 24rpx; margin-bottom: 24rpx; border-radius: 10px; background-color: #F8F9FA; border: 2rpx solid transparent; }
 	.pick-on { background-color: $v4-gold-soft; border-color: $v4-gold; }
-	.pick-img { width: 96rpx; height: 96rpx; border-radius: 16rpx; background-color: $v2-line; }
+	.pick-img { width: 96rpx; height: 96rpx; border-radius: 8px; background-color: $v2-line; }
 	.pick-info { flex: 1; margin-left: 24rpx; }
 	.pick-name { font-size: 28rpx; font-weight: 500; color: $v4-text-primary; }
-	.pick-sub { margin-top: 6rpx; font-size: 24rpx; color: $v4-text-sub; }
-	.radio { width: 44rpx; height: 44rpx; margin-left: 12rpx; }
+	.pick-disabled { opacity: 0.45; }
+	.pick-meta { margin-top: 6rpx; flex-direction: row; align-items: center; }
+	.pick-serial { margin-top: 0; margin-right: 12rpx; }
+	.pick-sub { flex-shrink: 1; font-size: 22rpx; color: $v4-text-sub; }
+	.radio { width: 32rpx; height: 32rpx; margin-left: 12rpx; }
 	.pick-empty { padding: 60rpx 0; text-align: center; font-size: 24rpx; color: $v2-text-3; }
 	.income-dialog { border-radius: 16px; }
 	.income-head { margin-bottom: 32rpx; }
