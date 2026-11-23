@@ -101,15 +101,15 @@
 	.back-img { width: 30rpx; height: 42rpx; }
 	.nav-title { position: absolute; left: 160rpx; right: 160rpx; text-align: center; font-size: 34rpx; font-weight: 500; color: $color-white; }
 	.records { height: 56rpx; padding: 0 24rpx; border-radius: 16rpx; background-image: linear-gradient(to right, #fae7c5, #deae70); justify-content: center; }
-	.records-text { font-size: 24rpx; font-weight: 500; color: #402619; }
+	.records-text { font-size: 26rpx; font-weight: 500; color: #3a2216; }
 	.poster-scroll { flex: 1; }
 	.poster { position: relative; margin: 32rpx 40rpx 44rpx; padding: 56rpx 48rpx 56rpx; border-radius: 48rpx; border: 2rpx solid #907148; background-image: linear-gradient(to bottom, #493a2b, #1a1410); align-items: center; overflow: hidden; }
 	.sheen { position: absolute; top: -60rpx; left: 0; width: 670rpx; height: 420rpx; }
 	.envelope { position: absolute; bottom: 2rpx; left: 2rpx; width: 662rpx; height: 352rpx; }
 	.poster-logo { width: 52rpx; height: 40rpx; }
-	.slogan { margin-top: 32rpx; font-size: 56rpx; font-weight: 500; color: #e2bc7e; text-align: center; }
+	.slogan { margin-top: 32rpx; width: 600rpx; font-size: 64rpx; font-weight: 500; color: #e2bc7e; text-align: center; }
 	.sub { align-self: stretch; align-items: center; margin-top: 24rpx; height: 72rpx; border-radius: 16rpx; background-image: linear-gradient(to right, #fae7c5, #d7a66a); justify-content: center; box-shadow: 0 8rpx 24rpx rgba(212, 161, 96, 0.24); }
-	.sub-text { font-size: 30rpx; font-weight: 700; color: #402619; }
+	.sub-text { font-size: 30rpx; font-weight: 700; color: #3a2216; }
 	.qr-box { margin-top: 56rpx; width: 352rpx; height: 352rpx; border-radius: 28rpx; background-color: $color-white; align-items: center; justify-content: center; }
 	.qr { width: 304rpx; height: 304rpx; }
 	.qr-empty { font-size: 28rpx; color: $v2-text-3; }
@@ -123,5 +123,5 @@
 	.action-circle { width: 116rpx; height: 116rpx; border-radius: 58rpx; background-image: linear-gradient(to bottom right, #f8e2be, #c99855); align-items: center; justify-content: center; }
 	.action-link { width: 48rpx; height: 48rpx; }
 	.action-icon { font-size: 44rpx; color: #402619; }
-	.action-label { margin-top: 20rpx; font-size: 24rpx; color: #e7cfaa; }
+	.action-label { margin-top: 20rpx; font-size: 26rpx; color: #e7cfaa; }
 </style>

@@ -81,7 +81,7 @@
 				</view>
 				<view v-if="detailV.daily != '--'" class="kv kv-line"><text class="kv-label">基础收益</text><text class="kv-value">{{ detailV.daily }}</text></view>
 				<view v-if="detailV.boost != ''" class="kv kv-line"><text class="kv-label">放置增益</text><text class="kv-value kv-boost">{{ detailV.boost }}</text></view>
-				<view v-if="detailV.remain != ''" class="kv kv-line"><text class="kv-label">增益剩余</text><text class="kv-value">{{ detailV.remain }} 天</text></view>
+				<view v-if="detailV.remain != ''" class="kv kv-line"><text class="kv-label kv-muted">增益剩余</text><text class="kv-value">{{ detailV.remain }} 天</text></view>
 				<view v-if="detailV.expect != ''" class="kv"><text class="kv-label kv-strong">预计收益</text><text class="kv-value kv-red">{{ detailV.expect }}</text></view>
 				<view class="notice">
 					<text class="notes">· 基础收益和放置增益以服务端结算为准</text>
@@ -368,7 +368,7 @@
 	.points-icon { width: 36rpx; height: 36rpx; margin-right: 8rpx; }
 	.top-link { font-size: 20rpx; color: #b38947; }
 	.top-num { margin-top: 12rpx; font-size: 44rpx; font-weight: 700; color: #66382b; }
-	.top-sub { font-size: 20rpx; color: #888888; }
+	.top-sub { font-size: 20rpx; color: $v4-text-3; }
 	.top-gain { font-size: 24rpx; font-weight: 700; color: #b38947; }
 	.top-count { font-size: 24rpx; font-weight: 500; color: #b38947; }
 	.claim { margin-top: 12rpx; height: 44rpx; padding: 0 16rpx; border-radius: $radius-pill; background-color: $v2-dark; justify-content: center; align-self: flex-start; }
@@ -410,7 +410,8 @@
 	.goods-serial-text { font-size: 22rpx; color: #66382b; }
 	.kv { flex-direction: row; justify-content: space-between; align-items: center; min-height: 68rpx; }
 	.kv-line { border-bottom: 1rpx solid #f3f4f6; }
-	.kv-label { font-size: 26rpx; color: #888888; }
+	.kv-label { font-size: 28rpx; color: $v4-text-2; }
+	.kv-muted { color: $v4-text-3; }
 	.kv-value { font-size: 28rpx; color: #111827; }
 	.kv-strong { font-weight: 500; color: #111827; }
 	.kv-boost { padding: 4rpx 12rpx; border-radius: 8rpx; background-color: #a53222; color: $color-white; font-size: 24rpx; }

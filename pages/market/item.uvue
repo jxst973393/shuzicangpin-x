@@ -211,15 +211,15 @@
 	.owner-lv { margin-left: 12rpx; padding: 2rpx 10rpx; border-radius: 6rpx; background-color: $v2-gold-light; font-size: 18rpx; color: $v2-dark; }
 	.owner-tag { margin-left: 10rpx; padding: 2rpx 12rpx; border-radius: 6rpx; background-color: $v2-gold-bg; font-size: 20rpx; color: $v3-wallet-text; }
 	.owner-link { font-size: 24rpx; color: $v2-text-3; }
-	.title { font-size: 32rpx; font-weight: 700; color: $v2-text; }
-	.title-sm { font-size: 32rpx; font-weight: 700; color: $v2-text; }
+	.title { font-size: 32rpx; font-weight: 700; color: $v4-text-primary; }
+	.title-sm { font-size: 32rpx; font-weight: 700; color: $v4-text-primary; }
 	.detail-img { margin-top: 24rpx; width: 622rpx; border-radius: $v2-radius-card; }
 	.detail-text { margin-top: 20rpx; font-size: 26rpx; line-height: 44rpx; color: $v2-text-2; }
 	.notice { margin-top: 16rpx; font-size: 22rpx; line-height: 38rpx; color: $v2-text-2; }
 	.tech-head { flex-direction: row; align-items: center; margin-bottom: 8rpx; }
 	.tech-row { flex-direction: row; align-items: center; justify-content: space-between; height: 56rpx; }
 	.tech-value-line { flex-direction: row; align-items: center; }
-	.tech-label { font-size: 24rpx; color: $v2-text-2; }
+	.tech-label { font-size: 24rpx; color: $v4-text-2; }
 	.tech-value { font-size: 24rpx; color: $v2-text; }
 	.bottom-space { height: 48rpx; }
 	.bar { flex-direction: row; align-items: center; padding: 20rpx 32rpx 52rpx; background-color: $v2-card; border-top: 1rpx solid $v2-line; }

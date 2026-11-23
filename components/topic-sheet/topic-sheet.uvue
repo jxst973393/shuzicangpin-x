@@ -92,7 +92,7 @@
 	.mask { position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 300; background-color: rgba(0, 0, 0, 0.55); justify-content: flex-end; }
 	.sheet { height: 800rpx; padding: 32rpx 32rpx 0; border-top-left-radius: 32rpx; border-top-right-radius: 32rpx; background-color: $v2-card; }
 	.head { flex-direction: row; align-items: center; justify-content: space-between; }
-	.title { font-size: 32rpx; font-weight: 500; line-height: 44rpx; color: $v2-text; }
+	.title { font-size: 32rpx; font-weight: 500; line-height: 44rpx; color: $v4-text-primary; }
 	.sub { margin-top: 4rpx; font-size: 24rpx; line-height: 34rpx; color: $v2-text-3; }
 	.close { width: 44rpx; height: 60rpx; align-items: center; justify-content: center; }
 	.close-icon { width: 44rpx; height: 44rpx; }

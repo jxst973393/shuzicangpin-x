@@ -190,8 +190,8 @@
 	.link-split { width: 2rpx; height: 28rpx; background-color: rgba(102, 56, 43, 0.18); }
 
 	.sec-head { flex-direction: row; align-items: center; justify-content: space-between; padding: 28rpx 32rpx; }
-	.sec-title { font-size: 32rpx; font-weight: 500; color: $v2-text; }
-	.sec-sub { font-size: 24rpx; color: $v2-text-3; }
+	.sec-title { font-size: 32rpx; font-weight: 500; color: $v4-text-primary; }
+	.sec-sub { font-size: 24rpx; color: $v4-text-3; }
 
 	.featured { width: 100%; height: 360rpx; }
 	.featured-track { flex-direction: row; align-items: center; padding: 0 32rpx; height: 360rpx; }

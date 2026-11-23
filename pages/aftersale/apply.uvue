@@ -331,12 +331,12 @@
 	.card { margin: 24rpx 32rpx 0; padding: 6rpx 32rpx; background-color: $v2-card; border-radius: 24rpx; }
 	.row { flex-direction: row; align-items: center; min-height: 98rpx; border-bottom: 2rpx solid #F3F4F6; }
 	.row-heading { border-bottom-width: 0; }
-	.label { font-size: 28rpx; color: $v3-navy; }
+	.label { font-size: 28rpx; color: $v4-text-primary; }
 	.value { flex: 1; text-align: right; font-size: 28rpx; color: $v3-navy; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-left: 20rpx; }
 	.value-placeholder { color: #98A2B3; }
 	.arrow { margin-left: 16rpx; width: 28rpx; height: 28rpx; }
 	.amount { flex: 1; text-align: right; font-size: 32rpx; font-weight: 600; color: #E04545; }
-	.address-caption { margin: 28rpx 40rpx 0; color: $v2-text-2; font-size: 24rpx; }
+	.address-caption { margin: 28rpx 40rpx 0; color: $v4-text-2; font-size: 24rpx; }
 	.address-row { padding: 24rpx 0; min-height: 132rpx; }
 	.address-row-last { border-bottom-width: 0; }
 	.address-icon { width: 64rpx; height: 64rpx; margin-right: 24rpx; border-radius: 32rpx; background-color: $v3-wallet-bg; align-items: center; justify-content: center; }
@@ -368,13 +368,13 @@
 	.fill { flex: 1; }
 	.optional { font-size: 24rpx; color: $v2-text-3; }
 	.counter { padding: 6rpx 24rpx 20rpx; text-align: right; font-size: 24rpx; color: #98A2B3; }
-	.img-add-sub { margin-top: 4rpx; font-size: 22rpx; color: $v2-text-3; }
+	.img-add-sub { margin-top: 4rpx; font-size: 22rpx; color: $v4-text-3; }
 	.proof-note { margin-bottom: 24rpx; font-size: 24rpx; line-height: 34rpx; color: $v2-text-3; }
 	.mask { position: fixed; left: 0; top: 0; right: 0; bottom: 0; background-color: $v4-scrim; z-index: 300; justify-content: flex-end; }
 	.sheet { padding: 32rpx 32rpx 0; border-top-left-radius: 32rpx; border-top-right-radius: 32rpx; background-color: $v2-card; }
 	.sheet-head { flex-direction: row; align-items: flex-start; margin-bottom: 12rpx; }
 	.sheet-head-info { flex: 1; }
-	.sheet-title { font-size: 32rpx; font-weight: 700; color: $v2-text; }
+	.sheet-title { font-size: 32rpx; font-weight: 700; color: $v4-text-primary; }
 	.sheet-warn { margin-top: 6rpx; font-size: 22rpx; color: $v4-err-red; }
 	.sheet-close { padding: 0 6rpx; }
 	.sheet-close-icon { width: 44rpx; height: 44rpx; }
@@ -385,7 +385,7 @@
 	.ck-icon-wait { background-color: $v2-text-3; }
 	.ck-mark { font-size: 22rpx; font-weight: 700; color: $color-white; }
 	.ck-info { flex: 1; margin-left: 20rpx; }
-	.ck-title { font-size: 28rpx; font-weight: 700; color: $v2-text; }
+	.ck-title { font-size: 28rpx; font-weight: 700; color: $v4-text-primary; }
 	.ck-sub { margin-top: 4rpx; font-size: 22rpx; color: $v2-text-3; }
 	.ck-sub-bad { color: $v4-err-red; }
 	.ck-act { font-size: 22rpx; color: $v2-text-3; }

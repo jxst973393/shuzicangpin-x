@@ -213,7 +213,7 @@
 	.mask { position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 300; background-color: $color-sheet-mask; align-items: flex-end; }
 	.drawer { width: 600rpx; height: 100%; padding: 0 40rpx; border-top-left-radius: 32rpx; border-bottom-left-radius: 32rpx; background-color: $v2-card; }
 	.drawer-head { flex-direction: row; align-items: center; justify-content: space-between; height: 92rpx; }
-	.drawer-title { font-size: 32rpx; font-weight: 500; color: $v3-navy; }
+	.drawer-title { font-size: 32rpx; font-weight: 500; color: $v4-text-primary; }
 	.drawer-close { width: 48rpx; height: 60rpx; align-items: center; justify-content: center; }
 	.drawer-close-icon { width: 44rpx; height: 44rpx; }
 	.drawer-scroll { flex: 1; }

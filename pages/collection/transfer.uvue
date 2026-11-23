@@ -233,7 +233,7 @@
 	.card { margin: 24rpx 32rpx 0; padding: 32rpx; border-radius: 24rpx; background-color: $v2-card; }
 	.card-first { margin-top: 16rpx; }
 	.card-summary { padding-top: 24rpx; padding-bottom: 24rpx; }
-	.card-title { font-size: 32rpx; line-height: 44rpx; font-weight: 500; color: $v3-navy; margin-bottom: 24rpx; }
+	.card-title { font-size: 32rpx; line-height: 44rpx; font-weight: 500; color: $v4-text-primary; margin-bottom: 24rpx; }
 	.goods { flex-direction: row; align-items: center; }
 	.goods-img { width: 160rpx; height: 160rpx; border-radius: 16rpx; background-color: $v2-line; }
 	.goods-info { flex: 1; margin-left: 24rpx; }
@@ -266,7 +266,7 @@
 	.who-tag { margin-left: 16rpx; padding: 4rpx 12rpx; border-radius: 8rpx; background-color: $v4-ok-bg; font-size: 20rpx; color: $v4-ok-text; }
 	.who-tag-gray { background-color: #F2F2F2; color: $v2-text-2; }
 	.row { flex-direction: row; align-items: center; justify-content: space-between; height: 50rpx; }
-	.row-label { font-size: 24rpx; color: $v2-text-2; }
+	.row-label { font-size: 24rpx; color: $v4-text-2; }
 	.row-value { font-size: 24rpx; color: $v3-navy; }
 	.tip { margin: 24rpx 40rpx 0; flex-direction: row; align-items: center; }
 	.tip-icon { width: 28rpx; height: 28rpx; margin-right: 12rpx; }
@@ -285,13 +285,13 @@
 	.mask { position: fixed; left: 0; top: 0; right: 0; bottom: 0; background-color: $color-sheet-mask; z-index: 300; justify-content: flex-end; }
 	.sheet { padding: 32rpx 32rpx 0; border-top-left-radius: 32rpx; border-top-right-radius: 32rpx; background-color: $v2-card; }
 	.sheet-head { flex-direction: row; align-items: center; }
-	.sheet-title { font-size: 32rpx; font-weight: 500; color: $v3-navy; }
+	.sheet-title { font-size: 32rpx; font-weight: 500; color: $v4-text-primary; }
 	.sheet-close { padding-left: 16rpx; }
 	.sheet-close-icon { width: 44rpx; height: 44rpx; }
 	.err { margin-top: 24rpx; padding: 32rpx; border-radius: 24rpx; background-color: #FFF3F1; align-items: center; }
 	.err-icon { width: 88rpx; height: 88rpx; border-radius: 44rpx; background-color: $v4-err-red; align-items: center; justify-content: center; }
 	.err-mark { font-size: 40rpx; font-weight: 600; color: $color-white; }
-	.err-title { margin-top: 24rpx; font-size: 28rpx; font-weight: 500; color: $v4-err-red; }
+	.err-title { margin-top: 24rpx; font-size: 28rpx; font-weight: 500; color: #851e1e; }
 	.err-desc { margin-top: 20rpx; font-size: 24rpx; line-height: 34rpx; color: $v2-text-2; text-align: center; }
 	.sheet-tip { margin-top: 28rpx; font-size: 24rpx; line-height: 34rpx; color: $v2-text-3; }
 	.sheet-btn { margin-top: 36rpx; height: 88rpx; border-radius: $radius-pill; background-color: $v3-black; align-items: center; justify-content: center; }

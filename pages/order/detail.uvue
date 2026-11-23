@@ -228,7 +228,7 @@
 	.status-sub-red { color: #E04545; }
 	.state { padding-top: 100rpx; }
 	.card { margin: 24rpx 32rpx 0; padding: 32rpx; background-color: $v2-card; border-radius: 24rpx; }
-	.card-title { margin-bottom: 16rpx; font-size: 32rpx; line-height: 44rpx; font-weight: 500; color: $v3-navy; }
+	.card-title { margin-bottom: 16rpx; font-size: 32rpx; line-height: 44rpx; font-weight: 500; color: $v4-text-primary; }
 	.deposit-line { flex-direction: row; align-items: center; min-height: 80rpx; }
 	.deposit-icon { width: 64rpx; height: 64rpx; border-radius: 32rpx; background-color: $v3-wallet-bg; align-items: center; justify-content: center; }
 	.deposit-glyph { width: 36rpx; height: 36rpx; }
@@ -250,7 +250,7 @@
 	.goods-tag { padding: 4rpx 12rpx; border-radius: 8rpx; background-color: $v3-wallet-bg; font-size: 20rpx; color: $v4-serial-text; }
 	.totals { margin-top: 24rpx; padding-top: 14rpx; border-top: 2rpx solid #F3F4F6; }
 	.line { flex-direction: row; justify-content: space-between; align-items: center; min-height: 64rpx; }
-	.line-label { font-size: 24rpx; color: $v2-text-2; white-space: nowrap; }
+	.line-label { font-size: 24rpx; color: $v4-text-2; white-space: nowrap; }
 	.line-label-strong { font-size: 28rpx; font-weight: 500; color: $v3-navy; }
 	.line-right { flex-direction: row; align-items: center; }
 	.line-value { font-size: 26rpx; color: $v3-navy; white-space: nowrap; }
@@ -259,7 +259,7 @@
 	.copy { margin-left: 24rpx; font-size: 24rpx; color: $v2-gold; }
 	.bottom { position: fixed; left: 0; right: 0; bottom: 0; flex-direction: row; align-items: center; padding: 20rpx 32rpx 0 8rpx; background-color: $v2-card; border-top: 2rpx solid #F3F4F6; }
 	.bottom-price { max-width: 220rpx; flex-direction: row; flex-wrap: wrap; align-items: center; margin-left: 24rpx; }
-	.bottom-label { margin-right: 8rpx; font-size: 24rpx; color: $v2-text-2; }
+	.bottom-label { margin-right: 8rpx; font-size: 24rpx; color: $v4-text-primary; }
 	.bottom-amount { font-size: 34rpx; font-weight: 600; color: #E04545; }
 	.bottom-btn { flex: 1; height: 88rpx; margin-left: 24rpx; border-radius: $radius-pill; align-items: center; justify-content: center; }
 	.bottom-btn-gray { background-color: $v2-card; border: 2rpx solid #E5E7EB; }

@@ -126,9 +126,9 @@
 	.step-num-on { color: $color-white; }
 	.step-label { margin-top: 12rpx; font-size: 20rpx; color: $v2-text-3; }
 	.step-label-on { color: $v2-text; font-weight: 700; }
-	.card-title { font-size: 32rpx; line-height: 44rpx; font-weight: 500; color: $v3-navy; margin-bottom: 8rpx; }
+	.card-title { font-size: 32rpx; line-height: 44rpx; font-weight: 500; color: $v4-text-primary; margin-bottom: 8rpx; }
 	.row { flex-direction: row; justify-content: space-between; align-items: center; height: 60rpx; }
-	.row-label { font-size: 24rpx; color: $v2-text-2; }
+	.row-label { font-size: 24rpx; color: $v4-text-2; }
 	.row-value { font-size: 26rpx; color: $v3-navy; }
 	.bottom { position: fixed; left: 0; right: 0; bottom: 0; flex-direction: row; padding: 20rpx 32rpx 0; background-color: $v2-card; border-top: 2rpx solid #F3F4F6; }
 	.btn { flex: 1; height: 88rpx; border-radius: $radius-pill; align-items: center; justify-content: center; }

@@ -173,7 +173,7 @@
 	.back { width: 96rpx; height: 88rpx; align-items: center; justify-content: center; }
 	.back-img { width: 30rpx; height: 42rpx; }
 	.head { padding: 8rpx 40rpx 0; }
-	.head-title { font-size: 56rpx; font-weight: 500; color: #e5c589; letter-spacing: 3rpx; }
+	.head-title { font-size: 60rpx; font-weight: 500; color: #e5c589; letter-spacing: 3rpx; }
 	.head-line { flex-direction: row; flex-wrap: wrap; align-items: center; margin-top: 8rpx; }
 	.head-sub { font-size: 24rpx; color: #cfb48d; }
 	.own { margin-left: 20rpx; padding: 4rpx 16rpx; border-radius: $radius-pill; border: 1rpx solid #96774d; background-color: #47382a; }

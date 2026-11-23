@@ -178,7 +178,7 @@
 	.card { margin-top: 24rpx; padding: 0 32rpx; border-radius: 24rpx; background-color: $v2-card; }
 	.row { flex-direction: row; align-items: center; height: 102rpx; }
 	.row-line { border-bottom: 1rpx solid $v2-line; }
-	.label { width: 168rpx; font-size: 28rpx; color: $v2-text-2; white-space: nowrap; }
+	.label { width: 168rpx; font-size: 28rpx; color: $v4-text-2; white-space: nowrap; }
 	.value { flex: 1; font-size: 28rpx; color: $v2-text; }
 	.input { flex: 1; height: 100%; font-size: 28rpx; color: $v2-text; }
 	.placeholder { color: $v2-text-3; }
@@ -204,7 +204,7 @@
 	.done-desc { margin-top: 10rpx; font-size: 24rpx; color: $v2-text-2; }
 	.done-card { width: 686rpx; margin-top: 32rpx; padding: 18rpx 32rpx; }
 	.info-row { flex-direction: row; justify-content: space-between; align-items: center; height: 60rpx; }
-	.info-label { font-size: 24rpx; color: $v2-text-2; }
+	.info-label { font-size: 24rpx; color: $v4-text-2; }
 	.info-value { font-size: 24rpx; color: $v2-text; }
 	.info-green { color: $v3-down; }
 	.done-btns { flex-direction: row; width: 686rpx; margin-top: 48rpx; }

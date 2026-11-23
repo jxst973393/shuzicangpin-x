@@ -685,8 +685,8 @@
 	.stats { flex-direction: row; align-items: center; }
 	.stat-divider { width: 2rpx; height: 48rpx; background-color: $v2-line; }
 	.stat { flex: 1; align-items: center; }
-	.stat-value { font-size: 30rpx; color: $v2-text; font-weight: 700; white-space: nowrap; }
-	.stat-label { margin-top: 8rpx; font-size: 20rpx; color: $v2-text-2; }
+	.stat-value { font-size: 30rpx; color: $v4-text-primary; font-weight: 700; white-space: nowrap; }
+	.stat-label { margin-top: 8rpx; font-size: 20rpx; color: $v4-text-3; }
 	.deposit { margin-top: 24rpx; padding: 12rpx 4rpx 0; border-top: 1rpx solid $v2-line; flex-direction: row; align-items: center; }
 	.deposit-icon { width: 56rpx; height: 56rpx; margin-right: 16rpx; align-items: center; justify-content: center; border-radius: 16rpx; background-color: $v2-gold-bg; }
 	.deposit-symbol { width: 32rpx; height: 32rpx; }
@@ -702,7 +702,7 @@
 	.author-sub { margin-top: 6rpx; font-size: 22rpx; color: $color-text-4; }
 	.section-title-row { flex-direction: row; align-items: center; justify-content: center; margin-bottom: 24rpx; }
 	.section-line { width: 60rpx; height: 2rpx; margin: 0 20rpx; background-color: $v2-text-3; }
-	.section-title { font-size: 30rpx; font-weight: 700; color: $v2-text; }
+	.section-title { font-size: 30rpx; font-weight: 700; color: $v4-text-primary; }
 	.desc { font-size: 26rpx; line-height: 44rpx; color: $v2-text-2; }
 	.desc-html { width: 100%; }
 
@@ -712,7 +712,7 @@
 	.phase-pop { width: 630rpx; padding: 40rpx; border-radius: 32rpx; background-color: $v2-card; }
 	.phase-head { flex-direction: row; align-items: flex-start; margin-bottom: 20rpx; }
 	.phase-head-info { flex: 1; }
-	.phase-pop-title { font-size: 32rpx; font-weight: 700; color: $v2-text; }
+	.phase-pop-title { font-size: 32rpx; font-weight: 700; color: $v4-text-primary; }
 	.phase-pop-sub { margin-top: 6rpx; font-size: 22rpx; color: $v2-text-3; }
 	.phase-close { font-size: 30rpx; color: $v2-text-3; padding: 6rpx; }
 	.phase-list { width: 100%; }
@@ -740,7 +740,7 @@
 	.phase-btn-gold { background-color: $v3-wallet-bg; }
 	.phase-btn-spaced { margin-left: 24rpx; }
 	.phase-btn-remind { color: $v3-wallet-text; }
-	.phase-btn-text { font-size: 32rpx; font-weight: 700; color: $v2-text; }
+	.phase-btn-text { font-size: 32rpx; font-weight: 700; color: $v4-text-primary; }
 	.bar { flex-direction: row; align-items: center; padding: 20rpx 32rpx 0; }
 	/* 价格不参与压缩、不换行；主按钮占剩余宽度，文字过长时省略 */
 	.bar-price { flex-direction: row; align-items: flex-end; flex-shrink: 0; margin-right: 8rpx; }

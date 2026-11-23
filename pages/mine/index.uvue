@@ -712,7 +712,7 @@
 	.card { margin: 20rpx 24rpx 0; padding: 28rpx 28rpx; background-color: $v2-card; border-radius: $v2-radius-lg; box-shadow: $v2-shadow-card; }
 	.card-row { flex-direction: row; align-items: center; }
 	.card-head { flex-direction: row; align-items: center; padding-bottom: 20rpx; margin-bottom: 24rpx; border-bottom: 1rpx solid $v2-line; }
-	.card-title { font-size: 32rpx; font-weight: 700; color: $v2-text; }
+	.card-title { font-size: 32rpx; font-weight: 700; color: $v4-text-primary; }
 	.arrow { font-size: 32rpx; color: $v2-text-3; }
 	.eye { width: 28rpx; height: 28rpx; margin-left: 12rpx; }
 	.yield { margin-left: 12rpx; margin-bottom: 10rpx; padding: 2rpx 12rpx; border-radius: 6rpx; background-color: $v3-up-bg; }

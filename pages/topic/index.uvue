@@ -33,7 +33,7 @@
 
 		<view :class="sort == 'latest' ? 'body body-latest' : 'body'">
 			<view :class="sort == 'latest' ? 'body-head body-head-latest' : 'body-head'">
-				<text class="body-title">讨论区</text>
+				<text :class="sort == 'latest' ? 'body-title' : 'body-title body-title-default'">讨论区</text>
 				<view class="sort">
 					<text :class="sort == 'default' ? 'sort-item sort-on' : 'sort-item'" @click="changeSort('default')">默认</text>
 					<text :class="sort == 'latest' ? 'sort-item sort-on' : 'sort-item'" @click="changeSort('latest')">最新</text>
@@ -183,7 +183,7 @@
 	.body-latest { margin-top: 0; padding-top: 0; padding-bottom: 168rpx; border-top-left-radius: 0; border-top-right-radius: 0; background-color: $v4-home-bg; }
 	.body-head { height: 80rpx; flex-direction: row; align-items: center; justify-content: space-between; padding: 0 48rpx; }
 	.body-head-latest { height: 98rpx; padding: 0 32rpx; background-color: $v4-home-bg; }
-	.body-title { font-size: 28rpx; font-weight: 500; color: $v2-text; }
+	.body-title { font-size: 28rpx; font-weight: 500; color: $v4-text-primary; }
 	.sort { flex-direction: row; padding: 4rpx; border-radius: $radius-pill; background-color: $v3-tile-bg; }
 	.sort-item { padding: 6rpx 24rpx; border-radius: $radius-pill; font-size: 24rpx; line-height: 36rpx; color: $v2-text-3; }
 	.sort-on { background-color: $v3-black; color: $color-white; }
@@ -191,4 +191,5 @@
 	.join-button { height: 76rpx; padding: 0 32rpx; flex-direction: row; align-items: center; border-radius: 38rpx; background-color: $v3-black; }
 	.join-plus { color: $v4-gold-badge; margin-right: 10rpx; font-size: 28rpx; }
 	.join-label { color: $v4-white; font-size: 28rpx; }
+	.body-title-default { color: #0f172a; }
 </style>

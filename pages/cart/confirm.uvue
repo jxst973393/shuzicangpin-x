@@ -233,7 +233,7 @@
 	.sub-total { font-size: 32rpx; font-weight: 600; color: $v2-text; }
 	.checkout-details { border-top: 1rpx solid #f3f4f6; padding-top: 8rpx; }
 	.row { flex-direction: row; align-items: center; justify-content: space-between; min-height: 56rpx; }
-	.label { font-size: 24rpx; color: $v2-text-2; }
+	.label { font-size: 24rpx; color: $v4-text-2; }
 	.value { font-size: 26rpx; color: $v2-text; }
 	.value-gray { font-size: 24rpx; color: $v2-text-3; }
 	.coupon-value { flex-direction: row; align-items: center; }
@@ -241,7 +241,7 @@
 	.pay-icon { width: 64rpx; height: 64rpx; border-radius: 16rpx; background-color: $v3-wallet-bg; align-items: center; justify-content: center; }
 	.pay-wallet { width: 36rpx; height: 36rpx; }
 	.pay-info { flex: 1; margin-left: 24rpx; }
-	.pay-name { font-size: 28rpx; font-weight: 500; line-height: 40rpx; color: $v2-text; }
+	.pay-name { font-size: 28rpx; font-weight: 500; line-height: 40rpx; color: $v4-text-primary; }
 	.pay-sub { margin-top: 4rpx; font-size: 24rpx; color: $v2-text-3; }
 	.agree { margin: 24rpx 32rpx; flex-direction: row; align-items: center; flex-wrap: wrap; }
 	.check-slot { width: 32rpx; height: 32rpx; align-items: center; justify-content: center; margin-right: 12rpx; }

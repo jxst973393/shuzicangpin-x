@@ -194,7 +194,7 @@
 	.lgrip { width: 72rpx; height: 8rpx; margin-bottom: 56rpx; border-radius: 4rpx; background-color: #e5e7eb; }
 	.licon { width: 104rpx; height: 104rpx; border-radius: 52rpx; background-color: $v3-wallet-bg; align-items: center; justify-content: center; }
 	.licon-img { width: 52rpx; height: 52rpx; }
-	.ltitle { margin-top: 20rpx; font-size: 32rpx; font-weight: 500; color: $v2-text; }
+	.ltitle { margin-top: 20rpx; font-size: 32rpx; font-weight: 500; color: $v4-text-primary; }
 	.ldesc { margin-top: 20rpx; font-size: 24rpx; line-height: 34rpx; color: $v2-text-2; text-align: center; }
 	.lbtn { align-self: stretch; height: 88rpx; margin-top: 20rpx; border-radius: $radius-pill; align-items: center; justify-content: center; }
 	.lbtn-dark { margin-top: 64rpx; background-color: $v3-black; }

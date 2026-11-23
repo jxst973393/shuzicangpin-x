@@ -420,7 +420,7 @@
 	.state-text { font-size: $font-base; color: $color-text-4; }
 	.flex { flex: 1; }
 	.card { margin: 24rpx 32rpx 0; padding: 32rpx; background-color: $v2-card; border-radius: 24rpx; }
-	.card-title { margin-bottom: 16rpx; font-size: 32rpx; line-height: 44rpx; font-weight: 500; color: $v3-navy; }
+	.card-title { margin-bottom: 16rpx; font-size: 32rpx; line-height: 44rpx; font-weight: 500; color: $v4-text-primary; }
 	.line-head { flex-direction: row; align-items: center; min-height: 80rpx; }
 	.line-gap { padding-bottom: 28rpx; margin-bottom: 28rpx; border-bottom: 2rpx solid #F3F4F6; }
 	.head-icon { width: 64rpx; height: 64rpx; margin-right: 24rpx; border-radius: 32rpx; background-color: $v3-wallet-bg; align-items: center; justify-content: center; }
@@ -449,7 +449,7 @@
 	.chip-primary { background-color: $v3-black; border-color: $v3-black; color: $color-white; }
 	.totals { margin-top: 24rpx; padding-top: 14rpx; border-top: 2rpx solid #F3F4F6; }
 	.row { flex-direction: row; align-items: center; min-height: 64rpx; }
-	.label { flex: 1; font-size: 24rpx; color: $v2-text-2; }
+	.label { flex: 1; font-size: 24rpx; color: $v4-text-2; }
 	.label-total { font-size: 28rpx; font-weight: 500; color: $v3-navy; }
 	.value { font-size: 26rpx; color: $v3-navy; }
 	.value-total { font-size: 32rpx; color: $v3-navy; font-weight: 600; }

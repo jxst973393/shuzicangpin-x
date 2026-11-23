@@ -190,7 +190,7 @@
 	.chain-icon { width: 24rpx; height: 24rpx; margin-right: 4rpx; }
 	.serial-text { font-size: 22rpx; color: #66382b; }
 	.row { flex-direction: row; align-items: center; justify-content: space-between; height: 56rpx; }
-	.label { font-size: 24rpx; color: $v2-text-2; }
+	.label { font-size: 24rpx; color: $v4-text-2; }
 	.value { font-size: 24rpx; color: $v2-text; }
 	.value-red { font-size: 28rpx; font-weight: 700; color: $v2-price; }
 	.warn { margin-top: 24rpx; padding: 20rpx 24rpx; border-radius: 16rpx; background-color: #f1e2ca; flex-direction: row; align-items: center; }

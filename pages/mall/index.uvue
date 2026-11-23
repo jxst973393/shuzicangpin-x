@@ -405,7 +405,7 @@
 
 	/* 分区标题 */
 	.section-head { flex-direction: row; align-items: center; padding: 32rpx 32rpx; }
-	.section-title { flex: 1; font-size: 32rpx; font-weight: 500; color: $v2-text; }
+	.section-title { flex: 1; font-size: 32rpx; font-weight: 500; color: $v4-text-primary; }
 	.section-head-recommend { padding: 16rpx 36rpx 0; height: 80rpx; }
 	.section-title-sm { font-size: 28rpx; }
 	.section-action { flex-direction: row; align-items: center; }

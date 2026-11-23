@@ -94,7 +94,7 @@
 <style lang="scss">
 	.page { flex: 1; background-color: $v4-page-bg-warm; }
 	.group { margin: 24rpx 32rpx 0; background-color: $v2-card; border-radius: 24rpx; overflow: hidden; }
-	.section { margin: 22rpx 40rpx 0; font-size: 24rpx; color: $v2-text-3; }
+	.section { margin: 22rpx 40rpx 0; font-size: 24rpx; color: $v4-text-3; }
 	.unavailable { padding: 32rpx; font-size: 26rpx; color: $v2-text-2; }
 	.note { margin: 24rpx 40rpx 0; flex-direction: row; align-items: center; }
 	.note-icon { width: 28rpx; height: 28rpx; margin-right: 12rpx; }

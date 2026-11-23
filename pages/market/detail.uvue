@@ -834,7 +834,7 @@
 	.sc-avail { margin-left: 12rpx; font-size: 24rpx; line-height: 34rpx; color: $v4-text-3; }
 	.sc-box { margin-top: 24rpx; padding: 16rpx 28rpx; border-radius: 24rpx; background-color: $v4-white; }
 	.sc-row { flex-direction: row; justify-content: space-between; align-items: center; height: 60rpx; }
-	.sc-label { font-size: 24rpx; line-height: 34rpx; color: $v4-text-2; }
+	.sc-label { font-size: 24rpx; line-height: 34rpx; color: $v4-text-3; }
 	.sc-value { font-size: 24rpx; line-height: 34rpx; color: $v4-text-primary; }
 	.sc-fee { font-size: 24rpx; line-height: 34rpx; color: $v4-text-primary; }
 	.sc-strong { font-size: 32rpx; font-weight: 600; color: $v4-text-primary; }

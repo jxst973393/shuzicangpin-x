@@ -105,7 +105,7 @@
 				<view class="line-row physical-delivery">
 					<view class="line-icon"><image class="service-symbol" src="/static/images/goods/icon-truck.svg" mode="aspectFit" /></view>
 					<text class="line-title">配送</text>
-					<text class="line-sub">快递寄送</text>
+					<text class="line-sub shipping-method">快递寄送</text>
 				</view>
 				<view class="line-row physical-address" @click="toAddress">
 					<view class="line-icon"><image class="service-symbol" src="/static/images/goods/icon-location.svg" mode="aspectFit" /></view>
@@ -504,7 +504,7 @@
 	.stat-divider { width: 2rpx; height: 48rpx; background-color: $v2-line; }
 	.stat { flex: 1; align-items: center; }
 	.stat-value { font-size: 30rpx; font-weight: 700; color: $v2-text; }
-	.stat-label { margin-top: 6rpx; font-size: 20rpx; color: $v2-text-3; }
+	.stat-label { margin-top: 6rpx; font-size: 20rpx; color: $v4-text-3; }
 	.line-row { flex-direction: row; align-items: center; height: 104rpx; margin: 0 28rpx; border-bottom: 1rpx solid $v2-line; }
 	.line-icon { width: 52rpx; height: 52rpx; border-radius: 12rpx; background-color: $v2-gold-bg; align-items: center; justify-content: center; }
 	.line-icon-text { font-size: 26rpx; color: $v3-wallet-text; }
@@ -515,7 +515,7 @@
 	.address-lines { flex: 1; margin: 0 16rpx; }
 	.address-contact { font-size: 24rpx; color: $v2-text; }
 	.address-summary { font-size: 22rpx; color: $v2-text-3; white-space: nowrap; text-overflow: ellipsis; overflow: hidden; }
-	.line-title { margin-left: 20rpx; font-size: 28rpx; font-weight: 700; color: $v2-text; }
+	.line-title { margin-left: 20rpx; font-size: 28rpx; font-weight: 700; color: $v4-text-primary; }
 	.line-sub { flex: 1; margin-left: 16rpx; font-size: 22rpx; color: $v2-text-3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 	.arrow { font-size: 30rpx; color: $v2-text-3; }
 	.creator { flex-direction: row; align-items: center; padding: 24rpx 32rpx; }
@@ -525,14 +525,14 @@
 	.creator-name { margin-left: 20rpx; font-size: 30rpx; font-weight: 700; color: $v2-text; }
 	.creator-btn { height: 56rpx; padding: 0 24rpx; border-radius: $radius-pill; border: 1rpx solid $v2-line; justify-content: center; }
 	.creator-btn-text { font-size: 22rpx; color: $v2-text-2; }
-	.section-title { font-size: 32rpx; font-weight: 700; color: $v2-text; margin-bottom: 24rpx; }
+	.section-title { font-size: 32rpx; font-weight: 700; color: $v4-text-primary; margin-bottom: 24rpx; }
 	.story { padding: 28rpx; }
 	.story-image { border-radius: 16rpx; overflow: hidden; }
 	.story-desc { margin-top: 24rpx; font-size: 26rpx; line-height: 40rpx; color: $v2-text-2; }
 	.chain-card { padding: 34rpx; border-radius: 32rpx; }
-	.section-title-sm { font-size: 28rpx; font-weight: 600; color: $v2-text; line-height: 48rpx; }
+	.section-title-sm { font-size: 28rpx; font-weight: 600; color: $v4-text-primary; line-height: 48rpx; }
 	.chain { flex-direction: row; align-items: center; height: 64rpx; margin-top: 16rpx; padding: 0 16rpx; border-radius: 16rpx; background-color: #f6f7f8; }
-	.chain-label { flex-shrink: 0; font-size: 24rpx; color: $v2-text-2; }
+	.chain-label { flex-shrink: 0; font-size: 24rpx; color: $v4-text-2; }
 	.chain-value { max-width: 260rpx; font-size: 24rpx; color: $v2-text; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 	.copy { width: 32rpx; height: 32rpx; margin-left: 16rpx; flex-shrink: 0; }
 	.nav { position: fixed; left: 0; right: 0; top: 0; }
@@ -578,7 +578,7 @@
 	.sheet-goods-name { font-size: 28rpx; font-weight: 500; line-height: 40rpx; color: $v2-text; }
 	.sheet-goods-sub { margin-top: 8rpx; font-size: 24rpx; line-height: 34rpx; color: $v2-text-3; }
 	.sheet-row { flex-direction: row; align-items: center; justify-content: space-between; min-height: 56rpx; }
-	.sheet-label { font-size: 24rpx; color: $v2-text-2; }
+	.sheet-label { font-size: 24rpx; color: $v4-text-2; }
 	.sheet-value { font-size: 26rpx; color: $v2-text; }
 	.sheet-value-gray { font-size: 24rpx; color: $v2-text-3; }
 	.checkout-coupon { flex-direction: row; align-items: center; }
@@ -624,9 +624,10 @@
 	.wenmai-line { height: 96rpx; border-bottom-width: 0; }
 	.wenmai-line-icon { width: 56rpx; height: 56rpx; border-radius: 16rpx; background-color: $v3-wallet-bg; }
 	.wenmai-line-title { font-weight: 500; }
+	.shipping-method { font-size: 24rpx; color: $v4-text-primary; }
 	.wenmai-line-sub { font-size: 24rpx; }
 	.wenmai-points { border-top: 1rpx solid $v2-line; }
-	.wenmai-rules { margin-left: 8rpx; font-size: 24rpx; color: $v2-gold; white-space: nowrap; }
+	.wenmai-rules { margin-left: 8rpx; font-size: 24rpx; color: #b38947; white-space: nowrap; }
 	.wenmai-creator { padding: 28rpx 32rpx; border-radius: 32rpx; }
 	.wenmai-story { border-radius: 24rpx; }
 	.wenmai-nav-icon { width: 48rpx; height: 48rpx; }

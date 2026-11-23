@@ -185,7 +185,7 @@
 	.form-card { padding-top: 0; padding-bottom: 0; }
 	.row { flex-direction: row; align-items: center; height: 104rpx; border-bottom: 2rpx solid #F3F4F6; }
 	.row-last { border-bottom-width: 0; }
-	.row-label { font-size: 28rpx; color: $v3-navy; }
+	.row-label { font-size: 28rpx; color: $v4-text-primary; }
 	.row-value { font-size: 24rpx; color: $v2-text-2; max-width: 320rpx; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 	.row-todo { font-size: 24rpx; color: $v4-err-red; }
 	.tag-ok { padding: 6rpx 12rpx; border-radius: 8rpx; background-color: $v4-ok-bg; font-size: 20rpx; color: $v4-ok-text; }

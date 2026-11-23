@@ -90,7 +90,7 @@
 	.goods-info { flex: 1; margin-left: 24rpx; }
 	.goods-name { font-size: 28rpx; font-weight: 500; color: #111827; }
 	.goods-line { margin-top: 8rpx; flex-direction: row; align-items: center; }
-	.goods-sub { font-size: 22rpx; color: $v2-text-3; margin-right: 12rpx; }
+	.goods-sub { font-size: 22rpx; color: $v4-text-3; margin-right: 12rpx; }
 	.serial { flex-direction: row; align-items: center; padding: 0 8rpx; height: 36rpx; border-radius: 18rpx; border: 1rpx solid #b38947; background-color: #fffdf9; }
 	.chain-icon { width: 24rpx; height: 24rpx; margin-right: 4rpx; }
 	.serial-text { font-size: 22rpx; color: #66382b; }
