@@ -240,7 +240,7 @@
 
 | 新版设计 | 当前实现 | 已定位差异编号 |
 |---|---|---|
-| H18｜更多活动 | [more](../pages/activity/more.uvue) | 待同状态截图复核 |
+| H18｜更多活动 | [more](../pages/activity/more.uvue) | [已核对 8 张活动卡及页尾，模拟器首屏与页尾拼接](UI核对/v4-H18-更多活动.jpg) |
 | H17｜首页 · 优化版-1 | [index](../pages/home/index.uvue) | 待同状态截图复核 |
 | H05｜市场详情 · 当前寄售 | [detail](../pages/market/detail.uvue) | 待同状态截图复核 |
 | H06｜市场详情 · 当前求购 | [detail](../pages/market/detail.uvue) | 待同状态截图复核 |
