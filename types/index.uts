@@ -957,6 +957,9 @@ export type TaskItem = {
 
 // 实物 / 兑换订单（GET /api/shop/order/page，后端暂无）
 export type ShopOrder = {
+	productId?: string
+	authorName?: string
+	buyerNickname?: string
 	id: string
 	orderNo: string
 	kind: string // shop 实物购买 / wenmai 文脉兑换 / exchange 藏品兑换实物（运费）

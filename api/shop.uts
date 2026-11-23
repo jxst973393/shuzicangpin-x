@@ -526,6 +526,7 @@ function toShopOrder(x: any): ShopOrder {
 	const addr = jStrAny(o, ['address', 'receiverAddress'], `${jStr(o, 'province')}${jStr(o, 'city')}${jStr(o, 'district')}${jStr(o, 'detailAddress')}`)
 	const receiver = jStrAny(o, ['receiver'], `${jStr(o, 'receiverName')} ${jStr(o, 'receiverPhone')}`.trim())
 	return {
+		productId: jStrAny(first, ['productId', 'goodsId']), authorName: jStrAny(first, ['creatorName', 'authorName']), buyerNickname: jStr(o, 'buyerNickname'),
 		// 后端以订单号查详情 / 支付 / 取消，id 优先用 orderNo
 		id: jStrAny(o, ['orderNo', 'id', 'orderId']), orderNo: jStr(o, 'orderNo'), kind: jStr(o, 'kind', 'shop'), status: st, statusText: jStr(o, 'statusText', shopStatusText(st)),
 		name: items.length > 1 ? `${name} 等${items.length}件` : name, image: jStrAny(first, ['productCover', 'productImage', 'mainImage', 'image', 'cover'], jStr(o, 'productCover')), spec: jStr(first, 'spec'),

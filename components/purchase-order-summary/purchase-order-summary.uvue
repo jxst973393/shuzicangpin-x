@@ -1,0 +1,77 @@
+<template>
+	<!-- 商城-12：实物购买结果的待发货详情，展示商品、金额、收货摘要与返回入口。 -->
+	<view>
+		<view class="header">
+			<view class="head-line"><text class="title">待发货</text><text class="tag">快递寄送</text></view>
+			<text class="desc">商家将在 48 小时内发货，可在订单中查看物流</text>
+		</view>
+		<view class="card product">
+			<image class="cover" :src="order.image" mode="aspectFill" />
+			<view class="product-info"><text class="name">{{ order.name }}</text><text class="sub">{{ subtitle }}</text></view>
+		</view>
+		<view class="card">
+			<view v-if="order.price != ''" class="row"><text class="label">单价</text><text class="value">¥{{ order.price }}</text></view>
+			<view class="row"><text class="label">数量</text><text class="value">{{ order.quantity }} 件</text></view>
+			<view v-if="order.total != ''" class="row"><text class="strong">订单金额</text><text class="strong">¥{{ order.total }}</text></view>
+		</view>
+		<view class="card">
+			<text class="section">订单信息</text>
+			<view class="row"><text class="label">订单来源</text><text class="value">商城实物购买</text></view>
+			<view v-if="receiver != ''" class="row"><text class="label">收货信息</text><text class="value">{{ receiver }}</text></view>
+			<view v-if="buyer != ''" class="row"><text class="label">当前账户</text><text class="value">{{ buyer }}</text></view>
+			<view v-if="order.createTime != ''" class="row"><text class="label">下单时间</text><text class="value">{{ order.createTime }}</text></view>
+		</view>
+		<view class="footer" :style="{ paddingBottom: SAFE_BOTTOM + 'px' }">
+			<view class="button outline" @click="openOrders"><text class="action">我的订单</text></view>
+			<view class="button dark" @click="openGoods"><text class="action light">{{ productId != '' ? '返回商品' : '返回商城' }}</text></view>
+		</view>
+	</view>
+</template>
+
+<script setup lang="uts">
+	import { ShopOrder } from '@/types/index.uts'
+	import { authState } from '@/utils/auth.uts'
+	import { SAFE_BOTTOM } from '@/utils/device.uts'
+	const props = defineProps<{ order: ShopOrder, receiver: string, sourceProductId: string }>()
+	const productId = computed((): string => props.order.productId || props.sourceProductId)
+	const buyer = computed((): string => props.order.buyerNickname || authState.user?.nickname || '')
+	const subtitle = computed((): string => {
+		const parts = ['实物商品']
+		if (props.order.spec != '') parts.push(props.order.spec)
+		if ((props.order.authorName ?? '') != '') parts.push(props.order.authorName ?? '')
+		return parts.join(' · ')
+	})
+	// 打开统一订单列表。
+	function openOrders() { uni.redirectTo({ url: '/pages/order/list' }) }
+	// 按订单商品 ID 返回详情；历史订单缺少关联商品时返回商城。
+	function openGoods() {
+		const id = productId.value
+		if (id != '') uni.redirectTo({ url: `/pages/goods/detail?id=${encodeURIComponent(id)}&kind=physical` })
+		else uni.switchTab({ url: '/pages/mall/index' })
+	}
+</script>
+
+<style lang="scss">
+	.header { margin: 24rpx 40rpx 12rpx; }
+	.head-line { flex-direction: row; align-items: center; }
+	.title { font-size: 40rpx; line-height: 56rpx; font-weight: 600; color: $v4-text-primary; }
+	.tag { margin-left: 16rpx; padding: 4rpx 12rpx; border-radius: 4px; background-color: $v4-tag-muted-bg; font-size: 20rpx; color: $v4-text-2; }
+	.desc { margin-top: 8rpx; font-size: 24rpx; line-height: 34rpx; color: $v4-text-2; }
+	.card { margin: 24rpx 32rpx 0; padding: 32rpx; background-color: $v4-white; border-radius: 12px; box-shadow: $v4-card-shadow; }
+	.product { flex-direction: row; align-items: center; }
+	.cover { width: 112rpx; height: 112rpx; border-radius: 8px; background-color: $v4-img-bg; }
+	.product-info { flex: 1; margin-left: 24rpx; }
+	.name { font-size: 28rpx; line-height: 40rpx; font-weight: 600; color: $v4-text-primary; }
+	.sub { margin-top: 6rpx; font-size: 24rpx; color: $v4-text-3; }
+	.row { min-height: 54rpx; flex-direction: row; justify-content: space-between; align-items: center; }
+	.label { font-size: 24rpx; color: $v4-text-2; }
+	.value { font-size: 24rpx; color: $v4-text-primary; }
+	.strong { font-size: 28rpx; font-weight: 600; color: $v4-text-primary; }
+	.section { font-size: 32rpx; font-weight: 600; margin-bottom: 12rpx; color: $v4-text-primary; }
+	.footer { position: fixed; bottom: 0; left: 0; right: 0; flex-direction: row; padding: 20rpx 32rpx 0; background-color: $v4-white; border-top: 1rpx solid $v4-divider-light; }
+	.button { flex: 1; height: 88rpx; border-radius: $radius-pill; align-items: center; justify-content: center; }
+	.outline { border: 2rpx solid $v4-border-strong; }
+	.dark { margin-left: 24rpx; background-color: #000000; }
+	.action { color: $v4-text-primary; font-size: 30rpx; font-weight: 600; }
+	.light { color: $v4-white; }
+</style>

@@ -5,10 +5,11 @@
 	     订单信息：订单编号（复制）、物流信息、收货人、支付方式、下单 / 付款 / 发货 / 成交时间；
 	     底部：待付款 取消订单 + 去支付 倒计时；待发货 修改地址 + 催发货；寄存 提货；待收货 查看物流 + 确认收货；已完成 删除订单 + 联系商家
 	     数据见 api/shop.uts（MOCK_SHOP 时为内存订单：支付为模拟支付，待发货另有「模拟发货」便于测完流程）。参数 id -->
-	<view class="page" :style="{ paddingBottom: (bottomPad + rpx(116)) + 'px' }">
+	<view class="page" :style="{ minHeight: windowHeight + 'px', paddingBottom: (bottomPad + rpx(116)) + 'px' }">
 		<view class="glow" />
 		<page-nav title="订单详情" :glow="true" :transparent="!navSolid" />
 		<view v-if="order == null" class="state" @click="load"><text class="state-text">{{ loadError ? '加载失败，点击重试' : '加载中…' }}</text></view>
+		<purchase-order-summary v-else-if="showPurchase" :order="ov" :receiver="receiverText" :source-product-id="sourceProductId" />
 		<view v-else>
 			<!-- 状态头部：大号状态 + 说明（待付款倒计时红字） -->
 			<view class="status-head">
@@ -118,7 +119,7 @@
 		</view>
 
 		<!-- 底部按钮 -->
-		<view v-if="order != null && ov.status != 'aftersale'" class="bottom" :style="{ paddingBottom: (ov.status == 'unpaid' ? SAFE_BOTTOM : bottomPad) + 'px' }">
+		<view v-if="order != null && !showPurchase && ov.status != 'aftersale'" class="bottom" :style="{ paddingBottom: (ov.status == 'unpaid' ? SAFE_BOTTOM : bottomPad) + 'px' }">
 			<template v-if="ov.status == 'unpaid'">
 				<view v-if="ov.total != ''" class="bottom-price"><text class="bottom-label">需付款</text><text class="bottom-amount">{{ unit }}{{ ov.total }}</text></view>
 				<view class="bottom-fill" />
@@ -158,6 +159,7 @@
 	import { errorMessage } from '@/utils/validate.uts'
 	import { SAFE_BOTTOM, rpx } from '@/utils/device.uts'
 
+	const windowHeight = uni.getWindowInfo().windowHeight
 	const bottomPad = SAFE_BOTTOM + rpx(20)
 	const navSolid = ref(false)
 	onPageScroll((e: OnPageScrollOptions) => { navSolid.value = e.scrollTop > rpx(8) })
@@ -167,6 +169,8 @@
 	// 模板用的非空数据（order 为空时用空值占位，避免模板里强制解包 order! 在 iOS 崩溃）
 	const EMPTY_ORDER = { id: '', orderNo: '', kind: '', status: '', statusText: '', name: '', image: '', spec: '', price: '', quantity: 0, freight: '', total: '', address: '', receiver: '', createTime: '', payTime: '', shipTime: '', doneTime: '', payWay: '', expireTime: 0 } as ShopOrder
 	const ov = computed((): ShopOrder => order.value ?? EMPTY_ORDER)
+	const purchaseView = ref(false)
+	const showPurchase = computed((): boolean => purchaseView.value && ov.value.kind == 'shop' && ov.value.status == 'unshipped')
 	const loadError = ref(false)
 	const remainMs = ref(0)
 	let timer = 0
@@ -247,6 +251,7 @@
 
 	let promptPayment = false
 	let purchaseSource = ''
+	const sourceProductId = ref('')
 
 	// 加载订单，从购物车进入时仅对仍待付款的实物订单提示支付。
 	async function load(): Promise<void> {
@@ -333,7 +338,7 @@
 				uni.showToast({ title: '订单未确认付款，请查看最新订单状态', icon: 'none' })
 				return
 			}
-			const detailUrl = '/pages/order/shop-detail?id=' + encodeURIComponent(confirmed.id)
+			const detailUrl = '/pages/order/shop-detail?id=' + encodeURIComponent(confirmed.id) + (purchaseSource == '商城实物购买' ? '&view=purchase&productId=' + encodeURIComponent(sourceProductId.value) : '')
 			const isStored = confirmed.kind == 'wenmai'
 			const resultKind = isStored ? 'exchange' : 'pay'
 			const total = parseFloat(confirmed.total)
@@ -430,6 +435,8 @@
 	onLoad((options: OnLoadOptions) => {
 		orderId = decodeURIComponent(options['id'] ?? '')
 		purchaseSource = decodeURIComponent(options['source'] ?? '')
+		sourceProductId.value = decodeURIComponent(options['productId'] ?? '')
+		purchaseView.value = options['view'] == 'purchase'
 		promptPayment = options['pay'] == '1'
 		load()
 		uni.$on('address:selected', (a: any | null) => { if (addressFor != '') onAddressSelected(a as Address) })

@@ -25,7 +25,7 @@ export function openShop(url: string, needLogin: boolean = false) {
  *  - 其他 → 实物订单列表「待付款」
  * redirect 为 true 时用 redirectTo（下单页不保留在返回栈里）
  */
-export function handleShopOrderResult(data: any | null, redirect: boolean = false, promptPayment: boolean = false, source: string = '') {
+export function handleShopOrderResult(data: any | null, redirect: boolean = false, promptPayment: boolean = false, source: string = '', productId: string = '') {
 	const o = asObj(data)
 	const payUrl = jStrAny(o, ['payUrl', 'url', 'cashierUrl'])
 	let orderId = jStrAny(o, ['orderNo', 'orderId', 'id'])
@@ -35,7 +35,7 @@ export function handleShopOrderResult(data: any | null, redirect: boolean = fals
 		orderId = s
 	}
 	if (payUrl != '') { openPay(payUrl, redirect); return }
-	const url = orderId != '' ? `/pages/order/shop-detail?id=${encodeURIComponent(orderId)}${promptPayment ? '&pay=1' : ''}${source == '' ? '' : '&source=' + encodeURIComponent(source)}` : '/pages/order/list?tab=unpaid'
+	const url = orderId != '' ? `/pages/order/shop-detail?id=${encodeURIComponent(orderId)}${promptPayment ? '&pay=1' : ''}${source == '' ? '' : '&source=' + encodeURIComponent(source)}${productId == '' ? '' : '&productId=' + encodeURIComponent(productId)}` : '/pages/order/list?tab=unpaid'
 	if (redirect) uni.redirectTo({ url: url })
 	else uni.navigateTo({ url: url })
 }
