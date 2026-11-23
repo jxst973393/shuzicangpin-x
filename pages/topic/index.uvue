@@ -6,7 +6,7 @@
 		<view :class="sort == 'latest' ? 'header header-latest' : 'header'" :style="{ paddingTop: statusBarHeight + 'px' }">
 			<image v-if="sort == 'default'" class="header-art" src="/static/images/community/c04-header.png" mode="aspectFill" />
 			<view v-if="sort == 'default'" class="header-tint" />
-			<view class="top-bar">
+			<view :class="sort == 'default' ? 'top-bar top-bar-default' : 'top-bar'">
 				<view class="back" @click="back"><image class="back-img" src="/static/images/community/c04-back.svg" mode="aspectFit" /></view>
 				<view class="top-fill" />
 				<!-- 右上：默认态筛选 + 搜索（C04）；最新态分享（X_TOPIC_LATEST） -->
@@ -208,6 +208,7 @@
 	.header-art { position: absolute; left: 0; right: 0; top: -88rpx; width: 750rpx; height: 1128rpx; }
 	.header-tint { position: absolute; left: 0; right: 0; top: 0; bottom: 0; background-color: $v4-topic-pill-bg; }
 	.top-bar { flex-direction: row; align-items: center; padding: 0 18rpx 0 32rpx; }
+	.top-bar-default { transform: translateY(-6px); }
 	.top-fill { flex: 1; }
 	.top-action { width: 72rpx; height: 88rpx; align-items: center; justify-content: center; }
 	.filter-icon { width: 42rpx; height: 42rpx; }
@@ -217,7 +218,7 @@
 	.back-img { width: 64rpx; height: 64rpx; }
 	.head { position: absolute; left: 46rpx; right: 32rpx; bottom: 78rpx; flex-direction: row; align-items: center; }
 	.head-latest { left: 32rpx; bottom: 40rpx; }
-	.head-img { width: 128rpx; height: 128rpx; margin-right: 28rpx; border-radius: $v2-radius-lg; }
+	.head-img { width: 128rpx; height: 128rpx; margin-right: 28rpx; border-radius: 12px; }
 	.head-img-latest { margin-right: 24rpx; border-radius: 16rpx; }
 	.head-info { flex: 1; }
 	.head-line { flex-direction: row; flex-wrap: wrap; align-items: center; }
@@ -225,13 +226,13 @@
 	.head-views { margin-left: 16rpx; font-size: 24rpx; color: $color-white-60; }
 	.head-desc { margin-top: 12rpx; font-size: 24rpx; color: $color-white-80; }
 	.head-stats-latest { margin-top: 8rpx; font-size: 20rpx; color: $v4-gold-bright; }
-	.body { flex: 1; margin-top: -28rpx; padding: 32rpx 0 60rpx; background-color: $v4-white; border-top-left-radius: 48rpx; border-top-right-radius: 48rpx; }
+	.body { flex: 1; margin-top: -28rpx; padding: 32rpx 0 60rpx; background-color: $v4-white; border-top-left-radius: 24px; border-top-right-radius: 24px; }
 	.body-latest { margin-top: 0; padding-top: 0; padding-bottom: 168rpx; border-top-left-radius: 0; border-top-right-radius: 0; background-color: $v4-page-bg-warm; }
 	.body-head { height: 80rpx; flex-direction: row; align-items: center; justify-content: space-between; padding: 0 48rpx; }
 	.body-head-latest { height: 98rpx; padding: 0 32rpx; background-color: $v4-page-bg-warm; }
 	.body-title { font-size: 28rpx; font-weight: 500; color: $v4-text-primary; }
 	.sort { flex-direction: row; padding: 4rpx; border-radius: $radius-pill; background-color: $v4-tag-muted-bg; }
-	.sort-item { padding: 6rpx 24rpx; border-radius: $radius-pill; font-size: 24rpx; line-height: 36rpx; color: $v4-text-3; }
+	.sort-item { padding: 6rpx 26rpx; border-radius: $radius-pill; font-size: 24rpx; line-height: 36rpx; color: $v4-text-3; }
 	.sort-on { background-color: $v4-text-primary; color: $v4-white; }
 	.join-bar { position: fixed; align-self: center; left: 50%; margin-left: -118rpx; width: 236rpx; }
 	.join-btn { height: 88rpx; border-radius: $radius-pill; background-color: #000000; align-items: center; justify-content: center; }

@@ -11,7 +11,7 @@
 				<view class="author">
 					<text class="name">{{ item.author.name }}</text>
 					<view v-if="feed && !profile && displayLevel > 0" class="lv-badge">
-						<image class="lv-bg" src="/static/images/community/c03-lv-bronze.svg" mode="aspectFit" />
+						<image class="lv-bg" :src="discussion && displayLevel == 7 ? '/static/images/community/c01-lv-gold.svg' : '/static/images/community/c03-lv-bronze.svg'" mode="aspectFit" />
 						<text class="lv-num">LV.{{ displayLevel }}</text>
 					</view>
 				</view>
@@ -23,7 +23,7 @@
 			</view>
 			<text v-if="profile" class="more" @click.stop="onMore">···</text>
 			<view v-else-if="detail && item.isSelf" class="edit-pill" @click.stop="emit('manage')"><text class="follow-text">编辑</text></view>
-			<view v-else-if="!item.isSelf && !authorPage" :class="feed ? (item.author.followed ? 'follow follow-done feed-follow-done' : 'follow feed-follow') : (item.author.followed ? 'follow follow-done' : 'follow')" @click.stop="emit('follow', item.author)">
+			<view v-else-if="!item.isSelf && !authorPage" :class="discussion && !item.author.followed ? 'follow discussion-follow' : feed ? (item.author.followed ? 'follow follow-done feed-follow-done' : 'follow feed-follow') : (item.author.followed ? 'follow follow-done' : 'follow')" @click.stop="emit('follow', item.author)">
 				<text :class="item.author.followed ? 'follow-text follow-text-done' : 'follow-text'">{{ item.author.followed ? '已关注' : (heartFollow ? '♡ 关注' : '+ 关注') }}</text>
 			</view>
 		</view>
@@ -35,7 +35,7 @@
 			<image class="single-img" :src="item.images[0]" mode="widthFix" />
 		</view>
 		<view v-else-if="item.images.length > 1" :class="feed ? 'images feed-images' : 'images'">
-			<image v-for="(img, i) in item.images" :key="i" :class="feed ? (item.images.length == 2 ? (latestTopic ? (i == 0 ? 'img topic-pair feed-gap' : 'img topic-pair') : (i == 0 ? 'img feed-pair feed-gap' : 'img feed-pair')) : (i % 3 == 2 ? 'img feed-img' : 'img feed-img feed-gap')) : (i % 3 == 2 ? 'img img-last' : 'img')" :src="img" mode="aspectFill" @click.stop="preview(i)" />
+			<image v-for="(img, i) in item.images" :key="i" :style="discussion ? { borderRadius: '8px' } : {}" :class="feed ? (item.images.length == 2 ? (latestTopic ? (i == 0 ? 'img topic-pair feed-gap' : 'img topic-pair') : (i == 0 ? 'img feed-pair feed-gap' : 'img feed-pair')) : (i % 3 == 2 ? 'img feed-img' : 'img feed-img feed-gap')) : (i % 3 == 2 ? 'img img-last' : 'img')" :src="img" mode="aspectFill" @click.stop="preview(i)" />
 		</view>
 
 		<!-- 话题 + 时间（showTimeInHead 保留参数兼容，时间统一放在这一行右侧） -->
@@ -59,10 +59,10 @@
 			</view>
 			<view class="action" @click.stop="emit('like', item)">
 				<image :class="feed && !discussion ? 'action-icon feed-action-icon' : 'action-icon'" :src="item.liked ? '/static/images/community/icon-like-active.png' : (feed ? '/static/images/community/c03-like.svg' : '/static/images/community/icon-like.png')" mode="aspectFit" />
-				<text :class="feed ? (item.liked ? 'action-num feed-action-num feed-action-num-liked' : 'action-num feed-action-num') : (item.liked ? 'action-num action-num-liked' : 'action-num')">{{ item.likeCount }}</text>
+				<text :class="feed && !discussion ? (item.liked ? 'action-num feed-action-num feed-action-num-liked' : 'action-num feed-action-num') : (item.liked ? 'action-num action-num-liked' : 'action-num')">{{ item.likeCount }}</text>
 			</view>
 			<view class="action" @click.stop="onShare">
-				<image :class="feed && !discussion ? 'action-icon feed-action-icon' : 'action-icon'" :src="feed ? '/static/images/community/c03-share.svg' : '/static/images/community/icon-share.png'" mode="aspectFit" />
+				<image :class="feed && !discussion ? 'action-icon feed-action-icon' : 'action-icon'" :src="discussion ? '/static/images/community/c04-share.svg' : feed ? '/static/images/community/c03-share.svg' : '/static/images/community/icon-share.png'" mode="aspectFit" />
 				<text :class="feed && !discussion ? 'action-num feed-action-num' : 'action-num'">{{ discussion && (item.shareCountText ?? '') != '' ? item.shareCountText : '分享' }}</text>
 			</view>
 		</view>
@@ -172,7 +172,8 @@
 	.feed-follow { background-color: $v4-white; border-color: $v4-border-strong; }
 	.feed-follow-done { background-color: $v4-tag-muted-bg; }
 	.feed-content { line-height: 40rpx; }
-	.discussion-post { padding-top: 48rpx; }
+	.discussion-follow { min-width: 140rpx; background-color: #F7F7F7; border: 1px solid #D8D8D8; }
+	.discussion-post { padding-top: 48rpx; margin-bottom: 8rpx; }
 	.discussion-content { margin: 32rpx 16rpx 0; line-height: 48rpx; }
 	.topic-pair { width: 337rpx; height: 220rpx; margin: 0 0 12rpx; border-radius: 16rpx; }
 	.single-wrap { margin: 16rpx 0 12rpx; width: 686rpx; max-height: 720rpx; border-radius: 16rpx; overflow: hidden; background-color: $v4-img-bg; }

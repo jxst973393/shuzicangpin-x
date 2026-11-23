@@ -345,8 +345,8 @@
 | C03｜社区 · 全部 | [index](../pages/community/index.uvue) | [社区-03 实拍](UI核对/v4-社区-03.jpg) |
 | X_FEED_FOLLOW｜社区 · 关注 | [index](../pages/community/index.uvue) | [社区-07 实拍](UI核对/v4-社区-07.jpg) |
 | X_FEED_HOT｜社区 · 热门 | [index](../pages/community/index.uvue) | [社区-08 实拍](UI核对/v4-社区-08.jpg) |
-| C04｜话题 · 复用 Page 1 | [index](../pages/topic/index.uvue) | [社区-04 实拍](UI核对/v4-社区-04.jpg) |
-| C06｜发布 · 复用 Page 1 | [publish](../pages/community/publish.uvue) | [社区-06 实拍](UI核对/v4-社区-06.jpg) |
+| C04｜话题 · 复用 Page 1 | [index](../pages/topic/index.uvue) | [社区-04 实拍](UI核对/v4-社区-04.jpg) · [C04 独立稿](UI核对/v4-C04-独立稿.jpg) |
+| C06｜发布 · 复用 Page 1 | [publish](../pages/community/publish.uvue) | [社区-06 实拍](UI核对/v4-社区-06.jpg) · [C06 独立稿](UI核对/v4-C06-独立稿.jpg) |
 | C01｜帖子详情 | [detail](../pages/community/detail.uvue) | [社区-01 实拍](UI核对/v4-社区-01.jpg) |
 | X_POST_SUNN｜Sunn的动态 | [detail](../pages/community/detail.uvue) | [社区-10 实拍](UI核对/v4-社区-10.jpg) |
 | X_POST_SELF_01｜本人的看展记录 | [detail](../pages/community/detail.uvue) | [社区-11 实拍](UI核对/v4-社区-11.jpg) |
@@ -596,3 +596,5 @@
 [首页与发售 03、04、05 对照](UI核对/v4-首页与发售-03至05.jpg) 的前三列为原稿，第四列为模拟器。03 和 04 都把发售日历和活动并排放置，两稿的卡片高度和底部入口不同；05 与选定 H17 的横向布局一致。03、04 已逐图检查并登记为备选，不切换线上首页布局。
 
 U05 海报与 U05-1 奖励明细各使用 375 × 812 点画面复拍。海报的金色编号改为等宽排字，编号标题两侧横线按稿渐隐。用页面打开后才到达的本地资料验证了邀请码和二维码会同时出现。奖励明细入口为「邀请好友 → 邀请记录 → 我的邀请右侧汇总」，认证角标已放大，8 条近 180 天的样例按实际状态计数。两页均未写入真实账户或相册。
+
+C04 独立稿按宽度换算为 375 × 959 点，使用首屏和滚动 148 点两张截图核对两条讨论的等级、配图、时间和操作行。C06 对照三张已选照片、话题已选、标题与正文为空时的发布页。图片采用本地样例；没有发布动态或关注用户。

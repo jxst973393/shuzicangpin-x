@@ -73,7 +73,7 @@
 	import { SAFE_BOTTOM, rpx } from '@/utils/device.uts'
 
 	const MAX_IMAGES = 9
-	const bottomPad = SAFE_BOTTOM + rpx(20)
+	const bottomPad = SAFE_BOTTOM + rpx(12)
 
 	const title = ref('')
 	const content = ref('')
@@ -221,12 +221,12 @@
 	.img-wrap-last { margin-right: 0; }
 	.img { width: 208rpx; height: 212rpx; border-radius: 12px; background-color: $v4-tag-muted-bg; }
 	.img-filled { height: 208rpx; border-radius: 8px; }
-	.img-del { position: absolute; top: 16rpx; right: 16rpx; width: 48rpx; height: 48rpx; border-radius: 12rpx; background-color: $v4-cover-badge; align-items: center; justify-content: center; }
+	.img-del { position: absolute; top: 16rpx; right: 16rpx; width: 48rpx; height: 48rpx; border-radius: 6px; background-color: $v4-cover-badge; align-items: center; justify-content: center; }
 	.del-filled { width: 36rpx; height: 36rpx; top: 8rpx; right: 8rpx; border-radius: 9px; }
 	.del-cross { font-size: 24rpx; color: white; }
 	.img-del-icon { width: 28rpx; height: 28rpx; }
-	.img-add { width: 208rpx; height: 212rpx; margin-bottom: 28rpx; border-radius: 14px; border: 2rpx solid $v4-border-strong; align-items: center; justify-content: center; }
-	.img-add-count { height: 208rpx; border-radius: 8px; border-style: dashed; background-color: $v4-tag-muted-bg; }
+	.img-add { width: 216rpx; height: 216rpx; margin-bottom: 28rpx; border-radius: 14px; border: 2rpx solid $v4-border-strong; align-items: center; justify-content: center; }
+	.img-add-count { width: 208rpx; height: 208rpx; border-radius: 8px; border-style: dashed; background-color: $v4-tag-muted-bg; }
 	.img-add-icon { width: 64rpx; height: 64rpx; }
 	.img-add-icon-small { width: 46rpx; height: 46rpx; }
 	.img-count { margin-top: 4rpx; font-size: 20rpx; color: $v4-text-3; }
