@@ -494,6 +494,8 @@ export type CarouselItem = {
 // 我持有的一份藏品（GET /api/controller/getCollectionByGroupPage）
 // status：1 持有中 2 已锁定 5 已销毁 6 冻结 7 挂单中；obtainType：1 一级购买 2 二级购买 3 转赠获得 4 空投获得 5 活动获得
 export type OwnedItem = {
+	consignTime?: string
+	consignNo?: string
 	id: string // 藏品编号 ID（collectionItemId）
 	collectionId: string
 	itemName: string // 展示名称，如 龙裔信物#4364

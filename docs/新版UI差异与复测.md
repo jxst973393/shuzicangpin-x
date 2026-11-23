@@ -248,7 +248,7 @@
 | H06｜市场详情 · 当前求购 | [detail](../pages/market/detail.uvue) | [市场-04 首屏及滚动复拍](UI核对/v4-藏品集市与市场-04.jpg) |
 | H07｜成交记录 | [deals](../pages/market/deals.uvue) | [市场-05 统计、走势及成交列表复拍](UI核对/v4-藏品集市与市场-05.jpg) |
 | H03｜卖同款 · 我的藏品 | [sell-same-panel](../components/sell-same-panel/sell-same-panel.uvue) | [市场-01 三图对照](UI核对/v4-藏品集市与市场-01.jpg) |
-| X_CANCEL_LISTING_CONFIRM｜取消挂售确认 | [cancel-listing-dialog](../components/cancel-listing-dialog/cancel-listing-dialog.uvue) | 待同状态截图复核 |
+| X_CANCEL_LISTING_CONFIRM｜取消挂售确认 | [cancel-listing-dialog](../components/cancel-listing-dialog/cancel-listing-dialog.uvue) | [设计稿与修改前后模拟器截图](UI核对/v4-藏品集市与市场-14.jpg) |
 | H04｜发布寄售 | [consign-sheet](../components/consign-sheet/consign-sheet.uvue) | [市场-02 三图对照](UI核对/v4-藏品集市与市场-02.jpg) |
 | H08｜批量购买 · 设置条件 | [batch-sheet](../components/batch-sheet/batch-sheet.uvue) | [设计稿、修改前后截图](UI核对/v4-藏品集市与市场-06.jpg) |
 | H09｜批量订单确认 | [batch](../pages/market/batch.uvue) | [v4 设计与修改前后对照](UI核对/v4-藏品集市与市场-07.jpg) |
@@ -268,8 +268,8 @@
 | X_LISTING_FORM｜寄售信息已填写 | [consign-sheet](../components/consign-sheet/consign-sheet.uvue) | [v4 设计与修改前后对照](UI核对/v4-藏品集市与市场-22.jpg) |
 | X_PAY_MARKET｜支付密码 | [pay-password](../components/pay-password/pay-password.uvue) | 待同状态截图复核 |
 | X_PAY_BATCH｜支付密码 | [pay-password](../components/pay-password/pay-password.uvue) | 待同状态截图复核 |
-| X_LIST_PASSWORD｜确认寄售密码 | [pay-password](../components/pay-password/pay-password.uvue) | 待同状态截图复核 |
-| X_LISTING_CANCELLED｜挂售已取消 | [sell-same-panel](../components/sell-same-panel/sell-same-panel.uvue) | 待同状态截图复核 |
+| X_LIST_PASSWORD｜确认寄售密码 | [pay-password](../components/pay-password/pay-password.uvue) | [设计稿与修改前后模拟器截图](UI核对/v4-藏品集市与市场-23.jpg) |
+| X_LISTING_CANCELLED｜挂售已取消 | [sell-same-panel](../components/sell-same-panel/sell-same-panel.uvue) | [设计稿与修改前后模拟器截图](UI核对/v4-藏品集市与市场-15.jpg) |
 | X_WANTED_FORM｜发布求购 | [want-sheet](../components/want-sheet/want-sheet.uvue) | 待同状态截图复核 |
 | X_WANTED_SELL｜确认出售 | [detail](../pages/market/detail.uvue) | 5 |
 | X_WANTED_SELL_SUCCESS｜出售成功 | [detail](../pages/market/detail.uvue) | 待同状态截图复核 |

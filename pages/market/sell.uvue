@@ -2,19 +2,22 @@
 	<!-- 卖同款完整持有列表，支持批量寄售与下架。 -->
 	<view class="page">
 		<page-nav title="卖同款" :paper="true" />
-		<sell-same-panel v-if="collectionId != ''" :collection-id="collectionId" :name="name" :image="image" :floor="floor" :suggest-max="suggestMax" />
+		<sell-same-panel v-if="collectionId != ''" :collection-id="collectionId" :supply="supply" :name="name" :image="image" :floor="floor" :suggest-max="suggestMax" />
 		<list-status v-else status="empty" empty-text="缺少藏品信息" />
 	</view>
 </template>
 
 <script setup lang="uts">
 	const collectionId = ref('')
+	const supply = ref(0)
 	const name = ref('')
 	const image = ref('')
 	const floor = ref('')
 	const suggestMax = ref('')
 
 	onLoad((options: OnLoadOptions) => {
+		const count = parseInt(options['supply'] ?? '0')
+		supply.value = count > 0 ? count : 0
 		name.value = decodeURIComponent(options['name'] ?? '')
 		image.value = decodeURIComponent(options['image'] ?? '')
 		floor.value = options['floor'] ?? ''

@@ -1,6 +1,6 @@
 <template>
 	<!-- 取消挂售确认弹窗（Figma X_CANCEL_LISTING_CONFIRM 45:1299）：295px 白卡圆角 16px；标题 16px Medium、说明 12px #666 居中；再想想（白底描边）/ 确认取消（朱砂） -->
-	<view v-if="show" class="mask" @click="close">
+	<view v-if="show" :class="overSheet ? 'mask mask-over-sheet' : 'mask'" @click="close">
 		<view class="dialog" @click.stop="noop">
 			<text class="title">取消这件藏品的寄售？</text>
 			<text class="description">{{ itemLabel }}将从市场下架，并退回你的藏品库。</text>
@@ -13,16 +13,20 @@
 </template>
 
 <script setup lang="uts">
-	const props = withDefaults(defineProps<{ show: boolean, itemLabel: string, busy?: boolean }>(), { busy: false })
+	const props = withDefaults(defineProps<{ show: boolean, itemLabel: string, busy?: boolean, overSheet?: boolean }>(), { busy: false, overSheet: false })
 	const emit = defineEmits<{ (e: 'close'): void, (e: 'confirm'): void }>()
+	// 取消过程中保持确认框打开。
 	const close = () => { if (!props.busy) emit('close') }
+	// 将确认交给持有编号的父组件。
 	const confirm = () => { if (!props.busy) emit('confirm') }
+	// 点击卡片时不触发遮罩关闭。
 	const noop = () => {}
 </script>
 
 <style lang="scss">
 	.mask { position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 300; background-color: $v4-scrim; align-items: center; justify-content: center; }
-	.dialog { width: 590rpx; padding: 48rpx 40rpx 40rpx; border-radius: 32rpx; background-color: $v4-white; align-items: center; }
+	.mask-over-sheet { background-color: rgba(0,0,0,0.35); }
+	.dialog { width: 590rpx; padding: 48rpx 40rpx 40rpx; border-radius: 16px; background-color: $v4-white; align-items: center; }
 	.title { font-size: 32rpx; font-weight: 500; line-height: 44rpx; color: $v4-text-primary; }
 	.description { margin-top: 16rpx; font-size: 24rpx; line-height: 34rpx; color: $v4-text-2; text-align: center; }
 	.actions { flex-direction: row; align-self: stretch; margin-top: 40rpx; }

@@ -1,7 +1,7 @@
 <template>
 	<!-- 卖同款持有列表：市场详情使用半屏预览，独立管理页提供批量操作。 -->
-	<view :class="asSheet ? 'mask' : 'host'" @click="dismiss">
-		<view :class="asSheet ? 'panel panel-sheet' : 'panel panel-page'" :style="asSheet ? { height: sheetHeight + 'px', paddingBottom: bottomPad + 'px' } : { paddingBottom: bottomPad + 'px' }" @click.stop="noop">
+	<view :class="asSheet ? (showPwd ? 'mask mask-clear' : 'mask') : 'host'" @click="dismiss">
+		<view v-if="!asSheet || !showPwd" :class="asSheet ? 'panel panel-sheet' : 'panel panel-page'" :style="asSheet ? { height: sheetHeight + 'px', paddingBottom: bottomPad + 'px' } : { paddingBottom: bottomPad + 'px' }" @click.stop="noop">
 			<view v-if="asSheet" class="grip" />
 			<view class="heading">
 				<view class="heading-info">
@@ -58,12 +58,13 @@
 
 		<consign-sheet :show="showSheet" :name="name" :serial="batchMode == 'consign' ? `批量寄售 ${picked.length} 件` : (current?.displaySerial ?? '')" :image="image" :floor-price="floor" :suggest-max="suggestMax" @close="showSheet = false" @confirm="onPrice" />
 		<!-- 取消寄售确认 / 挂售已取消（Figma X_CANCEL_LISTING_CONFIRM / X_LISTING_CANCELLED 287:11017） -->
-		<cancel-listing-dialog :show="cancelStage == 'confirm'" :item-label="cancelLabel" :busy="canceling" @close="cancelStage = ''" @confirm="doCancel" />
-		<view v-if="cancelStage == 'done'" class="cmask" @click="cancelStage = ''">
+		<cancel-listing-dialog :show="cancelStage == 'confirm'" :item-label="cancelLabel" :over-sheet="asSheet" :busy="canceling" @close="cancelStage = ''" @confirm="doCancel" />
+		<view v-if="cancelStage == 'done'" :class="asSheet ? 'cmask cmask-over-sheet' : 'cmask'" @click="cancelStage = ''">
 			<view class="cdialog cdialog-result" @click.stop="noopC">
 				<view class="cicon"><image class="cicon-image" src="/static/images/market/listing-cancel.svg" mode="aspectFit" /></view>
 				<text class="ctitle ctitle-result">挂售已取消</text>
 				<text class="cdesc">藏品已下架并退回藏品库，可重新定价寄售</text>
+				<view class="csummary">
 				<view class="cgoods">
 					<image v-if="image != ''" class="cimg" :src="image" mode="aspectFill" />
 					<view class="cinfo">
@@ -78,13 +79,18 @@
 						<view class="cstate"><text class="cstate-text">已下架</text></view>
 					</view>
 				</view>
+				<view v-if="cancelV.consignTime || cancelV.consignNo" class="cdetails">
+						<view v-if="cancelV.consignTime" class="cdetail"><text class="cdetail-key">挂售时间</text><text class="cdetail-value">{{ cancelV.consignTime }}</text></view>
+						<view v-if="cancelV.consignNo" class="cdetail"><text class="cdetail-key">挂售编号</text><text class="cdetail-value">{{ cancelV.consignNo }}</text></view>
+					</view>
+				</view>
 				<view class="cbtns">
 					<view class="cbtn cbtn-light" @click="toConsignRecords"><text class="cbtn-text cbtn-text-dark">返回寄售记录</text></view>
 					<view class="cbtn cbtn-dark" @click="resell"><text class="cbtn-text">重新寄售</text></view>
 				</view>
 			</view>
 		</view>
-		<pay-password :show="showPwd" title="输入资产管理密码" :goods-name="pwdGoodsName" :goods-image="image" :goods-qty="batchMode == 'consign' ? `共 ${picked.length} 件` : (current?.displaySerial ?? '')" qty-label="寄售信息" :amount="consignPrice != '' ? `¥${consignPrice}` : ''" amount-label="挂牌单价" confirm-text="确认寄售" :market-dialog="true" @close="showPwd = false" @confirm="onPwd" />
+		<pay-password :show="showPwd" title="输入资产管理密码" :goods-name="pwdGoodsName" :goods-image="image" :goods-qty="batchMode == 'consign' ? `共 ${picked.length} 件` : (current?.displaySerial ?? '')" qty-label="寄售信息" :amount="consignPrice != '' ? `¥${consignPrice}` : ''" amount-label="挂牌价格" :goods-supply="batchMode == 'consign' ? 0 : supply" confirm-text="确认寄售" :market-dialog="true" @close="showPwd = false" @confirm="onPwd" />
 	</view>
 </template>
 
@@ -101,11 +107,12 @@
 		collectionId: string
 		name: string
 		image: string
+		supply?: number
 		suggestMax?: string
 		floor?: string
 		asSheet?: boolean
 		backRequest?: number
-	}>(), { floor: '', suggestMax: '', asSheet: false, backRequest: 0 })
+	}>(), { supply: 0, floor: '', suggestMax: '', asSheet: false, backRequest: 0 })
 	const emit = defineEmits<{ (e: 'close'): void }>()
 	const bottomPad = SAFE_BOTTOM + rpx(12)
 	const sheetHeight = Math.min(rpx(750), Math.floor(uni.getWindowInfo().windowHeight * 0.72))
@@ -113,7 +120,7 @@
 	function openManagement() {
 		if (!props.asSheet) return
 		const id = encodeURIComponent(props.collectionId)
-		uni.navigateTo({ url: `/pages/market/sell?id=${id}&name=${encodeURIComponent(props.name)}&image=${encodeURIComponent(props.image)}&floor=${encodeURIComponent(props.floor)}&suggestMax=${encodeURIComponent(props.suggestMax)}` })
+		uni.navigateTo({ url: `/pages/market/sell?id=${id}&name=${encodeURIComponent(props.name)}&image=${encodeURIComponent(props.image)}&floor=${encodeURIComponent(props.floor)}&supply=${props.supply}&suggestMax=${encodeURIComponent(props.suggestMax)}` })
 	}
 	const refreshing = ref(false)
 	// 面板内部点击不关闭外层。
@@ -385,15 +392,22 @@
 	/* 挂售已取消（Figma 287:11017）：311px 白卡、圆角 16px、内边距 24/20/20；状态图标 52px 浅金渐变圆；标题 17px Medium；说明 12px #666；
 	   藏品区 #F8F9FA 底、内边距 12px、圆角 12px，缩略图 48px；按钮 44px：返回寄售记录（白底描边）/ 重新寄售（黑） */
 	.cmask { position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 300; background-color: $v4-scrim; align-items: center; justify-content: center; }
-	.cdialog { padding: 48rpx 40rpx 40rpx; border-radius: 32rpx; background-color: $v4-white; align-items: center; }
+	.cmask-over-sheet { background-color: rgba(0,0,0,0.35); }
+	.mask-clear { background-color: transparent; }
+	.cdialog { padding: 48rpx 40rpx 40rpx; border-radius: 16px; background-color: $v4-white; align-items: center; }
 	.cdialog-result { width: 622rpx; }
 	.cicon { width: 104rpx; height: 104rpx; border-radius: 52rpx; background-image: linear-gradient(to bottom right, $v4-cancel-icon-start, $v4-cancel-icon-end); align-items: center; justify-content: center; margin-bottom: 24rpx; }
 	.cicon-image { width: 48rpx; height: 48rpx; }
 	.ctitle { font-size: 32rpx; font-weight: 500; line-height: 44rpx; color: $v4-text-primary; }
 	.ctitle-result { font-size: 34rpx; line-height: 48rpx; }
 	.cdesc { margin-top: 12rpx; font-size: 24rpx; line-height: 34rpx; color: $v4-text-2; text-align: center; }
-	.cgoods { flex-direction: row; align-items: center; align-self: stretch; margin-top: 32rpx; padding: 24rpx; border-radius: 24rpx; background-color: $v4-subtle-bg; }
-	.cimg { width: 96rpx; height: 96rpx; margin-right: 20rpx; border-radius: 16rpx; background-color: $v4-img-bg; }
+	.cgoods { flex-direction: row; align-items: center; align-self: stretch; }
+	.csummary { align-self: stretch; margin-top: 32rpx; padding: 24rpx; border-radius: 12px; background-color: $v4-subtle-bg; }
+	.cdetails { margin-top: 16rpx; padding-top: 4rpx; border-top: 2rpx solid $v4-divider-light; }
+	.cdetail { margin-top: 16rpx; flex-direction: row; align-items: center; justify-content: space-between; }
+	.cdetail-key { font-size: 24rpx; color: $v4-text-3; }
+	.cdetail-value { font-size: 24rpx; color: $v4-text-primary; }
+	.cimg { width: 96rpx; height: 96rpx; margin-right: 20rpx; border-radius: 8px; background-color: $v4-img-bg; }
 	.cinfo { flex: 1; }
 	.cname { margin-bottom: 10rpx; font-size: 28rpx; line-height: 40rpx; font-weight: 500; color: $v4-text-primary; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 	.cprice-col { margin-left: 16rpx; align-items: flex-end; }

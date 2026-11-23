@@ -203,6 +203,8 @@ function toOwnedItem(item: any): OwnedItem {
 	const o = asObj(item)
 	return {
 		id: jStr(o, 'id'),
+		consignTime: jStr(o, 'consignTime'),
+		consignNo: jStr(o, 'consignNo'),
 		collectionId: jStr(o, 'collectionId'),
 		itemName: jStr(o, 'itemName'),
 		displaySerial: jStr(o, 'displaySerial'),

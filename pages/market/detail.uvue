@@ -149,7 +149,7 @@
 			</template>
 			<view v-else class="btn btn-dark" @click="openWant"><text class="btn-text">发布求购</text></view>
 		</view>
-		<sell-same-panel v-if="showSellSame" :as-sheet="true" :collection-id="collectionId" :name="m.name" :image="m.image" :floor="floorPrice" :suggest-max="m.suggestMaxPrice ?? ''" :back-request="sellSameBackRequest" @close="showSellSame = false" />
+		<sell-same-panel v-if="showSellSame" :as-sheet="true" :supply="m.totalSupply" :collection-id="collectionId" :name="m.name" :image="m.image" :floor="floorPrice" :suggest-max="m.suggestMaxPrice ?? ''" :back-request="sellSameBackRequest" @close="showSellSame = false" />
 
 		<!-- 藏品订单确认（design/藏品订单.png） -->
 		<order-pay-sheet :show="showPay" :name="payName" :image="payImage" :serial="buyingItem?.displaySerial ?? ''" :price="buyingItem?.price ?? ''" :submitting="paySubmitting" @close="showPay = false" @confirm="onPayConfirm" />
