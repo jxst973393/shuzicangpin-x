@@ -1,0 +1,113 @@
+<template>
+	<!-- 登录滑块预览：使用本地素材演示拖动、重试与关闭。 -->
+	<view class="captcha-mask" @click="close">
+		<view class="captcha-panel" @click.stop>
+			<view class="captcha-header">
+				<text class="captcha-title">安全验证</text>
+				<text class="captcha-close" @click="close">×</text>
+			</view>
+			<view class="captcha-picture">
+				<image class="captcha-image" :src="previewImage" mode="aspectFill" />
+				<view class="captcha-target" :style="{ left: targetLeft + 'px' }" />
+				<view class="captcha-piece" :style="{ left: offset + 'px' }">
+					<image class="captcha-image captcha-crop" :style="{ left: -targetLeft + 'px' }" :src="previewImage" mode="aspectFill" />
+				</view>
+			</view>
+			<view class="captcha-track">
+				<text class="captcha-instruction">拖动滑块完成拼图</text>
+				<view class="captcha-handle" :style="{ left: offset + 'px' }" @touchstart.stop="startDrag" @touchmove.stop="moveDrag" @touchend.stop="finishDrag" @touchcancel.stop="cancelDrag">
+					<text class="captcha-arrow">→</text>
+				</view>
+			</view>
+			<view class="captcha-footer">
+				<text :class="failed ? 'captcha-hint captcha-error' : 'captcha-hint'">{{ failed ? '拼图未对齐，请重试' : '本地预览' }}</text>
+				<text class="captcha-refresh" @click="refresh">换个位置</text>
+			</view>
+		</view>
+	</view>
+</template>
+
+<script setup lang="uts">
+	import { rpx } from '@/utils/device.uts'
+
+	const emit = defineEmits<{ (e: 'close'): void, (e: 'preview-complete'): void }>()
+	const previewImage = '/static/images/home/temp-hero-bronze.png'
+	const travel = rpx(464)
+	const targetLeft = ref(travel * (0.42 + Math.random() * 0.36))
+	const offset = ref(0)
+	const failed = ref(false)
+	let startX = 0
+	let fingerId = -1
+	let completed = false
+
+	// 记录按住滑块的手指和起点，避免其他手指改变位置。
+	function startDrag(event: UniTouchEvent) {
+		if (completed || fingerId != -1 || event.changedTouches.length == 0) return
+		const touch = event.changedTouches[0]
+		fingerId = touch.identifier
+		startX = touch.clientX
+		failed.value = false
+	}
+
+	// 将拖动距离限制在轨道范围内，同时移动拼图片。
+	function moveDrag(event: UniTouchEvent) {
+		if (fingerId == -1) return
+		const touch = event.changedTouches.find((item: UniTouch): boolean => item.identifier == fingerId)
+		if (touch == null) return
+		offset.value = Math.max(0, Math.min(travel, touch.clientX - startX))
+	}
+
+	// 松手后比对本地拼图位置，未对齐则复位并提示重试。
+	function finishDrag(event: UniTouchEvent) {
+		if (fingerId == -1 || !event.changedTouches.some((item: UniTouch): boolean => item.identifier == fingerId)) return
+		moveDrag(event)
+		fingerId = -1
+		if (Math.abs(offset.value - targetLeft.value) <= rpx(18)) {
+			completed = true
+			emit('preview-complete')
+			return
+		}
+		offset.value = 0
+		failed.value = true
+	}
+
+	// 系统打断手势时复位，等待下一次拖动。
+	function cancelDrag() {
+		fingerId = -1
+		offset.value = 0
+	}
+
+	// 重置当前拖动并更换缺口位置。
+	function refresh() {
+		cancelDrag()
+		failed.value = false
+		const relative = targetLeft.value / travel
+		targetLeft.value = travel * (relative < 0.60 ? relative + 0.18 : relative - 0.18)
+	}
+
+	// 关闭弹窗，由外层丢弃本次待执行操作。
+	function close() {
+		emit('close')
+	}
+</script>
+
+<style lang="scss">
+	.captcha-mask { position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 200; align-items: center; justify-content: center; background-color: $v2-mask; }
+	.captcha-panel { width: 588rpx; padding: 24rpx; border-radius: 32rpx; background-color: $v4-white; }
+	.captcha-header { flex-direction: row; justify-content: space-between; align-items: center; margin-bottom: 16rpx; }
+	.captcha-title { color: $v4-text-primary; font-size: 34rpx; font-weight: 600; }
+	.captcha-close { width: 64rpx; height: 64rpx; line-height: 64rpx; text-align: center; color: $v4-text-2; font-size: 44rpx; }
+	.captcha-picture { position: relative; width: 540rpx; height: 272rpx; border-radius: 16rpx; overflow: hidden; background-color: $v4-gold-soft; }
+	.captcha-image { width: 540rpx; height: 272rpx; }
+	.captcha-target { position: absolute; top: 96rpx; width: 76rpx; height: 76rpx; border-radius: 8rpx; background-color: $v2-mask; border: 2rpx solid $v4-white; }
+	.captcha-piece { position: absolute; top: 96rpx; width: 76rpx; height: 76rpx; border-radius: 8rpx; overflow: hidden; background-color: $v4-gold-soft; border: 2rpx solid $v4-white; }
+	.captcha-crop { position: absolute; top: -96rpx; }
+	.captcha-track { position: relative; width: 540rpx; height: 76rpx; margin-top: 20rpx; justify-content: center; align-items: center; border-radius: 12rpx; background-color: $v4-page-bg-warm; }
+	.captcha-instruction { color: $v4-text-2; font-size: 26rpx; }
+	.captcha-handle { position: absolute; top: 0; width: 76rpx; height: 76rpx; justify-content: center; align-items: center; border-radius: 12rpx; background-color: $color-limit-dark; }
+	.captcha-arrow { color: $v4-white; font-size: 36rpx; }
+	.captcha-footer { flex-direction: row; justify-content: space-between; align-items: center; margin-top: 12rpx; min-height: 56rpx; }
+	.captcha-hint { color: $v4-text-3; font-size: 22rpx; }
+	.captcha-error { color: $v4-cinnabar; }
+	.captcha-refresh { color: $v4-text-2; font-size: 24rpx; line-height: 56rpx; }
+</style>

@@ -22,7 +22,9 @@
 			<image :class="showPwd ? 'eye-icon' : 'eye-icon eye-icon-closed'" src="/static/images/mine/icon-eye.png" mode="aspectFit" />
 		</view>
 		<view v-if="kind == 'code'" class="code">
-			<code-button :phone="phone" :scene="scene" />
+			<slot name="code-action">
+				<code-button :phone="phone" :scene="scene" />
+			</slot>
 		</view>
 	</view>
 </template>
