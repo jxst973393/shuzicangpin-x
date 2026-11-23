@@ -103,7 +103,7 @@
 				</view>
 			</view>
 		</view>
-		<share-poster :show="showPoster" :image="posterImage" :title="posterTitle" :desc="`${post?.author.name ?? ''} 在花藏发布`" :author-avatar="postV.author.avatar" :community="true" :allow-moment="false" @close="showPoster = false" />
+		<share-poster :show="showPoster" :image="posterImage" :title="posterTitle" :desc="`${post?.author.name ?? ''} · 发现一条有趣的文物动态`" :author-avatar="postV.author.avatar" :community="true" @close="showPoster = false" />
 	</view>
 </template>
 

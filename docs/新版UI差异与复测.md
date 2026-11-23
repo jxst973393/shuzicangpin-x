@@ -315,7 +315,7 @@
 | M04｜数字藏品详情 | [detail](../pages/collection/detail.uvue) | 已对照优先购不可买状态，见上方截图 |
 | M03｜实物藏品详情 | [detail](../pages/goods/detail.uvue) | 待同状态截图复核 |
 | M06｜文脉藏品详情 | [detail](../pages/goods/detail.uvue) | 待同状态截图复核 |
-| M01｜分享 | [share-poster](../components/share-poster/share-poster.uvue) | 待同状态截图复核 |
+| M01｜分享 | [share-poster](../components/share-poster/share-poster.uvue) | [商城-01 三栏对照](UI核对/v4-商城-01.jpg) |
 | M07｜确认文脉兑换 | [detail](../pages/goods/detail.uvue) | 待同状态截图复核 |
 | M08｜确认订单 | [detail](../pages/goods/detail.uvue) | 待同状态截图复核 |
 | M09｜购物车 | [index](../pages/cart/index.uvue) | 待同状态截图复核 |
@@ -362,7 +362,7 @@
 | X_PUBLISH_RESULT｜发布完成 | [result](../pages/order/result.uvue) | [社区-20 三栏对照](UI核对/v4-社区-20.jpg) |
 | X_IMAGE_PREVIEW｜本帖配图连续浏览 | [viewer](../pages/community/viewer.uvue) | [社区-22](UI核对/v4-社区-22.jpg) |
 | X_IMAGE_PREVIEW_NEW｜已发布两图 | [viewer](../pages/community/viewer.uvue) | [社区-23](UI核对/v4-社区-23.jpg) |
-| C02｜帖子详情分享 | [share-poster](../components/share-poster/share-poster.uvue) | 待同状态截图复核 |
+| C02｜帖子详情分享 | [share-poster](../components/share-poster/share-poster.uvue) | [社区-02 三栏对照](UI核对/v4-社区-02.jpg) |
 | C05｜话题选择 | [topic-sheet](../components/topic-sheet/topic-sheet.uvue) | [社区-05 实拍](UI核对/v4-社区-05.jpg) |
 | X_PUBLISH_LEAVE_CONFIRM｜保留当前发布 | [publish](../pages/community/publish.uvue) | [社区-21 实拍](UI核对/v4-社区-21.jpg) |
 | P06｜我的钱包 | [index](../pages/wallet/index.uvue) | [我的-04 双状态复拍](UI核对/v4-我的-04.jpg) |
@@ -461,3 +461,7 @@
 ### 社区评论、回复弹窗
 
 社区-16、17 的对照图各为原稿、修改前、修改后，截取同宽模拟器的弹窗区域。顶边从约 y=498 调至 456；复核引用对象、字数、工具栏和按钮。使用本地服务验证顶级评论和回复草稿分开保存，回复请求携带对应 rootId、parentId；回复提交后顶级评论草稿仍可恢复。图片附件与提及通知依赖后端支持。
+
+### 商城与社区分享海报
+
+商城-01 和社区-02 均以 375 点宽模拟器与各自设计稿逐张比对，三栏依次为原稿、修改前、修改后。面板顶部约 y=578，四个操作分别是保存海报、分享至动态、微信好友和 QQ 好友。验证两种来源的海报均能生成临时图片，分享至动态打开预填来源文案与原图的编辑页。测试使用本地样例；二维码按实际地址生成，与稿中示意码不同。微信和 QQ 按钮沿用系统分享，需真机确认目标应用是否可选。

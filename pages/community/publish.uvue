@@ -195,7 +195,7 @@
 		topicName.value = decodeURIComponent(options['topicName'] ?? '')
 		const shareTitle = decodeURIComponent(options['shareTitle'] ?? '')
 		const shareImage = decodeURIComponent(options['shareImage'] ?? '')
-		if (shareTitle != '') content.value = `分享藏品「${shareTitle}」`
+		if (shareTitle != '') content.value = options['shareKind'] == 'post' ? `分享动态「${shareTitle}」` : `分享藏品「${shareTitle}」`
 		if (shareImage.startsWith('http')) images.value = [shareImage]
 	})
 </script>
