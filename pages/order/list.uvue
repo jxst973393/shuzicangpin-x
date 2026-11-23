@@ -62,7 +62,7 @@
 
 <script setup lang="uts">
 	import { CollectionOrder, ShopOrder, TransferRecord, PageResult, TabOption } from '@/types/index.uts'
-	import { getOrders, orderStatusText } from '@/api/order.uts'
+	import { ORDER_DONE, getOrders, orderStatusText } from '@/api/order.uts'
 	import { getShopOrders } from '@/api/shop.uts'
 	import { getTransferRecords } from '@/api/transfer.uts'
 	import { cancelOrder, payOrder, rebuyOrder, shopStatusForDisplay } from '@/utils/order-actions.uts'
@@ -273,7 +273,11 @@
 
 	// 点卡片：进对应详情
 	const openRow = (r: OrderRow) => {
-		if (r.kind == 'collection') uni.navigateTo({ url: `/pages/order/detail?id=${r.id}` })
+		if (r.kind == 'collection') {
+			const order = collMap.get(r.key)
+			const batch = order != null && order.orderType == 2 && order.quantity > 1 && order.status == ORDER_DONE
+			uni.navigateTo({ url: `/pages/order/${batch ? 'batch' : 'detail'}?id=${encodeURIComponent(r.id)}` })
+		}
 		else if (r.kind == 'shop') uni.navigateTo({ url: `/pages/order/shop-detail?id=${r.id}` })
 		else uni.navigateTo({ url: `/pages/transfer/detail?id=${r.id}&direction=${r.tag == '转赠' ? 'out' : 'in'}` })
 	}

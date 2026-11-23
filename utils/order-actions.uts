@@ -122,7 +122,7 @@ export function takeMarketResultItems(orderId: string): CollectionOrderLine[] {
 export function showMarketPurchaseResult(order: CollectionOrder, batch: boolean): boolean {
 	if (order.id == '' || order.orderType != 2 || order.status != ORDER_DONE) return false
 	const path = batch ? '/pages/order/batch' : '/pages/order/detail'
-	const detail = `${path}?id=${encodeURIComponent(order.id)}`
+	const detail = `${path}?id=${encodeURIComponent(order.id)}${batch ? '&fromResult=1' : ''}`
 	const total = Number(order.totalAmount)
 	const amount = order.totalAmount != '' && isFinite(total) ? `¥${total.toFixed(2)}` : ''
 	resultOrderId = order.id

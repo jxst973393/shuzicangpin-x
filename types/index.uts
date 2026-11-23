@@ -270,6 +270,8 @@ export type CollectionOrderLine = { name: string, serial: string, price: string 
 
 export type CollectionOrder = {
 	items?: CollectionOrderLine[]
+	payWay?: string
+	doneTime?: string
 	id: string
 	orderNo: string
 	orderType: number // 1 一级购买（首发）2 二级购买（市场）

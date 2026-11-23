@@ -1,61 +1,104 @@
 <template>
-	<!-- v4 订单与售后-03：状态、商品汇总和金额来自藏品订单接口。 -->
-	<view class="page" :style="{ paddingBottom: (bottomPad + rpx(120)) + 'px' }">
+	<!-- v4 订单与售后-03、藏品集市与市场-19：状态、商品汇总和金额来自藏品订单接口。 -->
+	<view class="page" :style="{ minHeight: pageHeight + 'px', paddingBottom: (bottomPad + rpx(120)) + 'px' }">
 		<view class="glow" />
-		<page-nav title="批量购买" :glow="true" />
+		<page-nav :title="fromResult ? '订单详情' : '批量购买'" :transparent="!scrolled" :paper="scrolled" />
 		<list-status v-if="loadStatus != 'done'" :status="loadStatus" @retry="load" />
 		<view v-else>
 			<view class="head">
 				<view class="head-line">
-					<text class="head-title">{{ statusText }}</text>
-					<view v-if="orderStatus == ORDER_DONE" class="head-tag"><text class="head-tag-text">数字寄存</text></view>
+					<text class="head-title">{{ fromResult && orderStatus == ORDER_DONE ? '已完成' : statusText }}</text>
+					<view v-if="fromResult && orderStatus == ORDER_DONE" class="head-tag"><text class="head-tag-text">数字寄存</text></view>
 				</view>
-				<text v-if="orderStatus == ORDER_DONE" class="head-desc">本次批量购买 {{ quantity }} 件，已存入你的数字藏品库</text>
+				<text v-if="orderStatus == ORDER_DONE" class="head-desc">{{ fromResult ? `${quantity} 件藏品已存入藏品库，可在「我的藏品」查看` : `本次批量购买 ${quantity} 件，均已存入藏品库` }}</text>
 				<text v-if="orderStatus == ORDER_UNPAID" class="action" @click="toOrder">查看待付款订单 ›</text>
 				<text v-if="orderStatus == ORDER_UNPAID || statusText == '状态待确认'" class="action" @click="load">刷新订单状态</text>
 			</view>
-			<view class="card">
-				<view class="item" @click="toItem">
-					<image v-if="image != ''" class="item-img" :src="image" mode="aspectFill" />
-					<view class="item-info"><text class="item-name">{{ name }}</text></view>
+			<view v-if="detailed" class="card detailed-card">
+				<view class="seller"><image v-if="sellerAvatar != ''" class="avatar" :src="sellerAvatar" mode="aspectFill" /><text class="item-name">{{ sellerName }}</text><view class="fill" /><text class="label">寄存 · 交易完成</text></view>
+				<view v-for="(line, i) in lines" :key="i" class="purchase-line" @click="toItem">
+					<image v-if="image != ''" class="line-img" :src="image" mode="aspectFill" />
+					<view class="item-info"><text class="item-name">{{ line.name == '' ? name : line.name }}</text><view v-if="line.serial != ''" class="serial"><image class="chain" src="/static/images/exchange/chain.svg" mode="aspectFit" /><text class="serial-label">{{ line.serial }}</text></view></view>
+					<text v-if="line.price != ''" class="value">¥{{ money(line.price) }}</text>
+					<image class="arrow" src="/static/images/order/detail-light-arrow.svg" mode="aspectFit" />
 				</view>
 			</view>
-			<view class="card">
-				<view v-if="unitPrice != ''" class="row"><text class="label">单价</text><text class="value">¥{{ unitPrice }}</text></view>
-				<view v-if="quantity > 0" class="row"><text class="label">数量</text><text class="value">{{ quantity }} 份</text></view>
-				<view v-if="total != ''" class="row"><text class="label label-strong">{{ orderStatus == ORDER_DONE ? '实付款' : (orderStatus == ORDER_UNPAID ? '需付款' : '订单金额') }}</text><text :class="orderStatus == ORDER_UNPAID ? 'value value-strong value-unpaid' : 'value value-strong'">¥{{ total }}</text></view>
+			<view v-else class="card">
+				<view class="item" @click="toItem">
+					<image v-if="image != ''" class="item-img" :src="image" mode="aspectFill" />
+					<view class="item-info">
+						<text class="item-name">{{ name }}</text>
+						<view v-if="displaySerial != ''" class="serial"><image class="chain" src="/static/images/exchange/chain.svg" mode="aspectFit" /><text class="serial-label">{{ displaySerial }}</text></view>
+					</view>
+				</view>
+			</view>
+			<view :class="detailed ? 'card totals-card' : 'card'">
+				<view v-if="detailed" class="row"><text class="label">商品总价</text><text class="value">{{ goodsTotal }}</text></view>
+				<view v-if="detailed" class="row"><text class="label">订单运费</text><text class="label">提货时结算</text></view>
+				<view v-if="!detailed && unitPrice != ''" class="row"><text class="label">单价</text><text class="value">¥{{ unitPrice }}</text></view>
+				<view v-if="!detailed && quantity > 0" class="row"><text class="label">数量</text><text class="value">{{ quantity }} 份</text></view>
+				<view v-if="total != ''" class="row"><text class="label label-strong">{{ orderStatus == ORDER_DONE ? (fromResult ? '订单金额' : '实付款') : (orderStatus == ORDER_UNPAID ? '需付款' : '订单金额') }}</text><text :class="orderStatus == ORDER_UNPAID ? 'value value-strong value-unpaid' : 'value value-strong'">¥{{ total }}</text></view>
 			</view>
 			<view class="card">
 				<text class="card-title">订单信息</text>
-				<view v-if="orderNo != ''" class="row"><text class="label">订单编号</text><view class="fill" /><text class="value">{{ orderNo }}</text><text class="copy" @click="copyNo">复制</text></view>
-				<view class="row"><text class="label">订单来源</text><text class="value">二级批量购买</text></view>
-				<view class="row"><text class="label">交付方式</text><text class="value">数字寄存</text></view>
-				<view v-if="account != ''" class="row"><text class="label">当前账户</text><text class="value">{{ account }}</text></view>
+				<view v-if="!fromResult && orderNo != ''" class="row"><text class="label">订单编号</text><view class="fill" /><text class="value">{{ orderNo }}</text><text class="copy" @click="copyNo">复制</text></view>
+				<view v-if="detailed && payWay != ''" class="row"><text class="label">支付方式</text><text class="value">{{ payWay }}</text></view>
+				<view v-if="!detailed" class="row"><text class="label">订单来源</text><text class="value">二级批量购买</text></view>
+				<view v-if="!detailed" class="row"><text class="label">交付方式</text><text class="value">数字寄存</text></view>
+				<view v-if="!detailed && account != ''" class="row"><text class="label">当前账户</text><text class="value">{{ account }}</text></view>
 				<view v-if="createTime != ''" class="row"><text class="label">下单时间</text><text class="value">{{ createTime }}</text></view>
-				<view v-if="payTime != ''" class="row"><text class="label">付款时间</text><text class="value">{{ payTime }}</text></view>
+				<view v-if="!fromResult && payTime != ''" class="row"><text class="label">付款时间</text><text class="value">{{ payTime }}</text></view>
+				<view v-if="detailed && doneTime != ''" class="row"><text class="label">成交时间</text><text class="value">{{ doneTime }}</text></view>
 			</view>
 		</view>
 		<view v-if="loadStatus == 'done' && orderStatus == ORDER_DONE" class="bottom" :style="{ paddingBottom: bottomPad + 'px' }">
-			<view class="btn btn-outline" @click="toOrders"><text class="btn-text btn-text-outline">我的订单</text></view>
-			<view class="btn btn-main" @click="toOwned"><text class="btn-text">我的藏品</text></view>
+			<view v-if="detailed" class="btn btn-delete" @click="deleteUnavailable"><text class="btn-text btn-text-outline">删除订单</text></view>
+			<view v-else class="btn btn-outline" @click="toOrders"><text class="btn-text btn-text-outline">我的订单</text></view>
+			<view v-if="!detailed" class="btn btn-main" @click="toOwned"><text class="btn-text">我的藏品</text></view>
 		</view>
 	</view>
 </template>
 
 <script setup lang="uts">
 	import { openMarketCashier, showMarketPurchaseResult } from '@/utils/order-actions.uts'
-	import { CollectionOrder } from '@/types/index.uts'
+	import { CollectionOrder, CollectionOrderLine } from '@/types/index.uts'
 	import { getOrderDetail, getOrders, orderStatusText, ORDER_DONE, ORDER_UNPAID } from '@/api/order.uts'
 	import { authState } from '@/utils/auth.uts'
 	import { SAFE_BOTTOM, rpx } from '@/utils/device.uts'
 
+	const fromResult = ref(false)
+	const displaySerial = ref('')
+	const lines = ref<CollectionOrderLine[]>([])
+	const sellerName = ref('')
+	const sellerAvatar = ref('')
+	const payWay = ref('')
+	const doneTime = ref('')
+	const scrolled = ref(false)
+	// 滚动后给固定导航加实底，避免叠字。
+	onPageScroll((e: OnPageScrollOptions) => { scrolled.value = e.scrollTop > 0 })
+	const pageHeight = ref(uni.getWindowInfo().windowHeight)
+	// 页面高度跟随设备窗口。
+	onResize(() => { pageHeight.value = uni.getWindowInfo().windowHeight })
+	// 当前没有藏品订单删除接口。
+	const deleteUnavailable = () => { uni.showToast({ title: '暂未开放删除订单', icon: 'none' }) }
 	const name = ref('')
 	const image = ref('')
 	const orderNo = ref('')
 	const orderStatus = ref(-1)
+	const detailed = computed((): boolean => !fromResult.value && lines.value.length > 0 && orderStatus.value == ORDER_DONE)
 	const quantity = ref(0)
 	const unitPrice = ref('')
 	const total = ref('')
+	// 从完整逐份明细合计商品价格，不把应付金额当作商品小计。
+	const goodsTotal = computed((): string => {
+		if (lines.value.length != quantity.value) return '—'
+		let cents = 0
+		for (const line of lines.value) {
+			if (money(line.price) == '') return '—'
+			cents += Math.round(Number(line.price) * 100)
+		}
+		return `¥${(cents / 100).toFixed(2)}`
+	})
 	const createTime = ref('')
 	const payTime = ref('')
 	const loadStatus = ref('loading')
@@ -65,11 +108,16 @@
 	let loading = false
 	let marketResult = false
 	let cashier = ''
-	const bottomPad = SAFE_BOTTOM + rpx(20)
+	const bottomPad = SAFE_BOTTOM
 	const account = computed((): string => authState.user?.nickname ?? '')
 
 	// 已完成订单沿用批量购买稿的标题，未知状态保留刷新入口。
 	const statusText = computed((): string => orderStatus.value == ORDER_DONE ? '交易完成' : orderStatusText(orderStatus.value))
+	// 价格统一显示两位小数，缺失时隐藏该行。
+	function money(value: string): string {
+		const parsed = Number(value)
+		return value.trim() != '' && isFinite(parsed) ? parsed.toFixed(2) : ''
+	}
 	// 复制接口返回的订单号。
 	const copyNo = () => { uni.setClipboardData({ data: orderNo.value, success: (_) => { uni.showToast({ title: '已复制', icon: 'none' }) } }) }
 	// 查看普通订单详情，沿用已有的订单操作。
@@ -100,12 +148,18 @@
 				loadStatus.value = 'error'
 				return
 			}
+			lines.value = order.items ?? []
+			sellerName.value = order.sellerName ?? ''
+			sellerAvatar.value = order.sellerAvatar ?? ''
+			payWay.value = order.payWay ?? ''
+			doneTime.value = order.doneTime ?? ''
 			orderId = order.id
 			orderNo.value = order.orderNo
 			orderStatus.value = order.status
 			quantity.value = order.quantity
-			unitPrice.value = order.unitPrice
-			total.value = order.totalAmount
+			displaySerial.value = order.displaySerial ?? ''
+			unitPrice.value = money(order.unitPrice)
+			total.value = money(order.totalAmount)
 			name.value = order.collectionName
 			image.value = order.collectionImage
 			collectionId = order.collectionId
@@ -125,6 +179,7 @@
 		orderId = decodeURIComponent(options['id'] ?? '')
 		requestedNo = decodeURIComponent(options['no'] ?? '')
 		marketResult = options['marketResult'] == '1'
+		fromResult.value = options['fromResult'] == '1'
 		cashier = decodeURIComponent(options['cashier'] ?? '')
 	})
 	onShow(() => {
@@ -145,15 +200,26 @@
 	.head-title { font-size: 40rpx; line-height: 56rpx; font-weight: 500; color: $v4-text-primary; }
 	.head-tag { margin-left: 16rpx; padding: 4rpx 12rpx; border-radius: 8rpx; background-color: $v4-success-soft; }
 	.head-tag-text { font-size: 20rpx; line-height: 28rpx; color: $v4-success; }
-	.head-desc { margin-top: 8rpx; font-size: 24rpx; line-height: 36rpx; color: $v4-text-2; }
+	.head-desc { margin-top: 8rpx; font-size: 24rpx; line-height: 34rpx; color: $v4-text-2; }
 	.action { margin-top: 18rpx; font-size: 26rpx; color: $v4-gold; }
-	.card { margin: 24rpx 32rpx 0; padding: 32rpx; border-radius: 24rpx; background-color: $v4-white; box-shadow: $v4-card-shadow; }
+	.card { margin: 24rpx 32rpx 0; padding: 26rpx 32rpx; border-radius: 12px; background-color: $v4-white; box-shadow: 0 1px 2px rgba(0,0,0,0.04); }
 	.card-title { margin-bottom: 16rpx; font-size: 32rpx; line-height: 44rpx; font-weight: 500; color: $v4-text-primary; }
-	.item { flex-direction: row; align-items: center; }
+	.detailed-card { padding-top: 34rpx; padding-bottom: 36rpx; }
+	.totals-card { padding-top: 32rpx; padding-bottom: 32rpx; }
+	.seller { flex-direction: row; align-items: center; padding-bottom: 24rpx; }
+	.avatar { width: 40rpx; height: 40rpx; margin-right: 12rpx; border-radius: 20rpx; }
+	.purchase-line { flex-direction: row; align-items: center; padding: 24rpx 0; border-top: 2rpx solid $v4-divider-light; }
+	.line-img { width: 96rpx; height: 96rpx; margin-right: 24rpx; border-radius: 8px; }
+	.arrow { width: 24rpx; height: 24rpx; margin-left: 24rpx; }
+	.btn-delete { border: 2rpx solid $v4-border-strong; background-color: $v4-white; }
+	.item { padding: 6rpx 0; flex-direction: row; align-items: center; }
 	.item-img { width: 112rpx; height: 112rpx; margin-right: 24rpx; border-radius: 16rpx; background-color: $v4-img-bg; }
 	.item-info { flex: 1; }
+	.serial { margin-top: 6rpx; padding: 0 8rpx; height: 34rpx; flex-direction: row; align-self: flex-start; align-items: center; border-radius: 18rpx; border: 1rpx solid $v4-chain-border; background-color: $v4-chain-end; }
+	.chain { width: 22rpx; height: 22rpx; margin-right: 4rpx; }
+	.serial-label { font-size: 20rpx; color: $v4-serial-text; }
 	.item-name { font-size: 28rpx; line-height: 40rpx; font-weight: 500; color: $v4-text-primary; }
-	.row { flex-direction: row; align-items: center; justify-content: space-between; min-height: 60rpx; }
+	.row { flex-direction: row; align-items: center; justify-content: space-between; min-height: 56rpx; }
 	.label { font-size: 24rpx; line-height: 34rpx; color: $v4-text-2; }
 	.label-strong { font-size: 28rpx; line-height: 40rpx; color: $v4-text-primary; font-weight: 500; }
 	.value { font-size: 24rpx; line-height: 34rpx; color: $v4-text-primary; }

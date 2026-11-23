@@ -111,6 +111,15 @@
 
 本地样例验证了字段传递和渲染。当前 OpenAPI 对订单详情的响应未声明属性，批量成交的逐份字段仍待真实回执确认。测试未发起购买。
 
+### 批量订单的明细与汇总
+
+| 入口 | v4 原图与模拟器复拍 | 检查内容 |
+|---|---|---|
+| 我的订单 → 已完成二级批量订单 | [订单与售后-03](UI核对/v4-订单与售后-03.jpg) | 三行各 199 元，各自显示编号。商品总价和实付均为 597.00 元。页尾另截成交时间与删除入口。 |
+| 批量购买成功 → 查看本笔订单 | [藏品集市与市场-19](UI核对/v4-藏品集市与市场-19.jpg) | 两件汇总为 398.00 元，核对编号、数量、账户及底部「我的订单」「我的藏品」。 |
+
+样例订单仅在隔离模拟器内使用。订单与售后-03 是长图，页尾按固定操作栏对齐。真实回执缺少逐件明细时显示汇总，删除入口目前提示暂未开放。
+
 历史代码基线为 main 的 ca6f734，默认 dev。核对 13 个导出包的同名最新稿，排除两张备选首页及一张透明素材。每张设计稿的原文件已与上轮提取件按 SHA-256 比对。
 
 ## 历史对照记录
@@ -176,7 +185,7 @@
 | X_SUCCESS_MARKET｜支付成功 | [result](../pages/order/result.uvue) | 待同状态截图复核 |
 | X_SUCCESS_BATCH｜支付成功 | [result](../pages/order/result.uvue) | 待同状态截图复核 |
 | X_LIST_SUCCESS｜寄售已发布 | [result](../pages/order/result.uvue) | 待同状态截图复核 |
-| X_ORDER_BATCH｜二级批量购买订单 | [batch](../pages/order/batch.uvue) | 待同状态截图复核 |
+| X_ORDER_BATCH｜二级批量购买订单 | [batch](../pages/order/batch.uvue) | [已复拍](UI核对/v4-藏品集市与市场-19.jpg) |
 | X_ORDER_WANTED_SELL｜求购出售处理记录 | [sell-record](../pages/market/sell-record.uvue) | 待同状态截图复核 |
 | X_MEDIA_VIEW｜藏品细节 | [viewer](../pages/community/viewer.uvue) | 4 |
 | X_BATCH_PARAMS｜批量条件已填写 | [batch-sheet](../components/batch-sheet/batch-sheet.uvue) | 待同状态截图复核 |
@@ -195,7 +204,7 @@
 | P17｜订单详情 · 待发货 · 寄存 | [detail](../pages/order/detail.uvue) | 7 |
 | P15｜订单详情 · 交易完成 · 邮寄 | [detail](../pages/order/detail.uvue) | 待同状态截图复核 |
 | P16｜订单详情 · 交易完成 · 寄存 | [detail](../pages/order/detail.uvue) | 7 |
-| P07｜批量购买订单 | [batch](../pages/order/batch.uvue) | 待同状态截图复核 |
+| P07｜批量购买订单 | [batch](../pages/order/batch.uvue) | [已复拍](UI核对/v4-订单与售后-03.jpg) |
 | P08｜挂售详情 | [listing](../pages/market/listing.uvue) | 待同状态截图复核 |
 | P10｜更换地址 | [index](../pages/address/index.uvue) | 待同状态截图复核 |
 | P12｜申请退款 | [apply](../pages/aftersale/apply.uvue) | 待同状态截图复核 |
