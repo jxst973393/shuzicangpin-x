@@ -1,4 +1,5 @@
 <template>
+	<!-- 卖同款持有列表：市场详情使用半屏预览，独立管理页提供批量操作。 -->
 	<view :class="asSheet ? 'mask' : 'host'" @click="dismiss">
 		<view :class="asSheet ? 'panel panel-sheet' : 'panel panel-page'" :style="asSheet ? { height: sheetHeight + 'px', paddingBottom: bottomPad + 'px' } : { paddingBottom: bottomPad + 'px' }" @click.stop="noop">
 			<view v-if="asSheet" class="grip" />
@@ -6,7 +7,7 @@
 				<view class="heading-info">
 					<view class="count-row">
 						<text class="count">{{ asSheet ? '卖同款 · 我的藏品' : '我的藏品' }}</text>
-						<view v-if="listStatus != 'loading' && listStatus != 'error'" class="count-tag"><text class="count-tag-text">共 {{ total }} 件</text></view>
+						<view v-if="listStatus != 'loading' && listStatus != 'error'" class="count-tag" @click="openManagement"><text class="count-tag-text">共 {{ total }} 件</text></view>
 					</view>
 					<text v-if="items.length > 0" class="count-hint">选择要寄售的藏品，可随时取消寄售</text>
 				</view>
@@ -31,11 +32,11 @@
 						<text v-else class="status">{{ statusText(it.status) }}</text>
 					</view>
 				</view>
-				<list-status :status="listStatus" empty-text="你还没有这款藏品" @retry="load(false)" />
+				<list-status v-if="!asSheet || listStatus != 'noMore'" :status="listStatus" empty-text="你还没有这款藏品" @retry="load(false)" />
 			</scroll-view>
 
 			<!-- 底部批量操作 -->
-			<view v-if="items.length > 0" class="bottom">
+			<view v-if="!asSheet && items.length > 0" class="bottom">
 				<template v-if="batchMode == ''">
 					<view class="bottom-info">
 						<text class="bottom-sub">批量操作</text>
@@ -55,7 +56,7 @@
 			</view>
 		</view>
 
-		<consign-sheet :show="showSheet" :name="name" :serial="batchMode == 'consign' ? `批量寄售 ${picked.length} 件` : (current?.displaySerial ?? '')" :image="image" :floor-price="floor" @close="showSheet = false" @confirm="onPrice" />
+		<consign-sheet :show="showSheet" :name="name" :serial="batchMode == 'consign' ? `批量寄售 ${picked.length} 件` : (current?.displaySerial ?? '')" :image="image" :floor-price="floor" :suggest-max="suggestMax" @close="showSheet = false" @confirm="onPrice" />
 		<!-- 取消寄售确认 / 挂售已取消（Figma X_CANCEL_LISTING_CONFIRM / X_LISTING_CANCELLED 287:11017） -->
 		<cancel-listing-dialog :show="cancelStage == 'confirm'" :item-label="cancelLabel" :busy="canceling" @close="cancelStage = ''" @confirm="doCancel" />
 		<view v-if="cancelStage == 'done'" class="cmask" @click="cancelStage = ''">
@@ -100,14 +101,22 @@
 		collectionId: string
 		name: string
 		image: string
+		suggestMax?: string
 		floor?: string
 		asSheet?: boolean
 		backRequest?: number
-	}>(), { floor: '', asSheet: false, backRequest: 0 })
+	}>(), { floor: '', suggestMax: '', asSheet: false, backRequest: 0 })
 	const emit = defineEmits<{ (e: 'close'): void }>()
 	const bottomPad = SAFE_BOTTOM + rpx(12)
-	const sheetHeight = Math.min(rpx(784), Math.floor(uni.getWindowInfo().windowHeight * 0.72))
+	const sheetHeight = Math.min(rpx(750), Math.floor(uni.getWindowInfo().windowHeight * 0.72))
+	// 从数量标签进入完整持有列表，继续批量上架、下架。
+	function openManagement() {
+		if (!props.asSheet) return
+		const id = encodeURIComponent(props.collectionId)
+		uni.navigateTo({ url: `/pages/market/sell?id=${id}&name=${encodeURIComponent(props.name)}&image=${encodeURIComponent(props.image)}&floor=${encodeURIComponent(props.floor)}&suggestMax=${encodeURIComponent(props.suggestMax)}` })
+	}
 	const refreshing = ref(false)
+	// 面板内部点击不关闭外层。
 	const noop = () => {}
 	// 批量模式：'' 普通 / cancel 批量下架 / consign 批量寄售；picked 已勾选的编号 ID
 	const batchMode = ref('')
@@ -324,7 +333,7 @@
 	.panel { background-color: $v4-page-bg-warm; }
 	.panel-page { flex: 1; }
 	/* Figma H03 Sheet：#FAFAF9 底、顶部圆角 16px、上 8px 左右 16px、模块间距 12px；把手 36×4px #E5E7EB */
-	.panel-sheet { flex-shrink: 0; background-color: $v4-page-bg-warm; border-top-left-radius: 32rpx; border-top-right-radius: 32rpx; }
+	.panel-sheet { flex-shrink: 0; background-color: $v4-page-bg-warm; border-top-left-radius: 16px; border-top-right-radius: 16px; }
 	.grip { align-self: center; width: 72rpx; height: 8rpx; border-radius: 4rpx; background-color: $v4-border-strong; margin-top: 16rpx; }
 	.heading { flex-direction: row; align-items: center; padding: 24rpx 32rpx 24rpx; }
 	.heading-info { flex: 1; }
@@ -338,7 +347,7 @@
 	.count-tag-text { font-size: 20rpx; line-height: 28rpx; color: $v4-tag-muted-text; }
 	.count-hint { margin-top: 4rpx; font-size: 24rpx; line-height: 34rpx; color: $v4-text-3; }
 	/* 藏品卡：白底、内边距 14px、圆角 12px；行间 12px + 1px 分割线；缩略图 48px 圆角 8px，间距 12px */
-	.owned-card { margin: 0 32rpx; padding: 4rpx 28rpx; border-radius: 24rpx; background-color: $v4-white; }
+	.owned-card { margin: 0 32rpx; padding: 4rpx 28rpx; border-radius: 12px; background-color: $v4-white; }
 	.row { flex-direction: row; align-items: center; padding: 24rpx 0; border-bottom: 2rpx solid $v4-divider-light; }
 	.row-last { border-bottom-width: 0; }
 	.img { width: 96rpx; height: 96rpx; border-radius: 16rpx; background-color: $v4-img-bg; }

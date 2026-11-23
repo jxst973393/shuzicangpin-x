@@ -563,6 +563,7 @@ export type MarketGoods = {
 
 // 市场藏品详情（GET /api/market/getCollectionMarketInfo?id=），字段文档未写，见 api/market.uts
 export type MarketInfo = {
+	suggestMaxPrice?: string
 	buyUserCount?: number
 	buyUserAvatars?: string[]
 	avgDealPrice?: string

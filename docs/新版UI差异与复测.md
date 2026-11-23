@@ -247,9 +247,9 @@
 | H05｜市场详情 · 当前寄售 | [detail](../pages/market/detail.uvue) | 待同状态截图复核 |
 | H06｜市场详情 · 当前求购 | [detail](../pages/market/detail.uvue) | 待同状态截图复核 |
 | H07｜成交记录 | [deals](../pages/market/deals.uvue) | 待同状态截图复核 |
-| H03｜卖同款 · 我的藏品 | [sell-same-panel](../components/sell-same-panel/sell-same-panel.uvue) | 待同状态截图复核 |
+| H03｜卖同款 · 我的藏品 | [sell-same-panel](../components/sell-same-panel/sell-same-panel.uvue) | [市场-01 三图对照](UI核对/v4-藏品集市与市场-01.jpg) |
 | X_CANCEL_LISTING_CONFIRM｜取消挂售确认 | [cancel-listing-dialog](../components/cancel-listing-dialog/cancel-listing-dialog.uvue) | 待同状态截图复核 |
-| H04｜发布寄售 | [consign-sheet](../components/consign-sheet/consign-sheet.uvue) | 待同状态截图复核 |
+| H04｜发布寄售 | [consign-sheet](../components/consign-sheet/consign-sheet.uvue) | [市场-02 三图对照](UI核对/v4-藏品集市与市场-02.jpg) |
 | H08｜批量购买 · 设置条件 | [batch-sheet](../components/batch-sheet/batch-sheet.uvue) | 待同状态截图复核 |
 | H09｜批量订单确认 | [batch](../pages/market/batch.uvue) | 待同状态截图复核 |
 | H14｜数字藏品订单 | [order-pay-sheet](../components/order-pay-sheet/order-pay-sheet.uvue) | 待同状态截图复核 |
@@ -574,3 +574,7 @@
 | 文脉商品详情 → 立即兑换 → 同意条款 → 立即兑换 | 标题、商品、兑换数量、交付方式及文脉总数。 | [商城-20](UI核对/v4-商城-20.jpg) |
 
 四张图均为 375 点宽 iOS 模拟器截图，使用本地样例商品及账户名。商城-13 用模拟输入展示四位掩码；商城-14、15、20 截取打开时的空格状态，正式接口尚缺，点击密码区或确认按钮显示对应提示。购物车两张金额均为商品小计，正式支付时需以建单结果为准。
+
+### 藏品集市与市场-01、02
+
+从市场详情展开「卖同款」，对照三件持有藏品，覆盖寄售中、可寄售两种操作。半屏列表按 375 点高度显示，点击「共 N 件」可进入完整管理页使用批量操作。发布寄售的收款区展示当前支持的汇付钱包及暂未开通的其他渠道，协议和提交按钮固定在滚动区下方。寄售价 ¥199.00 按 v4 的 2.5% 预估手续费 ¥4.98、收益 ¥194.02。真实费用以成交回执为准。建议上限有返回才展示，不从地板价推算。对照图从左至右依次为 v4 原稿、修改前和修改后。

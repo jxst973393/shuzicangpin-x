@@ -122,6 +122,7 @@ export async function getMarketInfo(collectionId: string): Promise<MarketInfo> {
 async function fetchMarketInfo(collectionId: string): Promise<MarketInfo> {
 	const o = asObj(await get(`/api/market/getCollectionMarketInfo?id=${collectionId}`, null))
 	return {
+		suggestMaxPrice: jStr(o, 'suggestMaxPrice'),
 		buyUserCount: jNum(o, 'buyUserCount'),
 		buyUserAvatars: parseImages(o?.get('buyUserAvatars')),
 		avgDealPrice: jStr(o, 'avgDealPrice'),
@@ -253,8 +254,8 @@ export async function buyConsignment(consignmentId: string, provider: number = 0
 	return await post('/api/market/buySecondaryMarket', body)
 }
 
-// 平台手续费率（design/寄售弹窗2.png「平台手续费5%」）；TODO 后端如有配置接口改为接口返回
-export const CONSIGN_FEE_RATE = 0.05
+// v4 发布寄售的预估费率，实际结算由后端决定。
+export const CONSIGN_FEE_RATE = 0.025
 
 // 寄售一份藏品：unitPrice 单价（元），需要支付密码
 export async function consignItem(itemId: string, price: string, payPassword: string): Promise<void> {

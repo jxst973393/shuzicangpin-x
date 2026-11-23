@@ -42,7 +42,7 @@
 						<text class="income-value">{{ incomeText }}</text>
 					</view>
 				</view>
-				<text v-if="priceNum > 0" class="filled-hint">已填写寄售价格，确认后需输入资产管理密码</text>
+				<text class="filled-hint">成交后按适用费率结算至收款账户</text>
 			</view>
 			<!-- 收款方式：寄售款统一进汇付钱包（寄售接口暂无收款账户参数，只做说明，不可切换） -->
 			<view class="payee">
@@ -57,7 +57,13 @@
 					</view>
 					<image class="payee-check" src="/static/images/market/h04-radio.svg" mode="aspectFit" />
 				</view>
+				<view class="payee-row payee-off">
+					<view class="payee-icon payee-icon-off"><image class="wallet-icon" src="/static/images/share/m01-wechat.svg" mode="aspectFit" /></view>
+					<view class="payee-info"><text class="payee-name">其他收款渠道</text><text class="payee-sub">暂未开通</text></view>
+					<view class="payee-empty" />
+				</view>
 			</view>
+			</scroll-view>
 			<view class="agree" @click="agreed = !agreed">
 				<view :class="agreed ? 'check check-on' : 'check'"><text v-if="agreed" class="check-mark">✓</text></view>
 				<view class="agree-line">
@@ -67,7 +73,6 @@
 					<text class="agree-link" @click.stop="openAgreement('privacy')">《隐私政策》</text>
 				</view>
 			</view>
-			</scroll-view>
 			<view :class="valid ? 'btn' : 'btn btn-disabled'" @click="submit"><text class="btn-text">确认寄售</text></view>
 		</view>
 	</view>
@@ -82,19 +87,20 @@
 		name: string
 		serial?: string
 		image?: string
+		suggestMax?: string // 后端提供的建议上限
 		floorPrice?: string // 当前寄售最低价，空字符串不显示
-	}>(), { serial: '', image: '', floorPrice: '' })
+	}>(), { serial: '', image: '', floorPrice: '', suggestMax: '' })
 	const emit = defineEmits<{
 		(e: 'close'): void
 		(e: 'confirm', price: string): void
 	}>()
 	// 弹层中间内容区最大高度（px），超出在 scroll-view 内滑动
-	const bodyMax = sheetBodyMax()
+	const bodyMax = sheetBodyMax(338)
 
 	const bottomPad = SAFE_BOTTOM + rpx(20)
 	const price = ref('')
 	const agreed = ref(false)
-	const feePercent = Math.round(CONSIGN_FEE_RATE * 100)
+	const feePercent = CONSIGN_FEE_RATE * 100
 
 	// 输入的价格数值（非法时为 0）
 	const priceNum = computed((): number => {
@@ -103,10 +109,11 @@
 	})
 	// 价格合法且已勾选协议才能提交
 	const valid = computed((): boolean => priceNum.value > 0 && agreed.value)
-	// 手续费
-	const feeText = computed((): string => priceNum.value > 0 ? `¥${(priceNum.value * CONSIGN_FEE_RATE).toFixed(2)}` : '--')
-	// 预计收益 = 价格 - 手续费
-	const incomeText = computed((): string => priceNum.value > 0 ? `¥${(priceNum.value * (1 - CONSIGN_FEE_RATE)).toFixed(2)}` : '--')
+	// 先将寄售价折算为分，手续费四舍五入到分；净收益扣除同一笔费用。
+	const priceCents = computed((): number => Math.round(priceNum.value * 100))
+	const feeCents = computed((): number => Math.round(priceCents.value * CONSIGN_FEE_RATE))
+	const feeText = computed((): string => priceNum.value > 0 ? `¥${(feeCents.value / 100).toFixed(2)}` : '--')
+	const incomeText = computed((): string => priceNum.value > 0 ? `¥${((priceCents.value - feeCents.value) / 100).toFixed(2)}` : '--')
 
 	// 输入：只保留数字和一个小数点，最多两位小数
 	const onInput = (e: UniInputEvent) => {
@@ -116,11 +123,12 @@
 		price.value = v
 	}
 
-	// 价格建议区间（Figma「建议 ¥188.00 – ¥215.00」）：地板价 ~ 地板价上浮 15%；无地板价时提示输入
+	// 用当前地板价和接口给出的建议上限展示参考区间。
 	const suggestText = computed((): string => {
 		const f = parseFloat(props.floorPrice)
 		if (isNaN(f) || f <= 0) return '输入你的寄售单价'
-		return `建议 ¥${f.toFixed(2)} – ¥${(f * 1.15).toFixed(2)}`
+		const upper = parseFloat(props.suggestMax)
+		return upper >= f ? `建议 ¥${f.toFixed(2)} – ¥${upper.toFixed(2)}` : `参考低价 ¥${f.toFixed(2)}`
 	})
 
 	// 打开服务条款 / 隐私政策
@@ -148,16 +156,16 @@
 <style lang="scss">
 	/* 尺寸按 Figma H04 / X_LISTING_FORM 标注换算（1px = 2rpx）：弹层 #FAFAF9、上 8px 左右 16px、模块间距 12px；卡片白底、内边距 14px、圆角 12px */
 	.mask { position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 300; background-color: $v4-scrim; justify-content: flex-end; }
-	.sheet { background-color: $v4-page-bg-warm; border-top-left-radius: 32rpx; border-top-right-radius: 32rpx; padding: 16rpx 32rpx 0; }
+	.sheet { background-color: $v4-page-bg-warm; border-top-left-radius: 16px; border-top-right-radius: 16px; padding: 16rpx 32rpx 0; }
 	.grip { align-self: center; width: 72rpx; height: 8rpx; border-radius: 4rpx; background-color: $v4-border-strong; }
 	.head { flex-direction: row; align-items: center; justify-content: space-between; height: 44rpx; margin: 24rpx 0; }
 	.head-title { font-size: 32rpx; line-height: 44rpx; font-weight: 500; color: $v4-text-primary; }
 	.head-close { width: 44rpx; height: 44rpx; }
 	.head-close-icon { width: 44rpx; height: 44rpx; }
-	.consign-card { background-color: $v4-white; border-radius: 24rpx; padding: 28rpx; margin-bottom: 24rpx; }
+	.consign-card { background-color: $v4-white; border-radius: 12px; padding: 28rpx; margin-bottom: 24rpx; }
 	/* 藏品：封面 64px 圆角 8px、间距 12px；名称 14px Medium；编号牌 ChainPlate */
 	.info { flex-direction: row; align-items: center; }
-	.img { width: 128rpx; height: 128rpx; border-radius: 16rpx; background-color: $v4-img-bg; }
+	.img { width: 128rpx; height: 128rpx; border-radius: 8px; background-color: $v4-img-bg; }
 	.info-right { flex: 1; margin-left: 24rpx; }
 	.name { font-size: 28rpx; line-height: 40rpx; font-weight: 500; color: $v4-text-primary; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 	.serial-box { align-self: flex-start; margin-top: 8rpx; height: 36rpx; flex-direction: row; align-items: center; padding: 0 8rpx; border-radius: 999rpx; border: 1.5rpx solid $v4-chain-border; background-image: linear-gradient(to right, $v4-chain-start, $v4-chain-end); }
@@ -172,7 +180,7 @@
 	.label-row { flex-direction: row; align-items: center; justify-content: space-between; }
 	.label { font-size: 28rpx; line-height: 40rpx; font-weight: 500; color: $v4-text-primary; }
 	.label-hint { font-size: 24rpx; line-height: 34rpx; color: $v4-text-3; }
-	.price-line { margin-top: 20rpx; flex-direction: row; align-items: center; height: 96rpx; padding: 0 28rpx; border-radius: 16rpx; background-color: $v4-subtle-bg; }
+	.price-line { margin-top: 20rpx; flex-direction: row; align-items: center; height: 96rpx; padding: 0 28rpx; border-radius: 8px; background-color: $v4-subtle-bg; }
 	.currency { font-size: 32rpx; font-weight: 600; color: $v4-text-primary; margin-right: 12rpx; }
 	.price-input { flex: 1; height: 96rpx; font-size: 48rpx; font-weight: 600; color: $v4-text-primary; }
 	.yen { font-size: 24rpx; color: $v4-text-3; }
@@ -184,14 +192,17 @@
 	.row-value { font-size: 28rpx; font-weight: 500; color: $v4-text-2; }
 	.income-label { font-size: 28rpx; font-weight: 500; color: $v4-text-primary; }
 	.income-value { font-size: 32rpx; font-weight: 600; color: $v4-text-primary; }
-	.filled-hint { margin-top: 12rpx; font-size: 24rpx; line-height: 34rpx; color: $v4-success; }
+	.filled-hint { margin-top: 12rpx; font-size: 24rpx; line-height: 34rpx; color: $v4-text-3; }
 	/* 收款账户：只有汇付钱包（用户确认只用汇付天下），选中项 1.2px 黑描边；图标块 32px 圆角 8px */
-	.payee { padding: 28rpx; border-radius: 24rpx; background-color: $v4-white; }
+	.payee { padding: 28rpx; border-radius: 12px; background-color: $v4-white; }
 	.payee-head { flex-direction: row; align-items: center; }
 	.payee-title { font-size: 28rpx; line-height: 40rpx; font-weight: 500; color: $v4-text-primary; }
-	.payee-row { margin-top: 16rpx; flex-direction: row; align-items: center; padding: 20rpx 24rpx; border-radius: 16rpx; background-color: $v4-white; border: 2.4rpx solid $color-limit-dark; }
-	.payee-icon { width: 64rpx; height: 64rpx; border-radius: 16rpx; background-color: $v4-gold-soft; align-items: center; justify-content: center; }
+	.payee-row { margin-top: 16rpx; flex-direction: row; align-items: center; padding: 20rpx 24rpx; border-radius: 8px; background-color: $v4-white; border: 2.4rpx solid $color-limit-dark; }
+	.payee-icon { width: 64rpx; height: 64rpx; border-radius: 8px; background-color: $v4-gold-soft; align-items: center; justify-content: center; }
 	.wallet-icon { width: 36rpx; height: 36rpx; }
+	.payee-off { opacity: 0.45; border-color: $v4-border-strong; }
+	.payee-icon-off { background-color: $v4-chip-bg; }
+	.payee-empty { width: 30rpx; height: 30rpx; border-radius: 15rpx; border: 2rpx solid $v4-border-strong; }
 	.payee-info { flex: 1; margin-left: 24rpx; }
 	.payee-name { font-size: 28rpx; line-height: 40rpx; color: $v4-text-primary; font-weight: 500; }
 	.payee-sub { margin-top: 4rpx; font-size: 24rpx; line-height: 34rpx; color: $v4-text-3; }

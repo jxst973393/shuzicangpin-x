@@ -1,7 +1,8 @@
 <template>
+	<!-- 卖同款完整持有列表，支持批量寄售与下架。 -->
 	<view class="page">
 		<page-nav title="卖同款" :paper="true" />
-		<sell-same-panel v-if="collectionId != ''" :collection-id="collectionId" :name="name" :image="image" :floor="floor" />
+		<sell-same-panel v-if="collectionId != ''" :collection-id="collectionId" :name="name" :image="image" :floor="floor" :suggest-max="suggestMax" />
 		<list-status v-else status="empty" empty-text="缺少藏品信息" />
 	</view>
 </template>
@@ -11,11 +12,13 @@
 	const name = ref('')
 	const image = ref('')
 	const floor = ref('')
+	const suggestMax = ref('')
 
 	onLoad((options: OnLoadOptions) => {
 		name.value = decodeURIComponent(options['name'] ?? '')
 		image.value = decodeURIComponent(options['image'] ?? '')
 		floor.value = options['floor'] ?? ''
+		suggestMax.value = options['suggestMax'] ?? ''
 		collectionId.value = options['id'] ?? ''
 	})
 </script>
