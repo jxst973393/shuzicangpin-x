@@ -365,7 +365,7 @@
 | C02｜帖子详情分享 | [share-poster](../components/share-poster/share-poster.uvue) | 待同状态截图复核 |
 | C05｜话题选择 | [topic-sheet](../components/topic-sheet/topic-sheet.uvue) | 待同状态截图复核 |
 | X_PUBLISH_LEAVE_CONFIRM｜保留当前发布 | [publish](../pages/community/publish.uvue) | 待同状态截图复核 |
-| P06｜我的钱包 | [index](../pages/wallet/index.uvue) | 13 |
+| P06｜我的钱包 | [index](../pages/wallet/index.uvue) | [我的-04 双状态复拍](UI核对/v4-我的-04.jpg) |
 | U03｜优惠券 · 可使用 | [index](../pages/coupon/index.uvue) | [已复拍](UI核对/v4-我的-06.jpg) |
 | U03｜优惠券 · 已使用 | [index](../pages/coupon/index.uvue) | [已复拍](UI核对/v4-我的-10.jpg) |
 | U03｜优惠券 · 已过期 | [index](../pages/coupon/index.uvue) | [已复拍](UI核对/v4-我的-11.jpg) |
@@ -433,3 +433,7 @@
 ### 文脉积分记录 · 我的-35
 
 [原稿、修改前、修改后、消耗筛选](UI核对/v4-我的-35.jpg)。在 375 点宽 iOS 模拟器上复核 5 条本地流水样例。调整了积分卡高度与圆角、列表间距和页尾背景。业务名称和备注分行显示，日期缩为月日时分。消耗页只显示 −199 的兑换流水。样例无登录昵称，标题仅显示当前账户。
+
+### 我的钱包 · 我的-04
+
+[原稿、修改前、汇付已开通、汇付未开通](UI核对/v4-我的-04.jpg)。入口为我的 → 我的钱包。第一张卡顶约 y=122，第二张约 y=308；右侧按钮面板延伸至 x=367。按现有业务约定展示平台积分与汇付两张卡，原稿中的智付、易宝及卡号尾号未展示。两种开户状态均用本地只读样例复拍。

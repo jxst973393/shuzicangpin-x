@@ -1,7 +1,7 @@
 <template>
 	<!-- 我的钱包（design/figma/v4 我的-04）：钱包卡片竖排（第一张深色，其余浅金）：图标 + 名称 + 状态标签、说明、右侧 管理 / 立即开通；底部说明
 	     后端 2026-10-08 确认：展示「平台钱包」（文脉积分，只能兑换）+「汇付钱包」（人民币支付 / 收款）；卡号、余额后端未返回，不显示 -->
-	<view class="page">
+	<view class="page" :style="{ minHeight: windowHeight + 'px' }">
 		<page-nav title="我的钱包" :paper="true" />
 
 		<view v-if="status == 'error'" class="state">
@@ -24,8 +24,8 @@
 						<text :class="w.provider == PLATFORM ? 'card-name card-name-dark' : (w.accountStatus == 1 ? 'card-name' : 'card-name card-name-neutral')">{{ w.name }}</text>
 						<view :class="w.provider == PLATFORM ? 'tag tag-dark' : 'tag'"><text class="tag-text">{{ tagText(w) }}</text></view>
 					</view>
-					<view class="card-body">
-						<text v-if="w.provider == PLATFORM && points != null" class="points">{{ points }} 文脉</text>
+					<view :class="w.provider != PLATFORM && w.accountStatus == 0 ? 'card-body body-unopened' : 'card-body'">
+						<text v-if="w.provider == PLATFORM && points != null" class="points">{{ pointsText }} 文脉</text>
 						<text :class="w.provider == PLATFORM ? 'card-desc card-desc-dark' : (w.accountStatus == 1 ? 'card-desc' : 'card-desc card-desc-neutral')">{{ description(w) }}</text>
 					</view>
 					<text v-if="w.provider != PLATFORM && w.accountStatus == 0" class="card-unopened-tip">开通钱包，购买更方便</text>
@@ -50,6 +50,11 @@
 	const PLATFORM = PLATFORM_PROVIDER
 	const points = ref<number | null>(null)
 
+	// 以千分位展示积分，保留接口提供的小数。
+	const pointsText = computed((): string => points.value == null ? '' : `${points.value}`.replace(/\B(?=(\d{3})+(?!\d))/g, ','))
+	const windowHeight = ref(uni.getWindowInfo().windowHeight)
+	// 旋转时保持钱包页背景填满视口。
+	onResize(() => { windowHeight.value = uni.getWindowInfo().windowHeight })
 	const wallets = ref<Wallet[]>([])
 	// 加载状态：loading | done | error
 	const status = ref('loading')
@@ -65,6 +70,7 @@
 		return w.accountStatus == 0 ? '未开通' : '状态待确认'
 	}
 
+	// 钱包说明随开户状态展示。
 	const description = (w: Wallet): string => {
 		if (w.provider == PLATFORM) return '用于兑换文脉专区商品'
 		if (w.accountStatus == 1) return '用于藏品买卖收付款'
@@ -144,12 +150,12 @@
 <style lang="scss">
 	.page { background-color: $v4-page-bg-warm; padding-bottom: 60rpx; }
 	.state { padding-top: 80rpx; }
-	.list { padding: 24rpx 32rpx 0; }
+	.list { padding: 32rpx 16rpx 0 32rpx; }
 	.wallet { position: relative; padding-top: 24rpx; margin-bottom: 36rpx; }
-	.edge { position: absolute; top: 0; left: 32rpx; right: 32rpx; height: 48rpx; border-radius: 30rpx; background-color: $v4-gold-soft; }
-	.edge-dark { background-color: $v4-text-muted; }
+	.edge { position: absolute; top: 0; left: 32rpx; right: 48rpx; height: 48rpx; border-radius: 14px; background-color: $v4-gold-soft; }
+	.edge-dark { background-color: #A39B95; }
 	.edge-neutral { background-color: $v4-chip-warm; }
-	.card { height: 312rpx; padding: 30rpx; border-radius: 40rpx; overflow: hidden; border: 1rpx solid $v4-gold-warm-bg; background-image: linear-gradient(to bottom right, $v4-gold-pale, $v4-gold-accent); }
+	.card { height: 312rpx; margin-right: 16rpx; padding: 30rpx; border-radius: 18px; overflow: hidden; border: 1rpx solid $v4-gold-warm-bg; background-image: linear-gradient(to bottom right, $v4-gold-pale, $v4-gold-accent); }
 	.card-dark { border-color: $v4-brown-mid; background-image: linear-gradient(to bottom right, $v4-card-dark-top, $v4-card-dark-bottom); }
 	.card-neutral { border-color: $v4-white; background-image: linear-gradient(to bottom right, $v4-white, $v4-border-warm); }
 	.watermark { position: absolute; left: 0; bottom: -28rpx; font-size: 164rpx; color: $v4-gold-deep; opacity: 0.08; }
@@ -162,19 +168,20 @@
 	.card-name { margin-left: 20rpx; font-size: 36rpx; font-weight: 500; color: $v4-brown-deep; }
 	.card-name-dark { color: $v4-gold-soft; }
 	.card-name-neutral { color: $v3-navy; }
-	.tag { margin-left: 16rpx; padding: 4rpx 12rpx; border-radius: 8rpx; background-color: $v4-chain-end; }
+	.tag { margin-left: 16rpx; padding: 4rpx 12rpx; border-radius: 3px; background-color: $v4-chain-end; }
 	.tag-dark { background-color: $v4-gold-soft; }
 	.tag-text { font-size: 20rpx; color: $v4-gold-deep; }
-	.card-body { flex: 1; width: 60%; padding-top: 30rpx; justify-content: flex-end; }
+	.card-body { flex: 1; width: 62%; justify-content: flex-end; }
+	.body-unopened { padding-top: 30rpx; justify-content: flex-start; }
 	.card-unopened-tip { position: absolute; right: 28rpx; bottom: 24rpx; font-size: 20rpx; color: $v4-text-placeholder; }
-	.points { margin-bottom: 16rpx; font-size: 34rpx; font-weight: 700; color: $v4-gold-soft; }
+	.points { margin-bottom: 50rpx; font-size: 34rpx; font-weight: 700; color: $v4-gold-soft; }
 	.card-desc { font-size: 24rpx; line-height: 34rpx; color: $v4-brown-mid; }
 	.card-desc-dark { color: $v4-gold-accent; }
 	.card-desc-neutral { color: $v2-text-2; }
-	.panel { position: absolute; top: 112rpx; right: -16rpx; height: 112rpx; flex-direction: row; align-items: center; padding: 0 20rpx 0 24rpx; border-top-left-radius: 56rpx; border-bottom-left-radius: 56rpx; border-top-right-radius: 16rpx; border-bottom-right-radius: 16rpx; background-image: linear-gradient(to bottom, $v4-gold-pale, $v4-gold-mid); box-shadow: 0 8rpx 16rpx $v4-tile-btn-bg; }
+	.panel { position: absolute; top: 112rpx; right: 0; height: 112rpx; flex-direction: row; align-items: center; padding: 0 20rpx 0 24rpx; border-top-left-radius: 28px; border-bottom-left-radius: 28px; border-top-right-radius: 8px; border-bottom-right-radius: 8px; background-image: linear-gradient(to bottom, $v4-gold-pale, $v4-gold-mid); box-shadow: 0 8rpx 16rpx $v4-tile-btn-bg; }
 	.panel-dark { background-image: linear-gradient(to bottom, $v4-card-dark-top, $v4-card-dark-bottom); }
 	.panel-neutral { background-image: linear-gradient(to bottom, $v4-page-bg-warm, $v4-border-warm); }
-	.btn { min-width: 196rpx; height: 72rpx; padding: 0 20rpx; border-radius: $radius-pill; align-items: center; justify-content: center; }
+	.btn { width: 196rpx; height: 72rpx; border-radius: $radius-pill; align-items: center; justify-content: center; }
 	.btn-gold { background-image: linear-gradient(to bottom, $v4-gold-bright, $v4-gold-badge); }
 	.btn-black { background-image: linear-gradient(to bottom, $v4-card-dark-top, $v4-card-dark-bottom); }
 	.panel-dot { width: 12rpx; height: 12rpx; margin-left: 4rpx; border-radius: 6rpx; background-color: $v4-serial-border; }
