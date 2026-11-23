@@ -356,8 +356,8 @@
 | X_POST_XH_EXHIBITION｜小红的看展记录 | [detail](../pages/community/detail.uvue) | [社区-12 实拍](UI核对/v4-社区-12.jpg) |
 | X_POST_SELF_NEW｜本人新发布的动态 | [detail](../pages/community/detail.uvue) | [社区-13 实拍](UI核对/v4-社区-13.jpg) |
 | X_TOPIC_LATEST｜话题 · 最新 | [index](../pages/topic/index.uvue) | [社区-09 实拍](UI核对/v4-社区-09.jpg) |
-| X_AUTHOR_XH｜小红设计师的主页 | [home](../pages/user/home.uvue) | 待同状态截图复核 |
-| X_AUTHOR_EMMA｜Emma的主页 | [home](../pages/user/home.uvue) | 待同状态截图复核 |
+| X_AUTHOR_XH｜小红设计师的主页 | [home](../pages/user/home.uvue) | [社区-14 实拍](UI核对/v4-社区-14.jpg) |
+| X_AUTHOR_EMMA｜Emma的主页 | [home](../pages/user/home.uvue) | [社区-19 实拍](UI核对/v4-社区-19.jpg) |
 | X_PUBLISH_FILLED｜发布已填写 | [publish](../pages/community/publish.uvue) | [社区-18 实拍](UI核对/v4-社区-18.jpg) |
 | X_PUBLISH_RESULT｜发布完成 | [result](../pages/order/result.uvue) | [社区-20 三栏对照](UI核对/v4-社区-20.jpg) |
 | X_IMAGE_PREVIEW｜本帖配图连续浏览 | [viewer](../pages/community/viewer.uvue) | [社区-22](UI核对/v4-社区-22.jpg) |
@@ -477,3 +477,7 @@
 ### 社区动态详情
 
 社区-01、10、11、12、13、15 已逐图对照本人和他人、已关注和未关注、无评论和嵌套回复状态。[社区-01 滚动下段](UI核对/v4-社区-01下段.jpg)补充了长稿底部。修正了标题、分享、本人管理入口、认证徽章及回复归属。社区-10 原稿互动栏写 86 条评论而回复标题写 213，实装两个位置读取同一份帖子评论数。截图使用本地数据，作者头像、动态计数和时间以接口响应展示。
+
+### 社区作者主页
+
+社区-14 与 19 对照了有动态、无动态两种作者主页状态。修正了社区入口的「动态 / 作品」双标签、作者徽章、粉丝数与发行份数排版。无动态时预览首件作品，作品标签展示完整列表。375 点模拟器使用本地样例，作品接口供数仍待后端确认。

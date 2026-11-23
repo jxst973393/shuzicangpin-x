@@ -184,7 +184,7 @@
 
 	// 帖子操作
 	const openDetail = (p: Post) => { uni.navigateTo({ url: `/pages/community/detail?id=${p.id}` }) }
-	const openProfile = (a: Author) => { uni.navigateTo({ url: `/pages/user/home?userId=${a.id}` }) }
+	const openProfile = (a: Author) => { uni.navigateTo({ url: `/pages/user/home?userId=${a.id}&from=community` }) }
 	const onLike = (p: Post) => { togglePostLike(p) }
 
 	// 参数：id 话题 ID，name 话题名

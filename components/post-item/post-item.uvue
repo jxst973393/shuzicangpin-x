@@ -23,7 +23,7 @@
 			</view>
 			<text v-if="profile" class="more" @click.stop="onMore">···</text>
 			<view v-else-if="detail && item.isSelf" class="edit-pill" @click.stop="emit('manage')"><text class="follow-text">编辑</text></view>
-			<view v-else-if="!item.isSelf" :class="feed ? (item.author.followed ? 'follow follow-done feed-follow-done' : 'follow feed-follow') : (item.author.followed ? 'follow follow-done' : 'follow')" @click.stop="emit('follow', item.author)">
+			<view v-else-if="!item.isSelf && !authorPage" :class="feed ? (item.author.followed ? 'follow follow-done feed-follow-done' : 'follow feed-follow') : (item.author.followed ? 'follow follow-done' : 'follow')" @click.stop="emit('follow', item.author)">
 				<text :class="item.author.followed ? 'follow-text follow-text-done' : 'follow-text'">{{ item.author.followed ? '已关注' : (heartFollow ? '♡ 关注' : '+ 关注') }}</text>
 			</view>
 		</view>
@@ -46,9 +46,9 @@
 		</view>
 		<view v-else-if="!profile && item.timeText != ''" :class="feed ? 'meta feed-meta' : 'meta'">
 			<view class="fill" />
-			<text :class="feed ? 'time feed-time' : 'time'">{{ communityList && item.author.verified && !item.isSelf ? '认证创作者 · ' + item.timeText : item.timeText }}</text>
+			<text :class="feed ? 'time feed-time' : 'time'">{{ (communityList || authorPage) && item.author.verified && !item.isSelf ? '认证创作者 · ' + item.timeText : item.timeText }}</text>
 		</view>
-		<view v-if="item.topic != null && !discussion" :class="communityList || detail ? 'topic-row community-topic-row' : 'topic-row'">
+		<view v-if="item.topic != null && !discussion" :class="communityList || authorPage || detail ? 'topic-row community-topic-row' : 'topic-row'">
 			<view :class="feed ? 'topic feed-topic' : 'topic'" @click.stop="emit('topic', item)"><text class="topic-name"># {{ item.topic?.name }}</text></view>
 		</view>
 
@@ -73,7 +73,7 @@
 	import { Post, Author } from '@/types/index.uts'
 
 	// showTimeInHead：设计稿第一条时间在话题行，其余在头部；heartFollow：话题页关注胶囊显示心形「♡ 关注」
-	const props = withDefaults(defineProps<{ item: Post, showTimeInHead?: boolean, profile?: boolean, feed?: boolean, discussion?: boolean, detail?: boolean, communityList?: boolean, latestTopic?: boolean, heartFollow?: boolean }>(), { showTimeInHead: false, profile: false, feed: false, discussion: false, detail: false, communityList: false, latestTopic: false, heartFollow: false })
+	const props = withDefaults(defineProps<{ item: Post, showTimeInHead?: boolean, profile?: boolean, feed?: boolean, discussion?: boolean, authorPage?: boolean, detail?: boolean, communityList?: boolean, latestTopic?: boolean, heartFollow?: boolean }>(), { showTimeInHead: false, profile: false, feed: false, discussion: false, authorPage: false, detail: false, communityList: false, latestTopic: false, heartFollow: false })
 	const emit = defineEmits<{
 		(e: 'open', item: Post): void
 		(e: 'user', author: Author): void

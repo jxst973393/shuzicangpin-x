@@ -252,7 +252,7 @@
 		uni.navigateTo({ url: a.url })
 	}
 	const toPost = (p: Post) => { uni.navigateTo({ url: `/pages/community/detail?id=${p.id}` }) }
-	const toUser = (a: Author) => { uni.navigateTo({ url: `/pages/user/home?userId=${a.id}` }) }
+	const toUser = (a: Author) => { uni.navigateTo({ url: `/pages/user/home?userId=${a.id}&from=community` }) }
 	const onLike = (p: Post) => { togglePostLike(p) }
 
 	// 参数 tab：初始结果 Tab

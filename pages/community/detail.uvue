@@ -213,9 +213,9 @@
 	}
 
 	// 进入作者主页
-	const openProfile = (author: Author) => { uni.navigateTo({ url: `/pages/user/home?userId=${author.id}` }) }
+	const openProfile = (author: Author) => { uni.navigateTo({ url: `/pages/user/home?userId=${author.id}&from=community` }) }
 	// 进入评论者主页
-	const openUser = (userId: string) => { if (userId != '') uni.navigateTo({ url: `/pages/user/home?userId=${userId}` }) }
+	const openUser = (userId: string) => { if (userId != '') uni.navigateTo({ url: `/pages/user/home?userId=${userId}&from=community` }) }
 
 	// 关注 / 取消关注作者（需要登录；取消前确认）
 	async function doFollow(author: Author): Promise<void> {

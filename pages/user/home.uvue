@@ -2,9 +2,9 @@
 	<!-- 作者 / 用户主页（design/我的个人主页.png、他人个人主页*.png；逻辑见 docs/产品逻辑.md 第 8 节）
 	     参数 userId：不传或为本人 → 我的主页（显示【编辑资料】）；他人 → 显示【关注】
 	     Tab：商城（认证商户一级售卖）/ 动态 / 发布藏品（二级市场寄售中的数字凭证，两列卡片）；他人主页有「店铺资质」、IP 属地、藏馆横幅 -->
-	<view class="page">
+	<view :class="creatorPage ? 'page creator-page' : 'page'" :style="creatorPage ? { minHeight: windowHeight + 'px' } : {}">
 		<!-- 头部（design/figma/v4 我的-15 / 16、21~23）：深色底；顶部「点亮 N 件」胶囊；大头像 + 昵称 + LV + 认证标签、花藏号；简介；粉丝 / 关注 + 编辑资料（本人）/ 私信 + 关注（他人） -->
-		<view class="header" :style="{ paddingTop: statusBarHeight + 'px' }">
+		<view :class="creatorPage ? 'header creator-header' : 'header'" :style="{ paddingTop: statusBarHeight + 'px' }">
 			<view class="author-art">
 				<image class="author-texture" src="/static/images/community/author-header.png" mode="aspectFill" />
 				<view class="author-tint" />
@@ -12,10 +12,11 @@
 				<image class="author-arc author-arc-two" src="/static/images/community/author-arc-2.svg" mode="aspectFit" />
 				<image class="author-arc author-arc-three" src="/static/images/community/author-arc-3.svg" mode="aspectFit" />
 			</view>
-			<view class="nav-bar">
+			<view :class="creatorPage ? 'nav-bar creator-nav' : 'nav-bar'">
 				<view class="back" @click="back">
 					<image class="author-back" src="/static/images/community/author-back.svg" mode="aspectFit" />
 				</view>
+				<view v-if="creatorPage" class="creator-nav-space" />
 				<view class="fill" />
 				<view v-if="isSelf && litCount > 0" class="lit author-achievement">
 					<image class="author-sparkle" src="/static/images/community/author-sparkle.svg" mode="aspectFit" />
@@ -24,7 +25,7 @@
 				<!-- 他人主页（v4 社区-14 / 19）：「发行 N 个系列 · 共 X 份」 -->
 				<view v-if="!isSelf && works.length > 0" class="lit author-achievement">
 					<image class="author-sparkle" src="/static/images/community/author-sparkle.svg" mode="aspectFit" />
-					<text class="lit-text author-achievement-text">发行 {{ works.length }} 个系列 · 共 {{ formatCount(worksTotal) }}份</text>
+					<text :class="creatorPage ? 'lit-text creator-issue' : 'lit-text author-achievement-text'">发行 {{ works.length }} 个系列 · 共 {{ issueTotalText }} 份</text>
 				</view>
 				<view class="fill" />
 				<!-- 右上：分享主页 / 更多（侧边栏菜单，v3 用户信息-抽屉） -->
@@ -54,7 +55,7 @@
 						<view class="name-line">
 							<text class="nickname author-name">{{ h.nickname }}</text>
 							<view v-if="h.level > 0" class="lv">
-								<image class="lv-bg" src="/static/images/mine/u02-level.svg" mode="aspectFit" />
+								<image class="lv-bg" :src="creatorPage && h.level == 7 ? '/static/images/community/c01-lv-gold.svg' : '/static/images/mine/u02-level.svg'" mode="aspectFit" />
 								<text class="lv-text">LV.{{ h.level }}</text>
 							</view>
 						</view>
@@ -66,8 +67,8 @@
 				</view>
 				<text v-if="h.bio != ''" class="bio">{{ h.bio }}</text>
 				<view :class="isSelf ? 'counts' : 'counts author-counts'">
-					<view class="count" @click="toFollows('followers')">
-						<text class="count-value">{{ formatCount(h.followerCount) }}</text>
+					<view :class="creatorPage ? (h.followerCount >= 10000 ? 'count creator-count-wide' : 'count creator-count') : 'count'" @click="toFollows('followers')">
+						<text class="count-value">{{ creatorPage ? followerLabel : formatCount(h.followerCount) }}</text>
 						<text class="count-label">粉丝</text>
 					</view>
 					<view class="count" @click="toFollows('follows')">
@@ -93,22 +94,28 @@
 		</view>
 
 		<!-- 内容区 -->
-		<view class="panel author-panel">
-			<view class="tabs">
+		<view :class="creatorPage ? 'panel author-panel creator-panel' : 'panel author-panel'">
+			<view v-if="creatorPage" class="creator-tabs">
+				<view v-for="t in creatorTabs" :key="t.value" class="creator-tab" @click="tab = t.value">
+					<text :class="tab == t.value ? 'creator-tab-text creator-tab-selected' : 'creator-tab-text'">{{ t.label }}</text>
+					<view v-if="tab == t.value" class="creator-line" />
+				</view>
+			</view>
+			<view v-else class="tabs">
 				<tab-switch v-model="tab" :tabs="tabs" :center="true" />
 			</view>
 
 			<!-- 动态：本人走「我的帖子」接口；他人走 getUserPosts（后端待补，MOCK_PENDING 时为空） -->
 			<view v-if="tab == 'posts'">
-				<post-item v-for="p in posts" :key="p.id" :item="p" :show-time-in-head="true" :feed="true" @open="openPost" @like="onLike" @comment="openPost" />
+				<post-item v-for="p in posts" :key="p.id" :item="p" :author-page="!isSelf" :show-time-in-head="true" :feed="true" @open="openPost" @like="onLike" @comment="openPost" />
 				<view v-if="!isSelf && listStatus == 'empty'" class="author-empty">
 					<image class="author-empty-icon" src="/static/images/community/author-empty.svg" mode="aspectFit" />
 					<text class="author-empty-text">TA 还没有发布动态</text>
 				</view>
-				<list-status v-else :status="listStatus" empty-text="还没有发布过动态" @retry="loadPosts(false)" />
+				<list-status v-else-if="!creatorPage || listStatus != 'noMore'" :status="listStatus" empty-text="还没有发布过动态" @retry="loadPosts(false)" />
 				<!-- 他人没有动态时，下方列出作者作品（v4 社区-19） -->
 				<view v-if="!isSelf && listStatus == 'empty'" class="works">
-					<view v-for="w in works" :key="w.id" class="work" @click="openWork(w)">
+					<view v-for="w in previewWorks" :key="w.id" class="work" @click="openWork(w)">
 						<image class="work-img" :src="w.image" mode="aspectFill" />
 						<view class="work-info">
 							<text class="work-name">{{ w.name }}</text>
@@ -190,6 +197,10 @@
 	// 主页所属用户 ID（空表示本人）；isSelf 本人查看
 	let userId = ''
 	const isSelf = ref(true)
+	const windowHeight = uni.getWindowInfo().windowHeight
+	const fromCommunity = ref(false)
+	const creatorPage = computed((): boolean => fromCommunity.value && !isSelf.value)
+	const creatorTabs: TabOption[] = [{ label: '动态', value: 'posts' }, { label: '作品', value: 'works' }]
 	// 主页用户信息：本人先显示登录时缓存的信息，再刷新为接口最新数据
 	const user = ref<UserInfo | null>(null)
 	const profileError = ref(false)
@@ -213,11 +224,17 @@
 
 	// 他人作品（系列）列表与总份数
 	const works = ref<CreatorWork[]>([])
+	const previewWorks = computed((): CreatorWork[] => creatorPage.value ? works.value.slice(0, 1) : works.value)
 	const worksStatus = ref('loading')
 	const worksTotal = computed((): number => {
 		let n = 0
 		works.value.forEach((w: CreatorWork) => { n += w.total })
 		return n
+	})
+	// 发行数只在能精确表示时缩写成万，保留非整千份数。
+	const issueTotalText = computed((): string => {
+		const n = worksTotal.value
+		return n >= 10000 && n % 1000 == 0 ? `${n / 10000}万` : `${n}`
 	})
 	// 加载作品（接口不可用时为空）
 	async function loadWorks(): Promise<void> {
@@ -256,6 +273,13 @@
 			wallet: u?.walletAddress ?? '', bio: u?.bio ?? '', ipLocation: u?.ipLocation ?? '',
 			followerCount: u?.followerCount ?? 0, followCount: u?.followCount ?? 0, followed: u?.followed ?? false
 		} as HeadView
+	})
+	// 千位粉丝数按稿分组，过万时沿用万位显示。
+	const followerLabel = computed((): string => {
+		const n = h.value.followerCount
+		if (n >= 10000) return `${(n / 10000).toFixed(1)}万`
+		const digits = `${n}`
+		return digits.length == 4 ? digits.substring(0, 1) + ',' + digits.substring(1) : digits
 	})
 	// 长字符串中间省略
 	const shorten = (v: string): string => v.length > 14 ? `${v.substring(0, 6)}…${v.substring(v.length - 4)}` : v
@@ -360,8 +384,6 @@
 				total = res.total
 			} else {
 				const res2: PageResult<Post> = await getUserPosts(userId, page, PAGE_SIZE)
-				// 他人主页的帖子卡不显示「+ 关注」（顶部已有关注按钮，v4 社区-14）
-				res2.list.forEach((p: Post) => { p.isSelf = true })
 				list = res2.list
 				total = res2.total
 			}
@@ -466,6 +488,7 @@
 	}
 
 	onLoad((options: OnLoadOptions) => {
+		fromCommunity.value = options['from'] == 'community'
 		userId = options['userId'] ?? ''
 		const me = authState.user
 		isSelf.value = userId == '' || (me != null && me.id == userId)
@@ -567,4 +590,17 @@
 	.work-name { font-size: 28rpx; font-weight: 500; color: $v2-text; }
 	.work-sub { margin-top: 4rpx; font-size: 24rpx; color: $v2-text-3; }
 	.work-arrow { width: 28rpx; height: 28rpx; }
+	.creator-page { background-color: #FAFAF9; }
+	.creator-header { padding-bottom: 80rpx; }
+	.creator-count { margin-right: 44rpx; }
+	.creator-count-wide { min-width: 124rpx; }
+	.creator-nav { padding-right: 16rpx; }
+	.creator-nav-space { width: 48rpx; }
+	.creator-issue { font-size: 26rpx; font-weight: 500; }
+	.creator-panel { border-top-left-radius: 20px; border-top-right-radius: 20px; background-color: #FAFAF9; }
+	.creator-tabs { height: 104rpx; flex-direction: row; }
+	.creator-tab { flex: 1; align-items: center; justify-content: center; }
+	.creator-tab-text { color: $v4-text-2; font-size: 28rpx; line-height: 40rpx; }
+	.creator-tab-selected { color: $v4-text-primary; font-weight: 500; }
+	.creator-line { position: absolute; bottom: 24rpx; width: 40rpx; height: 4rpx; background-color: $v3-black; border-radius: 2rpx; }
 </style>

@@ -151,7 +151,7 @@
 
 	// 点击作者头像：进入作者主页（docs/产品逻辑.md 第 5、8 节）
 	const openProfile = (author: Author) => {
-		uni.navigateTo({ url: `/pages/user/home?userId=${author.id}` })
+		uni.navigateTo({ url: `/pages/user/home?userId=${author.id}&from=community` })
 	}
 
 	// 关注直接生效；取消关注前二次确认

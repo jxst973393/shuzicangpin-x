@@ -39,7 +39,7 @@
 
 	// 帖子操作
 	const openPost = (p: Post) => { uni.navigateTo({ url: `/pages/community/detail?id=${p.id}` }) }
-	const openUser = (a: Author) => { uni.navigateTo({ url: `/pages/user/home?userId=${a.id}` }) }
+	const openUser = (a: Author) => { uni.navigateTo({ url: `/pages/user/home?userId=${a.id}&from=community` }) }
 	const onLike = (p: Post) => { togglePostLike(p) }
 
 	onLoad((_) => { load(true) })
