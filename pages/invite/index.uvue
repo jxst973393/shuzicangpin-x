@@ -13,12 +13,13 @@
 				<image class="sheen" src="/static/images/invite/sheen.svg" mode="scaleToFill" />
 				<image class="envelope" src="/static/images/invite/envelope.svg" mode="scaleToFill" />
 				<image class="poster-logo" src="/static/images/invite/logo.png" mode="aspectFit" />
-				<text class="slogan">雅藏共赏，文脉共藏</text>
+				<!-- v4 海报题字：雅藏共赏，文脉共藏 -->
+				<image class="slogan" src="/static/images/invite/poster-slogan.png" mode="aspectFit" />
 				<view class="sub"><text class="sub-text">与好友一起解锁惊喜，共享好礼</text></view>
 				<view class="qr-box">
 					<image v-if="qrCode != '' && !qrFailed" class="qr" :src="qrCode" mode="aspectFit" @click="previewQr" @error="qrFailed = true" />
 					<!-- 接口图片不可用时，使用现有邀请链接生成。 -->
-					<qr-code v-else-if="inviteLink != ''" :text="inviteLink" :size="304" />
+					<qr-code v-else-if="inviteLink != ''" :text="inviteLink" :size="336" />
 					<text v-else class="qr-empty">暂无邀请码</text>
 				</view>
 				<view class="code-title-row">
@@ -29,12 +30,12 @@
 				<text class="code" @click="copy(inviteCode, '邀请码')">{{ inviteCode != '' ? inviteCode : '—' }}</text>
 				<view class="actions">
 					<view class="action" @click="copy(inviteLink, '邀请链接')">
-						<view class="action-circle"><image class="action-link" src="/static/images/invite/link.svg" mode="aspectFit" /></view>
+						<image class="action-circle" src="/static/images/invite/poster-link.png" mode="aspectFit" />
 						<text class="action-label">复制链接</text>
 					</view>
 					<view class="action-split" />
 					<view class="action" @click="savePoster">
-						<view class="action-circle"><text class="action-icon">↓</text></view>
+						<image class="action-circle" src="/static/images/invite/poster-download.png" mode="aspectFit" />
 						<text class="action-label">下载图片</text>
 					</view>
 				</view>
@@ -97,33 +98,31 @@
 </script>
 
 <style lang="scss">
-	.page { flex: 1; background-image: linear-gradient(to bottom, $v4-card-dark-top, $v4-card-dark-bottom); }
+	.page { flex: 1; background-image: linear-gradient(to bottom, #302019, #100c0a); }
 	.nav { height: 88rpx; flex-direction: row; align-items: center; justify-content: space-between; padding-right: 32rpx; }
 	.back { width: 104rpx; height: 88rpx; align-items: center; justify-content: center; }
 	.back-img { width: 30rpx; height: 42rpx; }
 	.nav-title { position: absolute; left: 160rpx; right: 160rpx; text-align: center; font-size: 34rpx; font-weight: 500; color: $color-white; }
-	.records { height: 56rpx; padding: 0 24rpx; border-radius: 16rpx; background-image: linear-gradient(to right, $v4-gold-bright, $v4-gold-accent); justify-content: center; }
+	.records { height: 56rpx; padding: 0 24rpx; border-radius: 8px; background-image: linear-gradient(to right, $v4-gold-bright, $v4-gold-accent); justify-content: center; }
 	.records-text { font-size: 24rpx; font-weight: 500; color: $v4-brown-deep; }
 	.poster-scroll { flex: 1; }
-	.poster { position: relative; margin: 32rpx 40rpx 44rpx; padding: 56rpx 48rpx 56rpx; border-radius: 48rpx; border: 2rpx solid $v4-gold; background-image: linear-gradient(to bottom, $v4-card-dark-top, $v4-card-dark-bottom); align-items: center; overflow: hidden; }
+	.poster { position: relative; margin: 32rpx 40rpx 44rpx; padding: 56rpx 48rpx 56rpx; border-radius: 24px; border: 2rpx solid $v4-gold; background-image: linear-gradient(to bottom, $v4-card-dark-top, $v4-card-dark-bottom); align-items: center; overflow: hidden; }
 	.sheen { position: absolute; top: -60rpx; left: 0; width: 670rpx; height: 420rpx; }
-	.envelope { position: absolute; bottom: 2rpx; left: 2rpx; width: 662rpx; height: 352rpx; }
+	.envelope { position: absolute; bottom: 2rpx; left: 2rpx; right: 2rpx; border-bottom-left-radius: 23px; border-bottom-right-radius: 23px; height: 352rpx; }
 	.poster-logo { width: 52rpx; height: 40rpx; }
-	.slogan { margin-top: 32rpx; font-size: 56rpx; font-weight: 500; color: $v4-gold-accent; text-align: center; }
-	.sub { align-self: stretch; align-items: center; margin-top: 24rpx; height: 72rpx; border-radius: 16rpx; background-image: linear-gradient(to right, $v4-gold-bright, $v4-gold-badge); justify-content: center; box-shadow: 0 8rpx 24rpx $v4-gold-line; }
+	.slogan { margin-top: 40rpx; width: 574rpx; height: 78rpx; }
+	.sub { align-self: stretch; align-items: center; margin-top: 24rpx; height: 72rpx; border-radius: 8px; background-image: linear-gradient(to right, $v4-gold-bright, $v4-gold-badge); justify-content: center; box-shadow: 0 8rpx 24rpx $v4-gold-line; }
 	.sub-text { font-size: 30rpx; font-weight: 700; color: $v4-brown-deep; }
-	.qr-box { margin-top: 56rpx; width: 352rpx; height: 352rpx; border-radius: 28rpx; background-color: $color-white; align-items: center; justify-content: center; }
+	.qr-box { margin-top: 56rpx; width: 352rpx; height: 352rpx; border-radius: 14px; background-color: $color-white; align-items: center; justify-content: center; }
 	.qr { width: 304rpx; height: 304rpx; }
 	.qr-empty { font-size: 28rpx; color: $v2-text-3; }
 	.code-title-row { flex-direction: row; align-items: center; margin-top: 48rpx; }
 	.code-line { width: 108rpx; height: 2rpx; background-color: $v4-gold; }
 	.code-title { margin: 0 28rpx; font-size: 28rpx; color: $v4-gold-bright; }
-	.code { margin-top: 16rpx; font-size: 80rpx; font-weight: 700; color: $v4-gold-bright; letter-spacing: 8rpx; }
-	.actions { flex-direction: row; align-items: center; align-self: stretch; margin-top: 176rpx; }
+	.code { margin-top: 16rpx; font-size: 80rpx; font-weight: 700; color: $v4-gold-bright; letter-spacing: 2rpx; }
+	.actions { flex-direction: row; align-items: center; align-self: stretch; margin-top: 168rpx; margin-left: -24rpx; margin-right: -24rpx; }
 	.action { flex: 1; align-items: center; }
 	.action-split { width: 1rpx; height: 90rpx; background-color: $v4-gold; opacity: 0.5; }
-	.action-circle { width: 116rpx; height: 116rpx; border-radius: 58rpx; background-image: linear-gradient(to bottom right, $v4-gold-bright, $v4-gold-badge); align-items: center; justify-content: center; }
-	.action-link { width: 48rpx; height: 48rpx; }
-	.action-icon { font-size: 44rpx; color: $v4-brown-deep; }
+	.action-circle { width: 116rpx; height: 116rpx; }
 	.action-label { margin-top: 20rpx; font-size: 24rpx; color: $v4-gold-bright; }
 </style>
