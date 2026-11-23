@@ -334,9 +334,9 @@
 | X_PAY_CART｜支付密码 | [pay-password](../components/pay-password/pay-password.uvue) | 待同状态截图复核 |
 | X_PAY_POINTS｜确认文脉兑换 | [pay-password](../components/pay-password/pay-password.uvue) | 待同状态截图复核 |
 | M11｜品牌专区 | [index](../pages/brand/index.uvue) | 待同状态截图复核 |
-| P09｜转赠 · 已接收 | [detail](../pages/transfer/detail.uvue) | 待同状态截图复核 |
-| P21｜转赠 · 物流跟踪弹层 | [detail](../pages/transfer/detail.uvue) | 待同状态截图复核 |
-| P20｜转赠 · 已转赠 | [detail](../pages/transfer/detail.uvue) | 待同状态截图复核 |
+| P09｜转赠 · 已接收 | [detail](../pages/transfer/detail.uvue) | [转赠-01 实拍](UI核对/v4-转赠-01.jpg) |
+| P21｜转赠 · 物流跟踪弹层 | [detail](../pages/transfer/detail.uvue) | [转赠-03 实拍](UI核对/v4-转赠-03.jpg) |
+| P20｜转赠 · 已转赠 | [detail](../pages/transfer/detail.uvue) | [转赠-02 实拍](UI核对/v4-转赠-02.jpg) |
 | X_TRANSFER_RECIPIENT_PRESET｜接收人已填 | [transfer](../pages/collection/transfer.uvue) | [转赠-06 实拍](UI核对/v4-转赠-06.jpg) |
 | X_TRANSFER_SUCCESS｜转赠完成记录 | [result](../pages/order/result.uvue) | [转赠-08 实拍](UI核对/v4-转赠-08.jpg) |
 | X_TRANSFER_RECIPIENT_INVALID｜接收人校验 | [transfer](../pages/collection/transfer.uvue) | [转赠-04 实拍](UI核对/v4-转赠-04.jpg) |
@@ -485,3 +485,7 @@
 ### 转赠表单、确认与回执
 
 转赠-04 至 08 在 375 点宽模拟器复拍。已比较未填写、接收人已填、自转提示、密码输入及完成页。手机号或地址查得接收人后，按接口要求发送花藏号；切换输入后丢弃过期查询。完成页使用回执的时间、交易哈希，缺失时隐藏。使用本机样例服务验证一次手机号查询到完成页的流程。转赠-07 稿标注资产管理密码、本次支付 199 文脉，但接口要求交易密码，转赠表单注明免费；实装展示交易密码、转赠费用免费，待后端确认。
+
+### 转赠详情与运单
+
+转赠-01、02、03 已在 375 点宽 iOS 模拟器复拍。已接收显示转赠人，已转赠显示接收人，头像、等级与认证按返回值显示。无运单时隐藏物流入口，只有运单号时显示暂无轨迹；另用五条和二十条轨迹核对了弹层及长列表的高度。未拨号或执行删除，未验证真实接口。

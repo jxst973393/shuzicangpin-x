@@ -44,7 +44,7 @@ export async function createExchange(itemId: string, spec: string, addressId: st
 }
 
 // 后端轨迹 → LogisticsTrace
-function toTrace(item: any): LogisticsTrace {
+export function toTrace(item: any): LogisticsTrace {
 	const o = asObj(item)
 	return { status: jStrAny(o, ['status', 'title']), desc: jStrAny(o, ['desc', 'context', 'content']), time: jStrAny(o, ['time', 'ftime']) } as LogisticsTrace
 }

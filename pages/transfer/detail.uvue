@@ -3,10 +3,10 @@
 	     对方卡（头像 / 转赠人·接收人 / 昵称 / 状态标签 + 区块链地址 复制）；藏品卡（图 / 名称 / 编号 / 共 1 件 / 受赠·转赠）；
 	     订单信息（订单编号 复制、接收 / 转赠时间）；底部 删除订单 / 查看藏品
 	     数据见 api/transfer.uts；参数 id、direction = out | in
-	     转赠-03 物流跟踪弹层：转赠记录暂无运单数据，未接入（见缺失接口清单） -->
-	<view class="page" :style="{ paddingBottom: (bottomPad + rpx(120)) + 'px' }">
+	     转赠-03 物流跟踪弹层：有运单时显示承运信息与轨迹 -->
+	<view class="page" :style="{ minHeight: windowHeight + 'px', paddingBottom: (bottomPad + rpx(120)) + 'px' }">
 		<view class="glow" />
-		<page-nav :title="isOut ? '转赠' : '订单详情'" :glow="true" />
+		<page-nav :title="isOut ? '转赠' : '订单详情'" :transparent="!scrolled" :paper="scrolled" />
 		<view v-if="record == null" class="state" @click="load"><text class="state-text">{{ loadError ? '加载失败，点击重试' : '加载中…' }}</text></view>
 		<view v-else>
 			<view class="top">
@@ -17,10 +17,12 @@
 			<view class="card">
 				<text v-if="isOut" class="card-title">接收人信息</text>
 				<view class="who">
-					<image class="avatar" src="/static/images/common/avatar-default.png" mode="aspectFill" />
+					<view class="avatar-wrap"><image class="avatar" :src="(recordV.counterpartAvatar ?? '') != '' ? recordV.counterpartAvatar : '/static/images/common/avatar-default.png'" mode="aspectFill" /><image v-if="recordV.counterpartVerified == true" class="verified" src="/static/images/community/c03-verified.svg" mode="aspectFit" /></view>
 					<view class="who-info">
 						<text class="who-label">{{ isOut ? '接收人' : '转赠人' }}</text>
-						<text class="who-name">{{ recordV.counterpartName }}</text>
+						<view class="who-line"><text class="who-name">{{ recordV.counterpartName }}</text>
+							<view v-if="(recordV.counterpartLevel ?? 0) > 0" class="level"><image class="level-bg" src="/static/images/community/c01-lv-gold.svg" mode="aspectFit" /><text class="level-num">LV.{{ recordV.counterpartLevel }}</text></view>
+						</view>
 					</view>
 					<text :class="isOut ? 'tag tag-gold' : 'tag tag-green'">{{ isOut ? '已转赠' : '已接收' }}</text>
 				</view>
@@ -46,12 +48,12 @@
 						</view>
 					</view>
 				</view>
-				<view class="row row-line" @click="showLogistics = true">
+				<view v-if="hasShipment" class="row row-line" @click="showLogistics = true">
 					<text class="label">物流跟踪</text>
 					<view class="fill" />
 					<text class="value">查看 ›</text>
 				</view>
-				<view v-if="!isOut && recordV.price != ''" class="row row-line">
+				<view v-if="!isOut" class="row row-line">
 					<text class="label">藏品价值</text>
 					<view class="fill" />
 					<text class="value">{{ recordV.price != '' ? `¥${recordV.price}` : '' }}</text>
@@ -59,7 +61,7 @@
 			</view>
 
 			<view class="card">
-				<text class="card-title">订单信息</text>
+				<text class="card-title order-title">订单信息</text>
 				<view v-if="recordV.orderNo != ''" class="row">
 					<text class="label">订单编号</text>
 					<view class="fill" />
@@ -76,7 +78,7 @@
 
 		<!-- 物流跟踪（v4 转赠-03）：快递公司 + 运单号（复制）+ 联系快递 + 轨迹；转赠记录暂无运单数据时显示空态 -->
 		<view v-if="showLogistics" class="mask" @click="showLogistics = false">
-			<view class="sheet" :style="{ paddingBottom: bottomPad + 'px' }" @click.stop="">
+			<view class="sheet" :style="{ paddingBottom: (bottomPad + rpx(48)) + 'px' }" @click.stop="">
 				<view class="grip" />
 				<view class="sheet-head">
 					<view class="sheet-info">
@@ -85,7 +87,27 @@
 					</view>
 					<view class="sheet-close" @click="showLogistics = false"><image class="close-icon" src="/static/images/market/h04-close.svg" mode="aspectFit" /></view>
 				</view>
-				<text class="trace-empty">本笔转赠暂无物流信息</text>
+				<view v-if="(shipment.trackingNo != '' || shipment.company != '')" class="tracking-express">
+					<view class="tracking-icon"><image class="tracking-icon-img" src="/static/images/order/detail-truck.svg" mode="aspectFit" /></view>
+					<view class="express-info">
+						<text v-if="shipment.company != ''" class="tracking-company">{{ shipment.company }}</text>
+						<view v-if="shipment.trackingNo != ''" class="tracking-number" @click="copy(shipment.trackingNo)"><text class="tracking-number-text">{{ shipment.trackingNo }}</text><image class="tracking-copy" src="/static/images/mine/u02-copy.svg" mode="aspectFit" /></view>
+					</view>
+					<view v-if="shipment.companyPhone != ''" class="tracking-phone" @click="callCarrier"><text class="tracking-phone-text">联系快递</text></view>
+				</view>
+				<scroll-view v-if="shipment.traces.length > 0" class="tracking-trace" direction="vertical" :style="{ maxHeight: traceMax + 'px' }">
+					<view v-for="(t,i) in shipment.traces" :key="i" class="trace">
+						<view class="tracking-marker">
+							<view :class="i == 0 ? 'tracking-dot tracking-dot-on' : 'tracking-dot'" />
+							<view v-if="i + 1 < shipment.traces.length" class="tracking-line" />
+						</view>
+						<view class="tracking-event">
+							<view class="tracking-event-head"><text v-if="t.status != ''" :class="i == 0 ? 'tracking-status tracking-status-on' : 'tracking-status'">{{ t.status }}</text><text class="tracking-time">{{ t.time }}</text></view>
+							<text v-if="t.desc != ''" :class="i == 0 ? 'tracking-desc tracking-desc-on' : 'tracking-desc'">{{ t.desc }}</text>
+						</view>
+					</view>
+				</scroll-view>
+				<text v-else class="trace-empty">暂无物流轨迹</text>
 			</view>
 		</view>
 
@@ -97,12 +119,17 @@
 </template>
 
 <script setup lang="uts">
-	import { TransferRecord } from '@/types/index.uts'
+	import { TransferRecord, TransferShipment, LogisticsTrace } from '@/types/index.uts'
 	import { getTransferRecord, deleteTransferRecord } from '@/api/transfer.uts'
 	import { errorMessage } from '@/utils/validate.uts'
-	import { SAFE_BOTTOM, rpx } from '@/utils/device.uts'
+	import { SAFE_BOTTOM, rpx, sheetBodyMax } from '@/utils/device.uts'
 
-	const bottomPad = SAFE_BOTTOM + rpx(20)
+	const bottomPad = SAFE_BOTTOM
+	const traceMax = sheetBodyMax(396)
+	const windowHeight = uni.getWindowInfo().windowHeight
+	const scrolled = ref(false)
+	// 滚动时为导航补上底色，遮住经过导航的内容。
+	onPageScroll((e) => { scrolled.value = e.scrollTop > 0 })
 	let recordId = ''
 	const direction = ref('out')
 	const record = ref<TransferRecord | null>(null)
@@ -112,6 +139,11 @@
 	// 物流跟踪弹层（运单数据待后端补）
 	const showLogistics = ref(false)
 
+	// 兼容旧记录及后台尚未提供物流的记录。
+	const shipment = computed((): TransferShipment => recordV.value.shipment ?? ({ company: '', trackingNo: '', companyPhone: '', traces: [] as LogisticsTrace[] } as TransferShipment))
+	const hasShipment = computed((): boolean => shipment.value.company != '' || shipment.value.trackingNo != '' || shipment.value.traces.length > 0)
+	// 拨打当前运单的承运方电话。
+	const callCarrier = () => { if (shipment.value.companyPhone != '') uni.makePhoneCall({ phoneNumber: shipment.value.companyPhone }) }
 	// 是否为转赠（否则为接收）
 	const isOut = computed((): boolean => direction.value == 'out')
 
@@ -174,26 +206,33 @@
 	.fill { flex: 1; }
 	.state { padding-top: 120rpx; align-items: center; }
 	.state-text { font-size: 26rpx; color: $v4-text-3; }
-	.top { padding: 24rpx 40rpx 16rpx; }
+	.top { padding: 28rpx 40rpx 24rpx; }
 	.top-title { font-size: 40rpx; font-weight: 500; color: $v4-text-primary; }
 	.top-desc { margin-top: 8rpx; font-size: 24rpx; line-height: 34rpx; color: $v4-text-2; }
-	.card { margin: 24rpx 32rpx 0; padding: 32rpx; border-radius: 24rpx; background-color: $v4-white; }
+	.card { margin: 24rpx 32rpx 0; padding: 32rpx; border-radius: 12px; background-color: $v4-white; }
 	.card-title { margin-bottom: 24rpx; font-size: 32rpx; line-height: 44rpx; font-weight: 500; color: $v4-text-primary; }
+	.order-title { margin-bottom: 12rpx; }
 	.who { flex-direction: row; align-items: center; }
 	.avatar { width: 80rpx; height: 80rpx; border-radius: 40rpx; background-color: $v4-img-bg; }
 	.who-info { flex: 1; margin-left: 24rpx; }
 	.who-label { font-size: 24rpx; line-height: 34rpx; color: $v4-text-3; }
 	.who-name { margin-top: 4rpx; font-size: 28rpx; font-weight: 500; color: $v4-text-primary; }
+	.avatar-wrap { width: 80rpx; height: 80rpx; }
+	.verified { position: absolute; right: -2rpx; bottom: -2rpx; width: 32rpx; height: 32rpx; }
+	.who-line { flex-direction: row; align-items: center; }
+	.level { width: 96rpx; height: 34rpx; margin-left: 12rpx; padding-left: 34rpx; justify-content: center; align-items: center; }
+	.level-bg { position: absolute; top: 0; left: 0; width: 96rpx; height: 34rpx; }
+	.level-num { font-size: 18rpx; color: $v4-white; font-weight: 600; }
 	.tag { height: 40rpx; line-height: 40rpx; padding: 0 12rpx; border-radius: 8rpx; font-size: 20rpx; }
 	.tag-green { background-color: $v4-ok-bg; color: $v4-ok-text; }
 	.tag-gold { background-color: $v4-gold-soft; color: $v4-serial-text; }
 	.row { flex-direction: row; align-items: center; min-height: 58rpx; }
-	.row-line { margin-top: 24rpx; padding-top: 20rpx; border-top: 2rpx solid $v4-divider-light; }
+	.row-line { margin-top: 24rpx; padding-top: 8rpx; border-top: 2rpx solid $v4-divider-light; }
 	.label { font-size: 24rpx; color: $v4-text-2; }
 	.value { font-size: 26rpx; color: $v4-text-primary; }
 	.copy { margin-left: 24rpx; font-size: 24rpx; color: $v4-gold; }
 	.goods { flex-direction: row; align-items: center; }
-	.img { width: 160rpx; height: 160rpx; border-radius: 16rpx; background-color: $v4-img-bg; }
+	.img { width: 160rpx; height: 160rpx; border-radius: 8px; background-color: $v4-img-bg; }
 	.info { flex: 1; margin-left: 24rpx; }
 	.name { font-size: 28rpx; font-weight: 500; color: $v4-text-primary; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 	.serial { align-self: flex-start; margin-top: 8rpx; height: 36rpx; padding: 0 8rpx; flex-direction: row; align-items: center; border-radius: $radius-pill; border: 1.5rpx solid $v4-serial-border; background-color: $v4-serial-bg; }
@@ -204,17 +243,40 @@
 	.bottom { position: fixed; left: 0; right: 0; bottom: 0; flex-direction: row; padding: 20rpx 32rpx 0; background-color: $v4-white; border-top: 2rpx solid $v4-divider-light; }
 	.btn { flex: 1; height: 88rpx; border-radius: $radius-pill; align-items: center; justify-content: center; }
 	.btn-light { margin-right: 24rpx; background-color: $v4-white; border: 2rpx solid $v4-border-strong; }
-	.btn-dark { background-color: $v4-text-primary; }
+	.btn-dark { background-color: #000000; }
 	.btn-text { font-size: 32rpx; font-weight: 500; color: $v4-white; }
 	.btn-text-dark { color: $v4-text-primary; }
 	.mask { position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 300; background-color: $v4-scrim; justify-content: flex-end; }
-	.sheet { padding: 16rpx 32rpx 0; border-top-left-radius: 32rpx; border-top-right-radius: 32rpx; background-color: $v4-white; }
+	.sheet { padding: 16rpx 32rpx 0; border-top-left-radius: 16px; border-top-right-radius: 16px; background-color: $v4-white; }
 	.grip { align-self: center; width: 72rpx; height: 8rpx; border-radius: 4rpx; background-color: $v4-border-strong; }
 	.sheet-head { margin-top: 32rpx; flex-direction: row; align-items: center; }
 	.sheet-info { flex: 1; }
-	.sheet-title { font-size: 32rpx; font-weight: 500; color: $v4-text-primary; }
-	.sheet-sub { margin-top: 6rpx; font-size: 24rpx; color: $v4-text-3; }
+	.sheet-title { line-height: 44rpx; font-size: 32rpx; font-weight: 500; color: $v4-text-primary; }
+	.sheet-sub { line-height: 34rpx; margin-top: 6rpx; font-size: 24rpx; color: $v4-text-3; }
 	.sheet-close { padding: 8rpx 0 8rpx 16rpx; }
 	.close-icon { width: 44rpx; height: 44rpx; }
 	.trace-empty { margin: 32rpx 0 48rpx; padding: 32rpx; border-radius: 16rpx; background-color: $v4-chip-bg; text-align: center; font-size: 24rpx; color: $v4-text-3; }
+	.express-info { flex: 1; }
+	.tracking-express { flex-direction: row; align-items: center; min-height: 84rpx; margin: 32rpx 0 0; padding: 24rpx; border-radius: 8px; background-color: $v4-chip-bg; }
+	.tracking-icon { width: 64rpx; height: 64rpx; margin-right: 24rpx; border-radius: 32rpx; background-color: $v4-gold-soft; align-items: center; justify-content: center; }
+	.tracking-icon-img { width: 36rpx; height: 36rpx; }
+	.tracking-company { font-size: 28rpx; font-weight: 500; color: $v4-text-primary; }
+	.tracking-number { flex-direction: row; align-items: center; margin-top: 4rpx; }
+	.tracking-number-text { font-size: 26rpx; color: $v4-text-2; }
+	.tracking-copy { width: 28rpx; height: 28rpx; margin-left: 8rpx; }
+	.tracking-phone { width: 148rpx; height: 56rpx; border-radius: $radius-pill; background-color: $v4-white; border: 2rpx solid $v4-border-strong; align-items: center; justify-content: center; }
+	.tracking-phone-text { font-size: 24rpx; color: $v4-text-primary; white-space: nowrap; }
+	.tracking-trace { margin: 32rpx 0 0; }
+	.trace { flex-direction: row; }
+	.tracking-marker { width: 24rpx; padding-top: 8rpx; align-items: center; align-self: stretch; }
+	.tracking-dot { width: 16rpx; height: 16rpx; border-radius: 8rpx; background-color: $v4-border-strong; }
+	.tracking-dot-on { width: 24rpx; height: 24rpx; border-radius: 12rpx; border: 4rpx solid $v4-gold-soft; background-color: $v3-black; }
+	.tracking-line { position: absolute; top: 28rpx; bottom: -8rpx; left: 11rpx; width: 2rpx; background-color: $v4-border-strong; }
+	.tracking-event { flex: 1; margin-left: 24rpx; padding-bottom: 42rpx; }
+	.tracking-event-head { flex-direction: row; align-items: center; flex-wrap: wrap; }
+	.tracking-status { margin-right: 16rpx; font-size: 28rpx; color: $v4-text-2; }
+	.tracking-status-on { font-weight: 500; color: $v4-text-primary; }
+	.tracking-time { font-size: 26rpx; color: $v4-text-3; }
+	.tracking-desc { margin-top: 4rpx; font-size: 24rpx; line-height: 34rpx; color: $v4-text-3; }
+	.tracking-desc-on { color: $v4-text-primary; }
 </style>

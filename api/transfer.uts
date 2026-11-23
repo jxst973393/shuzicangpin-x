@@ -6,10 +6,11 @@
  *  - 记录详情  GET  /api/controller/getTransferInfo?id=
  *  - 删除记录  POST /api/controller/deleteTransfer { id }
  */
-import { TransferRecord, PageResult } from '@/types/index.uts'
+import { TransferRecord, TransferShipment, LogisticsTrace, PageResult } from '@/types/index.uts'
 import { MOCK_TRANSFER_RECORD } from '@/config/env.uts'
 import { get, post } from '@/utils/request.uts'
-import { asObj, jStr, jStrAny, rawPage } from '@/utils/json.uts'
+import { asObj, jStr, jStrAny, jNumAny, jBoolAny, jArrAny, rawPage } from '@/utils/json.uts'
+import { toTrace } from '@/api/exchange.uts'
 import { delay } from '@/mock/common.uts'
 
 // 假数据
@@ -24,10 +25,20 @@ function mockRecord(id: string, direction: string): TransferRecord {
 // 后端记录 → TransferRecord
 function toRecord(item: any, direction: string): TransferRecord {
 	const o = asObj(item)
+	const delivery = asObj(o?.get('logistics')) ?? o
 	return {
 		id: jStr(o, 'id'),
 		direction: direction,
 		orderNo: jStrAny(o, ['orderNo', 'transferNo']),
+		counterpartAvatar: jStrAny(o, direction == 'out' ? ['receiverAvatar', 'toUserAvatar'] : ['senderAvatar', 'fromUserAvatar']),
+		counterpartLevel: jNumAny(o, direction == 'out' ? ['receiverLevel', 'toUserLevel'] : ['senderLevel', 'fromUserLevel']),
+		counterpartVerified: jBoolAny(o, direction == 'out' ? ['receiverVerified', 'receiverAuthState'] : ['senderVerified', 'senderAuthState']),
+		shipment: {
+			company: jStrAny(delivery, ['company', 'expressCompany']),
+			trackingNo: jStrAny(delivery, ['trackingNo', 'expressNo']),
+			companyPhone: jStr(delivery, 'companyPhone'),
+			traces: jArrAny(delivery, ['traces']).map((x: any): LogisticsTrace => toTrace(x))
+		} as TransferShipment,
 		counterpartName: jStrAny(o, direction == 'out' ? ['receiverNickName', 'toUserName'] : ['senderNickName', 'fromUserName']),
 		counterpartAddress: jStrAny(o, direction == 'out' ? ['receiverAddress', 'toAddress'] : ['senderAddress', 'fromAddress']),
 		creatorName: jStr(o, 'creatorName'),

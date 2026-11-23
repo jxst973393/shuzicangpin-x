@@ -816,7 +816,18 @@ export type TopicInfo = {
 }
 
 // 转赠 / 接收记录（后端暂无，见 api/transfer.uts）
+export type TransferShipment = {
+	company: string
+	trackingNo: string
+	companyPhone: string
+	traces: LogisticsTrace[]
+}
+
 export type TransferRecord = {
+	counterpartAvatar?: string
+	counterpartLevel?: number
+	counterpartVerified?: boolean
+	shipment?: TransferShipment
 	id: string
 	direction: string // out 转赠 / in 接收
 	orderNo: string
