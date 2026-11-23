@@ -1,15 +1,15 @@
 <template>
-	<!-- 申请售后（design/申请退款.png、申请退货退款.png、申请换货.png）：一个页面按 type 区分
+	<!-- 申请售后（design/figma/v4/订单与售后-06、07、08、24、25、27）：一个页面按 type 区分
 	     refund 仅退款：原因、退货状态、件数、退款金额
 	     return 退货退款：原因、件数、退款金额、寄件方式、寄件地址
 	     exchange 换货：原因、件数、换新商品、寄件方式、寄件地址、收货地址
-	     共同：补充描述 + 图片（最多 6 张，提交时上传）→ 提交。数据接口见 api/aftersale.uts（MOCK_AFTERSALE 切换）
+	     共同：补充描述 + 图片（最多 3 张，提交时上传）→ 提交。数据接口见 api/aftersale.uts（MOCK_AFTERSALE 切换）
 	     参数 orderId、type -->
-	<view class="page" :style="{ paddingBottom: (bottomPad + rpx(116)) + 'px' }">
+	<view class="page" :style="{ paddingBottom: (bottomPad + rpx(158)) + 'px' }">
 		<page-nav :title="pageTitle" :paper="true" />
 		<!-- 仅退款提示条（v4 订单与售后-07） -->
 		<view v-if="type == 'refund'" class="notice"><text class="notice-text">仅退款 · 无需退回藏品，审核通过后原路退回</text></view>
-		<aftersale-order-summary :order-id="form.orderId" />
+		<aftersale-order-summary :order-id="form.orderId" :below-nav="type != 'refund'" />
 
 		<view class="card">
 			<view class="row" @click="showReason = true">
@@ -39,7 +39,7 @@
 			</view>
 			<view v-if="type != 'exchange'" :class="type == 'refund' ? 'row row-last' : 'row'">
 				<text class="label">退款金额</text>
-				<text class="amount">{{ amountText == '--' ? '—' : `¥${amountText}` }}</text>
+				<text class="amount">{{ amountText == '--' ? '—' : `¥${parseFloat(amountText).toFixed(2)}` }}</text>
 			</view>
 			<view v-if="type != 'refund'" class="row row-last" @click="chooseShipWay">
 				<text class="label">寄件方式</text>
@@ -47,14 +47,14 @@
 				<image class="arrow" src="/static/images/order/detail-light-arrow.svg" mode="aspectFit" />
 			</view>
 		</view>
-		<text v-if="type != 'exchange' && maxRefundText != '--'" class="refund-hint">最多可退 ¥{{ maxRefundText }}，含运费 ¥0.00</text>
+		<text v-if="type == 'refund' && maxRefundText != '--'" class="refund-hint">最多可退 ¥{{ maxRefundText }}，含运费 ¥0.00</text>
 
-		<text v-if="type != 'refund'" class="address-caption">{{ type == 'exchange' ? '寄件与收货地址' : '我的寄件地址' }}</text>
-		<view v-if="type != 'refund'" class="card">
+		<text v-if="type != 'refund'" :class="type == 'return' ? 'address-caption return-caption' : 'address-caption'">{{ type == 'exchange' ? '寄件与收货地址' : '我的寄件地址' }}</text>
+		<view v-if="type != 'refund'" class="card address-card">
 			<view :class="type == 'exchange' ? 'row address-row' : 'row address-row address-row-last'" @click="chooseAddress('ship')">
 				<view class="address-icon"><image class="address-glyph" src="/static/images/order/detail-location.svg" mode="aspectFit" /></view>
 				<view class="address-info">
-					<text v-if="type == 'exchange'" class="label">我的寄件地址</text>
+					<text v-if="type == 'exchange'" class="label">{{ shipContact == '' ? '寄件' : `寄件  ${shipContact}` }}</text>
 					<text v-else-if="shipContact != ''" class="label">{{ shipContact }}</text>
 					<text :class="type == 'return' && shipContact == '' ? 'address-primary' : 'address-value'">{{ form.address != '' ? form.address : '请选择寄件地址' }}</text>
 				</view>
@@ -64,8 +64,8 @@
 			<view v-if="type == 'exchange'" class="row address-row address-row-last" @click="chooseAddress('receive')">
 				<view class="address-icon"><image class="address-glyph" src="/static/images/aftersale/exchange-address.svg" mode="aspectFit" /></view>
 				<view class="address-info">
-					<text class="label">换新收货地址</text>
-					<text class="address-value">{{ receiveAddress != '' ? receiveAddress : '请选择收货地址' }}</text>
+					<text class="label">{{ receiveAddress != '' && receiveAddress == form.address ? '收货  同寄件地址' : '换新收货地址' }}</text>
+					<text class="address-value">{{ receiveAddress == '' ? '请选择收货地址' : (receiveAddress == form.address ? '换新商品将寄回此地址' : receiveAddress) }}</text>
 				</view>
 				<text class="address-action">{{ receiveAddress != '' ? '修改' : '选择' }}</text>
 				<image class="arrow" src="/static/images/order/detail-light-arrow.svg" mode="aspectFit" />
@@ -75,7 +75,10 @@
 		<view class="card">
 			<view class="row row-heading"><text class="label">补充描述与凭证</text><view class="fill" /><text class="optional">选填</text></view>
 			<view class="description">
-				<textarea class="textarea" :value="form.description" placeholder="补充说明情况，便于商家快速处理" placeholder-class="placeholder" maxlength="200" @input="onDesc" />
+				<view v-if="!editingDescription" class="description-preview" @click="editingDescription = true">
+					<text :class="form.description.length == 0 ? 'description-copy placeholder' : 'description-copy'">{{ form.description.length == 0 ? descriptionPlaceholder : form.description }}</text>
+				</view>
+				<textarea v-else class="textarea" :focus="true" @blur="editingDescription = false" v-model="form.description" :placeholder="descriptionPlaceholder" placeholder-class="placeholder" maxlength="200" />
 				<text class="counter">{{ form.description.length }}/200</text>
 			</view>
 			<view class="images">
@@ -85,7 +88,7 @@
 				</view>
 				<view v-if="localImages.length < MAX_IMAGES" class="img-add" @click="addImage"><image class="photo-icon" src="/static/images/aftersale/camera.svg" mode="aspectFit" /><text class="img-add-sub">上传凭证</text></view>
 			</view>
-			<text class="proof-note">建议上传藏品整体与细节清晰照片，最多 {{ MAX_IMAGES }} 张</text>
+			<text class="proof-note">{{ localImages.length > 0 ? `已上传 ${localImages.length} 张凭证` : '建议上传藏品整体与细节清晰照片' }}，最多 {{ MAX_IMAGES }} 张</text>
 		</view>
 
 		<view class="bottom" :style="{ paddingBottom: bottomPad + 'px' }">
@@ -164,7 +167,7 @@
 
 	const MAX_IMAGES = 3
 	const GOODS_STATUS_OPTIONS: string[] = ['未收到货', '已收到货']
-	const bottomPad = SAFE_BOTTOM + rpx(20)
+	const bottomPad = SAFE_BOTTOM
 	const type = ref('refund')
 	const info = ref<AftersaleInfo | null>(null)
 	const goodsStatus = ref('')
@@ -179,6 +182,9 @@
 
 	// 页面标题
 	const pageTitle = computed((): string => type.value == 'refund' ? '申请退款' : (type.value == 'return' ? '申请退货退款' : '申请换货'))
+	const editingDescription = ref(false)
+	// 各类申请使用对应的凭证说明提示。
+	const descriptionPlaceholder = computed((): string => `补充说明${type.value == 'refund' ? '退款' : (type.value == 'return' ? '退货' : '换货')}情况，便于商家快速处理`)
 	// 退款金额 = 单件金额 × 件数
 	const amountText = computed((): string => {
 		const n = parseFloat(info.value?.amount ?? '')
@@ -246,8 +252,6 @@
 		uni.navigateTo({ url: '/pages/address/index?select=1' })
 	}
 
-	// 描述
-	const onDesc = (e: UniTextareaInputEvent) => { form.description = e.detail.value }
 
 	// 添加凭证图片弹层（v4 订单与售后-29）：拍照 / 从相册选择
 	const showImgSheet = ref(false)
@@ -355,17 +359,19 @@
 <style lang="scss">
 	.page { background-color: $v4-page-bg-warm; }
 	.card { margin: 24rpx 32rpx 0; padding: 6rpx 32rpx; background-color: $v4-white; border-radius: 24rpx; box-shadow: $v4-card-shadow; }
-	.row { flex-direction: row; align-items: center; min-height: 98rpx; border-bottom: 2rpx solid $v4-divider-light; }
+	.row { flex-direction: row; align-items: center; min-height: 100rpx; border-bottom: 2rpx solid $v4-divider-light; }
 	.row-last { border-bottom-width: 0; }
-	.row-heading { border-bottom-width: 0; }
+	.row-heading { min-height: 90rpx; border-bottom-width: 0; }
 	.label { font-size: 28rpx; color: $v4-text-primary; }
 	.value { flex: 1; text-align: right; font-size: 28rpx; color: $v4-text-primary; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-left: 20rpx; }
 	.value-placeholder { color: $v4-text-muted; }
 	.arrow { margin-left: 16rpx; width: 28rpx; height: 28rpx; }
 	.amount { flex: 1; text-align: right; font-size: 32rpx; font-weight: 600; color: $v4-danger; }
-	.refund-hint { margin: 14rpx 40rpx 0; text-align: right; font-size: 22rpx; line-height: 32rpx; color: $v4-text-3; }
-	.address-caption { margin: 28rpx 40rpx 0; color: $v4-text-2; font-size: 24rpx; }
-	.address-row { padding: 24rpx 0; min-height: 112rpx; }
+	.refund-hint { margin: 26rpx 40rpx 0; text-align: right; font-size: 22rpx; line-height: 32rpx; color: $v4-text-3; }
+	.address-caption { margin: 32rpx 40rpx 0; color: $v4-text-2; font-size: 24rpx; }
+	.return-caption { margin-top: 38rpx; }
+	.address-card { padding-top: 0; padding-bottom: 0; }
+	.address-row { padding: 20rpx 0; min-height: 102rpx; }
 	.address-row-last { border-bottom-width: 0; }
 	.address-icon { width: 64rpx; height: 64rpx; margin-right: 24rpx; border-radius: 32rpx; background-color: $v4-gold-soft; align-items: center; justify-content: center; }
 	.address-glyph { width: 36rpx; height: 36rpx; }
@@ -378,7 +384,9 @@
 	.step-text { font-size: 30rpx; color: $v4-text-primary; }
 	.step-text-off { color: $v4-text-muted; }
 	.qty { width: 70rpx; line-height: 52rpx; text-align: center; font-size: 28rpx; color: $v4-text-primary; border-left: 2rpx solid $v4-border-strong; border-right: 2rpx solid $v4-border-strong; }
-	.description { background-color: $v4-chip-bg; border-radius: 16rpx; }
+	.description { background-color: #F8F9FA; border-radius: 16rpx; }
+	.description-preview { height: 126rpx; padding: 24rpx 24rpx 0; overflow: hidden; }
+	.description-copy { font-size: 28rpx; line-height: 40rpx; color: $v4-text-primary; }
 	.textarea { width: 100%; height: 126rpx; padding: 24rpx 24rpx 0; font-size: 28rpx; color: $v4-text-primary; }
 	.placeholder { color: $v4-text-muted; }
 	.images { flex-direction: row; flex-wrap: wrap; padding-top: 24rpx; }
@@ -386,12 +394,12 @@
 	.img { width: 144rpx; height: 144rpx; border-radius: 16rpx; }
 	.img-del { position: absolute; right: 0; top: 0; width: 44rpx; height: 44rpx; border-top-right-radius: 16rpx; background-color: $v4-text-primary; align-items: center; justify-content: center; }
 	.img-del-text { font-size: 28rpx; color: $v4-white; }
-	.img-add { width: 144rpx; height: 144rpx; margin-bottom: 20rpx; border-radius: 16rpx; border: 2rpx dashed $v4-border-strong; background-color: $v4-chip-bg; align-items: center; justify-content: center; }
+	.img-add { width: 144rpx; height: 144rpx; margin-bottom: 20rpx; border-radius: 16rpx; border: 2rpx dashed $v4-border-strong; background-color: #F8F9FA; align-items: center; justify-content: center; }
 	.photo-icon { width: 40rpx; height: 40rpx; }
 	.bottom { position: fixed; left: 0; right: 0; bottom: 0; padding: 20rpx 32rpx 0; background-color: $v4-white; border-top: 2rpx solid $v4-divider-light; }
 	.btn { height: 88rpx; border-radius: $radius-pill; background-color: $v3-black; align-items: center; justify-content: center; }
 	.btn-text { font-size: 32rpx; font-weight: 500; color: $v4-white; }
-	.notice { margin: 16rpx 32rpx 0; padding: 20rpx 24rpx; border-radius: 16rpx; background-color: $v4-gold-soft; }
+	.notice { margin: 22rpx 32rpx 0; padding: 20rpx 24rpx; border-radius: 16rpx; background-color: $v4-gold-soft; }
 	.notice-text { font-size: 24rpx; color: $v4-gold-deep; }
 	.star { margin-right: 4rpx; font-size: 24rpx; color: $v4-danger; }
 	.fill { flex: 1; }
