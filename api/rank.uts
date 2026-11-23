@@ -12,11 +12,24 @@ import { get } from '@/utils/request.uts'
 import { asObj, jStrAny, jArrAny, rawPage } from '@/utils/json.uts'
 import { delay } from '@/mock/common.uts'
 
-// 大数字格式化：1 万以上显示「23.9W」（字符串原样返回）
-function formatBig(v: string): string {
+// 以万为单位展示热度；保留已格式化的响应，兼容旧的 W 单位。
+function formatHeat(value: string): string {
+	const v = value.trim()
+	if (/^\d+(\.\d+)?[wW万]$/.test(v)) return v.slice(0, -1) + ' 万'
+	if (!/^\d+(\.\d+)?$/.test(v)) return v
 	const n = parseFloat(v)
-	if (isNaN(n)) return v
-	return n >= 10000 ? `${(n / 10000).toFixed(1)}W` : `${n}`
+	return n >= 10000 ? (n / 10000).toFixed(1) + ' 万' : v
+}
+
+// 整数成交量按千分位展示，已经带单位的文本保留原样。
+function formatVolume(value: string): string {
+	if (!/^\d+$/.test(value)) return value
+	let result = ''
+	for (let i = 0; i < value.length; i++) {
+		if (i > 0 && (value.length - i) % 3 == 0) result += ','
+		result += value.charAt(i)
+	}
+	return result
 }
 
 // 后端榜单条目 → RankItem
@@ -27,8 +40,8 @@ function toRankItem(item: any): RankItem {
 		kind: jStrAny(o, ['userId', 'nickName'], '') != '' ? 'user' : 'collection',
 		name: jStrAny(o, ['name', 'collectionName', 'nickName', 'title'], '—'),
 		image: jStrAny(o, ['image', 'coverUrl', 'collectionImage', 'avatar']),
-		heat: formatBig(jStrAny(o, ['heat', 'hot', 'hotValue', 'score'])),
-		volume: formatBig(jStrAny(o, ['volume', 'tradeCount', 'dealCount', 'count', 'amount', 'num']))
+		heat: formatHeat(jStrAny(o, ['heat', 'hot', 'hotValue', 'score'])),
+		volume: formatVolume(jStrAny(o, ['volume', 'tradeCount', 'dealCount', 'count', 'amount', 'num']))
 	} as RankItem
 }
 
@@ -38,7 +51,7 @@ export async function getRankList(type: string = 'collection'): Promise<RankItem
 		if (MOCK_PENDING) {
 			const list: RankItem[] = []
 			const isUser = type == 'invite' || type == 'consume' || type == 'author'
-			for (let i = 0; i < 8; i++) list.push({ id: `${i}`, kind: isUser ? 'user' : 'collection', name: isUser ? `花藏用户${i + 1}` : '青铜器', image: isUser ? '/static/images/common/avatar-xiaohong.png' : '/static/images/mine/collection-zun.png', heat: `${(20 - i) * 1.2}W`, volume: `${(30 - i) * 3}` } as RankItem)
+			for (let i = 0; i < 8; i++) list.push({ id: `${i}`, kind: isUser ? 'user' : 'collection', name: isUser ? `花藏用户${i + 1}` : '青铜器', image: isUser ? '/static/images/common/avatar-xiaohong.png' : '/static/images/mine/collection-zun.png', heat: `${((20 - i) * 1.2).toFixed(1)} 万`, volume: `${(30 - i) * 3}` } as RankItem)
 			return await delay<RankItem[]>(list)
 		}
 		const raw = rawPage(await get(`/api/rank/list?type=${type}`, null))
@@ -47,7 +60,7 @@ export async function getRankList(type: string = 'collection'): Promise<RankItem
 	const demo = (): RankItem[] => {
 		const names = ['西汉青铜器', '青花缠枝瓶', '九鼎', '牛尊', '方彝', '素雅青花', '金石印痕', '传家文玺']
 		const list: RankItem[] = []
-		for (let i = 0; i < 8; i++) list.push({ id: `${i + 1}`, kind: 'collection', name: names[i], image: '/static/images/mine/collection-zun.png', heat: `${(24 - i * 2.3).toFixed(1)}W`, volume: `${30 - i * 3}万` } as RankItem)
+		for (let i = 0; i < 8; i++) list.push({ id: `${i + 1}`, kind: 'collection', name: names[i], image: '/static/images/mine/collection-zun.png', heat: `${(24 - i * 2.3).toFixed(1)} 万`, volume: `${30 - i * 3}万` } as RankItem)
 		return list
 	}
 	if (MOCK_MINE) return await delay<RankItem[]>(demo())
