@@ -1,9 +1,9 @@
 <template>
 	<!-- 藏品订单详情（design/figma/v4 订单与售后-09 ~ 12、14）：浅金渐变头部（大号状态 + 说明 / 倒计时）、寄存卡、藏品卡、金额、订单信息、底部操作；订单列表点击进入
 	     设计稿的收货地址、运费、送达时间属于实物订单，后端暂无，不显示 -->
-	<view class="page" :style="{ paddingBottom: (bottomPad + rpx(120)) + 'px' }">
+	<view class="page" :style="{ minHeight: windowHeight + 'px', paddingBottom: (bottomPad + rpx(120)) + 'px' }">
 		<view class="glow" />
-		<page-nav title="订单详情" :glow="true" />
+		<page-nav title="订单详情" :glow="true" :transparent="!navSolid" />
 
 		<view v-if="order == null" class="state">
 			<list-status :status="loadStatus" @retry="load" />
@@ -23,7 +23,7 @@
 				<view class="deposit-line">
 					<view class="deposit-icon"><image class="deposit-glyph" src="/static/images/order/detail-seal.svg" mode="aspectFit" /></view>
 					<view class="deposit-info">
-						<text class="deposit-title">寄存 · 平台保管</text>
+						<text class="deposit-title">寄存 · 集市文保仓</text>
 						<text class="deposit-sub">{{ ov.status == ORDER_DONE ? '藏品存入平台，无需收货地址' : '付款后直接入库，无需收货地址' }}</text>
 					</view>
 					<text class="deposit-op">{{ ov.status == ORDER_DONE ? '查看藏品' : '说明' }}</text>
@@ -32,7 +32,7 @@
 			</view>
 
 			<!-- 藏品 -->
-			<view class="card">
+			<view class="card summary">
 				<view class="goods-kind">
 					<view v-if="(ov.sellerName ?? '') != ''" class="seller-head">
 						<image class="seller-av" :src="(ov.sellerAvatar ?? '') != '' ? (ov.sellerAvatar ?? '') : '/static/images/common/avatar-default.png'" mode="aspectFill" />
@@ -84,7 +84,7 @@
 			</view>
 
 			<!-- 订单信息 -->
-			<view class="card">
+			<view class="card summary">
 				<text class="card-title">订单信息</text>
 				<view v-if="ov.orderNo != ''" class="line">
 					<text class="line-label">订单编号</text>
@@ -97,6 +97,9 @@
 					<text class="line-label">下单时间</text>
 					<text class="line-value">{{ ov.createTime }}</text>
 				</view>
+				<view v-if="ov.status == 0" class="line">
+					<text class="line-label">入库时间</text><text class="line-value">付款后即时入库</text>
+				</view>
 				<view v-if="ov.payTime != ''" class="line">
 					<text class="line-label">支付时间</text>
 					<text class="line-value">{{ ov.payTime }}</text>
@@ -105,7 +108,7 @@
 					<text class="line-label">取消时间</text>
 					<text class="line-value">{{ ov.cancelTime }}</text>
 				</view>
-				<view v-if="(ov.deliveryTime ?? '') != ''" class="line">
+				<view v-if="ov.status != 0 && (ov.deliveryTime ?? '') != ''" class="line">
 					<text class="line-label">送达时间</text>
 					<text class="line-value">{{ ov.deliveryTime }}</text>
 				</view>
@@ -149,6 +152,10 @@
 	// 待付款剩余毫秒数（每秒更新）
 	const remainMs = ref(0)
 	const expireAt = computed((): number => parseTime(order.value?.expireTime ?? ''))
+	const windowHeight = uni.getWindowInfo().windowHeight
+	// 首屏导航透出页头渐变，向上滚动后遮住经过的内容。
+	const navSolid = ref(false)
+	onPageScroll((e: OnPageScrollOptions) => { navSolid.value = e.scrollTop > rpx(8) })
 	const bottomPad = SAFE_BOTTOM + rpx(20)
 	let orderId = ''
 	let timer = 0
@@ -268,7 +275,8 @@
 	.status-sub { margin-top: 8rpx; font-size: 24rpx; line-height: 34rpx; color: $v4-text-2; }
 	.status-sub-red { color: $v4-danger; }
 	.state { padding-top: 100rpx; }
-	.card { margin: 24rpx 32rpx 0; padding: 32rpx; background-color: $v4-white; border-radius: 24rpx; box-shadow: $v4-card-shadow; }
+	.card { margin: 24rpx 32rpx 0; padding: 32rpx; background-color: $v4-white; border-radius: 12px; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05); }
+	.summary { padding-bottom: 20rpx; }
 	.card-title { margin-bottom: 16rpx; font-size: 32rpx; line-height: 44rpx; font-weight: 500; color: $v4-text-primary; }
 	.deposit-line { flex-direction: row; align-items: center; min-height: 80rpx; }
 	.deposit-icon { width: 64rpx; height: 64rpx; border-radius: 32rpx; background-color: $v4-gold-soft; align-items: center; justify-content: center; }
@@ -290,14 +298,14 @@
 	.goods-status-unpaid { color: $v4-danger; }
 	.goods-status-done { color: $v4-text-3; }
 	.goods { flex-direction: row; align-items: center; margin-top: 24rpx; }
-	.goods-img { width: 160rpx; height: 160rpx; border-radius: 16rpx; background-color: $v4-surface-muted; }
+	.goods-img { width: 160rpx; height: 160rpx; border-radius: 8px; background-color: $v4-surface-muted; }
 	.goods-info { flex: 1; margin-left: 24rpx; }
 	.goods-row { flex-direction: row; justify-content: space-between; align-items: center; }
 	.goods-name { flex: 1; font-size: 28rpx; font-weight: 500; color: $v4-text-primary; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 	.goods-price { margin-left: 16rpx; font-size: 32rpx; font-weight: 600; color: $v4-text-primary; white-space: nowrap; }
 	.goods-meta { flex-direction: row; justify-content: space-between; align-items: center; margin-top: 12rpx; }
 	.goods-sub { font-size: 24rpx; color: $v4-text-3; }
-	.goods-tag { padding: 4rpx 12rpx; border-radius: 8rpx; background-color: $v4-gold-soft; font-size: 22rpx; color: $v4-gold-deep; }
+	.goods-tag { padding: 4rpx 12rpx; border-radius: 4px; background-color: $v4-gold-soft; font-size: 22rpx; color: $v4-gold-deep; }
 	.chips { flex-direction: row; justify-content: flex-end; margin-top: 24rpx; }
 	.chip { margin-left: 16rpx; height: 56rpx; line-height: 56rpx; padding: 0 24rpx; border-radius: $radius-pill; border: 2rpx solid $v4-border-strong; font-size: 24rpx; color: $v4-text-primary; background-color: $v4-white; }
 	.chip-primary { background-color: $v3-black; border-color: $v3-black; color: $v4-white; }
