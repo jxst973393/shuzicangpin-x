@@ -410,6 +410,7 @@ function toWenmai(item: any): WenmaiGoods {
 		id: jStr(o, 'id'),
 		name: jStrAny(o, ['name', 'goodsName']),
 		image: jStrAny(o, ['image', 'cover']),
+		displaySerial: jStr(o, 'displaySerial'),
 		tag: jStrAny(o, ['tag', 'typeName']),
 		limitTotal: jNumAny(o, ['limitTotal', 'totalSupply'], 0),
 		price: jStrAny(o, ['price', 'points']),

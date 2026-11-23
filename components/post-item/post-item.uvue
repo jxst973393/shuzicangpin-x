@@ -5,7 +5,7 @@
 		<view class="head">
 			<view :class="feed && !discussion ? 'avatar-wrap feed-avatar-wrap' : 'avatar-wrap'" @click.stop="emit('user', item.author)">
 				<image :class="feed && !discussion ? 'avatar feed-avatar' : 'avatar'" :src="item.author.avatar != '' ? item.author.avatar : '/static/images/common/avatar-default.png'" mode="aspectFill" />
-				<image v-if="feed && item.author.verified && !profile && !discussion" class="feed-verified" src="/static/images/community/c03-verified.svg" mode="aspectFit" />
+				<image v-if="feed && item.author.verified && !profile && !discussion" class="feed-verified" :src="memberHome && item.author.officialVerified == true ? '/static/images/community/author-official.svg' : '/static/images/community/c03-verified.svg'" mode="aspectFit" />
 			</view>
 			<view class="author-col">
 				<view class="author">
@@ -46,7 +46,7 @@
 		</view>
 		<view v-else-if="!profile && item.timeText != ''" :class="feed ? 'meta feed-meta' : 'meta'">
 			<view class="fill" />
-			<text :class="feed ? 'time feed-time' : 'time'">{{ (communityList || authorPage) && item.author.verified && !item.isSelf ? '认证创作者 · ' + item.timeText : item.timeText }}</text>
+			<text :class="feed ? 'time feed-time' : 'time'">{{ timeLabel }}</text>
 		</view>
 		<view v-if="item.topic != null && !discussion" :class="communityList || authorPage || detail ? 'topic-row community-topic-row' : 'topic-row'">
 			<view :class="feed ? 'topic feed-topic' : 'topic'" @click.stop="emit('topic', item)"><text class="topic-name"># {{ item.topic?.name }}</text></view>
@@ -73,7 +73,7 @@
 	import { Post, Author } from '@/types/index.uts'
 
 	// showTimeInHead：设计稿第一条时间在话题行，其余在头部；heartFollow：话题页关注胶囊显示心形「♡ 关注」
-	const props = withDefaults(defineProps<{ item: Post, showTimeInHead?: boolean, profile?: boolean, feed?: boolean, discussion?: boolean, authorPage?: boolean, detail?: boolean, communityList?: boolean, latestTopic?: boolean, heartFollow?: boolean }>(), { showTimeInHead: false, profile: false, feed: false, discussion: false, authorPage: false, detail: false, communityList: false, latestTopic: false, heartFollow: false })
+	const props = withDefaults(defineProps<{ item: Post, showTimeInHead?: boolean, profile?: boolean, feed?: boolean, discussion?: boolean, authorPage?: boolean, memberHome?: boolean, detail?: boolean, communityList?: boolean, latestTopic?: boolean, heartFollow?: boolean }>(), { showTimeInHead: false, profile: false, feed: false, discussion: false, authorPage: false, memberHome: false, detail: false, communityList: false, latestTopic: false, heartFollow: false })
 	const emit = defineEmits<{
 		(e: 'open', item: Post): void
 		(e: 'user', author: Author): void
@@ -84,6 +84,13 @@
 		(e: 'manage'): void
 		(e: 'detailShare'): void
 	}>()
+
+	// 个人主页用接口提供的身份说明，社区作者页沿用认证创作者文案。
+	const timeLabel = computed((): string => {
+		const p = props.item
+		const role = props.memberHome ? p.author.roleLabel ?? '' : ((props.communityList || props.authorPage) && p.author.verified && !p.isSelf ? '认证创作者' : '')
+		return role == '' ? p.timeText : `${role} · ${p.timeText}`
+	})
 
 	// 作者等级展示：后端返回 userLevel/level 时显示真实等级，暂缺时隐藏等级徽章
 	const displayLevel = computed((): number => {

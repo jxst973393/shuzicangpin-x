@@ -1,0 +1,27 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="34.6667" height="34.6667" viewBox="0 0 34.6667 34.6667" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="VerifiedBadge">
+<g id="Ring" filter="url(#filter0_d_0_161)">
+<circle cx="17.3333" cy="15.1667" r="13" fill="white"/>
+</g>
+<circle id="Fill" cx="17.3333" cy="15.1667" r="10.8333" fill="url(#paint0_linear_0_161)"/>
+<g id="V">
+<path id="Vector" d="M13.5417 12.4583L17.3333 19.5L21.125 12.4583" stroke-width="1.95" stroke-linecap="round" stroke-linejoin="round" stroke="white"/>
+</g>
+</g>
+<defs>
+<filter id="filter0_d_0_161" x="0" y="0" width="34.6667" height="34.6667" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+<feFlood flood-opacity="0" result="BackgroundImageFix"/>
+<feColorMatrix in="SourceAlpha" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0" result="hardAlpha"/>
+<feOffset dy="2.16667"/>
+<feGaussianBlur stdDeviation="2.16667"/>
+<feColorMatrix type="matrix" values="0 0 0 0 0.4 0 0 0 0 0.12 0 0 0 0 0.06 0 0 0 0.35 0"/>
+<feBlend mode="normal" in2="BackgroundImageFix" result="effect1_dropShadow_0_161"/>
+<feBlend mode="normal" in="SourceGraphic" in2="effect1_dropShadow_0_161" result="shape"/>
+</filter>
+<linearGradient id="paint0_linear_0_161" x1="6.5" y1="4.33333" x2="21.9762" y2="19.8095" gradientUnits="userSpaceOnUse">
+<stop stop-color="#76B6FF"/>
+<stop offset="0.55" stop-color="#3484ED"/>
+<stop offset="1" stop-color="#164EAD"/>
+</linearGradient>
+</defs>
+</svg>

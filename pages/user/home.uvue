@@ -1,10 +1,10 @@
 <template>
 	<!-- 作者 / 用户主页（design/我的个人主页.png、他人个人主页*.png；逻辑见 docs/产品逻辑.md 第 8 节）
 	     参数 userId：不传或为本人 → 我的主页（显示【编辑资料】）；他人 → 显示【关注】
-	     Tab：商城（认证商户一级售卖）/ 动态 / 发布藏品（二级市场寄售中的数字凭证，两列卡片）；他人主页有「店铺资质」、IP 属地、藏馆横幅 -->
+	     v4 我的-15/16/21–23：动态、发售藏品，他人另有商城；社区入口按社区-14/19 使用动态和作品双标签 -->
 	<view :class="creatorPage ? 'page creator-page' : 'page'" :style="creatorPage ? { minHeight: windowHeight + 'px' } : {}">
 		<!-- 头部（design/figma/v4 我的-15 / 16、21~23）：深色底；顶部「点亮 N 件」胶囊；大头像 + 昵称 + LV + 认证标签、花藏号；简介；粉丝 / 关注 + 编辑资料（本人）/ 私信 + 关注（他人） -->
-		<view :class="creatorPage ? 'header creator-header' : 'header'" :style="{ paddingTop: statusBarHeight + 'px' }">
+		<view :class="creatorPage ? 'header creator-header' : 'header member-header'" :style="{ paddingTop: statusBarHeight + 'px' }">
 			<view class="author-art">
 				<image class="author-texture" src="/static/images/community/author-header.png" mode="aspectFill" />
 				<view class="author-tint" />
@@ -12,18 +12,18 @@
 				<image class="author-arc author-arc-two" src="/static/images/community/author-arc-2.svg" mode="aspectFit" />
 				<image class="author-arc author-arc-three" src="/static/images/community/author-arc-3.svg" mode="aspectFit" />
 			</view>
-			<view :class="creatorPage ? 'nav-bar creator-nav' : 'nav-bar'">
+			<view class="nav-bar creator-nav">
 				<view class="back" @click="back">
 					<image class="author-back" src="/static/images/community/author-back.svg" mode="aspectFit" />
 				</view>
-				<view v-if="creatorPage" class="creator-nav-space" />
+				<view class="creator-nav-space" />
 				<view class="fill" />
-				<view v-if="isSelf && litCount > 0" class="lit author-achievement">
+				<view v-if="!creatorPage && litCount > 0" class="lit author-achievement">
 					<image class="author-sparkle" src="/static/images/community/author-sparkle.svg" mode="aspectFit" />
-					<text class="lit-text author-achievement-text">点亮 {{ litCount }} 件{{ litSeriesCount > 0 ? ` · ${litSeriesCount} 个系列` : '' }}</text>
+					<text class="lit-text author-achievement-text">点亮 {{ litCount }} 件{{ shownSeriesCount > 0 ? ` · ${shownSeriesCount} 个系列` : '' }}</text>
 				</view>
 				<!-- 他人主页（v4 社区-14 / 19）：「发行 N 个系列 · 共 X 份」 -->
-				<view v-if="!isSelf && works.length > 0" class="lit author-achievement">
+				<view v-if="creatorPage && works.length > 0" class="lit author-achievement">
 					<image class="author-sparkle" src="/static/images/community/author-sparkle.svg" mode="aspectFit" />
 					<text :class="creatorPage ? 'lit-text creator-issue' : 'lit-text author-achievement-text'">发行 {{ works.length }} 个系列 · 共 {{ issueTotalText }} 份</text>
 				</view>
@@ -49,7 +49,7 @@
 					<view class="author-avatar-wrap">
 						<image class="author-ring" src="/static/images/community/author-ring.svg" mode="aspectFit" />
 						<image class="author-avatar" :src="h.avatar != '' ? h.avatar : '/static/images/common/avatar-default.png'" mode="aspectFill" />
-						<image v-if="h.verified" class="author-verified" src="/static/images/community/author-verified.svg" mode="aspectFit" />
+						<image v-if="h.verified || official" class="author-verified" :src="official ? '/static/images/community/author-official.svg' : '/static/images/community/author-verified.svg'" mode="aspectFit" />
 					</view>
 					<view class="profile-info">
 						<view class="name-line">
@@ -59,15 +59,16 @@
 								<text class="lv-text">LV.{{ h.level }}</text>
 							</view>
 						</view>
-						<view v-if="h.verified" class="cert author-cert">
-							<image class="author-star" src="/static/images/community/author-star.svg" mode="aspectFit" />
-							<text class="cert-text">个人认证</text>
+						<view v-if="h.verified || official" :class="official ? 'cert author-cert official-cert' : 'cert author-cert'">
+							<text v-if="official" class="official-crown">♛</text>
+							<image v-else class="author-star" src="/static/images/community/author-star.svg" mode="aspectFit" />
+							<text class="cert-text">{{ official ? '官方认证' : '个人认证' }}</text>
 						</view>
 					</view>
 				</view>
 				<text v-if="h.bio != ''" class="bio">{{ h.bio }}</text>
-				<view :class="isSelf ? 'counts' : 'counts author-counts'">
-					<view :class="creatorPage ? (h.followerCount >= 10000 ? 'count creator-count-wide' : 'count creator-count') : 'count'" @click="toFollows('followers')">
+				<view :class="creatorPage ? 'counts author-counts' : 'counts member-counts'">
+					<view :class="creatorPage ? (h.followerCount >= 10000 ? 'count creator-count-wide' : 'count creator-count') : 'count member-count'" @click="toFollows('followers')">
 						<text class="count-value">{{ creatorPage ? followerLabel : formatCount(h.followerCount) }}</text>
 						<text class="count-label">粉丝</text>
 					</view>
@@ -77,14 +78,13 @@
 					</view>
 					<view class="fill" />
 					<!-- 本人：编辑资料；他人：私信 + 关注 / 已关注 -->
-					<view v-if="isSelf" class="act act-outline" @click="toEdit"><text class="act-text">编辑资料</text></view>
+					<view v-if="isSelf" class="act act-outline author-chat" @click="toEdit"><text class="act-text">编辑资料</text></view>
 					<view v-if="!isSelf" class="act act-outline act-gap author-chat" @click="toChat"><text class="act-text">私信</text></view>
 					<view v-if="!isSelf" :class="h.followed ? 'act act-outline author-chat' : 'act act-gold author-follow'" @click="onFollow"><text :class="h.followed ? 'act-text' : 'act-text act-text-gold'">{{ h.followed ? '已关注' : '+ 关注' }}</text></view>
 				</view>
-				<view v-if="isSelf" class="foot">
+				<view v-if="isSelf && h.ipLocation != ''" class="foot">
 					<text v-if="h.ipLocation != ''" class="ip">IP属地：{{ h.ipLocation }}</text>
 					<view class="fill" />
-					<text v-if="!isSelf" class="ip" @click="showQualification">店铺资质 ›</text>
 				</view>
 			</view>
 			<view v-else class="profile-state">
@@ -94,20 +94,17 @@
 		</view>
 
 		<!-- 内容区 -->
-		<view :class="creatorPage ? 'panel author-panel creator-panel' : 'panel author-panel'">
-			<view v-if="creatorPage" class="creator-tabs">
-				<view v-for="t in creatorTabs" :key="t.value" class="creator-tab" @click="tab = t.value">
+		<view class="panel author-panel creator-panel">
+			<view class="creator-tabs">
+				<view v-for="t in (creatorPage ? creatorTabs : tabs)" :key="t.value" class="creator-tab" @click="tab = t.value">
 					<text :class="tab == t.value ? 'creator-tab-text creator-tab-selected' : 'creator-tab-text'">{{ t.label }}</text>
 					<view v-if="tab == t.value" class="creator-line" />
 				</view>
 			</view>
-			<view v-else class="tabs">
-				<tab-switch v-model="tab" :tabs="tabs" :center="true" />
-			</view>
 
-			<!-- 动态：本人走「我的帖子」接口；他人走 getUserPosts（后端待补，MOCK_PENDING 时为空） -->
+			<!-- 本人动态取我的帖子，他人动态取对应用户的帖子。 -->
 			<view v-if="tab == 'posts'">
-				<post-item v-for="p in posts" :key="p.id" :item="p" :author-page="!isSelf" :show-time-in-head="true" :feed="true" @open="openPost" @like="onLike" @comment="openPost" />
+				<post-item v-for="p in posts" :key="p.id" :item="p" :author-page="!isSelf" :member-home="!creatorPage" :show-time-in-head="true" :feed="true" @open="openPost" @like="onLike" @comment="openPost" />
 				<view v-if="!isSelf && listStatus == 'empty'" class="author-empty">
 					<image class="author-empty-icon" src="/static/images/community/author-empty.svg" mode="aspectFit" />
 					<text class="author-empty-text">TA 还没有发布动态</text>
@@ -125,48 +122,38 @@
 					</view>
 				</view>
 			</view>
-			<!-- 作品（他人主页，v4 社区-14 / 19） -->
+			<!-- 本人或他人的发售藏品；从社区进入时显示作者作品。 -->
 			<view v-else-if="tab == 'works'">
-				<view class="grid">
-					<view v-for="w in works" :key="w.id" class="consign" @click="openWork(w)">
+				<view :class="creatorPage ? 'grid' : 'grid member-grid'">
+					<view v-for="w in works" :key="w.id" :class="creatorPage ? 'consign' : 'consign member-card'" @click="openWork(w)">
 						<view class="release-img-wrap">
 							<image class="consign-img" :src="w.image" mode="aspectFill" />
 							<view v-if="w.total > 0" class="release-limit"><limit-tag :count="w.total" /></view>
 						</view>
 						<text class="consign-name">{{ w.name }}</text>
-						<text v-if="h.nickname != ''" class="release-maker">作者 · {{ h.nickname }}</text>
+						<text v-if="!creatorPage && (w.typeName ?? '') != ''" :class="w.typeName == '数字凭证' ? 'member-type' : 'member-type member-type-warm'">{{ w.typeName }}</text>
+						<text v-if="!creatorPage && !isSelf && (w.publisherName ?? '') != ''" class="release-maker">发行方 · {{ w.publisherName }}</text>
+						<text v-else-if="creatorPage && h.nickname != ''" class="release-maker">作者 · {{ h.nickname }}</text>
 					</view>
 				</view>
-				<list-status :status="worksStatus" empty-text="暂无可展示的发售藏品" @retry="loadWorks" />
+				<list-status v-if="creatorPage || worksStatus != 'noMore'" :status="worksStatus" empty-text="暂无可展示的发售藏品" @retry="loadWorks" />
 			</view>
 			<!-- 商城：认证商户的在售商品（api/shop.uts getUserShopGoods，后端暂无接口，MOCK_SHOP 假数据） -->
 			<view v-else-if="tab == 'shop'">
-				<view class="grid">
-					<view v-for="g in shopGoods" :key="g.id" class="consign" @click="openGoods(g)">
+				<view :class="creatorPage ? 'grid' : 'grid member-grid'">
+					<view v-for="g in shopGoods" :key="g.id" class="consign member-card" @click="openGoods(g)">
 						<image class="consign-img" :src="g.image" mode="aspectFill" />
 						<text class="consign-name">{{ g.name }}</text>
-						<view class="consign-line">
-							<text class="consign-sub">{{ g.tag }}</text>
-							<text v-if="g.price != ''" class="consign-price">¥{{ g.price }}</text>
+						<view class="consign-line member-goods-line">
+							<view v-if="(g.displaySerial ?? '') != ''" class="member-serial"><image class="member-chain" src="/static/images/market/h04-chain.svg" mode="aspectFit" /><text class="member-serial-text">{{ g.displaySerial }}</text></view>
+							<text v-else class="consign-sub">{{ g.tag }}</text>
+							<text v-if="g.price != ''" class="member-price">¥{{ g.price }}</text>
 						</view>
 					</view>
 				</view>
-				<list-status :status="shopStatus" empty-text="暂无在售商品" @retry="loadShop" />
+				<list-status v-if="shopStatus != 'noMore'" :status="shopStatus" empty-text="暂无在售商品" @retry="loadShop" />
 			</view>
-			<!-- 藏品：寄售中的数字凭证；本人走「我的挂售 - 寄售中」，他人走 getUserConsignments（后端待补） -->
-			<view v-else-if="tab == 'collections'">
-				<view class="grid">
-					<view v-for="c in consigns" :key="c.id" class="consign" @click="openConsign(c)">
-						<image class="consign-img" :src="c.image" mode="aspectFill" />
-						<text class="consign-name">{{ c.name }}</text>
-						<view class="consign-line">
-							<text class="consign-sub">{{ c.serial }}</text>
-							<text v-if="c.price != ''" class="consign-price">¥{{ c.price }}</text>
-						</view>
-					</view>
-				</view>
-				<list-status :status="consignStatus" empty-text="暂无寄售藏品" @retry="loadConsigns" />
-			</view>
+
 		</view>
 		<!-- 侧边栏（右上「···」打开） -->
 		<side-drawer :show="showDrawer" :logged-in="loggedInNow" @close="showDrawer = false" @select="onDrawerSelect" />
@@ -176,11 +163,9 @@
 <script setup lang="uts">
 	import { UserInfo, Moment, Post, Author, PageResult, TabOption } from '@/types/index.uts'
 	import { getUserInfo, getMyMoments, getOtherUserInfo, toggleFollow } from '@/api/user.uts'
-	import { getUserPosts } from '@/api/community.uts'
-	import { getMyListings, getUserConsignments } from '@/api/market.uts'
-	import { MyListing, Consignment, CreatorWork } from '@/types/index.uts'
+	import { getMyProfilePosts, getUserPosts } from '@/api/community.uts'
+	import { CreatorWork } from '@/types/index.uts'
 	import { getUserWorks, getMyCollections } from '@/api/user.uts'
-	import { openMarketDetail } from '@/utils/market.uts'
 	import { openShop } from '@/utils/shop.uts'
 	import { getUserShopGoods } from '@/api/shop.uts'
 	import { WenmaiGoods } from '@/types/index.uts'
@@ -189,7 +174,7 @@
 	import { statusBarTop } from '@/utils/device.uts'
 	import { handleDrawerSelect } from '@/utils/drawer.uts'
 	import { getOwnedCollectionCount } from '@/utils/user-stats.uts'
-	import { FEATURE_SHOP } from '@/config/env.uts'
+	import { FEATURE_SHOP, MOCK_MINE } from '@/config/env.uts'
 
 	const PAGE_SIZE = 10
 	const statusBarHeight = statusBarTop()
@@ -207,10 +192,10 @@
 	// 关注操作进行中，防止重复点击
 	let following = false
 
-	// 本人：动态 / 发售藏品；他人（v4 社区-14 / 19）：商城 / 动态 / 发售藏品
+	// 个人主页标签，商城入口随功能开关显示。
 	const SELF_TABS: TabOption[] = [
 		{ label: '动态', value: 'posts' },
-		{ label: '发售藏品', value: 'collections' }
+		{ label: '发售藏品', value: 'works' }
 	]
 	const OTHER_TABS: TabOption[] = [
 		{ label: '商城', value: 'shop' },
@@ -239,8 +224,11 @@
 	// 加载作品（接口不可用时为空）
 	async function loadWorks(): Promise<void> {
 		worksStatus.value = 'loading'
-		works.value = await getUserWorks(userId)
-		worksStatus.value = works.value.length == 0 ? 'empty' : 'noMore'
+		const id = isSelf.value ? user.value?.id ?? '' : userId
+		try {
+			works.value = id != '' ? await getUserWorks(id) : [] as CreatorWork[]
+			worksStatus.value = works.value.length == 0 ? 'empty' : 'noMore'
+		} catch (e) { worksStatus.value = 'error' }
 	}
 	// 点作品：进入藏品详情
 	const openWork = (w: CreatorWork) => { uni.navigateTo({ url: `/pages/collection/detail?id=${w.id}` }) }
@@ -255,6 +243,8 @@
 	// 顶部徽章与「我的」使用同一个持有统计口径。
 	const heldCount = ref<number | null>(null)
 	const litSeriesCount = ref(0)
+	const shownSeriesCount = computed((): number => isSelf.value && litSeriesCount.value > 0 ? litSeriesCount.value : user.value?.litSeriesCount ?? 0)
+	const official = computed((): boolean => user.value?.officialVerified == true)
 	const litCount = computed((): number => heldCount.value ?? user.value?.assets.collectionCount ?? 0)
 	async function loadHeldCount(): Promise<void> {
 		try { heldCount.value = await getOwnedCollectionCount() } catch (e) {}
@@ -291,31 +281,6 @@
 	// 返回上一页
 	const back = () => { uni.navigateBack({}) }
 
-	// 寄售藏品行（本人挂售 / 他人寄售统一成一种结构）
-	type ConsignRow = { id: string, collectionId: string, name: string, serial: string, image: string, price: string }
-	const consigns = ref<ConsignRow[]>([])
-	const consignStatus = ref('loading')
-
-	// 加载寄售藏品（一次加载最多 50 条）
-	async function loadConsigns(): Promise<void> {
-		consignStatus.value = 'loading'
-		try {
-			if (isSelf.value) {
-				const res: PageResult<MyListing> = await getMyListings(1, 1, 50)
-				consigns.value = res.list.map((l: MyListing): ConsignRow => { return { id: l.id, collectionId: l.collectionId, name: l.itemName != '' ? l.itemName : l.collectionName, serial: l.displaySerial, image: l.image, price: l.price } as ConsignRow })
-			} else {
-				const list: Consignment[] = await getUserConsignments(userId)
-				consigns.value = list.map((c: Consignment): ConsignRow => { return { id: c.id, collectionId: '', name: c.itemName, serial: c.displaySerial, image: c.image, price: c.price } as ConsignRow })
-			}
-			consignStatus.value = consigns.value.length == 0 ? 'empty' : 'noMore'
-		} catch (e) {
-			consignStatus.value = 'error'
-		}
-	}
-
-	// 点寄售藏品：有藏品 ID 时进入市场详情
-	const openConsign = (c: ConsignRow) => { if (c.collectionId != '') openMarketDetail(c.collectionId) }
-
 	// 商城 Tab：在售商品
 	const shopGoods = ref<WenmaiGoods[]>([])
 	const shopStatus = ref('loading')
@@ -332,10 +297,8 @@
 	const openGoods = (g: WenmaiGoods) => { openShop(`/pages/goods/detail?id=${g.id}&kind=physical`) }
 
 	// 切到「发布藏品」/「商城」Tab 时各加载一次
-	let consignLoaded = false
 	let shopLoaded = false
 	watch(tab, (v: string) => {
-		if (v == 'collections' && !consignLoaded) { consignLoaded = true; loadConsigns() }
 		if (v == 'shop' && !shopLoaded) { shopLoaded = true; loadShop() }
 	})
 
@@ -378,12 +341,12 @@
 		try {
 			let list: Post[] = []
 			let total = 0
-			if (isSelf.value) {
+			if (isSelf.value && MOCK_MINE) {
 				const res: PageResult<Moment> = await getMyMoments(page, PAGE_SIZE)
 				list = res.list.map((m: Moment): Post => toPost(m))
 				total = res.total
 			} else {
-				const res2: PageResult<Post> = await getUserPosts(userId, page, PAGE_SIZE)
+				const res2: PageResult<Post> = isSelf.value ? await getMyProfilePosts(page, PAGE_SIZE, user.value) : await getUserPosts(userId, page, PAGE_SIZE)
 				list = res2.list
 				total = res2.total
 			}
@@ -464,10 +427,10 @@
 	// 下拉刷新：用户信息 + 动态第一页
 	async function refreshAll(): Promise<void> {
 		await loadUser()
+		if (shopLoaded) await loadShop()
 		await loadPosts(true)
-		if (consignLoaded) await loadConsigns()
 		if (isSelf.value) await loadHeldCount()
-		else await loadWorks()
+		await loadWorks()
 		uni.stopPullDownRefresh()
 	}
 
@@ -493,10 +456,14 @@
 		const me = authState.user
 		isSelf.value = userId == '' || (me != null && me.id == userId)
 		if (isSelf.value) user.value = me
-		loadPosts(true)
-		loadUser()
-		if (isSelf.value) loadHeldCount()
-		else loadWorks()
+		if (isSelf.value) {
+			loadUser().then(() => { loadPosts(true); loadWorks() })
+			loadHeldCount()
+		} else {
+			loadUser()
+			loadPosts(true)
+			loadWorks()
+		}
 	})
 	// 从编辑资料返回时刷新昵称、头像
 	onShow(() => { if (isSelf.value && authState.user != null) user.value = authState.user })
@@ -590,6 +557,20 @@
 	.work-name { font-size: 28rpx; font-weight: 500; color: $v2-text; }
 	.work-sub { margin-top: 4rpx; font-size: 24rpx; color: $v2-text-3; }
 	.work-arrow { width: 28rpx; height: 28rpx; }
+	.member-header { padding-bottom: 74rpx; }
+	.member-counts { margin-top: 32rpx; }
+	.member-count { min-width: 124rpx; }
+	.official-cert { background-image: linear-gradient(to right, #66B3FF, #1766CA); }
+	.official-crown { color: $v4-white; margin-right: 6rpx; font-size: 24rpx; }
+	.member-grid { padding-top: 4rpx; }
+	.member-card { width: 334rpx; margin-bottom: 22rpx; border-radius: 12px; box-shadow: 0 2rpx 4rpx rgba(0,0,0,0.06); }
+	.member-goods-line { padding: 14rpx 20rpx 24rpx; }
+	.member-price { font-size: 28rpx; font-weight: 500; color: $v4-text-primary; }
+	.member-serial { flex-direction: row; align-items: center; padding: 0 8rpx; height: 32rpx; border-radius: 8px; border: 1rpx solid $v4-chain-border; background-color: $v4-chain-end; }
+	.member-chain { width: 20rpx; height: 20rpx; }
+	.member-serial-text { font-size: 20rpx; color: $v4-gold-deep; }
+	.member-type { align-self: flex-start; margin: 14rpx 20rpx 22rpx; padding: 4rpx 10rpx; font-size: 20rpx; color: $v4-text-2; background-color: $v4-tag-muted-bg; border-radius: 4px; }
+	.member-type-warm { background-color: $v4-gold-soft; color: $v4-gold-deep; }
 	.creator-page { background-color: #FAFAF9; }
 	.creator-header { padding-bottom: 80rpx; }
 	.creator-count { margin-right: 44rpx; }

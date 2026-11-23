@@ -13,7 +13,7 @@
  * MOCK_COMMUNITY 为 true 时全部使用 mock/community.uts
  */
 import { fillList, fillPage, orDemo } from '@/utils/demo.uts'
-import { Post, Author, Activity, PostComment, PageResult, FollowUser, Topic } from '@/types/index.uts'
+import { UserInfo, Post, Author, Activity, PostComment, PageResult, FollowUser, Topic } from '@/types/index.uts'
 import { MOCK_COMMUNITY, MOCK_PENDING } from '@/config/env.uts'
 import { get, post, del } from '@/utils/request.uts'
 import { asObj, jStr, jNum, jStrAny, jNumAny, jBoolAny, rawPage, parseImages } from '@/utils/json.uts'
@@ -51,6 +51,8 @@ export function toPost(item: any): Post {
 		author: {
 			id: userId,
 			name: jStr(o, 'userNickname', '花藏用户'),
+			officialVerified: jBoolAny(o, ['userOfficialVerified'], false),
+			roleLabel: jStr(o, 'userRoleName'),
 			avatar: jStr(o, 'userAvatar', AVATAR),
 			verified: jNumAny(o, ['userAuthState', 'authState']) == 1,
 			// 帖子接口不返回关注状态时，用「我的关注」缓存判断
@@ -72,6 +74,25 @@ export function toPost(item: any): Post {
 		hot: false,
 		isSelf: me != null && me.id != '' && me.id == userId
 	} as Post
+}
+
+// 本人主页需要保留帖子的作者等级、认证、话题及互动状态。
+export async function getMyProfilePosts(page: number, size: number, user: UserInfo | null): Promise<PageResult<Post>> {
+	const raw = rawPage(await get(`/api/post/my-posts?sortBy=1&pageNum=${page}&pageSize=${size}`, null))
+	return { list: raw.items.map((item: any): Post => {
+		const post = toPost(item)
+		const o = asObj(item)
+		if (user != null) {
+			post.author.id = jStr(o, 'userId', user.id)
+			post.author.name = jStr(o, 'userNickname', user.nickname)
+			post.author.avatar = jStr(o, 'userAvatar', user.avatar)
+			post.author.level = jNumAny(o, ['userLevel', 'level', 'vipLevel', 'memberLevel'], user.level)
+			post.author.verified = jNumAny(o, ['userAuthState', 'authState'], user.verified ? 1 : 0) == 1
+			post.author.officialVerified = jBoolAny(o, ['userOfficialVerified'], user.officialVerified == true)
+		}
+		post.isSelf = true
+		return post
+	}), total: raw.total, page: page, pageSize: size } as PageResult<Post>
 }
 
 // 公共帖子列表（2026-11-16 新版接口）：GET /api/post/list?keyword=&feed=&current=&size=&topicId=

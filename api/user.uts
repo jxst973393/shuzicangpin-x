@@ -52,6 +52,8 @@ export function toUserInfo(data: any | null): UserInfo {
 	const nativeAddress = jStr(o, 'nativeAddress')
 	return {
 		id: jStr(o, 'id'),
+		officialVerified: jBoolAny(o, ['officialVerified', 'isOfficialVerified'], false),
+		litSeriesCount: jNum(o, 'litSeriesCount'),
 		phone: phone,
 		hasPassword: passwordFlagOf(o, PASSWORD_FLAG_KEYS),
 		hasPayPassword: passwordFlagOf(o, ['hasPayPassword']),
@@ -364,17 +366,11 @@ export async function getFollowList(type: string, page: number, pageSize: number
 // 后端暂无接口（已记入 docs/缺失接口清单.md），约定 GET /api/user/works?userId=；接口不可用时返回空列表
 export async function getUserWorks(userId: string): Promise<CreatorWork[]> {
 	if (MOCK_PENDING) return await delay<CreatorWork[]>([{ id: 'w1', name: '西汉青铜器', image: '/static/images/home/temp-collection-1.png', total: 20034 } as CreatorWork])
-	try {
-		const raw = await get(`/api/user/works?userId=${userId}`, null)
-		const list: CreatorWork[] = []
-		if (Array.isArray(raw)) (raw as any[]).forEach((x: any) => {
-			const o = asObj(x)
-			list.push({ id: jStr(o, 'id'), name: jStr(o, 'name'), image: jStr(o, 'image'), total: jNum(o, 'total') } as CreatorWork)
-		})
-		return list
-	} catch (e) {
-		return [] as CreatorWork[]
-	}
+	const items = rawPage(await get(`/api/user/works?userId=${encodeURIComponent(userId)}`, null)).items
+	return items.map((x: any): CreatorWork => {
+		const o = asObj(x)
+		return { id: jStr(o, 'id'), name: jStr(o, 'name'), image: jStr(o, 'image'), total: jNum(o, 'total'), typeName: jStr(o, 'typeName'), publisherName: jStr(o, 'publisherName') } as CreatorWork
+	})
 }
 
 // 转赠接收人查询（v4 转赠-06）：按 花藏号 / 手机号 / 区块链地址 查用户

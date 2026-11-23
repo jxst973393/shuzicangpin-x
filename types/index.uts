@@ -12,6 +12,8 @@ export type PageResult<T> = {
 export type ListStatus = 'more' | 'loading' | 'noMore' | 'empty' | 'error'
 
 export type Author = {
+	officialVerified?: boolean
+	roleLabel?: string
 	id: string // 用户 ID（后端 Long，用字符串）
 	name: string
 	avatar: string
@@ -197,6 +199,8 @@ export type OrderCounts = {
 
 // 当前用户（字段来自 GET /api/user/getUserInfo，由 api/user.uts 的 toUserInfo 转换）
 export type UserInfo = {
+	officialVerified?: boolean
+	litSeriesCount?: number
 	id: string // 后端 Long，用字符串避免精度丢失
 	phone: string
 	followCount: number // 关注数
@@ -734,6 +738,7 @@ export type Address = {
 
 // 文脉专区商品
 export type WenmaiGoods = {
+	displaySerial?: string
 	id: string
 	name: string
 	image: string
@@ -1119,6 +1124,8 @@ export type SynthesisRecord = {
 
 // 创作者作品（他人主页「作品」Tab，v4 社区-14 / 19）：系列 ID、名称、封面、限量份数
 export type CreatorWork = {
+	typeName?: string
+	publisherName?: string
 	id: string
 	name: string
 	image: string
