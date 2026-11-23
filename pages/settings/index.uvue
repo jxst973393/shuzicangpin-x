@@ -2,8 +2,6 @@
 	<!-- 设置（design/figma/v4 我的-24 / 34）：账户与安全 / 消息通知 / 隐私设置 / 通用设置；关于花藏 / 用户协议 / 隐私政策；底部「退出登录」（二次确认）。侧边栏「设置」进入 -->
 	<view class="page">
 		<page-nav title="设置" :paper="true" />
- 		<view class="group">
- 
 		<view class="group group-first">
  
 			<setting-cell compact title="账户与安全" @select="go('/pages/settings/account')" />

@@ -9,9 +9,8 @@
 			<view class="top-bar">
 				<view class="back" @click="back"><image class="back-img" src="/static/images/community/c04-back.svg" mode="aspectFit" /></view>
 				<view class="top-fill" />
-				<!-- 右上 筛选（切换默认 / 最新）、搜索（v4 C04） -->
-				<view v-if="sort == 'latest'" class="top-action" @click="shareTopic"><image class="filter-icon" src="/static/images/market/temp-icon-download-white.png" mode="aspectFit" /></view>
-				<view v-else class="top-action" @click="changeSort(sort == 'default' ? 'latest' : 'default')">
+				<!-- 右上：默认态筛选 + 搜索（C04）；最新态分享（X_TOPIC_LATEST） -->
+				<view v-if="sort == 'default'" class="top-action" @click="changeSort('latest')">
 					<image class="filter-icon" src="/static/images/community/c04-filter.svg" mode="aspectFit" />
 				</view>
 				<view v-if="sort == 'default'" class="top-action" @click="toSearch">
@@ -90,13 +89,6 @@
 
 	// 搜索：带上话题名
 	const toSearch = () => { uni.navigateTo({ url: `/pages/search/index?keyword=${encodeURIComponent(topic.value?.name ?? name.value)}` }) }
-	// 分享当前话题标题与简介。
-	const shareTopic = () => { uni.shareWithSystem({ type: 'text', summary: topicTitle.value + ' ' + (topic.value?.desc ?? '') }) }
-	// 打开发布页，预选当前话题。
-	const joinTopic = () => {
-		if (!requireLogin()) return
-		uni.navigateTo({ url: '/pages/community/publish?topicId=' + encodeURIComponent(topic.value?.id ?? topicId) + '&topicName=' + encodeURIComponent(topic.value?.name ?? name.value) })
-	}
 	// 返回
 	const back = () => { uni.navigateBack({}) }
 
