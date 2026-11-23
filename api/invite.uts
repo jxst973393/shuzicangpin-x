@@ -24,6 +24,9 @@ function toInvitee(item: any): Invitee {
 		level: jStr(o, 'userLevel'),
 		purchaseStatus: jStr(o, 'purchaseStatusText'),
 		rewardStatus: jStr(o, 'rewardStatusText'),
+		effectiveStatus: jStr(o, 'effectiveStatusText'),
+		rewardUnit: jStr(o, 'rewardUnit'),
+		rewardCondition: jStr(o, 'rewardConditionText'),
 		reward: jStr(o, 'assistReward'),
 		createTime: jStr(o, 'createTime')
 	} as Invitee

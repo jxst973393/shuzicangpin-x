@@ -371,6 +371,9 @@ export type SignInfo = {
 /* ---------- 邀请好友 ---------- */
 // 我邀请的用户（GET /api/user/getUserOneInvitePage）
 export type Invitee = {
+	effectiveStatus?: string
+	rewardUnit?: string
+	rewardCondition?: string
 	level?: string
 	purchaseStatus?: string
 	rewardStatus?: string
