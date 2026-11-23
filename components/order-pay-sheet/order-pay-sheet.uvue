@@ -3,7 +3,7 @@
 	     集市购买寄售使用：emit('confirm', provider) 后由页面调用购买接口
 	     优惠券：二级订单暂不支持抵扣，点击查看持有的券 -->
 	<view v-if="show" class="mask" @click="close">
-		<view class="sheet" :style="{ paddingBottom: bottomPad + 'px' }" @click.stop="noop">
+		<view class="sheet" :style="{ paddingBottom: (confirming ? 0 : bottomPad) + 'px' }" @click.stop="noop">
 			<view class="grip" />
 			<view class="head">
 				<text class="title">{{ title }}</text>
@@ -77,8 +77,9 @@
 		price: string
 		serial?: string
 		title?: string
+		confirming?: boolean
 		submitting?: boolean
-	}>(), { serial: '', title: '数字藏品订单', submitting: false })
+	}>(), { serial: '', title: '数字藏品订单', submitting: false, confirming: false })
 	const emit = defineEmits<{
 		(e: 'close'): void
 		(e: 'confirm', provider: number): void

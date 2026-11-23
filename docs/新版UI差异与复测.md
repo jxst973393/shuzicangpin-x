@@ -266,8 +266,8 @@
 | X_MEDIA_VIEW｜藏品细节 | [viewer](../pages/community/viewer.uvue) | [集市-25 四栏对照](UI核对/v4-藏品集市与市场-25.jpg) |
 | X_BATCH_PARAMS｜批量条件已填写 | [batch-sheet](../components/batch-sheet/batch-sheet.uvue) | [设计稿、修改前后截图](UI核对/v4-藏品集市与市场-21.jpg) |
 | X_LISTING_FORM｜寄售信息已填写 | [consign-sheet](../components/consign-sheet/consign-sheet.uvue) | [v4 设计与修改前后对照](UI核对/v4-藏品集市与市场-22.jpg) |
-| X_PAY_MARKET｜支付密码 | [pay-password](../components/pay-password/pay-password.uvue) | 待同状态截图复核 |
-| X_PAY_BATCH｜支付密码 | [pay-password](../components/pay-password/pay-password.uvue) | 待同状态截图复核 |
+| X_PAY_MARKET｜支付密码 | [pay-password](../components/pay-password/pay-password.uvue) | [设计、修改前、密码预览与收银台确认](UI核对/v4-藏品集市与市场-16.jpg) |
+| X_PAY_BATCH｜支付密码 | [pay-password](../components/pay-password/pay-password.uvue) | [设计、修改前、密码预览与收银台确认](UI核对/v4-藏品集市与市场-17.jpg) |
 | X_LIST_PASSWORD｜确认寄售密码 | [pay-password](../components/pay-password/pay-password.uvue) | [设计稿与修改前后模拟器截图](UI核对/v4-藏品集市与市场-23.jpg) |
 | X_LISTING_CANCELLED｜挂售已取消 | [sell-same-panel](../components/sell-same-panel/sell-same-panel.uvue) | [设计稿与修改前后模拟器截图](UI核对/v4-藏品集市与市场-15.jpg) |
 | X_WANTED_FORM｜发布求购 | [want-sheet](../components/want-sheet/want-sheet.uvue) | 待同状态截图复核 |
@@ -630,3 +630,7 @@ C04 独立稿按宽度换算为 375 × 959 点，使用首屏和滚动 148 点�
 [订单与售后-33 退款／售后](UI核对/v4-订单与售后-33.jpg) 依次为 v4、原先固定空列表、开启预留接口后的本地样例首屏和页尾。同一订单的三笔申请分别展示换货、仅退款和退货退款，按售后编号区分行。查看资料打开只读申请信息，查看进度打开对应申请。后端尚未确认列表契约，正式配置保留关闭并说明暂未开放。
 
 [订单与售后-02 全部订单长图](UI核对/v4-订单与售后-02.jpg) 依次为原稿、修改前和修改后。按 375 点宽滚动复拍并按重叠内容拼接。五条邮寄或寄存订单、两条转赠记录和一条挂售记录按时间倒序展示。已完成的实物订单可从商品编号进入再次购买；寄售卡的取消入口先打开原挂售确认框。测试使用本地分页样例。
+
+### 集市购买支付确认
+
+[单件购买](UI核对/v4-藏品集市与市场-16.jpg)和[批量购买](UI核对/v4-藏品集市与市场-17.jpg)依次展示原稿、原确认单、四格已输入的密码预览和正式配置的收银台确认框。两种状态均用独立模拟器和本机样例复拍。单件显示编号及 ¥199.00，批量显示 2 份及 ¥398.00。现有购买接口没有密码参数，正式流程只在确认后建单，由钱包验证支付。完整对照见 [195 张 v4 逐图验收索引](v4逐图验收索引.md)。

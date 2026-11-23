@@ -152,7 +152,7 @@
 		<sell-same-panel v-if="showSellSame" :as-sheet="true" :supply="m.totalSupply" :collection-id="collectionId" :name="m.name" :image="m.image" :floor="floorPrice" :suggest-max="m.suggestMaxPrice ?? ''" :back-request="sellSameBackRequest" @close="showSellSame = false" />
 
 		<!-- 藏品订单确认（design/藏品订单.png） -->
-		<order-pay-sheet :show="showPay" :name="payName" :image="payImage" :serial="buyingItem?.displaySerial ?? ''" :price="buyingItem?.price ?? ''" :submitting="paySubmitting" @close="showPay = false" @confirm="onPayConfirm" />
+		<order-pay-sheet :show="showPay" :name="payName" :image="payImage" :serial="buyingItem?.displaySerial ?? ''" :price="buyingItem?.price ?? ''" :submitting="paySubmitting" :confirming="reviewingPayment" @close="showPay = false" @confirm="reviewPayment" />
 		<!-- 批量下单弹窗 -->
 		<batch-sheet :show="showBatch" :name="info?.name ?? ''" :image="info?.image ?? ''" :listings="consignments" :total-supply="m.totalSupply" :max-num="listedCount" @close="showBatch = false" @confirm="onBatchConfirm" />
 		<!-- 发布求购弹窗 -->
@@ -208,6 +208,8 @@
 				</view>
 			</view>
 		</view>
+		<!-- 单件购买的二次确认，钱包收银台负责真实支付验证。 -->
+		<pay-password :show="reviewingPayment" :external-cashier="externalCashier" :shop-dialog="true" :title="externalCashier ? '支付确认' : '支付密码'" :goods-name="payName" qty-label="藏品编号" :goods-qty="buyingItem?.displaySerial ?? ''" :amount="`¥${buyingItem?.price ?? ''}`" confirm-text="确认支付" @close="reviewingPayment = false" @checkout="placeReviewedOrder" @confirm="placeReviewedOrder" />
 		<!-- 出售给求购：支付密码 -->
 		<!-- 资产管理密码（Figma X_WANTED_SELL_PASSWORD）：用 pay-password 的 payAccount 模式 -->
 		<pay-password :show="showPwd" title="输入资产管理密码" :goods-name="info?.name ?? ''" :goods-serial="sellSerial" :amount="wantedNet == '' ? '' : '¥' + wantedNet" amount-label="预计到账" :asset-sale="true" :pay-account="sellWalletName" confirm-text="确认出售" @close="backToSellConfirm" @confirm="onSellPwd" />
@@ -252,6 +254,7 @@
 </template>
 
 <script setup lang="uts">
+	import { MOCK_MARKET } from '@/config/env.uts'
 	import { parseTime } from '@/utils/time.uts'
 	import { LaunchDetail, IssuerNotice, MarketInfo, Consignment, WantOrder, PageResult, FloorTrend, FloorPoint } from '@/types/index.uts'
 	import { getLaunchDetail } from '@/api/collection.uts'
@@ -490,6 +493,14 @@
 	const buyingItem = ref<Consignment | null>(null)
 	const showPay = ref(false)
 	const paySubmitting = ref(false)
+	const externalCashier = !MOCK_MARKET
+	const reviewingPayment = ref(false)
+	let selectedProvider = 0
+	// 保留原订单面板，在其上确认金额和藏品编号。
+	const reviewPayment = (provider: number) => {
+		selectedProvider = provider
+		reviewingPayment.value = true
+	}
 	// 弹窗显示的名称 / 图片：寄售单没有时用藏品信息
 	const payName = computed((): string => {
 		const n = buyingItem.value?.itemName ?? ''
@@ -509,12 +520,14 @@
 	}
 
 	// 弹窗确认支付：调用购买接口，结果交给 handleOrderResult
-	const onPayConfirm = (provider: number) => {
+	const placeReviewedOrder = () => {
+		if (!reviewingPayment.value) return
+		reviewingPayment.value = false
 		const c = buyingItem.value
 		if (c == null || buying) return
 		buying = true
 		paySubmitting.value = true
-		buyConsignment(c.id, provider).then((data) => {
+		buyConsignment(c.id, selectedProvider).then((data) => {
 			buying = false
 			paySubmitting.value = false
 			showPay.value = false
