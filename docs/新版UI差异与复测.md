@@ -8,6 +8,10 @@
 
 ![左为仓库 v4 原稿，右为模拟器，上方未选，下方已选](UI核对/v4-退货原因.png)
 
+### 本机号码一键登录
+
+[登录-01 原稿、修改前与修改后](UI核对/v4-本机号码登录.jpg)。375 × 812 点模拟器使用脱敏号码预取样例进入。品牌字标的左边缘和投影此前被裁掉，现已按 v4 原图恢复，且使用透明底衔接页面渐变。主按钮实测从 (32, 382) 到 (343, 426)，与稿相同。另复拍登录-02 至 05 验证共用字标的位置。运营商真实取号待支持的设备验证。
+
 ### 登录、设置和通用弹窗
 
 设计文件均取自本仓库 `design/figma/v4/`。运行图来自 375 点宽 iOS 模拟器。下表的坐标以页面左上角为原点，弹窗独立稿以面板为原点。已填写表单使用临时样例手机号、验证码、协议勾选状态及倒计时，没有发送短信或提交登录。退出和通用弹窗使用组件预览状态。
@@ -354,7 +358,7 @@
 | X_ACTION_FEEDBACK｜操作提示 | [notice-dialog](../components/notice-dialog/notice-dialog.uvue) | 已复拍，见设置与通用弹窗对照 |
 | X_PASSWORD_PAY｜输入支付密码 · 未输入 | [pay-keypad](../components/pay-keypad/pay-keypad.uvue) | [已复拍](UI核对/v4-通用支付密码.jpg) |
 | X_PASSWORD_PAY_TYPING｜输入支付密码 · 输入中 | [pay-keypad](../components/pay-keypad/pay-keypad.uvue) | [已复拍](UI核对/v4-通用支付密码.jpg) |
-| L01｜一键登录 | [index](../pages/login/index.uvue) | 待同状态截图复核 |
+| L01｜一键登录 | [index](../pages/login/index.uvue) | [已复拍](UI核对/v4-本机号码登录.jpg) |
 | L02｜密码登录 | [account](../pages/login/account.uvue) | 12 |
 | L03｜验证码登录 | [account](../pages/login/account.uvue) | 待同状态截图复核 |
 | X_LOGIN_PASSWORD｜密码已填写 | [account](../pages/login/account.uvue) | 12 |

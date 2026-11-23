@@ -6,11 +6,9 @@
 			<image v-if="designLogin" class="close-icon" src="/static/images/login/l01-close.svg" mode="aspectFit" />
 			<text v-else class="close">✕</text>
 		</view>
-		<!-- 品牌：HC 字标（H 深色、C 金色，待设计方切图替换）+ 标语 -->
+		<!-- 品牌字标及投影取自 v4 登录原图，透明背景与页面渐变衔接 -->
 		<view v-if="showBrand" class="brand" :style="{ paddingTop: (statusBarHeight + brandTop) + 'px' }">
-			<view v-if="designLogin" class="mark-frame">
-				<image class="mark-login" src="/static/images/login/l01-brand.png" mode="aspectFit" />
-			</view>
+			<image v-if="designLogin" class="mark-login" src="/static/images/login/v4-brand-shadow.png" mode="aspectFit" />
 			<image v-else class="mark" src="/static/images/login/temp-logo-hc.png" mode="aspectFit" />
 			<text :class="designLogin ? 'slogan slogan-login' : 'slogan'">花开见华，万象永藏</text>
 		</view>
@@ -71,8 +69,7 @@
 	.close-icon { width: 44rpx; height: 44rpx; }
 	.brand { align-items: center; }
 	.mark { width: 248rpx; height: 124rpx; }
-	.mark-frame { position: relative; width: 240rpx; height: 144rpx; border-radius: 40rpx; overflow: hidden; }
-	.mark-login { position: absolute; left: 0; top: -48rpx; width: 240rpx; height: 240rpx; }
+	.mark-login { width: 302rpx; height: 200rpx; margin-top: -28rpx; margin-bottom: -28rpx; }
 	.slogan { margin-top: 16rpx; font-size: 22rpx; color: $v2-text-3; }
 	.slogan-login { margin-top: 28rpx; font-size: 24rpx; line-height: 34rpx; color: $v4-text-3; }
 	.content { flex: 1; }
