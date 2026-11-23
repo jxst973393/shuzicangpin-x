@@ -179,6 +179,15 @@
 
 三个状态使用本地样例 2 / 1 / 4 张，商品封面使用项目现有样例。实际封面、数量和核销日期以服务端回执为准。
 
+### 更换收货地址
+
+| 选择地址的入口状态 | 对照结果 |
+|---|---|
+| [订单与售后-05](UI核对/v4-订单与售后-05.jpg) | 有默认地址时回填表单并勾选对应行。地图预览按 v4 底图展示，点击后打开地图选点。非编辑状态下显示脱敏姓名、手机号。 |
+| [订单与售后-19](UI核对/v4-订单与售后-19.jpg) | 点第二个地址后回填门牌号和联系人，选中行显示浅金背景。点「保存并使用」才向上一页回传；原样使用已有地址不写入服务端。 |
+
+模拟器使用两个本地地址样例。修改前的第二行截图来自地址管理入口，旧选择入口一点击就返回。真实门牌号若与街道合并在 detailAddress 中，保留完整地址；分开返回的 region 和 detail 分栏展示。地图 SDK 的授权与实际定位仍待真机确认。
+
 历史代码基线为 main 的 ca6f734，默认 dev。核对 13 个导出包的同名最新稿，排除两张备选首页及一张透明素材。每张设计稿的原文件已与上轮提取件按 SHA-256 比对。
 
 ## 历史对照记录
@@ -265,7 +274,7 @@
 | P16｜订单详情 · 交易完成 · 寄存 | [detail](../pages/order/detail.uvue) | 7 |
 | P07｜批量购买订单 | [batch](../pages/order/batch.uvue) | [已复拍](UI核对/v4-订单与售后-03.jpg) |
 | P08｜挂售详情 | [listing](../pages/market/listing.uvue) | 待同状态截图复核 |
-| P10｜更换地址 | [index](../pages/address/index.uvue) | 待同状态截图复核 |
+| P10｜更换地址 | [index](../pages/address/index.uvue) | [已复拍](UI核对/v4-订单与售后-05.jpg) |
 | P12｜申请退款 | [apply](../pages/aftersale/apply.uvue) | 待同状态截图复核 |
 | P13｜申请退货退款 | [apply](../pages/aftersale/apply.uvue) | 待同状态截图复核 |
 | P11｜申请换货 | [apply](../pages/aftersale/apply.uvue) | 待同状态截图复核 |
@@ -281,7 +290,7 @@
 | X_ORDER_STORED_RECEIPT｜寄存提货订单待收货 | [detail](../pages/order/detail.uvue) | 7 |
 | X_ORDER_PICKUP_REQUESTED｜提货申请已提交 | [detail](../pages/order/detail.uvue) | 7 |
 | X_ORDER_LOGISTICS｜订单物流跟踪 | [logistics](../pages/exchange/logistics.uvue) | 待同状态截图复核 |
-| X_ADDRESS_SELECTED｜地址已选 | [index](../pages/address/index.uvue) | 待同状态截图复核 |
+| X_ADDRESS_SELECTED｜地址已选 | [index](../pages/address/index.uvue) | [已复拍](UI核对/v4-订单与售后-19.jpg) |
 | X_REASON_SELECTED｜原因已选 | [reason-sheet](../components/reason-sheet/reason-sheet.uvue) | 待同状态截图复核 |
 | X_AFTERSALE_SWAP_FILLED｜换货已填 | [apply](../pages/aftersale/apply.uvue) | 待同状态截图复核 |
 | X_AFTERSALE_REFUND_FILLED｜退款已填 | [apply](../pages/aftersale/apply.uvue) | 待同状态截图复核 |

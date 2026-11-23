@@ -277,10 +277,11 @@ function copyAddress(a: Address): Address {
 // 完整地址文本（省市区 + 地址 + 门牌号），下单、订单、确认弹窗统一用它显示
 export function addressText(a: Address): string {
 	const d = a.detail != '' ? ` ${a.detail}` : ''
-	return `${a.province}${a.city}${a.district}${a.region}${d}`
+	const city = a.city == a.province ? '' : a.city
+	return `${a.province}${city}${a.district}${a.region}${d}`
 }
 
-// 后端地址 → Address（detailAddress 整体放进 region，门牌号为空）
+// 后端地址 → Address（detailAddress 整体放进 region，有独立 region 和 detail 时保留门牌号）
 function toAddress(item: any): Address {
 	const o = asObj(item)
 	return {
@@ -289,7 +290,7 @@ function toAddress(item: any): Address {
 		city: jStr(o, 'city'),
 		district: jStr(o, 'district'),
 		region: jStrAny(o, ['detailAddress', 'region', 'address']),
-		detail: '',
+		detail: jStr(o, 'detailAddress') == '' ? jStr(o, 'detail') : '',
 		name: jStrAny(o, ['receiverName', 'name']),
 		phone: jStrAny(o, ['receiverPhone', 'phone']),
 		tag: jStr(o, 'tag'),

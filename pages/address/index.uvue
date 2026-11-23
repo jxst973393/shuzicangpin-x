@@ -1,36 +1,41 @@
 <template>
 	<!-- 收货地址（design/figma/v4 订单与售后-05 / 19，前版 design/更换地址.png）：地图块 + 表单卡，「选择已有地址」单选卡（默认标签、选中浅金底），底部固定「保存并使用」；上方编辑表单（地址 / 门牌号 / 联系人 / 电话）+「保存并使用」，下方已有地址列表
-	     点列表条目：select=1 时回传给下单页（uni.$emit('address:selected')）并返回，否则填入表单编辑；长按删除
+	     点列表条目回填表单，再点保存并使用确认；再次点已选地址可清空新增；长按删除
 	     地图选点暂用 uni.chooseLocation（需在 manifest 配置地图 SDK，未配置时手动输入）；数据来自 api/shop.uts（MOCK_SHOP 切换）
 	     参数 select=1 表示从下单页进入选择地址；入口：侧边栏「收货地址」、实物商品详情配送行 -->
 	<view class="page" :style="{ paddingBottom: (bottomPad + rpx(116)) + 'px' }">
 		<page-nav title="更换地址" :paper="true" />
 		<view class="map" @click="chooseLocation">
-			<view class="map-pin"><image class="map-icon" src="/static/images/order/detail-location.svg" mode="aspectFit" /></view>
-			<text class="map-text">点击在地图上选择位置</text>
+			<image class="map-preview" src="/static/images/order/address-map-preview.png" mode="scaleToFill" />
 		</view>
-		<view class="card">
+		<view :key="form.id" class="card">
 			<view class="field">
 				<text class="label">地址</text>
 				<view class="addr-input-wrap">
-					<text v-if="form.province != ''" class="area-tag" @click="showArea = true">{{ areaLabel }}</text>
-					<input class="input input-strong" :value="form.region" :placeholder="form.province != '' ? '小区 / 楼栋' : '点击右侧定位选省市区，输入小区 / 楼栋'" placeholder-class="placeholder" @input="onRegion" />
+					<text v-if="focused != 'region' && form.region != ''" class="display-value">{{ areaLabel }}{{ form.region }}</text>
+					<input :class="focused != 'region' && form.region != '' ? 'input overlay hidden-input' : 'input overlay'" :value="form.region" :placeholder="form.region == '' ? '选择地区，输入小区 / 楼栋' : ''" placeholder-class="placeholder" @focus="focused = 'region'" @blur="focused = ''" @input="onRegion" />
 				</view>
 				<view class="pin-btn" @click="showArea = true">
-					<image class="pin-icon" src="/static/images/order/detail-location.svg" mode="aspectFit" />
+					<image class="pin-icon" src="/static/images/order/address-region-pin.svg" mode="aspectFit" />
 				</view>
 			</view>
 			<view class="field">
 				<text class="label">门牌号</text>
-				<input class="input" :value="form.detail" placeholder="单元，楼层，门牌号等" placeholder-class="placeholder" @input="onDetail" />
+				<input class="input" :value="form.detail" :placeholder="form.detail == '' ? '单元，楼层，门牌号等' : ''" placeholder-class="placeholder" @input="onDetail" />
 			</view>
 			<view class="field">
 				<text class="label">联系人</text>
-				<input class="input" :value="form.name" placeholder="联系人姓名" placeholder-class="placeholder" @input="onName" />
+				<view class="addr-input-wrap">
+					<text v-if="focused != 'name' && form.name != ''" class="display-value">{{ maskName(form.name) }}</text>
+					<input :class="focused != 'name' && form.name != '' ? 'input overlay hidden-input' : 'input overlay'" @focus="focused = 'name'" @blur="focused = ''" :value="form.name" :placeholder="form.name == '' ? '联系人姓名' : ''" placeholder-class="placeholder" @input="onName" />
+				</view>
 			</view>
 			<view class="field field-last">
 				<text class="label">手机号</text>
-				<input class="input" type="number" maxlength="11" :value="form.phone" placeholder="输入正确的号码" placeholder-class="placeholder" @input="onPhone" />
+				<view class="addr-input-wrap">
+					<text v-if="focused != 'phone' && form.phone != ''" class="display-value">{{ maskPhone(form.phone) }}</text>
+					<input :class="focused != 'phone' && form.phone != '' ? 'input overlay hidden-input' : 'input overlay'" @focus="focused = 'phone'" @blur="focused = ''" type="number" maxlength="11" :value="form.phone" :placeholder="form.phone == '' ? '输入正确的号码' : ''" placeholder-class="placeholder" @input="onPhone" />
+				</view>
 			</view>
 		</view>
 
@@ -38,11 +43,11 @@
 
 		<view v-if="list.length > 0" class="list">
 			<text class="list-title">选择已有地址</text>
-			<view v-for="(a, idx) in list" :key="a.id" :class="idx + 1 == list.length ? 'row row-last' : 'row'" @click="pick(a)" @longpress="remove(a)">
+			<view v-for="(a, idx) in list" :key="a.id" :class="['row', idx + 1 == list.length ? 'row-last' : '', manualPick && pickedId == a.id ? 'row-on' : '']" @click="pick(a)" @longpress="remove(a)">
 				<image class="radio" :src="pickedId == a.id ? '/static/images/market/h04-radio.svg' : '/static/images/market/h14-unselected.svg'" mode="aspectFit" />
 				<view class="row-info">
 					<view class="row-line">
-						<text class="row-name">{{ a.name }}  {{ maskPhone(a.phone) }}</text>
+						<text class="row-name">{{ maskName(a.name) }}  {{ maskPhone(a.phone) }}</text>
 						<view v-if="a.isDefault" class="default"><text class="default-text">默认</text></view>
 					</view>
 					<text class="row-addr">{{ addressText(a) }}</text>
@@ -64,9 +69,13 @@
 
 	const saving = ref(false)
 	const selectMode = ref(false)
-	const bottomPad = SAFE_BOTTOM + rpx(16)
+	const bottomPad = SAFE_BOTTOM
+	const manualPick = ref(false)
+	const focused = ref('')
 	// 当前选中 / 正在编辑的地址（列表里高亮）
 	const pickedId = ref('')
+	// 联系人只展示姓氏，进入输入框后可修改全名。
+	const maskName = (name: string): string => name == '' ? '' : name.substring(0, 1) + '*'
 	// 手机号脱敏：138****0000
 	const maskPhone = (p: string): string => p.length == 11 ? `${p.substring(0, 3)} **** ${p.substring(7)}` : p
 	const list = ref<Address[]>([])
@@ -76,7 +85,7 @@
 	// 省市区选择器是否显示
 	const showArea = ref(false)
 	// 已选省市区文字（直辖市省、市同名时只显示一次）
-	const areaLabel = computed((): string => form.province == form.city ? `${form.province} ${form.district}` : `${form.province} ${form.city} ${form.district}`)
+	const areaLabel = computed((): string => form.province == form.city ? `${form.province}${form.district}` : `${form.province}${form.city}${form.district}`)
 	// 选择器确定
 	const onAreaConfirm = (v: string[]) => {
 		form.province = v[0]; form.city = v[1]; form.district = v[2]
@@ -107,9 +116,13 @@
 	const onPhone = (e: UniInputEvent) => { form.phone = e.detail.value }
 
 	// 加载地址列表
-	async function load(): Promise<void> {
+	async function load(initial: boolean = false): Promise<void> {
 		try {
 			list.value = await getAddresses()
+			if (initial && selectMode.value && form.region == '' && form.name == '' && form.phone == '' && form.province == '' && form.detail == '' && focused.value == '') {
+				const selected = list.value.find((a: Address): boolean => a.isDefault)
+				if (selected != null) edit(selected)
+			}
 		} catch (e) {
 			uni.showToast({ title: '地址加载失败', icon: 'none' })
 		}
@@ -128,8 +141,15 @@
 		})
 	}
 
+	// 清空当前选择并恢复新增模式。
+	function clearForm() {
+		pickedId.value = ''; manualPick.value = false
+		form.id = ''; form.province = ''; form.city = ''; form.district = ''; form.region = ''; form.detail = ''; form.name = ''; form.phone = ''; form.tag = ''
+	}
+
 	// 编辑：把条目填入上方表单
-	const edit = (a: Address) => {
+	function edit(a: Address) {
+		pickedId.value = a.id
 		form.id = a.id; form.region = a.region; form.detail = a.detail; form.name = a.name; form.phone = a.phone; form.tag = a.tag
 		form.province = a.province; form.city = a.city; form.district = a.district
 		uni.pageScrollTo({ scrollTop: 0, duration: 200 })
@@ -142,11 +162,14 @@
 		try { uni.$emit('address:selected', a) } catch (e) { console.log('[地址] 回传失败', e) }
 	}
 
-	// 点条目：选择模式回传，否则编辑
+	// 点条目只更改待确认的选择，再点一次回到新增表单。
 	const pick = (a: Address) => {
-		pickedId.value = a.id
-		if (selectMode.value) emitSelected(a)
-		else edit(a)
+		if (pickedId.value == a.id) {
+			clearForm()
+			return
+		}
+		manualPick.value = true
+		edit(a)
 	}
 
 	// 长按删除
@@ -156,7 +179,7 @@
 			content: `确定删除「${addressText(a)}」吗？`,
 			success: (res) => {
 				if (!res.confirm) return
-				deleteAddress(a.id).then(() => { load() }).catch((e) => { uni.showToast({ title: errorMessage(e), icon: 'none' }) })
+				deleteAddress(a.id).then(() => { if (pickedId.value == a.id) clearForm(); load() }).catch((e) => { uni.showToast({ title: errorMessage(e), icon: 'none' }) })
 			}
 		})
 	}
@@ -164,6 +187,11 @@
 	// 保存并使用：校验 → 保存（设为默认）→ 选择模式回传
 	const save = () => {
 		if (saving.value) return
+		const current = list.value.find((a: Address): boolean => a.id == form.id)
+		if (selectMode.value && current != null && current.region == form.region && current.detail == form.detail && current.province == form.province && current.city == form.city && current.district == form.district && current.name == form.name && current.phone == form.phone) {
+			emitSelected(current)
+			return
+		}
 		if (form.province == '' || form.district == '') {
 			const parts = splitArea(form.region)
 			if (parts.length >= 3) { form.province = parts[0]; form.city = parts[1]; form.district = parts[2] }
@@ -186,7 +214,7 @@
 				const detail = a.detail != '' ? `${a.region} ${a.detail}` : a.region
 				form.id = ''; form.phone = ''; form.name = ''; form.region = ''; form.detail = ''
 				list.value = await getAddresses()
-				const matches = list.value.filter((x: Address): boolean => !existingIds.includes(x.id) && x.name == a.name && x.phone == a.phone && x.province == a.province && x.city == a.city && x.district == a.district && x.region == detail && x.tag == a.tag)
+				const matches = list.value.filter((x: Address): boolean => !existingIds.includes(x.id) && x.name == a.name && x.phone == a.phone && x.province == a.province && x.city == a.city && x.district == a.district && (x.detail == '' ? x.region == detail : x.region == a.region && x.detail == a.detail) && x.tag == a.tag)
 				if (matches.length != 1) throw new Error('地址已保存，请从已有地址中选择')
 				a.id = matches[0].id
 				if (!matches[0].isDefault) await setDefaultAddress(a.id)
@@ -196,7 +224,7 @@
 				return
 			}
 			uni.showToast({ title: '已保存', icon: 'none' })
-			form.id = ''; form.province = ''; form.city = ''; form.district = ''; form.region = ''; form.detail = ''; form.name = ''; form.phone = ''; form.tag = ''
+			clearForm()
 			load()
 		}).catch((e) => { uni.showToast({ title: errorMessage(e), icon: 'none' }) }).finally(() => { saving.value = false })
 	}
@@ -204,36 +232,31 @@
 	// 参数 select=1：选择地址模式
 	onLoad((options: OnLoadOptions) => {
 		selectMode.value = (options['select'] ?? '') == '1'
-		load()
+		load(true)
 	})
 </script>
 
 <style lang="scss">
 	.page { background-color: $v4-page-bg-warm; }
-	.map { margin: 16rpx 32rpx 0; height: 280rpx; border-radius: 24rpx; background-color: $v4-border-warm; align-items: center; justify-content: center; }
-	.map-pin { width: 72rpx; height: 72rpx; border-radius: 36rpx; background-color: $v4-gold-soft; align-items: center; justify-content: center; }
-	.map-icon { width: 36rpx; height: 36rpx; }
-	.map-text { margin-top: 12rpx; font-size: 24rpx; color: $v4-text-2; }
-	.card { margin: 24rpx 32rpx 0; padding: 8rpx 32rpx; border-radius: 24rpx; background-color: $v4-white; box-shadow: $v4-card-shadow; }
-	.field { flex-direction: row; align-items: center; min-height: 98rpx; border-bottom: 2rpx solid $v4-divider-light; }
+	.map { margin: 16rpx 32rpx 0; height: 280rpx; border-radius: 12px; overflow: hidden; background-color: $v4-border-warm; align-items: center; justify-content: center; }
+	.map-preview { width: 100%; height: 100%; }
+	.card { margin: 24rpx 32rpx 0; padding: 8rpx 32rpx; border-radius: 12px; background-color: $v4-white; box-shadow: $v4-card-shadow; }
+	.field { flex-direction: row; align-items: center; height: 98rpx; border-bottom: 2rpx solid $v4-divider-light; }
 	.field-last { border-bottom-width: 0; }
 	.label { width: 136rpx; font-size: 28rpx; color: $v4-text-2; }
-	.addr-input-wrap { flex: 1; min-width: 0; justify-content: center; padding: 12rpx 0; }
-	.area-tag { font-size: 22rpx; line-height: 30rpx; color: $v4-gold-deep; margin-bottom: 4rpx; }
+	.addr-input-wrap { flex: 1; min-width: 0; height: 74rpx; justify-content: center; }
 	.input { flex: 1; height: 74rpx; font-size: 28rpx; color: $v4-text-primary; }
-	.input-strong { font-weight: 500; }
+	.overlay { position: absolute; left: 0; right: 0; top: 0; bottom: 0; }
+	.hidden-input { color: transparent; }
+	.display-value { font-size: 28rpx; color: $v4-text-primary; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 	.placeholder { color: $v4-text-muted; }
-	.pin-btn { width: 56rpx; height: 56rpx; margin-left: 12rpx; border-radius: 28rpx; background-color: $v4-gold-soft; align-items: center; justify-content: center; }
+	.pin-btn { width: 36rpx; height: 56rpx; margin-left: 12rpx; border-radius: 28rpx; align-items: center; justify-content: center; }
 	.pin-icon { width: 32rpx; height: 32rpx; }
-	.list { margin: 24rpx 32rpx 0; padding: 28rpx 32rpx 12rpx; border-radius: 24rpx; background-color: $v4-white; box-shadow: $v4-card-shadow; }
+	.list { margin: 24rpx 32rpx 0; padding: 28rpx 32rpx 12rpx; border-radius: 12px; background-color: $v4-white; box-shadow: $v4-card-shadow; }
 	.list-title { margin-bottom: 4rpx; font-size: 32rpx; line-height: 44rpx; font-weight: 500; color: $v4-text-primary; }
 	.row { flex-direction: row; align-items: center; padding: 24rpx 0; border-bottom: 2rpx solid $v4-divider-light; background-color: $v4-white; }
 	.row-last { border-bottom-width: 0; }
-	.area { flex: 1; flex-direction: row; align-items: center; }
-	.area-text { flex: 1; font-size: 28rpx; color: $v4-text-primary; }
-	.area-placeholder { color: $v4-text-muted; }
-	.area-arrow { font-size: 28rpx; color: $v4-text-3; }
-	.row-on { padding: 20rpx 16rpx; border-bottom-width: 0; border-radius: 16rpx; background-color: $v4-gold-soft; }
+	.row-on { margin: 24rpx 0 18rpx; padding: 20rpx 16rpx; border-bottom-width: 0; border-radius: 8px; background-color: $v4-gold-soft; }
 	.radio { width: 40rpx; height: 40rpx; }
 	.row-info { flex: 1; margin-left: 24rpx; }
 	.row-line { flex-direction: row; align-items: center; }
