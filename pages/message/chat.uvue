@@ -3,7 +3,7 @@
 	     接口见 api/message.uts（后端暂无，MOCK_MESSAGE 时内存模拟；接口不存在时提示「私信暂未开放」）
 	     参数 userId、name、avatar（可选）；入口：他人主页「私信」 -->
 	<view class="page">
-		<page-nav :title="name != '' ? name : '私信'" :neutral="true" />
+		<page-nav :title="name != '' ? name : '私信'" :paper="true" />
 		<scroll-view class="list" direction="vertical" :scroll-into-view="bottomId" :style="{ bottom: (bottomPad + rpx(98)) + 'px', top: (navHeight + rpx(12)) + 'px' }">
 			<text v-if="status == 'loading'" class="state">加载中…</text>
 			<text v-else-if="status == 'unavailable'" class="state">私信暂未开放</text>
@@ -101,7 +101,7 @@
 </script>
 
 <style lang="scss">
-	.page { flex: 1; background-color: $v4-home-bg; }
+	.page { flex: 1; background-color: $v4-page-bg-warm; }
 	.list { position: fixed; left: 0; right: 0; padding: 0 32rpx; }
 	.state { padding: 80rpx 0; text-align: center; font-size: 26rpx; color: $v2-text-3; }
 	.day { margin-top: 24rpx; text-align: center; font-size: 20rpx; line-height: 28rpx; color: #98A2B3; }

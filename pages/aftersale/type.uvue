@@ -2,7 +2,7 @@
 	<!-- 售后类型（design/figma/v4 订单与售后-01，前版 design/售后.png）：「请选择售后类型」+ 三张卡（圆形图标 + 标题 + 说明 + 箭头）+ 底部提示
 	     参数 orderId；入口：订单详情「申请售后」 -->
 	<view class="page">
-		<page-nav title="售后类型" :neutral="true" />
+		<page-nav title="售后类型" :paper="true" />
 		<aftersale-order-summary :order-id="orderId" />
 		<text class="sec-title">请选择售后类型</text>
 		<text class="sec-sub">按本笔订单的实际情况选择售后类型</text>
@@ -42,7 +42,7 @@
 </script>
 
 <style lang="scss">
-	.page { flex: 1; background-color: $v4-home-bg; padding-bottom: 48rpx; }
+	.page { flex: 1; background-color: $v4-page-bg-warm; padding-bottom: 48rpx; }
 	.sec-title { margin: 24rpx 40rpx 0; font-size: 32rpx; line-height: 44rpx; font-weight: 500; color: $v3-navy; }
 	.sec-sub { margin: 6rpx 40rpx 0; font-size: 24rpx; color: $v2-text-3; }
 	.card { flex-direction: row; align-items: center; margin: 24rpx 32rpx 0; padding: 32rpx; border-radius: 24rpx; background-color: $v2-card; }

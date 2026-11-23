@@ -4,7 +4,7 @@
 	     地图选点暂用 uni.chooseLocation（需在 manifest 配置地图 SDK，未配置时手动输入）；数据来自 api/shop.uts（MOCK_SHOP 切换）
 	     参数 select=1 表示从下单页进入选择地址；入口：侧边栏「收货地址」、实物商品详情配送行 -->
 	<view class="page" :style="{ paddingBottom: (bottomPad + rpx(116)) + 'px' }">
-		<page-nav title="更换地址" :neutral="true" />
+		<page-nav title="更换地址" :paper="true" />
 		<view class="map" @click="chooseLocation">
 			<view class="map-pin"><image class="map-icon" src="/static/images/order/detail-location.svg" mode="aspectFit" /></view>
 			<text class="map-text">点击在地图上选择位置</text>
@@ -194,7 +194,7 @@
 </script>
 
 <style lang="scss">
-	.page { flex: 1; background-color: $v4-home-bg; }
+	.page { flex: 1; background-color: $v4-page-bg-warm; }
 	.map { margin: 16rpx 32rpx 0; height: 280rpx; border-radius: 24rpx; background-color: #F1EFE7; align-items: center; justify-content: center; }
 	.map-pin { width: 72rpx; height: 72rpx; border-radius: 36rpx; background-color: $v3-wallet-bg; align-items: center; justify-content: center; }
 	.map-icon { width: 36rpx; height: 36rpx; }

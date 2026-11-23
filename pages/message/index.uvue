@@ -3,7 +3,7 @@
 	     「私信与群聊」分组 + 白卡片（群聊 / 私信，头像 + 名称 + 时间 + 最后一条 + 未读数）
 	     数据见 api/message.uts（MOCK_MESSAGE 切换）；入口：各一级页面右上角铃铛（utils/drawer.uts openMessages） -->
 	<view class="page">
-		<page-nav title="消息" :neutral="true" />
+		<page-nav title="消息" :paper="true" />
 		<view v-if="systemList.length > 0" class="card">
 			<view v-for="(c, i) in systemList" :key="c.type" :class="i + 1 < systemList.length ? 'row row-divider' : 'row'" @click="open(c)">
 				<view :class="c.type == 'activity' ? 'icon-wrap icon-activity' : 'icon-wrap'">
@@ -79,21 +79,21 @@
 </script>
 
 <style lang="scss">
-	.page { flex: 1; background-color: $v4-home-bg; }
-	.card { margin: 16rpx 32rpx 0; padding: 8rpx 32rpx; border-radius: 24rpx; background-color: $v2-card; }
-	.group { margin: 32rpx 40rpx 8rpx; font-size: 24rpx; line-height: 34rpx; color: $v2-text-2; }
+	.page { flex: 1; background-color: $v4-page-bg-warm; }
+	.card { margin: 16rpx 32rpx 0; padding: 8rpx 32rpx; border-radius: 24rpx; background-color: $v2-card; box-shadow: $v4-card-shadow; }
+	.group { margin: 32rpx 40rpx 8rpx; font-size: 24rpx; line-height: 34rpx; color: $v4-text-2; }
 	.row { flex-direction: row; align-items: center; height: 136rpx; }
-	.row-divider { border-bottom: 2rpx solid #F3F4F6; }
-	.icon-wrap { width: 88rpx; height: 88rpx; border-radius: 44rpx; background-color: $v3-wallet-bg; align-items: center; justify-content: center; }
+	.row-divider { height: 138rpx; border-bottom: 2rpx solid #F3F4F6; }
+	.icon-wrap { width: 88rpx; height: 88rpx; border-radius: 44rpx; background-color: $v4-gold-soft; align-items: center; justify-content: center; }
 	.icon-activity { background-color: #FFF3F1; }
-	.icon-group { background-color: #F2F2F2; }
+	.icon-group { background-color: #F5F5F4; }
 	.icon { width: 44rpx; height: 44rpx; }
 	.avatar { width: 88rpx; height: 88rpx; border-radius: 44rpx; background-color: $v2-line; }
 	.info { flex: 1; min-width: 0; margin-left: 24rpx; }
 	.line { flex-direction: row; align-items: center; margin-top: 4rpx; }
-	.title { flex: 1; font-size: 28rpx; font-weight: 500; color: $v3-navy; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.title { flex: 1; font-size: 28rpx; font-weight: 500; color: $v4-text-primary; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 	.time { margin-left: 8rpx; font-size: 24rpx; color: #98A2B3; }
-	.content { flex: 1; font-size: 24rpx; color: $v2-text-2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.content { flex: 1; font-size: 24rpx; color: $v4-text-2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 	.badge { margin-left: 16rpx; min-width: 36rpx; height: 32rpx; padding: 0 10rpx; border-radius: 16rpx; background-color: #E04545; align-items: center; justify-content: center; }
 	.badge-text { font-size: 20rpx; color: $color-white; }
 	.dot { margin-left: 16rpx; width: 16rpx; height: 16rpx; }

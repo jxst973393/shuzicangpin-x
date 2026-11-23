@@ -169,7 +169,7 @@
 </script>
 
 <style lang="scss">
-	.page { flex: 1; background-color: $v4-home-bg; padding-bottom: 200rpx; }
+	.page { flex: 1; background-color: $v4-page-bg-warm; padding-bottom: 200rpx; }
 	.glow { position: absolute; top: 0; left: 0; right: 0; height: 600rpx; background-image: linear-gradient(to bottom, #FDECD3, $v4-home-bg); }
 	.fill { flex: 1; }
 	.state { padding-top: 120rpx; align-items: center; }

@@ -10,7 +10,8 @@
 				<view class="back" @click="back"><image class="back-img" src="/static/images/community/c04-back.svg" mode="aspectFit" /></view>
 				<view class="top-fill" />
 				<!-- 右上 筛选（切换默认 / 最新）、搜索（v4 C04） -->
-				<view class="top-action" @click="changeSort(sort == 'default' ? 'latest' : 'default')">
+				<view v-if="sort == 'latest'" class="top-action" @click="shareTopic"><image class="filter-icon" src="/static/images/market/temp-icon-download-white.png" mode="aspectFit" /></view>
+				<view v-else class="top-action" @click="changeSort(sort == 'default' ? 'latest' : 'default')">
 					<image class="filter-icon" src="/static/images/community/c04-filter.svg" mode="aspectFit" />
 				</view>
 				<view class="top-action" @click="toSearch">
@@ -44,6 +45,7 @@
 			<list-status :status="listStatus" empty-text="暂无话题讨论" @retry="retryContent" />
 		</view>
 
+		<view v-if="sort == 'latest'" class="join-bar" :style="{ bottom: (SAFE_BOTTOM + rpx(28)) + 'px' }"><view class="join-button" @click="joinTopic"><text class="join-plus">＋</text><text class="join-label">参与话题</text></view></view>
 	</view>
 </template>
 
@@ -51,7 +53,8 @@
 	import { TopicInfo, Post, Author, PageResult } from '@/types/index.uts'
 	import { getTopic, getTopicPosts } from '@/api/topic.uts'
 	import { togglePostLike } from '@/utils/post-actions.uts'
-	import { statusBarTop } from '@/utils/device.uts'
+	import { requireLogin } from '@/utils/auth.uts'
+	import { statusBarTop, SAFE_BOTTOM, rpx } from '@/utils/device.uts'
 
 	const PAGE_SIZE = 10
 	const statusBarHeight = statusBarTop()
@@ -76,6 +79,13 @@
 
 	// 搜索：带上话题名
 	const toSearch = () => { uni.navigateTo({ url: `/pages/search/index?keyword=${encodeURIComponent(topic.value?.name ?? name.value)}` }) }
+	// 分享当前话题标题与简介。
+	const shareTopic = () => { uni.shareWithSystem({ type: 'text', summary: topicTitle.value + ' ' + (topic.value?.desc ?? '') }) }
+	// 打开发布页，预选当前话题。
+	const joinTopic = () => {
+		if (!requireLogin()) return
+		uni.navigateTo({ url: '/pages/community/publish?topicId=' + encodeURIComponent(topic.value?.id ?? topicId) + '&topicName=' + encodeURIComponent(topic.value?.name ?? name.value) })
+	}
 	// 返回
 	const back = () => { uni.navigateBack({}) }
 
@@ -177,4 +187,8 @@
 	.sort { flex-direction: row; padding: 4rpx; border-radius: $radius-pill; background-color: $v3-tile-bg; }
 	.sort-item { padding: 6rpx 24rpx; border-radius: $radius-pill; font-size: 24rpx; line-height: 36rpx; color: $v2-text-3; }
 	.sort-on { background-color: $v3-black; color: $color-white; }
+	.join-bar { position: fixed; left: 258rpx; width: 234rpx; align-items: center; }
+	.join-button { height: 76rpx; padding: 0 32rpx; flex-direction: row; align-items: center; border-radius: 38rpx; background-color: $v3-black; }
+	.join-plus { color: $v4-gold-badge; margin-right: 10rpx; font-size: 28rpx; }
+	.join-label { color: $v4-white; font-size: 28rpx; }
 </style>

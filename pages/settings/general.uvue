@@ -1,7 +1,7 @@
 <template>
 	<!-- 通用设置（design/figma/v4 我的-20）：清理缓存；视频自动播放、图片高清模式（开关，本机保存）；发布时自动上传视频 -->
 	<view class="page">
-		<page-nav title="通用设置" neutral />
+		<page-nav title="通用设置" :paper="true" />
 		<view class="group">
 			<setting-cell compact title="清理缓存" :value="cacheText" :last="true" @select="onClearCache" />
 		</view>
@@ -67,6 +67,6 @@
 </script>
 
 <style lang="scss">
-	.page { flex: 1; background-color: $v4-home-bg; }
+	.page { flex: 1; background-color: $v4-page-bg-warm; }
 	.group { margin: 24rpx 32rpx 0; background-color: $v2-card; border-radius: 24rpx; overflow: hidden; }
 </style>

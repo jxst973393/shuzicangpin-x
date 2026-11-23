@@ -1,8 +1,8 @@
 <template>
 	<!-- 设置（design/figma/v4 我的-24 / 34）：账户与安全 / 消息通知 / 隐私设置 / 通用设置；关于花藏 / 用户协议 / 隐私政策；底部「退出登录」（二次确认）。侧边栏「设置」进入 -->
 	<view class="page">
-		<page-nav title="设置" neutral />
-		<view class="group">
+		<page-nav title="设置" :paper="true" />
+		<view class="group group-first">
 			<setting-cell compact title="账户与安全" @select="go('/pages/settings/account')" />
 			<setting-cell compact title="消息通知" @select="toNotify" />
 			<setting-cell compact title="隐私设置" @select="go('/pages/settings/privacy')" />
@@ -56,8 +56,9 @@
 </script>
 
 <style lang="scss">
-	.page { flex: 1; background-color: $v4-home-bg; }
+	.page { flex: 1; background-color: $v4-page-bg-warm; }
 	.group { margin: 24rpx 32rpx 0; background-color: $v2-card; border-radius: 24rpx; overflow: hidden; }
+	.group-first { margin-top: 16rpx; }
 	.footer { margin-top: auto; padding: 0 32rpx; }
 	.logout { height: 88rpx; border-radius: $radius-pill; border: 2rpx solid #e5e7eb; background-color: $v2-card; align-items: center; justify-content: center; }
 	.logout-text { font-size: 32rpx; color: #dc2626; }

@@ -4,7 +4,7 @@
 	     商品：GET /api/wenmai/goods/list；积分：代币接口
 	     入口：首页 / 商城「文脉专区」、我的「文脉」；点商品进文脉商品详情 -->
 	<view class="page">
-		<page-nav title="文脉专区" :neutral="true" />
+		<page-nav title="文脉专区" :paper="true" />
 
 		<!-- 积分卡 -->
 		<view class="points">
@@ -168,7 +168,7 @@
 </script>
 
 <style lang="scss">
-	.page { flex: 1; background-color: $v4-home-bg; padding-bottom: 48rpx; }
+	.page { flex: 1; background-color: $v4-page-bg-warm; padding-bottom: 48rpx; }
 	.fill { flex: 1; }
 	/* M05 积分卡 */
 	.points { margin: 8rpx 32rpx 0; border-radius: 32rpx; border: 1rpx solid rgba(255, 255, 255, 0.6); overflow: hidden; background-image: linear-gradient(to bottom right, #f6ead6, #f1e2ca 46%, #dfc49d 84%); box-shadow: 0 8rpx 32rpx rgba(102, 56, 43, 0.08); }

@@ -3,7 +3,7 @@
 	     基本资料：头像（进编辑资料）、昵称（底部弹层直接修改）、花藏号（复制）；账号安全：手机号、实名认证、登录密码、支付密码；单独一块「账号注销」
 	     设计稿的「资产管理密码」项目里没有对应功能，未放 -->
 	<view class="page">
-		<page-nav title="账号与安全" :neutral="true" />
+		<page-nav title="账号与安全" :paper="true" />
 		<view v-if="user != null">
 			<text class="section">基本资料</text>
 			<view class="group">
@@ -175,7 +175,7 @@
 </script>
 
 <style lang="scss">
-	.page { flex: 1; background-color: $v4-home-bg; }
+	.page { flex: 1; background-color: $v4-page-bg-warm; }
 	.fill { flex: 1; }
 	.section { margin: 16rpx 40rpx 0; font-size: 24rpx; line-height: 34rpx; color: $v2-text-3; }
 	.group { margin: 24rpx 32rpx 0; padding: 0 28rpx 0 32rpx; background-color: $v2-card; border-radius: 24rpx; }

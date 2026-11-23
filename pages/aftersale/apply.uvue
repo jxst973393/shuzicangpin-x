@@ -6,7 +6,7 @@
 	     共同：补充描述 + 图片（最多 6 张，提交时上传）→ 提交。数据接口见 api/aftersale.uts（MOCK_AFTERSALE 切换）
 	     参数 orderId、type -->
 	<view class="page" :style="{ paddingBottom: (bottomPad + rpx(116)) + 'px' }">
-		<page-nav :title="pageTitle" :neutral="true" />
+		<page-nav :title="pageTitle" :paper="true" />
 		<!-- 仅退款提示条（v4 订单与售后-07） -->
 		<view v-if="type == 'refund'" class="notice"><text class="notice-text">仅退款 · 无需退回藏品，审核通过后原路退回</text></view>
 		<aftersale-order-summary :order-id="form.orderId" />
@@ -293,7 +293,7 @@
 </script>
 
 <style lang="scss">
-	.page { flex: 1; background-color: $v4-home-bg; }
+	.page { flex: 1; background-color: $v4-page-bg-warm; }
 	.card { margin: 24rpx 32rpx 0; padding: 6rpx 32rpx; background-color: $v2-card; border-radius: 24rpx; }
 	.row { flex-direction: row; align-items: center; min-height: 98rpx; border-bottom: 2rpx solid #F3F4F6; }
 	.row-heading { border-bottom-width: 0; }

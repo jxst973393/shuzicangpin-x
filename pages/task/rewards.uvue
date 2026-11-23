@@ -3,7 +3,7 @@
 	     数据：api/task.uts getTasks，只列已领取奖励的任务；仅显示接口提供的积分数，藏品 / 卡券种类待接口补充
 	     入口：任务中心右上「奖励明细」 -->
 	<view class="page">
-		<page-nav title="奖励明细" :neutral="true" />
+		<page-nav title="奖励明细" :paper="true" />
 		<view class="card">
 			<view v-for="(t, i) in list" :key="t.id" :class="i + 1 < list.length ? 'row row-divider' : 'row'">
 				<view class="icon"><image class="icon-img" :src="taskIcon(t.name, t.link)" mode="aspectFit" /></view>
@@ -43,7 +43,7 @@
 </script>
 
 <style lang="scss">
-	.page { background-color: $v4-home-bg; flex: 1; }
+	.page { background-color: $v4-page-bg-warm; flex: 1; }
 	.card { margin: 20rpx 32rpx 0; padding: 16rpx 32rpx; border-radius: 32rpx; background-color: $v2-card; }
 	.row { flex-direction: row; align-items: center; min-height: 138rpx; padding: 22rpx 0; }
 	.row-divider { border-bottom: 1rpx solid #f3f4f6; }

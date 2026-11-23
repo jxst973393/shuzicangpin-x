@@ -2,7 +2,7 @@
 	<!-- 榜单（design/figma/v4 我的-30，前版 design/榜单.png）：藏品榜 / 邀请榜 / 日消费榜 / 藏品热度榜 / 作者榜；前三名领奖台 + 第 4 名起列表；侧边栏「榜单」进入
 	     藏品榜用 getBang；其余 4 个榜单走 /api/rank/list?type=（后端待补，MOCK_PENDING 切换，见 api/rank.uts） -->
 	<view class="page">
-		<page-nav title="榜单" neutral />
+		<page-nav title="榜单" :paper="true" />
 		<scroll-view class="tabs" direction="horizontal" :show-scrollbar="false">
 			<view class="tab-track">
 				<view v-for="t in tabs" :key="t.value" class="tab" @click="selectTab(t.value)">
@@ -109,7 +109,7 @@
 </script>
 
 <style lang="scss">
-	.page { flex: 1; background-color: $v4-home-bg; padding-bottom: 60rpx; }
+	.page { flex: 1; background-color: $v4-page-bg-warm; padding-bottom: 60rpx; }
 	.tabs { width: 100%; height: 60rpx; }
 	.tab-track { width: 714rpx; flex-direction: row; justify-content: space-between; align-items: flex-start; padding: 0 22rpx; }
 	.tab { padding: 0 10rpx; align-items: center; }

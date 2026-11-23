@@ -2,7 +2,7 @@
 	<!-- 隐私设置（design/figma/v4 我的-12）：系统权限管理；展示设置（展示藏品数、区块链浏览器可搜索）；隐私政策；更新公告
 	     以服务端隐私设置为准 -->
 	<view class="page">
-		<page-nav title="隐私设置" neutral />
+		<page-nav title="隐私设置" :paper="true" />
 		<view class="group">
 			<setting-cell compact title="系统权限管理" value="相机、相册、通知" :last="true" @select="openSystemSettings" />
 		</view>
@@ -92,7 +92,7 @@
 </script>
 
 <style lang="scss">
-	.page { flex: 1; background-color: $v4-home-bg; }
+	.page { flex: 1; background-color: $v4-page-bg-warm; }
 	.group { margin: 24rpx 32rpx 0; background-color: $v2-card; border-radius: 24rpx; overflow: hidden; }
 	.section { margin: 22rpx 40rpx 0; font-size: 24rpx; color: $v2-text-3; }
 	.unavailable { padding: 32rpx; font-size: 26rpx; color: $v2-text-2; }

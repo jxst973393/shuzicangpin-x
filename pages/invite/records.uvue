@@ -2,7 +2,7 @@
 	<!-- 邀请记录：「我的邀请」卡显示邀请人数、头像、用户名、实名或开户状态、邀请时间和奖励字段。
 	     数据：api/invite.uts getInvitees（真实接口）；入口：邀请好友页右上「邀请记录」 -->
 	<view class="page">
-		<page-nav title="邀请记录" :neutral="true">
+		<page-nav title="邀请记录" :paper="true">
 			<template v-slot:right>
 				<text class="nav-link" @click="toRewards">奖励明细</text>
 			</template>
@@ -70,7 +70,7 @@
 </script>
 
 <style lang="scss">
-	.page { flex: 1; background-color: $v4-home-bg; padding-bottom: 40rpx; }
+	.page { flex: 1; background-color: $v4-page-bg-warm; padding-bottom: 40rpx; }
 	.card { margin: 20rpx 32rpx 0; padding: 32rpx 32rpx 16rpx; border-radius: 24rpx; background-color: $v2-card; border-bottom: 1rpx solid #eeeeeb; }
 	.card-head { flex-direction: row; align-items: center; justify-content: space-between; margin-bottom: 8rpx; }
 	.card-title { font-size: 32rpx; font-weight: 500; color: #111827; }

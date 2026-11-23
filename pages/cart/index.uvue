@@ -3,7 +3,7 @@
 	     底栏 全选 + 合计（红）+ 结算（N）；长按商品可删除（设计稿无管理按钮）
 	     数据来自 api/shop.uts；结算进入订单确认页（pages/cart/confirm）。入口：商城右上角 -->
 	<view class="page" :style="{ paddingBottom: (bottomPad + 120) + 'px' }">
-		<page-nav title="购物车" :neutral="true" />
+		<page-nav title="购物车" :paper="true" />
 
 		<view v-for="g in groups" :key="g.date" class="group">
 			<text class="date">{{ g.date }}</text>
@@ -159,7 +159,7 @@
 </script>
 
 <style lang="scss">
-	.page { flex: 1; background-color: $v4-home-bg; }
+	.page { flex: 1; background-color: $v4-page-bg-warm; }
 	.group { margin: 0 32rpx; }
 	.date { padding: 8rpx 0 24rpx; font-size: 24rpx; font-weight: 500; color: $v2-text-2; }
 	.check { width: 40rpx; height: 40rpx; flex-shrink: 0; margin-right: 20rpx; align-items: center; justify-content: center; }

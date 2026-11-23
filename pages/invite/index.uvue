@@ -9,7 +9,7 @@
 		</view>
 
 		<scroll-view class="poster-scroll" direction="vertical">
-			<view class="poster">
+			<view ref="posterRef" class="poster">
 				<image class="sheen" src="/static/images/invite/sheen.svg" mode="scaleToFill" />
 				<image class="envelope" src="/static/images/invite/envelope.svg" mode="scaleToFill" />
 				<image class="poster-logo" src="/static/images/invite/logo.png" mode="aspectFit" />
@@ -33,9 +33,9 @@
 						<text class="action-label">复制链接</text>
 					</view>
 					<view class="action-split" />
-					<view class="action" @click="share">
-						<view class="action-circle"><text class="action-icon">↗</text></view>
-						<text class="action-label">分享给好友</text>
+					<view class="action" @click="savePoster">
+						<view class="action-circle"><text class="action-icon">↓</text></view>
+						<text class="action-label">下载图片</text>
 					</view>
 				</view>
 			</view>
@@ -72,29 +72,26 @@
 	// 预览二维码大图（可长按保存）
 	const previewQr = () => { uni.previewImage({ urls: [qrCode], current: 0 }) }
 
-	/**
-	 * 立即邀请：拉起系统分享面板（微信、QQ、短信等），分享邀请文案 + 链接
-	 * uni.shareWithSystem 支持 Android / iOS（HBuilderX 4.33+）、鸿蒙（4.61+）；分享失败时退回复制邀请信息
-	 */
-	const share = () => {
-		if (inviteLink == '') { uni.showToast({ title: '邀请码获取失败，请稍后重试', icon: 'none' }); return }
-		const summary = `我在花藏收藏数字文博藏品，邀请你一起加入！邀请码：${inviteCode}`
-		uni.shareWithSystem({
-			type: 'text',
-			summary: summary,
-			href: inviteLink,
-			fail: (_) => { copyInvite(`${summary} ${inviteLink}`) }
+	const posterRef = ref<UniElement | null>(null)
+
+	// 截取含当前用户邀请码的海报，并把图片保存到系统相册。
+	function savePoster() {
+		const poster = posterRef.value
+		if (poster == null || inviteCode == '') {
+			uni.showToast({ title: '暂无可保存的邀请码', icon: 'none' })
+			return
+		}
+		poster.takeSnapshot({
+			success: (res) => {
+				uni.saveImageToPhotosAlbum({
+					filePath: res.tempFilePath,
+					success: (_) => { uni.showToast({ title: '已保存到相册', icon: 'none' }) },
+					fail: (_) => { uni.showToast({ title: '保存失败，请检查相册权限', icon: 'none' }) }
+				})
+			},
+			fail: (_) => { uni.showToast({ title: '海报生成失败', icon: 'none' }) }
 		})
 	}
-
-	// 分享失败时的兜底：复制邀请信息，提示去微信等粘贴发送
-	function copyInvite(text: string) {
-		uni.setClipboardData({
-			data: text,
-			success: (_) => { uni.showModal({ title: '邀请信息已复制', content: '快去微信、QQ 粘贴发送给好友吧', showCancel: false }) }
-		})
-	}
-
 </script>
 
 <style lang="scss">

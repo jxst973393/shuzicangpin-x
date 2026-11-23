@@ -3,7 +3,7 @@
 	     右上「奖励明细」进入任务奖励明细。参数 mode：sign 只看签到 / task 只看任务 / 不传全部
 	     数据：签到 /api/sign/info、/api/sign/doSign；任务 /api/task/list（后端待补，MOCK_PENDING 切换） -->
 	<view class="page">
-		<page-nav :title="mode == 'sign' ? '签到中心' : '任务中心'" :neutral="true">
+		<page-nav :title="mode == 'sign' ? '签到中心' : '任务中心'" :paper="true">
 			<template v-slot:right>
 				<text class="nav-link" @click="toDetail">奖励明细</text>
 			</template>
@@ -192,7 +192,7 @@
 </script>
 
 <style lang="scss">
-	.page { flex: 1; background-color: $v4-home-bg; padding-bottom: 60rpx; }
+	.page { flex: 1; background-color: $v4-page-bg-warm; padding-bottom: 60rpx; }
 	.fill { flex: 1; }
 	.nav-link { font-size: 26rpx; color: $v2-text-2; padding: 0 14rpx; }
 	.state { padding: 120rpx 0; align-items: center; }

@@ -2,7 +2,7 @@
 	<!-- 优惠券（design/figma/v4 我的-06 / 10 / 11，前版 design/优惠券.png）：分段 Tab，未使用 / 已使用 / 已过期 / 领券中心（领取）；券面 = 商品图 + 类型标签 + 名称 + 有效期，右侧黑色面额块「去使用」
 	     数据来自 api/shop.uts（MOCK_SHOP 切换假数据 / 真实接口）。入口：侧边栏 / 我的「卡券」 -->
 	<view class="page">
-		<page-nav title="优惠券" :neutral="true" />
+		<page-nav title="优惠券" :paper="true" />
 		<view class="seg">
 			<view v-for="t in tabs" :key="t.value" :class="tab == t.value ? 'seg-item seg-on' : 'seg-item'" @click="switchTab(t.value)">
 				<text :class="tab == t.value ? 'seg-text seg-text-on' : 'seg-text'">{{ t.label }}</text>
@@ -107,7 +107,7 @@
 </script>
 
 <style lang="scss">
-	.page { flex: 1; background-color: $v4-home-bg; padding-bottom: 40rpx; }
+	.page { flex: 1; background-color: $v4-page-bg-warm; padding-bottom: 40rpx; }
 	.coupon-empty { padding: 108rpx 32rpx; text-align: center; font-size: 24rpx; color: $v2-text-2; }
 	.seg { flex-direction: row; margin: 8rpx 32rpx 0; padding: 6rpx; border-radius: $radius-pill; background-color: #F2F2F2; }
 	.seg-item { flex: 1; height: 60rpx; border-radius: $radius-pill; align-items: center; justify-content: center; }

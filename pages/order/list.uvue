@@ -4,7 +4,7 @@
 	       全部 = 藏品订单 + 实物订单；待付款 = 藏品待付款 + 实物待付款；待发货 / 待收货 / 退款售后 = 实物订单；转赠 = 转出 + 接收记录
 	     参数 tab（all / unpaid / unshipped / unreceived / done / aftersale / transfer），兼容旧参数 status=0（待付款）；入口：「我的」我的订单各入口 -->
 	<view class="page">
-		<page-nav title="我的订单" :neutral="true" />
+		<page-nav title="我的订单" :paper="true" />
 		<view class="search">
 			<image class="search-icon" src="/static/images/search/v4-search.svg" mode="aspectFit" />
 			<input v-model="keyword" class="search-input" placeholder="搜索商品名称或订单号" placeholder-class="placeholder" confirm-type="search" @confirm="onSearch" />
@@ -288,7 +288,7 @@
 </script>
 
 <style lang="scss">
-	.page { flex: 1; background-color: $v4-home-bg; padding-bottom: 40rpx; }
+	.page { flex: 1; background-color: $v4-page-bg-warm; padding-bottom: 40rpx; }
 	.fill { flex: 1; }
 	.search { flex-direction: row; align-items: center; margin: 4rpx 32rpx 0; height: 72rpx; padding: 0 28rpx; border-radius: $radius-pill; background-color: $v2-card; }
 	.search-icon { width: 28rpx; height: 28rpx; }
