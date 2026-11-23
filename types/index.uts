@@ -549,6 +549,9 @@ export type MarketCategory = {
 
 // 集市藏品（GET /api/market/collectionByCategoryId）；price 为空表示已退市
 export type MarketGoods = {
+	kindLabel?: string
+	hot?: boolean
+	delisted?: boolean
 	id: string // 藏品 ID
 	name: string
 	image: string

@@ -254,8 +254,8 @@
 | H09｜批量订单确认 | [batch](../pages/market/batch.uvue) | [v4 设计与修改前后对照](UI核对/v4-藏品集市与市场-07.jpg) |
 | H14｜数字藏品订单 | [order-pay-sheet](../components/order-pay-sheet/order-pay-sheet.uvue) | 待同状态截图复核 |
 | H10｜数字藏品详情 | [item](../pages/market/item.uvue) | [设计稿、修改前首屏及修改后三屏](UI核对/v4-藏品集市与市场-08.jpg) |
-| H12｜藏品百科 | [wiki](../pages/market/wiki.uvue) | 待同状态截图复核 |
-| H13｜藏品百科 · 筛选 | [wiki](../pages/market/wiki.uvue) | 待同状态截图复核 |
+| H12｜藏品百科 | [wiki](../pages/market/wiki.uvue) | [设计、改前、改后和实际过滤结果](UI核对/v4-藏品集市与市场-09.jpg) |
+| H13｜藏品百科 · 筛选 | [wiki](../pages/market/wiki.uvue) | [设计、改前、改后和实际过滤结果](UI核对/v4-藏品集市与市场-10.jpg) |
 | H15｜藏品集市 · 列表 | [index](../pages/market/index.uvue) | 待同状态截图复核 |
 | H16｜藏品集市 · 宫格 | [index](../pages/market/index.uvue) | 待同状态截图复核 |
 | X_SUCCESS_MARKET｜支付成功 | [result](../pages/order/result.uvue) | 待同状态截图复核 |

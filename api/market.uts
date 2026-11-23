@@ -58,6 +58,14 @@ function toCategory(item: any): MarketCategory {
 	} as MarketCategory
 }
 
+// 只识别明确的类型名称或实物标志，未知类型不贴标签。
+function wikiKind(o: UTSJSONObject | null): string {
+	const label = jStrAny(o, ['collectionTypeName', 'goodsTypeName'])
+	if (label == '数字藏品' || label == '实物藏品') return label
+	if (o?.get('isPhysical') == null) return ''
+	return jBoolAny(o, ['isPhysical']) ? '实物藏品' : '数字藏品'
+}
+
 // 后端集市藏品 → MarketGoods
 function toGoods(item: any): MarketGoods {
 	const o = asObj(item)
@@ -67,6 +75,9 @@ function toGoods(item: any): MarketGoods {
 		image: jStrAny(o, ['image', 'coverUrl']),
 		price: jStrAny(o, ['floorPrice', 'price']),
 		totalSupply: jNumAny(o, ['totalSupply', 'limitNum'], 0),
+		kindLabel: wikiKind(o),
+		hot: jBoolAny(o, ['isHot']),
+		delisted: jBoolAny(o, ['delisted', 'isDelisted']),
 		volume: jStrAny(o, ['totalTradeCount', 'totalVolume', 'dealCount', 'volume']),
 		change: formatChange(jStrAny(o, ['changeRate24h', 'dayChange', 'change24h', 'riseRate'])),
 		dayVolume: jStrAny(o, ['tradeCount24h', 'dayVolume', 'dealCount24h', 'volume24h']),

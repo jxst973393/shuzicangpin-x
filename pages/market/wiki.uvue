@@ -18,13 +18,14 @@
 				</view>
 			</view>
 		</scroll-view>
+		<scroll-view class="results" direction="vertical" :refresher-enabled="true" :refresher-triggered="refreshing" @refresherrefresh="refresh">
 		<view class="cols">
 			<view v-for="col in columns" :key="col.key" class="col">
 				<view v-for="(g, i) in col.items" :key="g.id" class="card" @click="toDetail(g)">
 					<image :class="col.key == 'l' ? (i % 2 == 0 ? 'img img-left-tall' : 'img img-left-short') : (i % 2 == 0 ? 'img img-right-short' : 'img img-right-tall')" :src="g.goods.image" mode="aspectFill" />
 					<view class="body">
 						<text class="name">{{ g.goods.name }}</text>
-						<view v-if="g.goods.totalSupply > 0" class="limit"><limit-tag :count="g.goods.totalSupply" /></view>
+						<view class="limit"><limit-tag v-if="g.goods.totalSupply > 0" :count="g.goods.totalSupply" /><text v-if="g.goods.kindLabel" :class="g.goods.kindLabel == '实物藏品' ? 'kind kind-physical' : 'kind'">{{ g.goods.kindLabel }}</text></view>
 						<view v-if="g.goods.creatorName != ''" class="creator">
 							<image v-if="g.goods.creatorAvatar != ''" class="creator-avatar" :src="g.goods.creatorAvatar" mode="aspectFill" />
 							<text class="creator-name">{{ g.goods.creatorName }}</text>
@@ -33,7 +34,8 @@
 				</view>
 			</view>
 		</view>
-		<list-status :status="status == 'noMore' && filtered.length == 0 ? 'empty' : status" empty-text="暂无匹配的藏品" @retry="load" />
+		<list-status v-if="status != 'noMore' || filtered.length == 0" :status="status == 'noMore' && filtered.length == 0 ? 'empty' : status" empty-text="暂无匹配的藏品" @retry="load" />
+		</scroll-view>
 
 		<!-- 筛选抽屉 -->
 		<view v-if="showFilter" class="mask" @click="showFilter = false">
@@ -43,7 +45,7 @@
 					<view class="drawer-close" @click="showFilter = false"><image class="drawer-close-icon" src="/static/images/market/h13-close.svg" mode="aspectFit" /></view>
 				</view>
 				<scroll-view class="drawer-scroll" direction="vertical">
-					<text class="group">地板价</text>
+					<text class="group">热销程度</text>
 					<view class="chips">
 						<text :class="draftMarket == '' ? 'chip chip-on' : 'chip'" @click="draftMarket = ''">不限</text>
 						<text v-for="m in marketOptions" :key="m.value" :class="draftMarket == m.value ? 'chip chip-on' : 'chip'" @click="draftMarket = draftMarket == m.value ? '' : m.value">{{ m.label }}</text>
@@ -52,10 +54,6 @@
 					<view v-if="creators.length > 0" class="chips">
 						<text :class="draftCreator == '' ? 'chip chip-on' : 'chip'" @click="draftCreator = ''">全部</text>
 						<text v-for="c in creators" :key="c" :class="draftCreator == c ? 'chip chip-on' : 'chip'" @click="draftCreator = draftCreator == c ? '' : c">{{ c }}</text>
-					</view>
-					<text v-if="categories.length > 0" class="group">选择系列</text>
-					<view v-if="categories.length > 0" class="chips">
-						<text v-for="c in categories" :key="c.id" :class="draftCat == c.id ? 'chip chip-on' : 'chip'" @click="draftCat = draftCat == c.id ? '' : c.id">{{ c.name }}</text>
 					</view>
 				</scroll-view>
 				<view class="drawer-btns" :style="{ paddingBottom: bottomPad + 'px' }">
@@ -71,7 +69,7 @@
 	import { MarketCategory, MarketGoods, TabOption } from '@/types/index.uts'
 	import { getMarketCategories, getMarketGoods } from '@/api/market.uts'
 	import { openMarketDetail } from '@/utils/market.uts'
-	import { statusBarTop, SAFE_BOTTOM, rpx } from '@/utils/device.uts'
+	import { statusBarTop, SAFE_BOTTOM } from '@/utils/device.uts'
 
 	// 带系列 ID 的藏品
 	type WikiGoods = { id: string, catId: string, goods: MarketGoods, tall: boolean }
@@ -79,24 +77,23 @@
 	type WikiColumn = { key: string, items: WikiGoods[] }
 
 	const statusBarHeight = statusBarTop()
-	const bottomPad = SAFE_BOTTOM + rpx(20)
-	const marketOptions: TabOption[] = [{ label: '有地板价', value: 'on' }, { label: '暂无地板价', value: 'off' }]
+	const bottomPad = SAFE_BOTTOM
+	const marketOptions: TabOption[] = [{ label: '热门', value: 'hot' }, { label: '即将退市', value: 'soon' }, { label: '已退市', value: 'delisted' }]
 
 	const categories = ref<MarketCategory[]>([])
 	const all = ref<WikiGoods[]>([])
 	const status = ref('loading')
+	const refreshing = ref(false)
 	const keyword = ref('')
 	const searching = ref(false)
 
 	// 已生效的筛选 / 抽屉里的草稿
 	const showFilter = ref(false)
 	const market = ref('')
-	const cat = ref('')
 	const draftMarket = ref('')
-	const draftCat = ref('')
 
-	// 顶部快捷胶囊按实际地板价字段筛选（UTS 不支持数组展开，用 concat 拼接）
-	const quickChips: TabOption[] = ([{ label: '全部', value: '' } as TabOption, { label: '热门', value: 'hot' } as TabOption] as TabOption[]).concat(marketOptions)
+	// 顶部按热度或藏品类型切换。
+	const quickChips: TabOption[] = [{ label: '全部', value: '' }, { label: '热门', value: 'hot' }, { label: '数字藏品', value: '数字藏品' }, { label: '实物藏品', value: '实物藏品' }]
 	const quick = ref('')
 	// 筛选抽屉：选择创作者（藏品返回创作者时才有选项）
 	const creator = ref('')
@@ -112,28 +109,17 @@
 		return isNaN(n) ? 0 : n
 	}
 
-	// 按筛选和关键词过滤
-	const filtered = computed((): WikiGoods[] => all.value.filter((g: WikiGoods): boolean => {
-		if (market.value == 'on' && g.goods.price == '') return false
-		if (market.value == 'off' && g.goods.price != '') return false
-		if (cat.value != '' && g.catId != cat.value) return false
+	// 抽屉计数与实际列表共用条件，避免草稿数量与确认结果不一致。
+	function matches(g: WikiGoods, state: string, author: string): boolean {
 		if (keyword.value != '' && !g.goods.name.includes(keyword.value)) return false
-		if (quick.value == 'on' && g.goods.price == '') return false
-		if (quick.value == 'off' && g.goods.price != '') return false
-		if (creator.value != '' && g.goods.creatorName != creator.value) return false
-		return true
-	}).sort((a: WikiGoods, b: WikiGoods): number => quick.value == 'hot' ? volOf(b) - volOf(a) : 0))
-	// 抽屉草稿条件实时命中数量
-	const draftCount = computed((): number => all.value.filter((g: WikiGoods): boolean => {
-		if (draftMarket.value == 'on' && g.goods.price == '') return false
-		if (draftMarket.value == 'off' && g.goods.price != '') return false
-		if (draftCat.value != '' && g.catId != draftCat.value) return false
-		if (keyword.value != '' && !g.goods.name.includes(keyword.value)) return false
-		if (quick.value == 'on' && g.goods.price == '') return false
-		if (quick.value == 'off' && g.goods.price != '') return false
-		if (draftCreator.value != '' && g.goods.creatorName != draftCreator.value) return false
-		return true
-	}).length)
+		if (author != '' && g.goods.creatorName != author) return false
+		if ((state == 'hot' || quick.value == 'hot') && g.goods.hot != true) return false
+		if (state == 'soon' && !g.goods.delistSoon) return false
+		if (state == 'delisted' && g.goods.delisted != true) return false
+		return quick.value == '' || quick.value == 'hot' || g.goods.kindLabel == quick.value
+	}
+	const filtered = computed((): WikiGoods[] => all.value.filter((g: WikiGoods): boolean => matches(g, market.value, creator.value)).sort((a: WikiGoods, b: WikiGoods): number => quick.value == 'hot' || market.value == 'hot' ? volOf(b) - volOf(a) : 0))
+	const draftCount = computed((): number => all.value.filter((g: WikiGoods): boolean => matches(g, draftMarket.value, draftCreator.value)).length)
 	// 分到左右两列（交替放，高图 / 矮图错开形成瀑布流）
 	const columns = computed((): WikiColumn[] => {
 		const left: WikiGoods[] = []
@@ -172,26 +158,29 @@
 	// 阻止点击抽屉关闭
 	const noop = () => {}
 	// 重置筛选
-	const resetFilter = () => { draftMarket.value = ''; draftCat.value = ''; draftCreator.value = '' }
+	const resetFilter = () => { draftMarket.value = ''; draftCreator.value = '' }
 	// 确认筛选
 	const applyFilter = () => {
 		market.value = draftMarket.value
-		cat.value = draftCat.value
 		creator.value = draftCreator.value
 		showFilter.value = false
 	}
 	// 打开筛选时，草稿同步为当前筛选
 	watch(showFilter, (v: boolean) => {
-		if (v) { draftMarket.value = market.value; draftCat.value = cat.value; draftCreator.value = creator.value }
+		if (v) { draftMarket.value = market.value; draftCreator.value = creator.value }
 	})
 
 	// 点藏品：进入市场详情
 	const toDetail = (g: WikiGoods) => { openMarketDetail(g.goods.id) }
 
 	onLoad((_) => { load() })
-	onPullDownRefresh(() => {
-		load().then(() => { uni.stopPullDownRefresh() })
-	})
+	// 下拉更新分类及藏品，完成后收起刷新指示。
+	async function refresh() {
+		if (status.value == 'loading') return
+		refreshing.value = true
+		try { await load() } finally { refreshing.value = false }
+	}
+	onPullDownRefresh(() => { refresh().then(() => { uni.stopPullDownRefresh() }) })
 </script>
 
 <style lang="scss">
@@ -200,17 +189,20 @@
 	.search { padding: 8rpx 32rpx; }
 	.search-input { height: 72rpx; padding: 0 24rpx; border-radius: $radius-pill; background-color: $v4-white; font-size: $font-sm; color: $v4-text-primary; }
 	.placeholder { color: $v4-text-placeholder; }
+	.results { flex: 1; }
 	.cols { flex-direction: row; justify-content: space-between; padding: 24rpx 32rpx 0; }
 	.col { width: 332rpx; }
-	.card { margin-bottom: 22rpx; background-color: $v4-white; border-radius: 24rpx; box-shadow: $v4-card-shadow; overflow: hidden; }
+	.card { margin-bottom: 22rpx; background-color: $v4-white; border-radius: 12px; box-shadow: $v4-card-shadow; overflow: hidden; }
 	.img { width: 332rpx; background-color: $v4-img-bg; }
 	.img-left-tall { height: 400rpx; }
 	.img-left-short { height: 320rpx; }
 	.img-right-short { height: 340rpx; }
 	.img-right-tall { height: 420rpx; }
-	.body { padding: 20rpx 20rpx 24rpx; }
+	.body { padding: 20rpx 20rpx 28rpx; }
 	.name { font-size: 28rpx; line-height: 40rpx; font-weight: 500; color: $v4-text-primary; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-	.limit { margin-top: 12rpx; flex-direction: row; }
+	.limit { margin-top: 12rpx; flex-direction: row; align-items: center; }
+	.kind { margin-left: 8rpx; padding: 3rpx 8rpx; font-size: 20rpx; color: $v4-text-2; background-color: $v4-chip-bg; border-radius: 3px; }
+	.kind-physical { color: $v4-gold-deep; background-color: $v4-gold-soft; }
 	.creator { flex-direction: row; align-items: center; margin-top: 12rpx; }
 	.creator-avatar { width: 32rpx; height: 32rpx; margin-right: 12rpx; border-radius: 16rpx; background-color: $v4-img-bg; }
 	.creator-name { flex: 1; font-size: 24rpx; line-height: 34rpx; color: $v4-text-2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -222,8 +214,8 @@
 	.qchip-text-on { color: $v4-white; }
 
 	.mask { position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 300; background-color: $v4-scrim; align-items: flex-end; }
-	.drawer { width: 600rpx; height: 100%; padding: 0 40rpx; border-top-left-radius: 32rpx; background-color: $v4-white; }
-	.drawer-head { flex-direction: row; align-items: center; justify-content: space-between; height: 76rpx; }
+	.drawer { width: 600rpx; height: 100%; padding: 0 40rpx; border-top-left-radius: 16px; border-bottom-left-radius: 16px; background-color: $v4-white; }
+	.drawer-head { flex-direction: row; align-items: center; justify-content: space-between; height: 92rpx; }
 	.drawer-title { font-size: 32rpx; font-weight: 500; color: $v4-text-primary; }
 	.drawer-close { width: 48rpx; height: 60rpx; align-items: center; justify-content: center; }
 	.drawer-close-icon { width: 44rpx; height: 44rpx; }
