@@ -2,6 +2,8 @@
 	<!-- 藏品图鉴（design/figma/v4 我的-27，前版 design/藏品图鉴.png）：深色整页；标题「藏品图鉴」+「xx 系列 · 已点亮 a / b」+ 已拥有件数；
 	     系列时间轴（圆点 + 名称，选中放大）；两列卡片（已点亮显示图 + 编号数，未点亮灰暗 + 锁 + 「未点亮」）。入口：「我的」常用功能「图鉴」 -->
 	<view class="page" :style="{ minHeight: windowHeight + 'px', paddingTop: statusBarHeight + 'px' }">
+		<!-- 未点亮封面共用一个离屏位置的画布，仅处理卡片大小的缩略图。 -->
+		<canvas id="handbook-gray" class="gray-canvas" :style="{ width: canvasSide + 'px', height: canvasSide + 'px' }" />
 		<view class="nav">
 			<view class="back" @click="back"><image class="back-img" src="/static/images/common/icon-back-white.png" mode="aspectFit" /></view>
 		</view>
@@ -38,7 +40,7 @@
 		<view v-else class="grid">
 			<view v-for="(it, i) in items" :key="it.id" :class="[i % 2 == 1 ? 'card card-right' : 'card', it.owned ? 'card-owned' : '']" @click="onEnter(it)">
 				<view class="card-img-box">
-					<image v-if="it.image != ''" :class="it.owned ? 'card-img' : 'card-img card-img-off'" :src="it.image" mode="aspectFill" />
+					<image v-if="it.image != ''" :class="it.owned ? 'card-img' : 'card-img card-img-off'" :src="it.owned ? it.image : (grayCovers.get(it.image) ?? it.image)" mode="aspectFill" />
 					<view v-if="!it.owned" class="lock">
 						<view class="lock-circle"><image class="lock-icon" src="/static/images/handbook/lock.svg" mode="aspectFit" /></view>
 						<text class="lock-text">未点亮</text>
@@ -78,6 +80,63 @@
 	const errorText = ref('')
 	// 切换系列时丢弃过期请求结果
 	let reqId = 0
+
+	const canvasSide = 256 / uni.getWindowInfo().pixelRatio
+	const grayCovers = reactive(new Map<string, string>())
+	let grayCanvas: CanvasContext | null = null
+
+	// 在卡片分辨率按 aspectFill 居中裁剪，再按亮度转灰度，保留原透明通道。
+	function grayThumbnail(canvas: CanvasContext, src: string, version: number): Promise<string> {
+		return new Promise<string>((resolve) => {
+			const ctx = canvas.getContext('2d')
+			if (ctx == null) { resolve(''); return }
+			const image = canvas.createImage()
+			image.onerror = (_) => { resolve('') }
+			image.onload = () => {
+				if (version != reqId) { resolve(''); return }
+				try {
+					const side = 256
+					const crop = Math.min(image.width, image.height)
+					ctx.canvas.width = side
+					ctx.canvas.height = side
+					ctx.drawImage(image, (image.width - crop) / 2, (image.height - crop) / 2, crop, crop, 0, 0, side, side)
+					const pixels = ctx.getImageData(0, 0, side, side)
+					const data = pixels.data
+					for (let i = 0; i < data.length; i += 4) {
+						const gray = Math.round(0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2])
+						data[i] = gray
+						data[i + 1] = gray
+						data[i + 2] = gray
+					}
+					ctx.putImageData(pixels, 0, 0)
+					resolve(canvas.toDataURL('image/png'))
+				} catch (_) { resolve('') }
+			}
+			image.src = src
+		})
+	}
+
+	// 逐张转换当前系列的未点亮封面，同一地址复用，切换系列后丢弃旧结果。
+	async function prepareGray(list: HandbookItem[], version: number): Promise<void> {
+		const canvas = grayCanvas
+		if (canvas == null) return
+		for (const item of list) {
+			if (version != reqId) return
+			if (item.owned || item.image == '' || grayCovers.has(item.image)) continue
+			const result = await grayThumbnail(canvas, item.image, version)
+			if (version == reqId && result != '') grayCovers.set(item.image, result)
+		}
+	}
+
+	// 画布和接口任意一个先完成，都在二者就绪后生成缩略图。
+	onReady(() => {
+		uni.createCanvasContextAsync({ id: 'handbook-gray', success: (canvas) => {
+			grayCanvas = canvas
+			prepareGray(items.value, reqId)
+		} })
+	})
+	// 释放页面持有的缩略图，并使未完成的转换失效。
+	onUnload(() => { reqId++; grayCanvas = null; grayCovers.clear() })
 
 	// 当前系列名去掉「系列」二字，用于「我拥有青铜器数量」这类文案
 	const seriesShortName = computed((): string => {
@@ -130,6 +189,8 @@
 			const list = await getHandbookItems(categoryId)
 			if (id != reqId) return
 			items.value = list
+			grayCovers.clear()
+			prepareGray(list, id)
 			itemIndex.value = 0
 		} catch (e) {
 			if (id != reqId) return
@@ -176,6 +237,7 @@
 </script>
 
 <style lang="scss">
+	.gray-canvas { position: absolute; left: -300px; top: 0;  }
 	.page { background-image: linear-gradient(to bottom, #2E241F, #130F0C); padding-bottom: 60rpx; }
 	.nav { height: 88rpx; }
 	.back { width: 96rpx; height: 88rpx; align-items: center; justify-content: center; }
