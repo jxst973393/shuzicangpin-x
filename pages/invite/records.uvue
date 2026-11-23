@@ -1,42 +1,57 @@
 <template>
-	<!-- 邀请记录：「我的邀请」卡显示邀请人数、头像、用户名、实名或开户状态、邀请时间和奖励字段。
-	     数据：api/invite.uts getInvitees（真实接口）；入口：邀请好友页右上「邀请记录」 -->
-	<view class="page">
-		<page-nav title="邀请记录" :paper="true">
-			<template v-slot:right>
-				<text class="nav-link" @click="toRewards">奖励明细</text>
-			</template>
-		</page-nav>
+	<!-- 邀请记录：「我的邀请」卡显示邀请人数、头像、脱敏用户编号、等级、持仓状态、邀请时间和奖励字段。
+	     数据：api/invite.uts getInviteRecords（真实接口）；入口：邀请好友页右上「邀请记录」 -->
+	<view class="page" :style="{ minHeight: windowHeight + 'px' }">
+		<page-nav title="邀请记录" :paper="true" />
 		<view class="card">
 			<view class="card-head">
 				<text class="card-title">我的邀请</text>
-				<text class="card-sub">已邀请 {{ total }} 人</text>
+				<text class="card-sub" @click="toRewards">{{ summary }}</text>
 			</view>
 			<view v-for="(u, i) in invitees" :key="u.id" :class="i + 1 < invitees.length ? 'row row-divider' : 'row'">
-				<image class="avatar" :src="u.avatar != '' ? u.avatar : '/static/images/common/avatar-default.png'" mode="aspectFill" />
+				<view class="portrait">
+					<image class="avatar" :src="u.avatar != '' ? u.avatar : '/static/images/common/avatar-default.png'" mode="aspectFill" />
+					<image v-if="u.verified" class="verified" src="/static/images/community/c03-verified.svg" mode="aspectFit" />
+				</view>
 				<view class="info">
 					<view class="name-line">
-						<text class="name">{{ u.nickname != '' ? u.nickname : u.userCode }}</text>
-						<view :class="u.walletOpened ? 'tag tag-green' : (u.verified ? 'tag tag-green' : 'tag')"><text :class="u.walletOpened || u.verified ? 'tag-text tag-text-green' : 'tag-text'">{{ u.walletOpened ? '已开钱包' : (u.verified ? '已实名' : '未实名') }}</text></view>
+						<text class="name">{{ maskedName(u) }}</text>
+						<view v-if="(u.level ?? '') != ''" class="level">
+							<image class="level-bg" src="/static/images/mine/u02-level.svg" mode="aspectFit" />
+							<text class="level-text">LV.{{ u.level }}</text>
+						</view>
+						<text v-if="(u.purchaseStatus ?? '') != ''" :class="u.purchaseStatus == '已购买持仓' ? 'tag tag-ok' : 'tag'">{{ u.purchaseStatus }}</text>
 					</view>
 					<text v-if="u.createTime != ''" class="time">邀请时间 {{ u.createTime.substring(0, 10) }}</text>
 				</view>
 				<text v-if="hasReward(u)" class="reward">{{ u.reward }}</text>
+				<text v-else-if="(u.rewardStatus ?? '') != ''" class="pending">{{ u.rewardStatus }}</text>
 			</view>
-			<list-status :status="listStatus" empty-text="还没有邀请好友，快去邀请吧" @retry="load(false)" />
+			<list-status v-if="listStatus != 'noMore'" :status="listStatus" empty-text="还没有邀请好友，快去邀请吧" @retry="load(false)" />
 		</view>
 	</view>
 </template>
 
 <script setup lang="uts">
-	import { Invitee, PageResult } from '@/types/index.uts'
-	import { getInvitees } from '@/api/invite.uts'
+	import { Invitee } from '@/types/index.uts'
+	import { getInviteRecords } from '@/api/invite.uts'
 
 	// 奖励明细（v4 我的-18）
 	const toRewards = () => { uni.navigateTo({ url: '/pages/invite/rewards' }) }
 	const PAGE_SIZE = 20
 	const invitees = ref<Invitee[]>([])
 	const total = ref(0)
+	const couponCount = ref('')
+	const windowHeight = ref(uni.getWindowInfo().windowHeight)
+	// 屏幕旋转后保持整页底色。
+	onResize(() => { windowHeight.value = uni.getWindowInfo().windowHeight })
+	// 点击人数或卡券合计可查看奖励明细。
+	const summary = computed((): string => `已邀请 ${total.value} 人` + (couponCount.value == '' ? '' : ` · 累计获得 ${couponCount.value} 张卡券`))
+	// 按设计仅展示邀请用户编号的末两位。
+	function maskedName(user: Invitee): string {
+		const code = user.userCode
+		return code == '' ? '用户' : '用户 ***' + code.slice(-2)
+	}
 	const listStatus = ref('more')
 	let page = 1
 	let reqId = 0
@@ -52,10 +67,12 @@
 		const id = ++reqId
 		listStatus.value = 'loading'
 		try {
-			const res: PageResult<Invitee> = await getInvitees(page, PAGE_SIZE)
+			const records = await getInviteRecords(page, PAGE_SIZE)
+			const res = records.page
 			if (id != reqId) return
 			invitees.value = reset ? res.list : invitees.value.concat(res.list)
 			total.value = res.total
+			if (reset || records.couponCount != '') couponCount.value = records.couponCount
 			page++
 			if (invitees.value.length == 0) listStatus.value = 'empty'
 			else listStatus.value = (invitees.value.length >= res.total || res.list.length == 0) ? 'noMore' : 'more'
@@ -71,21 +88,24 @@
 
 <style lang="scss">
 	.page { background-color: $v4-page-bg-warm; padding-bottom: 40rpx; }
-	.card { margin: 20rpx 32rpx 0; padding: 32rpx 32rpx 16rpx; border-radius: 24rpx; background-color: $v2-card; border-bottom: 1rpx solid $v4-border-warm; }
+	.card { margin: 8rpx 32rpx 0; padding: 32rpx 32rpx 16rpx; border-radius: 12px; background-color: $v2-card; border-bottom: 1rpx solid $v4-border-warm; }
 	.card-head { flex-direction: row; align-items: center; justify-content: space-between; margin-bottom: 8rpx; }
 	.card-title { font-size: 32rpx; font-weight: 500; color: $v4-text-primary; }
 	.card-sub { font-size: 24rpx; color: $v4-gold; }
-	.row { flex-direction: row; align-items: center; padding: 20rpx 0; min-height: 112rpx; }
+	.row { flex-direction: row; align-items: center; height: 114rpx; }
 	.row-divider { border-bottom: 1rpx solid $v4-divider-light; }
 	.avatar { width: 64rpx; height: 64rpx; border-radius: 32rpx; background-color: $v2-line; }
-	.info { flex: 1; margin-left: 20rpx; }
+	.info { flex: 1; margin-left: 16rpx; }
 	.name-line { flex-direction: row; align-items: center; }
 	.name { font-size: 28rpx; color: $v4-text-primary; max-width: 224rpx; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-	.tag { margin-left: 10rpx; padding: 2rpx 10rpx; border-radius: 6rpx; background-color: $v3-chip-bg; }
-	.tag-green { background-color: $v4-ok-bg; }
-	.tag-text { font-size: 20rpx; color: $v2-text-2; }
-	.tag-text-green { color: $v4-ok-text; }
+	.portrait { width: 64rpx; height: 64rpx; position: relative; }
+	.verified { position: absolute; bottom: -2rpx; right: -2rpx; width: 24rpx; height: 24rpx; }
+	.level { margin-left: 8rpx; width: 100rpx; height: 36rpx; justify-content: center; }
+	.level-bg { position: absolute; width: 100rpx; height: 36rpx; }
+	.level-text { margin-left: 38rpx; font-size: 18rpx; font-style: italic; color: $v4-gold-bright; }
+	.tag { margin-left: 8rpx; padding: 4rpx 10rpx; border-radius: 3px; background-color: $v3-chip-bg; color: $v4-text-2; font-size: 20rpx; }
+	.tag-ok { background-color: $v4-ok-bg; color: $v4-ok-text; }
+	.pending { font-size: 24rpx; color: $v2-text-3; }
 	.time { margin-top: 6rpx; font-size: 20rpx; color: $v2-text-3; }
 	.reward { margin-left: 12rpx; font-size: 24rpx; color: $v4-text-primary; }
-	.nav-link { font-size: 26rpx; color: $v2-text; padding: 0 14rpx; }
 </style>

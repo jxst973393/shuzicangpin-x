@@ -4,7 +4,7 @@
  *  - 绑定上级          POST /api/user/bindInvite { inviteCode }（填写他人邀请码，页面暂未使用）
  * 我的邀请码 / 二维码 / 海报来自用户信息（userCode、qrCode、invitePoster）
  */
-import { fillList, fillPage, orDemo } from '@/utils/demo.uts'
+import { fillPage } from '@/utils/demo.uts'
 import { Invitee, PageResult } from '@/types/index.uts'
 import { MOCK_MINE } from '@/config/env.uts'
 import { get, post } from '@/utils/request.uts'
@@ -21,13 +21,18 @@ function toInvitee(item: any): Invitee {
 		userCode: jStr(o, 'userCode'),
 		verified: jNum(o, 'authState') == 1,
 		walletOpened: jNum(o, 'walletStatus') == 1,
+		level: jStr(o, 'userLevel'),
+		purchaseStatus: jStr(o, 'purchaseStatusText'),
+		rewardStatus: jStr(o, 'rewardStatusText'),
 		reward: jStr(o, 'assistReward'),
 		createTime: jStr(o, 'createTime')
 	} as Invitee
 }
 
-// 我的邀请列表（分页）
-export async function getInvitees(page: number, pageSize: number): Promise<PageResult<Invitee>> {
+export type InviteRecords = { page: PageResult<Invitee>, couponCount: string }
+
+// 一级邀请列表及后端提供的累计卡券数。
+export async function getInviteRecords(page: number, pageSize: number): Promise<InviteRecords> {
 	const demo = (): PageResult<Invitee> => {
 		const list: Invitee[] = [
 			{ id: '1', nickname: '小红设计师', avatar: AVATAR, userCode: '159***812', verified: true, walletOpened: true, reward: '10', createTime: '2026-10-02 12:20:00' } as Invitee,
@@ -36,9 +41,17 @@ export async function getInvitees(page: number, pageSize: number): Promise<PageR
 		]
 		return { list: list, total: list.length, page: page, pageSize: pageSize } as PageResult<Invitee>
 	}
-	if (MOCK_MINE) return await delay<PageResult<Invitee>>(demo())
-	const raw = rawPage(await get(`/api/user/getUserOneInvitePage?current=${page}&size=${pageSize}`, null))
-	return fillPage<Invitee>({ list: raw.items.map((x: any): Invitee => toInvitee(x)), total: raw.total, page: page, pageSize: pageSize } as PageResult<Invitee>, demo)
+	if (MOCK_MINE) return await delay<InviteRecords>({ page: demo(), couponCount: '' } as InviteRecords)
+	const data = await get(`/api/user/getUserOneInvitePage?current=${page}&size=${pageSize}`, null)
+	const raw = rawPage(data)
+	const result = fillPage<Invitee>({ list: raw.items.map((x: any): Invitee => toInvitee(x)), total: raw.total, page: page, pageSize: pageSize } as PageResult<Invitee>, demo)
+	return { page: result, couponCount: jStr(asObj(data), 'rewardCouponCount') } as InviteRecords
+}
+
+// 奖励明细页只使用分页数据。
+export async function getInvitees(page: number, pageSize: number): Promise<PageResult<Invitee>> {
+	const records = await getInviteRecords(page, pageSize)
+	return records.page
 }
 
 // 绑定上级（填写邀请人的邀请码）
