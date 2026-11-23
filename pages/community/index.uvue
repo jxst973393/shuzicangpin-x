@@ -43,7 +43,7 @@
 		<!-- 发布 -->
 		<view class="publish" :style="{ bottom: publishBottom + 'px' }" @click="onPublish"><image class="publish-icon" src="/static/images/community/c03-plus.svg" mode="aspectFit" /></view>
 
-		<view v-if="duoState.side == 0" class="dock-bg" :style="{ height: (communityBarBottom() + rpx(116)) + 'px' }" />
+		<view v-if="duoState.side == 0" class="dock-bg" :style="{ height: (floatingBarBottom() + rpx(116)) + 'px' }" />
 		<tab-bar current="community" />
 		<!-- 侧边栏（所有一级页面都有，docs/产品逻辑.md 第 6 节） -->
 		<side-drawer :show="showDrawer" :logged-in="loggedIn" @close="showDrawer = false" @select="onDrawerSelect" />
@@ -56,7 +56,7 @@
 	import { openActivity } from '@/utils/link.uts'
 	import { getPostList, getActivities, followUser } from '@/api/community.uts'
 	import { togglePostLike } from '@/utils/post-actions.uts'
-	import { statusBarTop, rpx, tabbarSpaceOf, communityBarBottom, duoState } from '@/utils/device.uts'
+	import { statusBarTop, rpx, tabbarSpaceOf, floatingBarBottom, duoState } from '@/utils/device.uts'
 	import { authState, requireLogin } from '@/utils/auth.uts'
 
 	const PAGE_SIZE = 6
@@ -64,7 +64,7 @@
 	const navHeight = statusBarTop() + rpx(108)
 	// 底部导航占位、发布按钮位置（在悬浮导航上方）
 	const tabbarSpace = computed((): number => tabbarSpaceOf())
-	const publishBottom = computed((): number => duoState.side > 0 ? tabbarSpaceOf() : communityBarBottom() + rpx(148))
+	const publishBottom = computed((): number => duoState.side > 0 ? tabbarSpaceOf() : floatingBarBottom() + rpx(148))
 	// 搜索（社区 Tab）
 	const toSearch = () => { uni.navigateTo({ url: '/pages/search/index?tab=post' }) }
 

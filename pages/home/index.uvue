@@ -53,7 +53,7 @@
 			</view>
 			<scroll-view v-if="calendarAll.length > 0" class="cal-scroll" direction="horizontal" :show-scrollbar="false">
 				<view class="cal-track">
-					<view v-for="c in calendarAll" :key="c.id" class="cal-item" @click="toCalendarItem(c)">
+					<view v-for="(c, i) in calendarAll" :key="c.id + '-' + c.saleTime + '-' + i.toString()" class="cal-item" @click="toCalendarItem(c)">
 						<view class="cal-time-row">
 							<view class="cal-dot" />
 							<text class="cal-time">{{ calendarTime(c) }}</text>
@@ -83,7 +83,7 @@
 			</view>
 			<scroll-view class="act-scroll" direction="horizontal" :show-scrollbar="false">
 				<view class="act-track">
-					<view v-for="z in FIXED_ACTIVITIES" :key="z.id" class="tile" @click="onZone(z)">
+					<view v-for="z in activityTiles" :key="z.id" class="tile" @click="onZone(z)">
 						<image class="tile-img" :src="z.image" mode="aspectFill" />
 						<view class="tile-shade" />
 						<view class="tile-text">
@@ -135,11 +135,12 @@
 				<article-item v-for="a in articlesTail" :key="a.id" :item="a" :last="a.id == lastArticleId" @select="toArticle" />
 			</view>
 
-			<list-status :status="listStatus" empty-text="暂无文章" @retry="loadArticles(false)" />
+			<list-status v-if="listStatus != 'noMore'" :status="listStatus" empty-text="暂无文章" @retry="loadArticles(false)" />
 		</view>
 
 		<!-- 顶部搜索栏放在内容之后，保证层级在上 -->
 		<nav-search :solid="navSolid" :menu="false" @menu="showDrawer = true" @search="toSearch" @scan="toVerify" @message="openMessages" />
+		<view v-if="duoState.side == 0" class="dock-bg" :style="{ height: tabbarSpace + 'px' }" />
 		<tab-bar current="home" />
 		<!-- 侧边栏（所有一级页面都有，docs/产品逻辑.md 第 6 节） -->
 		<side-drawer :show="showDrawer" :logged-in="loggedIn" @close="showDrawer = false" @select="onDrawerSelect" />
@@ -153,16 +154,16 @@
 	import { handleDrawerSelect, openMessages } from '@/utils/drawer.uts'
 	import { authState, requireLogin } from '@/utils/auth.uts'
 	import { HomeData, Article, PageResult, Zone, Banner, CalendarItem, MarketItem, MuseumItem } from '@/types/index.uts'
-	import { baseHome, loadHomeCalendar, loadHomeBanners, loadLatestNotice, loadHomeMarket, getHomeMuseums, getArticleList } from '@/api/home.uts'
+	import { baseHome, loadHomeCalendar, loadHomeBanners, loadLatestNotice, loadHomeMarket, loadHomeZones, getHomeMuseums, getArticleList } from '@/api/home.uts'
 	import { errorMessage } from '@/utils/validate.uts'
 	import { demoEnabled } from '@/utils/demo.uts'
-	import { TABBAR_SPACE, rpx, duoState, tabbarSpaceOf } from '@/utils/device.uts'
+	import { floatingBarBottom, rpx, duoState, tabbarSpaceOf } from '@/utils/device.uts'
 
 	const MUSEUM_AFTER = 3
 	const PAGE_SIZE = 6
 
 	// 底部导航占位（px）：普通手机为底部导航高度；iPhone Duo 导航在右侧，只留安全区
-	const tabbarSpace = computed((): number => tabbarSpaceOf())
+	const tabbarSpace = computed((): number => duoState.side > 0 ? tabbarSpaceOf() : floatingBarBottom() + rpx(112))
 	// iPhone Duo 右侧竖列宽度（px），普通手机为 0：页面内容和吸顶元素右侧让出这一列
 	const sideSpace = computed((): number => duoState.side)
 	// 顶部导航高度、头图文字位置：随 iPhone Duo 展开 / 合上变化（普通手机按状态栏高度）
@@ -187,9 +188,16 @@
 
 	// 固定的活动入口（后台专区不足时补齐）：藏品百科、藏馆
 	const FIXED_ACTIVITIES: Zone[] = [
-		{ id: 'fixed-wiki', name: '藏品百科', image: '/static/images/home/temp-tile-wiki.png', link: '/pages/market/wiki' } as Zone,
-		{ id: 'fixed-museum', name: '藏馆', image: '/static/images/home/temp-tile-hall.png', link: '/pages/museum/index' } as Zone
+		{ id: 'fixed-wiki', name: '藏品百科', image: '/static/images/activity/h18-wiki.png', link: '/pages/market/wiki' } as Zone,
+		{ id: 'fixed-museum', name: '藏馆', image: '/static/images/activity/h18-hall.png', link: '/pages/museum/index' } as Zone
 	]
+
+	// 固定入口在前，后续展示后台活动，避免重复展示同一入口。
+	const activityTiles = computed((): Zone[] => {
+		const zones = home.value?.zones ?? ([] as Zone[])
+		return FIXED_ACTIVITIES.concat(zones.filter((zone: Zone): boolean =>
+			!FIXED_ACTIVITIES.some((fixed: Zone): boolean => zone.link == fixed.link || zone.id == fixed.id)))
+	})
 
 	// 文章分页
 	const articles = ref<Article[]>([])
@@ -302,6 +310,7 @@
 	function loadHome() {
 		loadError.value = false
 		if (home.value == null) home.value = baseHome()
+		loadHomeZones().then((zones: Zone[]) => { const h = home.value; if (h != null) h.zones = zones }).catch((e) => { console.log('[首页] 活动加载失败', errorMessage(e)) })
 		loadHomeCalendar().then((v: CalendarItem[]) => { const h = home.value; if (h != null) h.calendar = v }).catch((e) => { console.log('[首页] 发售日历失败', errorMessage(e)) })
 		loadHomeBanners().then((v: Banner[]) => {
 			// 轮播数据变化时重建 swiper，确保新增画板被渲染
@@ -374,11 +383,12 @@
 <style lang="scss">
 	/* 尺寸按 Figma H17 首页 · 优化版（265:10778）标注换算：1px = 2rpx */
 	.page { background-color: $v4-page-bg; }
+	.dock-bg { position: fixed; bottom: 0; left: 0; right: 0; z-index: 94; background-color: $v4-page-bg; }
 	.state { padding-bottom: 200rpx; }
 
 	/* 头图背景：247px 浅蓝渐变，叠 10% 底纹 */
 	.hero-bg { position: absolute; left: 0; top: 0; width: 750rpx; height: 494rpx; background-image: linear-gradient(to bottom, $v4-hero-blue, $v4-hero-blue-0); }
-	.hero-texture { position: absolute; left: 4rpx; top: -150rpx; width: 772rpx; height: 386rpx; opacity: 0.1; }
+	.hero-texture { position: absolute; left: 4rpx; top: -150rpx; width: 772rpx; height: 386rpx; }
 
 	/* 头图：高度到发售日历顶部（202px）；文字左 22px，青铜器右侧 118px */
 	.hero { height: 404rpx; }
@@ -414,8 +424,8 @@
 	.cal-dot { width: 10rpx; height: 10rpx; border-radius: 5rpx; background-color: $v4-gold; }
 	.cal-time { margin-left: 8rpx; font-size: 22rpx; line-height: 26rpx; font-weight: 500; color: $v4-gold; white-space: nowrap; }
 	.cal-line { flex: 1; height: 0; margin-left: 8rpx; border-top: 2rpx dashed $v4-gold-line; }
-	.cal-card { flex-direction: row; align-items: center; height: 136rpx; margin-top: 8rpx; padding: 12rpx; border-radius: 24rpx; background-color: $v4-white; box-shadow: $v4-card-shadow; }
-	.cal-img { width: 112rpx; height: 112rpx; border-radius: 12rpx; background-color: $v4-img-bg; }
+	.cal-card { flex-direction: row; align-items: center; height: 136rpx; margin-top: 8rpx; padding: 12rpx; border-radius: 12px; background-color: $v4-white; box-shadow: $v4-card-shadow; }
+	.cal-img { width: 112rpx; height: 112rpx; border-radius: 6px; background-color: $v4-img-bg; }
 	.cal-info { flex: 1; margin-left: 8rpx; height: 112rpx; justify-content: center; }
 	.cal-name { font-size: 24rpx; line-height: 34rpx; font-weight: 500; color: $v4-text-primary; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 	.cal-price { margin-top: 8rpx; font-size: 26rpx; line-height: 32rpx; font-weight: 600; color: $v4-cinnabar; }
@@ -423,7 +433,7 @@
 	/* 更多活动：卡 130×72、圆角 8px、间距 8px；标题距左 10px / 顶 13px，按钮在标题下 6px */
 	.act-scroll { width: 750rpx; height: 144rpx; margin-top: 24rpx; }
 	.act-track { flex-direction: row; padding: 0 32rpx; }
-	.tile { width: 260rpx; height: 144rpx; margin-right: 16rpx; border-radius: 16rpx; overflow: hidden; }
+	.tile { width: 260rpx; height: 144rpx; margin-right: 16rpx; border-radius: 8px; overflow: hidden; }
 	.tile-img { position: absolute; left: 0; top: 0; width: 260rpx; height: 144rpx; }
 	.tile-shade { position: absolute; left: 0; top: 0; width: 195rpx; height: 144rpx; background-image: linear-gradient(to right, $v4-tile-shade, $v4-tile-shade-0); }
 	.tile-text { position: absolute; left: 20rpx; top: 26rpx; align-items: flex-start; }
@@ -433,14 +443,14 @@
 	.tile-btn-arrow { margin-left: 2rpx; font-size: 22rpx; line-height: 28rpx; color: $v4-white; }
 
 	/* 收藏集市：343×176、圆角 10px；藏品卡 82×96 距顶 62px、间距 12px；查看更多距顶 151px */
-	.market { margin: 24rpx 32rpx 0; height: 352rpx; border-radius: 20rpx; background-color: $v4-market-brown; overflow: hidden; }
+	.market { margin: 24rpx 32rpx 0; height: 352rpx; border-radius: 10px; background-color: $v4-market-brown; overflow: hidden; }
 	.market-bg { position: absolute; left: -288rpx; top: -208rpx; width: 1298rpx; height: 730rpx; }
 	.market-top-shade { position: absolute; left: 0; top: 0; width: 686rpx; height: 220rpx; background-image: linear-gradient(to bottom, $v4-market-top-shade, $v4-transparent); }
 	.market-title { position: absolute; left: 242rpx; top: 32rpx; width: 202rpx; height: 68rpx; }
 	.market-scroll { position: absolute; left: 0; top: 124rpx; width: 686rpx; height: 192rpx; }
 	.market-track { flex-direction: row; padding-left: 24rpx; }
-	.market-item { width: 164rpx; height: 192rpx; margin-right: 24rpx; padding: 9rpx; border-radius: 8rpx; border: 1rpx solid $v4-market-item-border; background-image: linear-gradient(to bottom, $v4-market-item-top, $v4-market-item-bottom); }
-	.market-img { width: 144rpx; height: 144rpx; border-radius: 8rpx; background-color: $v4-white; }
+	.market-item { width: 164rpx; height: 192rpx; margin-right: 24rpx; padding: 9rpx; border-radius: 4px; border: 1rpx solid $v4-market-item-border; background-image: linear-gradient(to bottom, $v4-market-item-top, $v4-market-item-bottom); }
+	.market-img { width: 144rpx; height: 144rpx; border-radius: 4px; background-color: $v4-white; }
 	.market-name { margin-top: 8rpx; text-align: center; font-size: 16rpx; line-height: 22rpx; color: $v4-market-item-name; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 	.market-change { position: absolute; right: 0; top: 0; min-width: 64rpx; height: 24rpx; padding: 0 6rpx; border-bottom-left-radius: 10rpx; background-image: linear-gradient(to left, $v4-change-badge-start, $v4-change-badge-end); align-items: center; justify-content: center; }
 	.market-change-text { font-size: 16rpx; line-height: 22rpx; color: $v4-change-badge-text; white-space: nowrap; }

@@ -7,8 +7,8 @@
 				<image class="icon-search" src="/static/images/home/icon-search.png" mode="aspectFit" />
 				<text class="placeholder">{{ placeholder }}</text>
 			</view>
-			<image class="icon-btn" src="/static/images/home/icon-scan.png" mode="aspectFit" @click="emit('scan')" />
-			<image class="icon-btn" src="/static/images/home/icon-bell.png" mode="aspectFit" @click="emit('message')" />
+			<image class="icon-btn" src="/static/images/home/scan-outline.svg" mode="aspectFit" @click="emit('scan')" />
+			<image class="icon-btn" src="/static/images/home/bell-outline.svg" mode="aspectFit" @click="emit('message')" />
 		</view>
 	</view>
 </template>
@@ -36,8 +36,8 @@
 	.nav { position: fixed; top: 0; left: 0; right: 0; z-index: 90; }
 	.nav-solid { background-color: $v4-page-bg; }
 	/* Figma H17（265:10809）：搜索框左 15px、高 30px，24% 白底 + 白描边；放大镜 16px；文字 12px #333；右侧图标 20px */
-	.bar { height: 88rpx; flex-direction: row; align-items: center; padding: 0 38rpx 0 30rpx; }
-	.search { flex: 1; height: 60rpx; margin-right: 44rpx; flex-direction: row; align-items: center; padding: 0 26rpx; background-color: $v4-search-glass; border: 2rpx solid $v4-white; border-radius: $radius-pill; }
+	.bar { height: 108rpx; flex-direction: row; align-items: center; padding: 0 38rpx 0 30rpx; }
+	.search { flex: 1; height: 60rpx; margin-right: 66rpx; flex-direction: row; align-items: center; padding: 0 26rpx; background-color: $v4-search-glass; border: 1px solid rgba(255, 255, 255, 0.20); border-radius: $radius-pill; }
 	.search-solid { background-color: $v4-white; }
 	.icon-search { width: 32rpx; height: 32rpx; margin-right: 12rpx; }
 	.icon-menu { width: 36rpx; height: 38rpx; margin-right: 20rpx; }

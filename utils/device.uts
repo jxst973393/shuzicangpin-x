@@ -77,8 +77,8 @@ export function statusBarTop(): number {
 	return duoState.top
 }
 
-// 社区浮动导航距底 26 点，兼顾设备的手势区域。
-export function communityBarBottom(): number {
+// 首页和社区浮动导航距底 26 点，兼顾设备的手势区域。
+export function floatingBarBottom(): number {
 	return duoState.bottom > 0 ? Math.max(rpx(52), duoState.bottom - rpx(16)) : TABBAR_BOTTOM
 }
 

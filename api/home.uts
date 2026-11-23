@@ -1,6 +1,6 @@
 /**
  * 首页接口
- *  - 发售日历模块：藏品首发列表（api/collection.uts），取最近要开售 / 正在售的 2 个
+ *  - 发售日历模块：藏品首发列表（api/collection.uts），取最近要开售 / 正在售的，最多 10 个
  *  - 头图轮播（carousel position=home）、最新公告、专区（活动板块）、藏品集市（集市分类第一个分类的藏品）：真实接口
  *  - 博物馆卡片 GET /api/home/museums、文章流 GET /api/article/page?current=&size=&categoryId=&keyword=（categoryId 空为全部，分类见 /api/article/category/list）
  * MOCK_MALL 为 true 时发售日历也用 mock
@@ -51,16 +51,16 @@ export function baseHome(): HomeData {
 	return home
 }
 
-// 发售日历模块：优先取未来开售的（按时间升序），不足 2 个时用最近开售的补齐
+// 发售日历模块：优先取未来开售的（按时间升序），再按最近开售时间补足横向列表（最多十场）
 export async function loadHomeCalendar(): Promise<CalendarItem[]> {
 	const now = Date.now()
 	const list = await getLaunchList()
 	const upcoming = list.filter((it: LaunchItem): boolean => it.buyTime > now).sort((a: LaunchItem, b: LaunchItem): number => a.buyTime - b.buyTime)
 	const recent = list.filter((it: LaunchItem): boolean => it.buyTime <= now).sort((a: LaunchItem, b: LaunchItem): number => b.buyTime - a.buyTime)
-	const fromLaunch = upcoming.concat(recent).slice(0, 2).map((it: LaunchItem, i: number): CalendarItem => launchToCalendar(it, i))
+	const fromLaunch = upcoming.concat(recent).slice(0, 10).map((it: LaunchItem, i: number): CalendarItem => launchToCalendar(it, i))
 	if (fromLaunch.length > 0) return fromLaunch
 	// 首发列表为空时改用发售日历接口（后台「发售日历」配置的场次）
-	const res = await getSaleCalendar(1, 2)
+	const res = await getSaleCalendar(1, 10)
 	return res.list.map((s: SaleItem, i: number): CalendarItem => {
 		return { id: s.id, name: s.name, cover: s.cover, limitTotal: s.limitTotal, price: s.price, saleTime: `${s.saleTime}`, isCurrent: i == 0 } as CalendarItem
 	})
