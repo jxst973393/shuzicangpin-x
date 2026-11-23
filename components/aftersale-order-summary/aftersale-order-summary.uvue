@@ -34,7 +34,7 @@
 	import { ShopOrder } from '@/types/index.uts'
 	import { getShopOrder } from '@/api/shop.uts'
 
-	const props = withDefaults(defineProps<{ orderId: string, statusLabel?: string, belowNav?: boolean }>(), { statusLabel: '', belowNav: false })
+	const props = withDefaults(defineProps<{ orderId: string, statusLabel?: string, belowNav?: boolean, showDeliveryStatus?: boolean }>(), { statusLabel: '', belowNav: false, showDeliveryStatus: false })
 	const order = ref<ShopOrder | null>(null)
 	type OrderSummary = { name: string, image: string, spec: string, quantity: number, price: string, total: string, kind: string, orderNo: string, statusText: string }
 	const item = computed((): OrderSummary => {
@@ -46,6 +46,10 @@
 	const sellerName = computed((): string => item.value.kind == 'wenmai' ? '文脉专区' : '花藏商城')
 	// 右侧状态或原订单金额
 	const rightText = computed((): string => {
+		if (props.showDeliveryStatus && item.value.statusText != '') {
+			const delivery = item.value.kind == 'wenmai' ? '寄存' : '邮寄'
+			return `${delivery} · ${item.value.statusText}`
+		}
 		if (props.statusLabel != '') return props.statusLabel
 		if (item.value.total != '') return `原订单 ${currency.value}${item.value.total}`
 		return item.value.statusText

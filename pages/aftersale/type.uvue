@@ -1,9 +1,9 @@
 <template>
-	<!-- 售后类型（design/figma/v4 订单与售后-01，前版 design/售后.png）：「请选择售后类型」+ 三张卡（圆形图标 + 标题 + 说明 + 箭头）+ 底部提示
+	<!-- 售后类型（design/figma/v4 订单与售后-01）：「请选择售后类型」+ 三张卡（圆形图标 + 标题 + 说明 + 箭头）+ 底部提示
 	     参数 orderId；入口：订单详情「申请售后」 -->
-	<view class="page">
+	<view class="page" :style="{ minHeight: pageHeight + 'px' }">
 		<page-nav title="售后类型" :paper="true" />
-		<aftersale-order-summary :order-id="orderId" />
+		<aftersale-order-summary :order-id="orderId" :below-nav="true" :show-delivery-status="true" />
 		<text class="sec-title">请选择售后类型</text>
 		<text class="sec-sub">按你的实际情况选择，提交后商家将在 48 小时内处理</text>
 		<view v-for="t in types" :key="t.value" class="card" @click="choose(t.value)">
@@ -27,11 +27,14 @@
 	type AftersaleType = { value: string, icon: string, title: string, descs: string[] }
 
 	const types: AftersaleType[] = [
-		{ value: 'return', icon: '¥', title: '退货退款', descs: ['已收到藏品，需要退回藏品并申请退款'] },
-		{ value: 'exchange', icon: '⇄', title: '换货', descs: ['已收到藏品，需要更换为同款或其他规格'] },
-		{ value: 'refund', icon: '¥', title: '退款（无需退货）', descs: ['未收到藏品，或已与商家协商一致仅退款'] }
+		{ value: 'return', icon: '¥', title: '退货退款', descs: ['已收到货，需要退回藏品并申请退款'] },
+		{ value: 'exchange', icon: '⇄', title: '换货', descs: ['已收到货，需要更换收到的藏品'] },
+		{ value: 'refund', icon: '¥', title: '退款（无需退货）', descs: ['未收到货，或与商家协商一致仅退款'] }
 	]
 	const orderId = ref('')
+	const pageHeight = ref(uni.getWindowInfo().windowHeight)
+	// 窗口尺寸变化后让页面底色铺至安全区。
+	onResize(() => { pageHeight.value = uni.getWindowInfo().windowHeight })
 
 	// 进入申请页
 	const choose = (t: string) => {
@@ -42,10 +45,10 @@
 </script>
 
 <style lang="scss">
-	.page { background-color: $v4-page-bg-warm; padding-bottom: 48rpx; }
-	.sec-title { margin: 24rpx 40rpx 0; font-size: 32rpx; line-height: 44rpx; font-weight: 500; color: $v4-text-primary; }
+	.page { background-color: $v4-page-bg-warm; }
+	.sec-title { margin: 40rpx 40rpx 0; font-size: 32rpx; line-height: 44rpx; font-weight: 500; color: $v4-text-primary; }
 	.sec-sub { margin: 6rpx 40rpx 0; font-size: 24rpx; color: $v4-text-3; }
-	.card { flex-direction: row; align-items: center; margin: 24rpx 32rpx 0; padding: 32rpx; border-radius: 24rpx; background-color: $v4-white; box-shadow: $v4-card-shadow; }
+	.card { flex-direction: row; align-items: center; margin: 24rpx 32rpx 0; padding: 32rpx; border-radius: 12px; background-color: $v4-white; box-shadow: $v4-card-shadow; }
 	.icon { width: 80rpx; height: 80rpx; border-radius: 40rpx; background-color: $v4-gold-soft; align-items: center; justify-content: center; }
 	.icon-glyph { width: 40rpx; height: 40rpx; }
 	.main { flex: 1; margin-left: 24rpx; }
