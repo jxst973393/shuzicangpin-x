@@ -7,7 +7,7 @@ import { captchaCipher } from '@/utils/captcha-cipher.uts'
 export type CaptchaChallenge = { background: string, piece: string, token: string, key: string }
 
 // 仅放行安吉成功码，网络错误、挑战失效和错误坐标均返回失败。
-function captchaPost(path: string, body: UTSJSONObject): Promise<UTSJSONObject> {
+function captchaPost(path: string, body: UTSJSONObject | null = null): Promise<UTSJSONObject> {
   return new Promise<UTSJSONObject>((resolve, reject) => {
     uni.request<UTSJSONObject>({
       url: BASE_URL + '/api/captcha/' + path, method: 'POST', data: body, dataType: 'json', timeout: 15000,
@@ -34,7 +34,7 @@ function captchaPost(path: string, body: UTSJSONObject): Promise<UTSJSONObject> 
 
 // 获取本轮图片和临时密钥。底图为 JPEG，拼图块为透明 PNG。
 export async function getCaptcha(): Promise<CaptchaChallenge> {
-  const response = await captchaPost('get', { captchaType: 'blockPuzzle', ts: Date.now() } as UTSJSONObject)
+  const response = await captchaPost('get')
   const data = toBody(response.get('repData'))
   const bg = jStr(data, 'originalImageBase64')
   const piece = jStr(data, 'jigsawImageBase64')
