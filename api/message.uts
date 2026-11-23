@@ -17,7 +17,7 @@ import { getPref, setPref } from '@/utils/local-settings.uts'
 import { delay } from '@/mock/common.uts'
 
 // 订阅设置
-export type SubscribeSetting = { calendar: boolean, activity: boolean }
+export type SubscribeSetting = { calendar: boolean, activity: boolean, collection?: boolean | null }
 
 // 分类图标（本地临时图，按 type 取）
 function iconOf(type: string): string {
@@ -95,20 +95,24 @@ export async function readAllMessages(type: string): Promise<void> {
 
 // 订阅设置（假数据模式存本机）
 export async function getSubscribe(): Promise<SubscribeSetting> {
-	if (MOCK_MESSAGE) return await delay<SubscribeSetting>({ calendar: getPref('sub_calendar', false), activity: getPref('sub_activity', false) } as SubscribeSetting)
+	if (MOCK_MESSAGE) return await delay<SubscribeSetting>({ calendar: getPref('sub_calendar', false), activity: getPref('sub_activity', false), collection: getPref('sub_collection', false) } as SubscribeSetting)
 	const o = asObj(await get('/api/message/subscribe', null))
-	return { calendar: jBoolAny(o, ['calendar'], false), activity: jBoolAny(o, ['activity'], false) } as SubscribeSetting
+	return { calendar: jBoolAny(o, ['calendar'], false), activity: jBoolAny(o, ['activity'], false), collection: o.get('collection') == null ? null : jBoolAny(o, ['collection'], false) } as SubscribeSetting
 }
 
 // 修改订阅设置
 export async function setSubscribe(s: SubscribeSetting): Promise<void> {
+	const collection = s.collection
 	if (MOCK_MESSAGE) {
+		if (collection != null) setPref('sub_collection', collection)
 		setPref('sub_calendar', s.calendar)
 		setPref('sub_activity', s.activity)
 		await delay<boolean>(true, 100)
 		return
 	}
-	await post('/api/message/subscribe', { calendar: s.calendar, activity: s.activity } as UTSJSONObject)
+	const body = { calendar: s.calendar, activity: s.activity } as UTSJSONObject
+	if (collection != null) body.set('collection', collection)
+	await post('/api/message/subscribe', body)
 }
 
 // 演示私信（MOCK_MESSAGE 时在内存里收发）

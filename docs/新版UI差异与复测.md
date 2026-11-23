@@ -165,6 +165,10 @@
 
 隔离模拟器以本地样例复拍，未提交认证。时间字段名待后端确认。
 
+### 消息通知设置
+
+[我的-14 原稿、修改前与修改后](UI核对/v4-我的-14.jpg)。新增「订阅藏品上新」与作者上新说明，设置页返回前台时读取系统通知授权状态。按稿调整三行高度、卡片圆角、分割线与底部提示。截图使用模拟授权状态和本地订阅回执（发售日历开、活动开、藏品关）；旧回执缺藏品字段时显示「暂不可用」。实际系统权限和推送送达仍待真机联调。
+
 历史代码基线为 main 的 ca6f734，默认 dev。核对 13 个导出包的同名最新稿，排除两张备选首页及一张透明素材。每张设计稿的原文件已与上轮提取件按 SHA-256 比对。
 
 ## 历史对照记录
@@ -348,7 +352,7 @@
 | U02｜账号与安全 | [account](../pages/settings/account.uvue) | [已复拍](UI核对/v4-我的-05.jpg) |
 | U04｜隐私设置 | [privacy](../pages/settings/privacy.uvue) | [已复拍](UI核对/v4-我的-12.jpg) |
 | U04｜隐私设置-1 | [privacy](../pages/settings/privacy.uvue) | 待同状态截图复核 |
-| U06｜消息通知 | [settings](../pages/message/settings.uvue) | 待同状态截图复核 |
+| U06｜消息通知 | [settings](../pages/message/settings.uvue) | [已复拍](UI核对/v4-我的-14.jpg) |
 | U09｜通用设置 | [general](../pages/settings/general.uvue) | 已复拍，见设置与通用弹窗对照 |
 | U05｜邀请好友 | [index](../pages/invite/index.uvue) | 待同状态截图复核 |
 | X_ACCOUNT_KYC｜实名认证 | [realname](../pages/user/realname.uvue) | [已复拍](UI核对/v4-我的-31.jpg) |

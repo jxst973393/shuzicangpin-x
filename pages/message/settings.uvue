@@ -1,15 +1,23 @@
 <template>
-	<!-- 消息通知（design/figma/v4 我的-14）：系统消息通知（跳系统设置）、订阅发售日历、订阅活动上新
+	<!-- 消息通知（design/figma/v4 我的-14）：系统消息通知（跳系统设置）、订阅发售日历、订阅活动上新、关注作者的藏品上新
 	     订阅开关见 api/message.uts（MOCK_MESSAGE 时存本机）；入口：消息页右上角、设置「消息通知」 -->
-	<view class="page">
+	<view class="page" :style="{ minHeight: windowHeight + 'px' }">
 		<page-nav title="消息通知" :paper="true" />
-		<view class="card">
-			<setting-cell compact title="系统消息通知" value="去设置" :last="true" @select="openSystem" />
+		<view class="card card-first">
+			<setting-cell compact inset title="系统消息通知" :value="permissionText" :last="true" @select="openSystem" />
 		</view>
 		<text class="section">订阅提醒</text>
 		<view v-if="loadState == 'done'" class="card">
-			<setting-cell compact title="订阅发售日历" desc="开售前 10 分钟提醒" :is-switch="true" :checked="sub.calendar" @change="onCalendar" />
-			<setting-cell compact title="订阅活动上新" :is-switch="true" :checked="sub.activity" :last="true" @change="onActivity" />
+			<setting-cell compact inset title="订阅发售日历" desc="开售前 10 分钟提醒" :is-switch="true" :disabled="saving" :checked="sub.calendar" @change="onCalendar" />
+			<view class="activity-row">
+				<setting-cell compact inset :last="true" title="订阅活动上新" :is-switch="true" :disabled="saving" :checked="sub.activity" @change="onActivity" />
+				<view class="activity-divider" />
+			</view>
+			<setting-cell v-if="sub.collection != null" compact inset title="订阅藏品上新" desc="关注的作者发布新藏品时提醒" :is-switch="true" :checked="sub.collection ?? false" :disabled="saving" :last="true" @change="onCollection" />
+			<view v-else class="unsupported">
+				<view class="description"><text class="item-title">订阅藏品上新</text><text class="item-desc">关注的作者发布新藏品时提醒</text></view>
+				<text class="item-desc">暂不可用</text>
+			</view>
 		</view>
 		<view v-else-if="loadState == 'unavailable'" class="card">
 			<text class="unavailable">订阅设置暂不可用</text>
@@ -28,6 +36,18 @@
 
 	const sub = reactive<SubscribeSetting>({ calendar: false, activity: false } as SubscribeSetting)
 	const loadState = ref('loading')
+	const saving = ref(false)
+	const permissionText = ref('去设置')
+	const windowHeight = ref(uni.getWindowInfo().windowHeight)
+	// 窗口尺寸变化后保持整页背景。
+	onResize(() => { windowHeight.value = uni.getWindowInfo().windowHeight })
+	// 从系统设置返回时刷新通知授权状态。
+	onShow(() => {
+		// #ifdef APP
+		const state = uni.getAppAuthorizeSetting().notificationAuthorized
+		permissionText.value = state == 'authorized' ? '已开启' : (state == 'denied' ? '已关闭' : '去设置')
+		// #endif
+	})
 
 	// 加载订阅设置
 	async function load(): Promise<void> {
@@ -36,29 +56,40 @@
 			const s = await getSubscribe()
 			sub.calendar = s.calendar
 			sub.activity = s.activity
+			sub.collection = s.collection ?? null
 			loadState.value = 'done'
 		} catch (e) {
 			loadState.value = errorMessage(e).startsWith('接口不存在') ? 'unavailable' : 'error'
 		}
 	}
 
-	// 保存（失败回滚并提示）
-	function save(rollback: () => void) {
-		setSubscribe({ calendar: sub.calendar, activity: sub.activity } as SubscribeSetting).catch((_) => {
-			rollback()
+	// 保存整组订阅，失败恢复上一次服务端配置。
+	async function save(calendar: boolean, activity: boolean, collection: boolean | null): Promise<void> {
+		if (saving.value) return
+		saving.value = true
+		const oldCalendar = sub.calendar
+		const oldActivity = sub.activity
+		const oldCollection = sub.collection ?? null
+		sub.calendar = calendar
+		sub.activity = activity
+		sub.collection = collection
+		try {
+			await setSubscribe({ calendar: calendar, activity: activity, collection: collection } as SubscribeSetting)
+		} catch (e) {
+			sub.calendar = oldCalendar
+			sub.activity = oldActivity
+			sub.collection = oldCollection
 			uni.showToast({ title: '设置失败', icon: 'none' })
-		})
+		} finally {
+			saving.value = false
+		}
 	}
-	// 订阅发售日历
-	const onCalendar = (v: boolean) => {
-		sub.calendar = v
-		save(() => { sub.calendar = !sub.calendar })
-	}
-	// 订阅活动上新
-	const onActivity = (v: boolean) => {
-		sub.activity = v
-		save(() => { sub.activity = !sub.activity })
-	}
+	// 调整发售日历订阅。
+	const onCalendar = (v: boolean) => { save(v, sub.activity, sub.collection ?? null) }
+	// 调整活动订阅。
+	const onActivity = (v: boolean) => { save(sub.calendar, v, sub.collection ?? null) }
+	// 调整已获服务端支持的藏品上新订阅。
+	const onCollection = (v: boolean) => { if (sub.collection != null) save(sub.calendar, sub.activity, v) }
 
 	// 系统通知权限：打开本 App 的系统设置页
 	const openSystem = () => {
@@ -70,10 +101,17 @@
 
 <style lang="scss">
 	.page { background-color: $v4-page-bg-warm; }
-	.card { margin: 24rpx 32rpx 0; background-color: $v2-card; border-radius: 24rpx; overflow: hidden; }
-	.section { margin: 22rpx 40rpx 0; font-size: 24rpx; color: $v4-text-3; }
+	.card { margin: 24rpx 32rpx 0; background-color: $v2-card; border-radius: 12px; overflow: hidden; box-shadow: 0 1px 2px rgba(0,0,0,0.04); }
+	.activity-row { padding: 6rpx 0; }
+	.activity-divider { position: absolute; left: 32rpx; right: 32rpx; bottom: 0; height: 1px; background-color: $v4-divider-light; }
+	.card-first { margin-top: 16rpx; }
+	.unsupported { height: 128rpx; padding: 0 32rpx; flex-direction: row; align-items: center; }
+	.description { flex: 1; }
+	.item-title { font-size: 28rpx; color: $v4-text-primary; }
+	.item-desc { margin-top: 4rpx; font-size: 24rpx; color: $v4-text-3; }
+	.section { margin: 26rpx 40rpx 0; font-size: 24rpx; color: $v4-text-3; }
 	.unavailable { padding: 32rpx; font-size: 26rpx; color: $v2-text-2; }
 	.note { margin: 24rpx 40rpx 0; flex-direction: row; align-items: center; }
 	.note-icon { width: 28rpx; height: 28rpx; margin-right: 12rpx; }
-	.note-text { flex: 1; font-size: 24rpx; color: $v2-text-3; }
+	.note-text { flex: 1; font-size: 24rpx; color: $v4-text-3; }
 </style>
