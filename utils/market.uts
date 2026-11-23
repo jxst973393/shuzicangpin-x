@@ -2,6 +2,7 @@
  * 藏品集市入口（首页「藏品集市」、藏品详情「去集市看看」、我的藏品「寄售」等都调用这里）
  * FEATURE_MARKET 为 false（合规未确认）时只提示「暂未开放」，不进入页面
  */
+import { asObj, jStrAny, descImages } from '@/utils/json.uts'
 import { FEATURE_MARKET } from '@/config/env.uts'
 
 // 打开集市页面；url 默认集市首页
@@ -16,4 +17,42 @@ export function openMarket(url: string = '/pages/market/index') {
 // 打开某个藏品的市场详情
 export function openMarketDetail(collectionId: string) {
 	openMarket(`/pages/market/detail?id=${collectionId}`)
+}
+
+// 单张藏品细节图，可附带拍摄部位与图注。
+export type MarketPhoto = { url: string, title: string, description: string }
+
+// 解读图片数组，兼容旧版藏品描述中的图片地址列表。
+export function marketPhotos(value: any | null): MarketPhoto[] {
+	const photos: MarketPhoto[] = []
+	let rows: any[] = []
+	if (Array.isArray(value)) rows = value as any[]
+	else if (typeof value == 'string') {
+		const text = (value as string).trim()
+		if (text.startsWith('[')) {
+			try { rows = JSON.parse<any[]>(text) ?? [] } catch (e) { return photos }
+		} else {
+			for (const url of descImages(text)) photos.push({ url: url, title: '', description: '' } as MarketPhoto)
+			return photos
+		}
+	}
+	for (const row of rows) {
+		const obj = asObj(row)
+		const url = typeof row == 'string' ? (row as string).trim() : jStrAny(obj, ['url', 'src', 'path'])
+		if (url == '' || photos.some((p: MarketPhoto): boolean => p.url == url)) continue
+		photos.push({ url: url, title: jStrAny(obj, ['title', 'name']), description: jStrAny(obj, ['description', 'caption']) } as MarketPhoto)
+	}
+	return photos
+}
+
+// 按封面与详情图顺序浏览，重复封面保留服务端图注。
+export function openMarketPhotos(cover: string, gallery: MarketPhoto[], name: string) {
+	const list = gallery.slice()
+	if (cover != '') {
+		const index = list.findIndex((p: MarketPhoto): boolean => p.url == cover)
+		const first = index >= 0 ? list.splice(index, 1)[0] : { url: cover, title: '', description: '' } as MarketPhoto
+		list.unshift(first)
+	}
+	if (list.length == 0) return
+	uni.navigateTo({ url: `/pages/community/viewer?plain=1&head=${encodeURIComponent('藏品细节')}&gallery=${encodeURIComponent(JSON.stringify(list))}&title=${encodeURIComponent(name)}` })
 }

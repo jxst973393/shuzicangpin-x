@@ -123,6 +123,7 @@
 
 <script setup lang="uts">
 	import { statusBarTop, SAFE_BOTTOM, rpx } from '@/utils/device.uts'
+	import { marketPhotos, openMarketPhotos, MarketPhoto } from '@/utils/market.uts'
 	import { jStr, jNum, asObj } from '@/utils/json.uts'
 
 	// 寄售单（来自市场详情）
@@ -133,6 +134,7 @@
 	const statusBarHeight = statusBarTop()
 	// 底部操作栏安全区留白（px）
 	const bottomPad = SAFE_BOTTOM + rpx(20)
+	const gallery = ref<MarketPhoto[]>([])
 	let collectionId = ''
 	const c = ref<ItemView>({ id: '', serial: '', image: '', price: '', sellerId: '', sellerName: '', sellerAvatar: '', sellerLevel: '' } as ItemView)
 	const m = ref<InfoView>({ name: '', image: '', total: 0, desc: '', story: '', modelUrl: '', txHash: '', chainAddress: '', protocol: '', secondCreation: '' } as InfoView)
@@ -161,8 +163,7 @@
 	// 看大图：藏品细节浏览（v4 藏品集市与市场-25）
 	const preview = () => {
 		const src = c.value.image != '' ? c.value.image : m.value.image
-		if (src == '') return
-		uni.navigateTo({ url: `/pages/community/viewer?plain=1&head=${encodeURIComponent('藏品细节')}&urls=${encodeURIComponent(JSON.stringify([src]))}&title=${encodeURIComponent(m.value.name)}` })
+		openMarketPhotos(src, gallery.value, m.value.name)
 	}
 	// 3D 展示
 	const open3d = () => {
@@ -188,6 +189,7 @@
 		const io = asObj(JSON.parse(decodeURIComponent(options['item'] ?? '{}')))
 		c.value = { id: jStr(io, 'id'), serial: jStr(io, 'displaySerial'), image: jStr(io, 'image'), price: jStr(io, 'price'), sellerId: jStr(io, 'sellerId'), sellerName: jStr(io, 'sellerName'), sellerAvatar: jStr(io, 'sellerAvatar'), sellerLevel: jStr(io, 'sellerLevel') } as ItemView
 		const mo = asObj(JSON.parse(decodeURIComponent(options['info'] ?? '{}')))
+		gallery.value = marketPhotos(mo?.get('gallery') ?? null)
 		m.value = { name: jStr(mo, 'name'), image: jStr(mo, 'image'), total: jNum(mo, 'totalSupply'), desc: jStr(mo, 'desc'), story: jStr(mo, 'story'), modelUrl: jStr(mo, 'modelUrl'), txHash: jStr(mo, 'txHash'), chainAddress: jStr(mo, 'chainAddress'), protocol: jStr(mo, 'protocol'), secondCreation: jStr(mo, 'secondCreation') } as InfoView
 	})
 </script>

@@ -254,7 +254,8 @@
 <script setup lang="uts">
 	import { LaunchDetail, IssuerNotice, MarketInfo, Consignment, WantOrder, PageResult, FloorTrend, FloorPoint } from '@/types/index.uts'
 	import { getLaunchDetail } from '@/api/collection.uts'
-	import { descImages, jStr } from '@/utils/json.uts'
+	import { marketPhotos, openMarketPhotos, MarketPhoto } from '@/utils/market.uts'
+	import { jStr } from '@/utils/json.uts'
 	import { getIssuerNotice, getMarketInfo, getFloorTrend, toggleCollectionFollow, getConsignments, getWantOrders, buyConsignment, pushWant, sellToWant, preLockBatch, cancelPreLock } from '@/api/market.uts'
 	import { requireLogin, requireRealName } from '@/utils/auth.uts'
 	import { followMarketPurchase, handleOrderResult } from '@/utils/order-actions.uts'
@@ -280,7 +281,7 @@
 	// 藏品详情描述 / 3D 模型：取首发详情（没有首发信息时不显示）
 	const desc = ref('')
 	const modelUrl = ref('')
-	const descImgs = computed((): string[] => descImages(desc.value))
+	const gallery = computed((): MarketPhoto[] => marketPhotos(desc.value))
 	async function loadLaunch(): Promise<void> {
 		try {
 			const d: LaunchDetail = await getLaunchDetail(collectionId)
@@ -438,8 +439,7 @@
 	// 大图预览
 	// 看大图：藏品细节浏览（v4 藏品集市与市场-25）
 	const previewCover = () => {
-		if (m.value.image == '') return
-		uni.navigateTo({ url: `/pages/community/viewer?plain=1&head=${encodeURIComponent('藏品细节')}&urls=${encodeURIComponent(JSON.stringify([m.value.image]))}&title=${encodeURIComponent(m.value.name)}` })
+		openMarketPhotos(m.value.image, gallery.value, m.value.name)
 	}
 	// 3D 鉴赏
 	const open3d = () => {
@@ -679,7 +679,7 @@
 	// 点寄售行：进入二级藏品详情（v4 藏品集市与市场-08），那里点「立即购买」再回到这里下单
 	const onBuyOne = (c: Consignment) => {
 		const i = m.value
-		const infoObj = { name: i.name, image: i.image, totalSupply: i.totalSupply, modelUrl: modelUrl.value, txHash: i.txHash, chainAddress: i.chainAddress, protocol: i.protocol, secondCreation: i.secondCreation } as UTSJSONObject
+		const infoObj = { name: i.name, image: i.image, gallery: gallery.value, totalSupply: i.totalSupply, modelUrl: modelUrl.value, txHash: i.txHash, chainAddress: i.chainAddress, protocol: i.protocol, secondCreation: i.secondCreation } as UTSJSONObject
 		uni.navigateTo({ url: `/pages/market/item?id=${collectionId}&item=${encodeURIComponent(JSON.stringify(c))}&info=${encodeURIComponent(JSON.stringify(infoObj))}` })
 	}
 	// 二级详情页点「立即购买」：按寄售单 ID 找到后走下单流程

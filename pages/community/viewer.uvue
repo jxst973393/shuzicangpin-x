@@ -7,7 +7,7 @@
 	<view class="page">
 		<view class="nav" :style="{ paddingTop: statusBarHeight + 'px' }">
 			<view class="nav-bar">
-				<text class="nav-title">{{ head }}</text>
+				<text class="nav-title">{{ currentHeading }}</text>
 				<view class="fill" />
 				<view class="close"
 					<!-- #ifdef WEB -->
@@ -32,7 +32,7 @@
 			<view v-if="urls.length > 0" class="caption">
 				<text class="caption-text">{{ current + 1 }} / {{ urls.length }}</text>
 				<text v-if="author != ''" class="caption-dot">·</text><text v-if="author != ''" class="caption-part">{{ author }}</text>
-				<text v-if="title != ''" class="caption-dot">·</text><text v-if="title != ''" class="caption-part">{{ title }}</text>
+				<text v-if="currentCaption != ''" class="caption-dot">·</text><text v-if="currentCaption != ''" class="caption-part">{{ currentCaption }}</text>
 			</view>
 			<view v-if="!plain" class="btns">
 				<view class="btn btn-dark" @click="prev"><text class="btn-text">上一张</text></view>
@@ -45,6 +45,7 @@
 </template>
 
 <script setup lang="uts">
+	import { marketPhotos, MarketPhoto } from '@/utils/market.uts'
 	import { SAFE_BOTTOM, statusBarTop } from '@/utils/device.uts'
 
 	const statusBarHeight = statusBarTop()
@@ -54,6 +55,17 @@
 	const title = ref('')
 	const head = ref('配图浏览')
 	const plain = ref(false)
+	const gallery = ref<MarketPhoto[]>([])
+	// 藏品详情随图片显示部位名；普通帖子保留页面标题。
+	const currentHeading = computed((): string => {
+		const label = gallery.value[current.value]?.title ?? ''
+		return label == '' ? head.value : `${head.value} · ${label}`
+	})
+	// 没有单图说明时使用藏品名称或帖子标题。
+	const currentCaption = computed((): string => {
+		const text = gallery.value[current.value]?.description ?? ''
+		return text == '' ? title.value : text
+	})
 	// 数据到达后换 key 重建 swiper（动态条目不刷新）
 	const swiperKey = ref(0)
 
@@ -79,6 +91,11 @@
 		if (raw != '') {
 			const arr = JSON.parse<string[]>(raw)
 			if (arr != null) arr.forEach((u: string) => { list.push(u) })
+		}
+		const data = options['gallery'] ?? ''
+		if (data != '') {
+			gallery.value = marketPhotos(data.startsWith('[') ? data : decodeURIComponent(data))
+			for (const photo of gallery.value) list.push(photo.url)
 		}
 		urls.value = list
 		const c = parseInt(options['current'] ?? '0')

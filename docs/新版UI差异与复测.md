@@ -263,7 +263,7 @@
 | X_LIST_SUCCESS｜寄售已发布 | [result](../pages/order/result.uvue) | 待同状态截图复核 |
 | X_ORDER_BATCH｜二级批量购买订单 | [batch](../pages/order/batch.uvue) | [已复拍](UI核对/v4-藏品集市与市场-19.jpg) |
 | X_ORDER_WANTED_SELL｜求购出售处理记录 | [sell-record](../pages/market/sell-record.uvue) | 待同状态截图复核 |
-| X_MEDIA_VIEW｜藏品细节 | [viewer](../pages/community/viewer.uvue) | 4 |
+| X_MEDIA_VIEW｜藏品细节 | [viewer](../pages/community/viewer.uvue) | [集市-25 四栏对照](UI核对/v4-藏品集市与市场-25.jpg) |
 | X_BATCH_PARAMS｜批量条件已填写 | [batch-sheet](../components/batch-sheet/batch-sheet.uvue) | 待同状态截图复核 |
 | X_LISTING_FORM｜寄售信息已填写 | [consign-sheet](../components/consign-sheet/consign-sheet.uvue) | 待同状态截图复核 |
 | X_PAY_MARKET｜支付密码 | [pay-password](../components/pay-password/pay-password.uvue) | 待同状态截图复核 |
@@ -445,3 +445,7 @@
 ### 社区配图浏览
 
 社区-22、23 对照图分别展示设计稿、修改前、修改后。模拟器宽 375 点，仅将原稿的照片区域作临时配图，通过页面参数传入作者、标题与两张图。已复核上下张切换。底部系统手势条由设备控制。
+
+### 藏品细节 · 集市-25
+
+[设计稿、修改前、四图中的第二张、仅封面](UI核对/v4-藏品集市与市场-25.jpg)。通过模拟器市场详情、寄售单详情两个入口的页面处理函数打开浏览页。四图样例切换到铭文图后，两个入口的标题、照片、圆点和页脚截图一致。旧数据只有文字描述和封面时显示 1/1。接口响应为本地样例。
