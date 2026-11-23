@@ -31,6 +31,9 @@ function toGoodsDetail(data: any | null, id: string, kind: string): ShopGoodsDet
 	const o = asObj(data)
 	return {
 		id: jStrAny(o, ['id', 'goodsId'], id),
+		collectionId: jStr(o, 'collectionId'),
+		favorited: jBoolAny(o, ['favorited', 'isFavorite']),
+		modelUrl: jStrAny(o, ['modelUrl', 'glbUrl']),
 		kind: kind,
 		name: jStrAny(o, ['name', 'goodsName', 'productName', 'title']),
 		desc: jStrAny(o, ['desc', 'description', 'subTitle']),
@@ -731,4 +734,18 @@ export async function getProducts(categoryId: string, keyword: string, page: num
 	if (MOCK_SHOP) return { list: [] as ProductItem[], total: 0, page: page, pageSize: pageSize } as PageResult<ProductItem>
 	const raw = rawPage(await get(`/api/product/page?current=${page}&size=${pageSize}&categoryId=${categoryId}&keyword=${encodeURIComponent(keyword)}`, null))
 	return { list: raw.items.map((x: any): ProductItem => toProductItem(x)), total: raw.total, page: page, pageSize: pageSize } as PageResult<ProductItem>
+}
+
+// 品牌专区卡片。真实店铺和接口缺失时的商品分类使用不同入口。
+export type BrandCard = { id: string, name: string, merchantId: string, categoryId: string, logo: string, count: number, items: ProductItem[] }
+
+// 品牌店铺分页，字段与缺失接口清单的约定对应。
+export async function getBrandPage(category: string, term: string, sort: string, page: number): Promise<PageResult<BrandCard>> {
+	if (MOCK_SHOP) return { list: [] as BrandCard[], total: 0, page: page, pageSize: 20 } as PageResult<BrandCard>
+	const raw = rawPage(await get(`/api/brand/page?categoryId=${encodeURIComponent(category)}&keyword=${encodeURIComponent(term)}&sort=${encodeURIComponent(sort)}&current=${page}&size=20`, null))
+	const list = raw.items.map((item: any): BrandCard => {
+		const o = asObj(item)
+		return { id: jStr(o, 'id'), name: jStr(o, 'name'), merchantId: jStrAny(o, ['merchantUserId', 'userId']), categoryId: jStr(o, 'categoryId'), logo: jStr(o, 'logo'), count: jNum(o, 'onSaleCount', -1), items: jArrAny(o, ['goods']).slice(0, 3).map((g: any): ProductItem => toProductItem(g)) } as BrandCard
+	})
+	return { list: list, total: raw.total, page: page, pageSize: 20 } as PageResult<BrandCard>
 }

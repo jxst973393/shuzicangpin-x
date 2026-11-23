@@ -1,14 +1,14 @@
 <template>
-	<!-- 品牌专区（design/figma/v4 商城-07）：浅金头部；搜索「搜索商品分类」；分类胶囊（全部 / 青铜器 / 瓷器…）；
+	<!-- 品牌专区（design/figma/v4 商城-07）：浅金头部；搜索品牌店铺；分类胶囊（全部 / 青铜器 / 瓷器…）；
 	     分类预览卡（圆形首字头像、分类名称、在售数量及商品预览）
-	     品牌店铺接口后端暂无（见缺失接口清单）：目前展示真实实物商品分类，点击查看该分类商品
+	     优先读取品牌分页，接口不存在时回退到真实商品分类
 	     入口：商城「品牌专区」 -->
 	<view class="page">
 		<view class="header-wash" />
 		<page-nav title="品牌专区" :transparent="true" />
 		<view class="search">
 			<image class="search-icon" src="/static/images/brand/search.svg" mode="aspectFit" />
-			<input class="search-input" v-model="keyword" placeholder="搜索商品分类" placeholder-class="search-placeholder" confirm-type="search" @confirm="load" />
+			<input class="search-input" v-model="keyword" :placeholder="fallback ? '搜索商品分类' : '搜索品牌店铺'" placeholder-class="search-placeholder" confirm-type="search" @confirm="load" />
 		</view>
 		<scroll-view class="chips" direction="horizontal" :show-scrollbar="false">
 			<view class="chips-track">
@@ -18,15 +18,20 @@
 			</view>
 		</scroll-view>
 
-		<scroll-view class="shop-list" direction="vertical">
-			<view v-for="b in shops" :key="b.id" class="shop">
+		<view class="sort-bar">
+			<text v-for="option in (fallback ? [] : sorts)" :key="option.value" :class="sort == option.value ? 'sort-label sort-active' : 'sort-label'" @click="pickSort(option.value)">{{ option.label }}</text>
+			<view class="sort-fill" />
+			<view class="filter" @click="filterCategories"><text class="filter-label">筛选</text><image class="filter-img" src="/static/images/market/h12-filter.svg" mode="aspectFit" /></view>
+		</view>
+		<scroll-view class="shop-list" direction="vertical" :scroll-into-view="scrollTarget" @scrolltolower="more">
+			<view v-for="(b, i) in shops" :id="'brand-card-' + i.toString()" :key="b.id" class="shop">
 				<view class="shop-head">
-					<view class="logo"><text class="logo-text">{{ b.name.substring(0, 1) }}</text></view>
+					<image v-if="b.logo != ''" class="logo" :src="b.logo" mode="aspectFill" /><view v-else class="logo"><text class="logo-text">{{ b.name.substring(0, 1) }}</text></view>
 					<view class="shop-info">
-						<text class="shop-name">{{ b.name }}</text>
-						<text class="shop-sub">在售 {{ b.count }} 件</text>
+						<view class="shop-title"><text class="shop-name">{{ b.name }}</text><text v-if="!fallback" class="brand-tag">品牌</text></view>
+						<text v-if="b.count >= 0" class="shop-sub">在售 {{ b.count }} 件</text>
 					</view>
-					<view class="enter" @click="enter(b)"><text class="enter-text">查看商品</text></view>
+					<view v-if="fallback || b.merchantId != ''" class="enter" @click="enter(b)"><text class="enter-text">{{ fallback ? '查看商品' : '进店' }}</text></view>
 				</view>
 				<view class="goods">
 					<view v-for="(g, i) in b.items" :key="g.id" :class="i == 0 ? 'g' : 'g g-next'" @click="toDetail(g)">
@@ -35,59 +40,93 @@
 					</view>
 				</view>
 			</view>
-			<list-status v-if="status != 'noMore'" :status="status" empty-text="暂无相关商品" @retry="load" />
+			<list-status v-if="status != 'noMore' && status != 'more'" :status="status" empty-text="暂无相关商品" @retry="load" />
 		</scroll-view>
+		<view v-if="filtersOpen" class="filter-mask" @click="filtersOpen = false">
+			<scroll-view class="filter-sheet" direction="vertical" @click.stop="">
+				<text v-for="c in categories" :key="c.id" class="filter-option" @click="filtersOpen = false; pickCat(c.id)">{{ c.name }}</text>
+			</scroll-view>
+		</view>
 	</view>
 </template>
 
 <script setup lang="uts">
-	import { ProductCategory, ProductItem, PageResult } from '@/types/index.uts'
-	import { getProductCategories, getProducts } from '@/api/shop.uts'
+	import { ProductItem, ProductCategory, TabOption, PageResult } from '@/types/index.uts'
+	import { BrandCard, getBrandPage, getProductCategories, getProducts } from '@/api/shop.uts'
 
-	// 店铺卡：名称、在售数、前三个商品
-	type ShopCard = { id: string, name: string, count: number, items: ProductItem[] }
+	import { errorMessage } from '@/utils/validate.uts'
 
+	const sorts: TabOption[] = [{ label: '综合', value: 'default' }, { label: '销量', value: 'sales' }, { label: '关注', value: 'follow' }, { label: '新店', value: 'new' }]
+	const sort = ref('default')
+	const fallback = ref(false)
+	const scrollTarget = ref('')
+	let page = 1
 	const categories = ref<ProductCategory[]>([])
 	const cat = ref('')
 	const keyword = ref('')
-	const shops = ref<ShopCard[]>([])
+	const shops = ref<BrandCard[]>([])
 	const status = ref('loading')
 	let request = 0
 
 	// 选分类
 	const pickCat = (id: string) => { cat.value = id; load() }
-	// 进店：该分类商品列表
-	const enter = (b: ShopCard) => { uni.navigateTo({ url: `/pages/product/list?title=${encodeURIComponent(b.name)}&categoryId=${b.id}` }) }
+	// 品牌进入商家主页，分类后备卡进入该分类商品列表。
+	const enter = (b: BrandCard) => {
+		if (!fallback.value) { uni.navigateTo({ url: `/pages/user/home?userId=${encodeURIComponent(b.merchantId)}&tab=shop` }); return }
+		uni.navigateTo({ url: `/pages/product/list?title=${encodeURIComponent(b.name)}&categoryId=${b.id}` }) }
 	// 商品详情
 	const toDetail = (g: ProductItem) => { uni.navigateTo({ url: `/pages/goods/detail?id=${g.id}&kind=physical` }) }
 
-	// 加载：每个分类一张店铺卡（选了分类只显示该分类）
-	async function load(): Promise<void> {
+	// 切换排序并从第一页开始。
+	const pickSort = (value: string) => { if (value != sort.value) { sort.value = value; load() } }
+	// 筛选使用分类列表，支持超过原生操作菜单容量的长列表。
+	const filtersOpen = ref(false)
+	const filterCategories = () => { filtersOpen.value = true }
+
+	// 品牌接口尚未部署时，用分类和商品分页保留分类浏览能力。
+	async function loadCategoriesAsCards(id: number): Promise<void> {
+		const list: BrandCard[] = []
+		for (const c of categories.value) {
+			if (c.id == '' || (cat.value != '' && cat.value != c.id) || !c.name.includes(keyword.value.trim())) continue
+			const products = await getProducts(c.id, '', 1, 3)
+			if (id != request) return
+			if (products.list.length > 0) list.push({ id: c.id, name: c.name, categoryId: c.id, merchantId: '', logo: '', count: products.total, items: products.list } as BrandCard)
+		}
+		shops.value = list
+		if (list.length > 0) scrollTarget.value = 'brand-card-0'
+		status.value = list.length == 0 ? 'empty' : 'noMore'
+	}
+
+	// 请求序号避免快速搜索、切换分类时旧列表覆盖新结果。
+	async function fetchPage(append: boolean): Promise<void> {
 		const id = ++request
-		const selected = cat.value
-		const term = keyword.value.trim()
-		shops.value = []
+		const current = append ? page + 1 : 1
 		status.value = 'loading'
+		if (!append) { shops.value = []; scrollTarget.value = '' }
 		try {
 			if (categories.value.length == 0) categories.value = await getProductCategories()
 			if (id != request) return
-			const list: ShopCard[] = []
-			for (let i = 0; i < categories.value.length; i++) {
-				const c = categories.value[i]
-				if (c.id == '') continue
-				if (selected != '' && c.id != selected) continue
-				if (term != '' && c.name.indexOf(term) < 0) continue
-				const res: PageResult<ProductItem> = await getProducts(c.id, '', 1, 3)
+			if (fallback.value) { await loadCategoriesAsCards(id); return }
+			let res: PageResult<BrandCard>
+			try { res = await getBrandPage(cat.value, keyword.value.trim(), sort.value, current) }
+			catch (e) {
 				if (id != request) return
-				if (res.list.length > 0) list.push({ id: c.id, name: c.name, count: res.total, items: res.list } as ShopCard)
+				if (!errorMessage(e).includes('接口不存在')) throw e
+				fallback.value = true
+				await loadCategoriesAsCards(id)
+				return
 			}
 			if (id != request) return
-			shops.value = list
-			status.value = list.length == 0 ? 'empty' : 'noMore'
-		} catch (e) {
-			if (id == request) status.value = 'error'
-		}
+			page = current
+			shops.value = append ? shops.value.concat(res.list) : res.list
+			if (!append && res.list.length > 0) scrollTarget.value = 'brand-card-0'
+			status.value = shops.value.length == 0 ? 'empty' : (res.list.length == 0 || shops.value.length >= res.total ? 'noMore' : 'more')
+		} catch (e) { if (id == request) status.value = 'error' }
 	}
+	// 首次加载或更新查询条件。
+	function load() { fetchPage(false) }
+	// 滚至末尾加载更多店铺。
+	function more() { if (status.value == 'more') fetchPage(true) }
 
 	onLoad((_) => { load() })
 </script>
@@ -105,18 +144,30 @@
 	.chip-on { background-color: $v4-text-primary; }
 	.chip-text { font-size: 24rpx; color: $v4-text-2; }
 	.chip-text-on { color: $v4-white; font-weight: 500; }
+	.sort-bar { height: 72rpx; padding: 0 32rpx 12rpx; flex-direction: row; align-items: center; }
+	.sort-fill { flex: 1; }
+	.sort-label { margin-right: 40rpx; font-size: 24rpx; color: $v4-text-3; }
+	.sort-active { color: $v4-text-primary; font-weight: 600; }
+	.filter { flex-direction: row; align-items: center; }
+	.filter-label { font-size: 24rpx; color: $v4-text-2; }
+	.filter-img { margin-left: 6rpx; width: 22rpx; height: 22rpx; }
+	.filter-mask { position: fixed; top: 0; right: 0; bottom: 0; left: 0; background-color: $v4-scrim; justify-content: center; padding: 60rpx; }
+	.filter-sheet { max-height: 800rpx; background-color: $v4-white; border-radius: 12px; }
+	.filter-option { padding: 24rpx 32rpx; font-size: 28rpx; color: $v4-text-primary; }
+	.shop-title { flex-direction: row; align-items: center; }
+	.brand-tag { margin-left: 12rpx; padding: 2rpx 10rpx; border-radius: 4px; background-color: #33221C; color: $v4-gold-bright; font-size: 20rpx; }
 	.shop-list { flex: 1; }
-	.shop { margin: 0 32rpx 24rpx; padding: 28rpx; border-radius: 32rpx; background-color: $v4-white; box-shadow: $v4-card-shadow; }
+	.shop { margin: 0 32rpx 24rpx; padding: 28rpx; border-radius: 16px; background-color: $v4-white; box-shadow: 0 2rpx 3rpx rgba(0,0,0,0.05); }
 	.shop-head { flex-direction: row; align-items: center; }
 	.logo { width: 88rpx; height: 88rpx; border-radius: 44rpx; border: 1rpx solid $v4-gold-mid; background-image: linear-gradient(to bottom right, $v4-cancel-icon-start, $v4-gold-mid); align-items: center; justify-content: center; }
 	.logo-text { font-size: 40rpx; font-weight: 500; color: $v4-gold-deep; }
 	.shop-info { flex: 1; margin-left: 20rpx; }
 	.shop-name { font-size: 32rpx; font-weight: 500; color: $v4-text-primary; }
 	.shop-sub { margin-top: 6rpx; font-size: 22rpx; color: $v4-text-3; }
-	.enter { height: 56rpx; margin-left: 16rpx; padding: 0 24rpx; border-radius: $radius-pill; background-color: $v4-text-primary; justify-content: center; }
+	.enter { height: 56rpx; margin-left: 16rpx; padding: 0 24rpx; border-radius: $radius-pill; background-color: $v3-black; justify-content: center; }
 	.enter-text { font-size: 24rpx; color: $v4-white; }
 	.goods { flex-direction: row; margin-top: 24rpx; }
-	.g { width: 198rpx; height: 200rpx; border-radius: 20rpx; overflow: hidden; background-color: $v4-img-bg; }
+	.g { width: 198rpx; height: 200rpx; border-radius: 10px; overflow: hidden; background-color: $v4-img-bg; }
 	.g-next { margin-left: 16rpx; }
 	.g-img { width: 198rpx; height: 200rpx; }
 	.g-price { position: absolute; left: 12rpx; bottom: 12rpx; padding: 2rpx 12rpx; border-radius: $radius-pill; background-color: $v4-cover-badge; font-size: 22rpx; font-weight: 500; color: $v4-white; }

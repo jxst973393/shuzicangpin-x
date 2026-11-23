@@ -456,6 +456,7 @@
 		const me = authState.user
 		isSelf.value = userId == '' || (me != null && me.id == userId)
 		if (isSelf.value) user.value = me
+		if (!isSelf.value && !creatorPage.value && FEATURE_SHOP && options['tab'] == 'shop') tab.value = 'shop'
 		if (isSelf.value) {
 			loadUser().then(() => { loadPosts(true); loadWorks() })
 			loadHeldCount()

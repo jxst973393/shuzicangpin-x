@@ -674,6 +674,9 @@ export type DealRecord = {
 
 // 实物 / 文脉商品详情（后端暂无接口，见 api/shop.uts）
 export type ShopGoodsDetail = {
+	collectionId?: string
+	favorited?: boolean
+	modelUrl?: string
 	id: string
 	kind: string // physical 实物（人民币）/ wenmai 文脉（文脉积分兑换）
 	name: string
