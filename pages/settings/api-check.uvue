@@ -5,6 +5,7 @@
 	<view class="page">
 		<page-nav title="接口检查" />
 		<text class="base">当前接口地址：{{ baseUrl }}</text>
+		<view v-if="API_LOG" class="btn" @click="printToken"><text class="btn-text">在开发控制台打印登录 Token</text></view>
 
 		<view class="card">
 			<view class="head">
@@ -36,8 +37,8 @@
 
 <script setup lang="uts">
 	import { API_CATALOG, ApiProbe } from '@/utils/api-catalog.uts'
-	import { request, getMissingApis } from '@/utils/request.uts'
-	import { BASE_URL } from '@/config/env.uts'
+	import { request, getMissingApis, getToken } from '@/utils/request.uts'
+	import { BASE_URL, API_LOG } from '@/config/env.uts'
 	import { errorMessage } from '@/utils/validate.uts'
 
 	// 检测结果：ok 正常 / exist 存在（需登录或参数）/ missing 不存在
@@ -49,6 +50,18 @@
 	const results = ref<ProbeResult[]>([])
 	const running = ref(false)
 	const done = ref(0)
+
+	// 仅在开发者主动点击时打印本机登录凭证，方便在 Apifox 联调。
+	function printToken() {
+		if (!API_LOG) return
+		const token = getToken()
+		if (token == '') {
+			uni.showToast({ title: '请先登录', icon: 'none' })
+			return
+		}
+		console.log(`[Apifox] Authorization: ${token}`)
+		uni.showToast({ title: '已打印到开发控制台', icon: 'none' })
+	}
 
 	// 统计
 	const missCount = computed((): number => results.value.filter((r: ProbeResult): boolean => r.state == 'missing').length)
