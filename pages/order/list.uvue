@@ -63,7 +63,7 @@
 <script setup lang="uts">
 	import { CollectionOrder, ShopOrder, TransferRecord, PageResult, TabOption } from '@/types/index.uts'
 	import { ORDER_DONE, getOrders, orderStatusText } from '@/api/order.uts'
-	import { getShopOrders } from '@/api/shop.uts'
+	import { getShopOrders, isStoredOrder } from '@/api/shop.uts'
 	import { getTransferRecords } from '@/api/transfer.uts'
 	import { cancelOrder, payOrder, rebuyOrder, shopStatusForDisplay } from '@/utils/order-actions.uts'
 	import { parseTime, formatCountdown } from '@/utils/time.uts'
@@ -156,7 +156,8 @@
 		const actions: RowAction[] = []
 		if (o.status == 'unpaid') { actions.push(act('detail', '取消订单', false)); actions.push(act('detail', '去支付', true)) }
 		else if (o.status == 'unshipped') {
-			if (o.kind == 'wenmai') { actions.push(act('detail', '查看订单', false)); actions.push(act('detail', '申请提货', true)) }
+			if (isStoredOrder(o) && o.pickupStatus == 'submitted') { actions.push(act('detail', '修改收货地址', true)) }
+			else if (isStoredOrder(o)) { actions.push(act('detail', '查看订单', false)); actions.push(act('detail', '申请提货', true)) }
 			else { actions.push(act('detail', '修改地址', false)); actions.push(act('detail', '催发货', true)) }
 		}
 		else if (o.status == 'unreceived') { actions.push(act('detail', '查看物流', false)); actions.push(act('detail', '确认收货', true)) }
@@ -168,7 +169,7 @@
 			key: `s${o.id}`, kind: 'shop', id: o.id, source: seller != '' ? seller : (o.kind == 'wenmai' ? '文脉兑换' : '花藏商城'),
 			avatar: o.sellerAvatar ?? '',
 			statusText: shopStatusForDisplay(o.status, o.statusText), statusColor: color,
-			name: o.name, image: o.image, price: o.total == '' ? '' : (o.kind == 'wenmai' ? `${o.total} 文脉` : `¥${o.total}`), chip: o.orderNo, serial: o.displaySerial ?? '', qty: o.quantity, tag: o.kind == 'wenmai' ? '寄存' : '邮寄',
+			name: o.name, image: o.image, price: o.total == '' ? '' : (o.kind == 'wenmai' ? `${o.total} 文脉` : `¥${o.total}`), chip: o.orderNo, serial: o.displaySerial ?? '', qty: o.quantity, tag: isStoredOrder(o) ? '寄存' : '邮寄',
 			address: '', addressLabel: '', time: o.createTime, actions: actions, expiresAt: o.status == 'unpaid' ? o.expireTime : 0
 		} as OrderRow
 	}

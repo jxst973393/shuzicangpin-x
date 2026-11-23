@@ -996,6 +996,11 @@ export type TaskItem = {
 
 // 实物 / 兑换订单（GET /api/shop/order/page，后端暂无）
 export type ShopOrder = {
+	deliveryMode?: string
+	pickupStatus?: string
+	warehouseName?: string
+	storageNo?: string
+	storageCondition?: string
 	productId?: string
 	authorName?: string
 	buyerNickname?: string

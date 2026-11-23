@@ -490,9 +490,16 @@ function nowText(): string {
 // 内存里的订单（假数据模式：下单生成、支付 / 取消 / 收货修改状态，重启 App 清空）
 let orders: ShopOrder[] = []
 
+// 显式配送方式优先，旧文脉订单默认寄存。
+export function isStoredOrder(o: ShopOrder): boolean {
+	const mode = o.deliveryMode ?? ''
+	return mode == '' ? o.kind == 'wenmai' : mode == 'deposit' || mode == '寄存'
+}
+
 // 复制订单（避免页面直接改到内存数据）
 function copyOrder(o: ShopOrder): ShopOrder {
 	return {
+		deliveryMode: o.deliveryMode, pickupStatus: o.pickupStatus, warehouseName: o.warehouseName, storageNo: o.storageNo, storageCondition: o.storageCondition,
 		id: o.id, orderNo: o.orderNo, kind: o.kind, status: o.status, statusText: o.statusText, name: o.name, image: o.image, spec: o.spec,
 		price: o.price, quantity: o.quantity, freight: o.freight, total: o.total, address: o.address, receiver: o.receiver,
 		createTime: o.createTime, payTime: o.payTime, shipTime: o.shipTime, doneTime: o.doneTime, payWay: o.payWay, expireTime: o.expireTime
@@ -543,6 +550,8 @@ function toShopOrder(x: any): ShopOrder {
 	const addr = jStrAny(o, ['address', 'receiverAddress'], `${jStr(o, 'province')}${jStr(o, 'city')}${jStr(o, 'district')}${jStr(o, 'detailAddress')}`)
 	const receiver = jStrAny(o, ['receiver'], `${jStr(o, 'receiverName')} ${jStr(o, 'receiverPhone')}`.trim())
 	return {
+		deliveryMode: jStr(o, 'deliveryMode'), pickupStatus: jStr(o, 'pickupStatus'),
+		warehouseName: jStr(o, 'warehouseName'), storageNo: jStr(o, 'storageNo'), storageCondition: jStr(o, 'storageCondition'),
 		productId: jStrAny(first, ['productId', 'goodsId']), authorName: jStrAny(first, ['creatorName', 'authorName']), buyerNickname: jStr(o, 'buyerNickname'),
 		// 后端以订单号查详情 / 支付 / 取消，id 优先用 orderNo
 		id: jStrAny(o, ['orderNo', 'id', 'orderId']), orderNo: jStr(o, 'orderNo'), kind: jStr(o, 'kind', 'shop'), status: st, statusText: jStr(o, 'statusText', shopStatusText(st)),
@@ -646,7 +655,7 @@ export async function updateOrderAddress(id: string, address: Address): Promise<
 export async function pickupOrder(id: string, address: Address): Promise<void> {
 	if (MOCK_SHOP) {
 		const o = orders.find((x: ShopOrder): boolean => x.id == id)
-		if (o != null) { o.kind = 'shop'; o.address = `${addressText(address)}`; o.receiver = `${address.name} ${address.phone}` }
+		if (o != null) { o.pickupStatus = 'submitted'; o.address = `${addressText(address)}`; o.receiver = `${address.name} ${address.phone}` }
 		await delay<boolean>(true, 300)
 		return
 	}

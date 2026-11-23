@@ -22,17 +22,23 @@
 					<view v-if="ov.status == 'unreceived'" class="line-head" @click="toLogistics">
 						<view class="head-icon"><image class="head-glyph" src="/static/images/order/detail-seal.svg" mode="aspectFit" /></view>
 						<view class="flex">
-							<text class="head-title">寄存提货 · 已发货</text>
+							<text class="head-title">寄存提货 · {{ ov.expressCompany || '已发货' }}</text>
 							<text v-if="shipmentSummary != ''" class="head-sub">{{ shipmentSummary }}</text>
 						</view>
 						<text class="head-op">详情</text><image class="head-arrow" src="/static/images/order/detail-light-arrow.svg" mode="aspectFit" />
 					</view>
-					<view v-else class="line-head">
+					<view v-else-if="pickupSubmitted" class="line-head" @click="changeAddress">
+						<view class="head-icon"><image class="head-glyph" src="/static/images/order/detail-location.svg" mode="aspectFit" /></view>
+						<view class="flex"><text class="head-title">提货收货信息</text><text class="head-sub">{{ receiverText }} {{ ov.address }}</text></view>
+						<text class="head-op">修改</text><image class="head-arrow" src="/static/images/order/detail-light-arrow.svg" mode="aspectFit" />
+					</view>
+					<view v-else class="line-head" @click="showWarehouse">
 						<view class="head-icon"><image class="head-glyph" src="/static/images/order/detail-seal.svg" mode="aspectFit" /></view>
 						<view class="flex">
-							<text class="head-title">寄存 · 平台保管</text>
-							<text class="head-sub">{{ ov.status == 'unpaid' ? '付款后入库，无需收货地址' : '出库时按实际提货流程填写收货信息' }}</text>
+							<text class="head-title">{{ ov.warehouseName || '寄存 · 集市文保仓' }}</text>
+							<text class="head-sub">{{ warehouseSummary || (ov.status == 'unpaid' ? '付款后入库，无需收货地址' : '申请提货时填写收货信息') }}</text>
 						</view>
+						<text class="head-op">{{ ov.status == 'done' && (ov.productId ?? '') != '' ? '查看藏品' : '详情' }}</text><image class="head-arrow" src="/static/images/order/detail-light-arrow.svg" mode="aspectFit" />
 					</view>
 				</template>
 				<template v-else>
@@ -68,10 +74,10 @@
 			<view class="card card-summary">
 				<view class="shop">
 					<image v-if="(ov.sellerAvatar ?? '') != ''" class="shop-avatar" :src="ov.sellerAvatar ?? ''" mode="aspectFill" />
-					<text class="shop-name">{{ (ov.sellerName ?? '') != '' ? (ov.sellerName ?? '') : (isDeposit ? '文脉兑换' : '花藏商城') }}</text>
+					<text class="shop-name">{{ (ov.sellerName ?? '') != '' ? (ov.sellerName ?? '') : (ov.kind == 'wenmai' ? '文脉兑换' : '花藏商城') }}</text>
 					<text v-if="(ov.sellerName ?? '') != ''" class="shop-arrow">›</text>
 					<view class="flex" />
-					<text :class="ov.status == 'unpaid' ? 'shop-status shop-status-unpaid' : (ov.status == 'done' ? 'shop-status shop-status-done' : 'shop-status')">{{ isDeposit ? '寄存' : '邮寄' }} · {{ shopStatusForDisplay(ov.status, ov.statusText) }}</text>
+					<text :class="ov.status == 'unpaid' ? 'shop-status shop-status-unpaid' : (ov.status == 'done' ? 'shop-status shop-status-done' : 'shop-status')">{{ isDeposit ? (ov.status == 'unreceived' ? '寄存提货' : '寄存') : '邮寄' }} · {{ isDeposit && ov.status == 'done' ? '交易完成' : shopStatusForDisplay(ov.status, ov.statusText) }}{{ pickupSubmitted ? ' · 已申请提货' : '' }}</text>
 				</view>
 				<view class="goods">
 					<image class="img" :src="ov.image" mode="aspectFill" />
@@ -93,13 +99,13 @@
 				</view>
 				<view v-if="ov.status == 'unshipped' || ov.status == 'unreceived' || ov.status == 'done' || (ov.status == 'unpaid' && isDeposit)" class="chips">
 					<text v-if="ov.status == 'unpaid' && isDeposit" class="chip chip-primary" @click="onPay">去支付</text>
-					<text v-if="ov.status == 'unshipped'" class="chip" @click="onCancelPaid">取消订单</text>
-					<text v-if="ov.status == 'unshipped'" class="chip" @click="contact">联系商家</text>
-					<text v-if="ov.status == 'unreceived' || ov.status == 'done'" class="chip" @click="toAftersale">申请售后</text>
+					<text v-if="ov.status == 'unshipped' && !pickupSubmitted" class="chip" @click="onCancelPaid">取消订单</text>
+					<text v-if="ov.status == 'unshipped' || (isDeposit && ov.status == 'unreceived')" class="chip" @click="contact">联系商家</text>
+					<text v-if="(!isDeposit && ov.status == 'unreceived') || ov.status == 'done'" class="chip" @click="toAftersale">申请售后</text>
 				</view>
 				<view class="totals">
 					<view v-if="goodsTotal != ''" class="row"><text class="label">商品总价</text><text class="value">{{ unit }}{{ goodsTotal }}</text></view>
-					<view class="row"><text class="label">订单运费</text><text class="value">{{ freightText }}</text></view>
+					<view class="row"><text class="label">订单运费</text><text :class="isDeposit && freightText == '提货时结算' ? 'value value-muted' : 'value'">{{ freightText }}</text></view>
 					<view v-if="ov.total != ''" class="row"><text class="label label-total">{{ ov.status == 'unpaid' ? '需付款' : (ov.payTime == '' ? '订单金额' : '实付款') }}</text><text :class="ov.status == 'unpaid' ? 'value-total value-unpaid' : 'value-total'">{{ unit }}{{ ov.total }}</text></view>
 				</view>
 			</view>
@@ -108,12 +114,12 @@
 			<view class="card card-summary">
 				<text class="card-title">订单信息</text>
 				<view v-if="ov.orderNo != ''" class="row"><text class="label">订单编号</text><text class="value">{{ ov.orderNo }}</text><text class="copy" @click="copyNo">复制</text></view>
-				<view v-if="isDeposit && receiverText != '' && ov.status != 'unpaid'" class="row"><text class="label">收货人信息</text><text class="value">{{ receiverText }}</text></view>
+				<view v-if="!pickupSubmitted && isDeposit && receiverText != '' && ov.status != 'unpaid'" class="row"><text class="label">收货人信息</text><text class="value">{{ receiverText }}</text></view>
 				<view v-if="ov.payWay != ''" class="row"><text class="label">支付方式</text><text class="value">{{ ov.payWay }}</text></view>
 				<view v-if="ov.createTime != ''" class="row"><text class="label">下单时间</text><text class="value">{{ ov.createTime }}</text></view>
 				<view v-if="ov.payTime != ''" class="row"><text class="label">付款时间</text><text class="value">{{ ov.payTime }}</text></view>
-				<view v-if="ov.shipTime != ''" class="row"><text class="label">发货时间</text><text class="value">{{ ov.shipTime }}</text></view>
-				<view v-if="(isDeposit || (ov.status != 'unshipped' && ov.status != 'unreceived')) && (ov.deliveryTime ?? '') != ''" class="row"><text class="label">送达时间</text><text class="value">{{ ov.deliveryTime ?? '' }}</text></view>
+				<view v-if="!isDeposit && ov.shipTime != ''" class="row"><text class="label">发货时间</text><text class="value">{{ ov.shipTime }}</text></view>
+				<view v-if="!isDeposit && (ov.status != 'unshipped' && ov.status != 'unreceived') && (ov.deliveryTime ?? '') != ''" class="row"><text class="label">送达时间</text><text class="value">{{ ov.deliveryTime ?? '' }}</text></view>
 				<view v-if="ov.doneTime != ''" class="row"><text class="label">成交时间</text><text class="value">{{ ov.doneTime }}</text></view>
 			</view>
 			<text v-if="isMock" class="mock-tip">当前为演示数据（MOCK_SHOP），支付与发货均为模拟</text>
@@ -126,6 +132,11 @@
 				<view class="bottom-fill" />
 				<view class="btn-compact btn-cancel btn-gray" @click="onCancel"><text class="btn-text btn-text-gray">取消订单</text></view>
 				<view class="btn-compact btn-pay btn-main" @click="onPay"><text class="btn-text">去支付</text></view>
+			</template>
+			<template v-else-if="pickupSubmitted">
+				<view v-if="isMock" class="btn btn-gray" @click="onMockShip"><text class="btn-text btn-text-gray">模拟发货</text></view>
+				<view class="btn btn-gray" @click="backToOrders"><text class="btn-text btn-text-gray">返回订单</text></view>
+				<view class="btn btn-main" @click="changeAddress"><text class="btn-text">修改收货地址</text></view>
 			</template>
 			<template v-else-if="ov.status == 'unshipped' && isDeposit">
 				<view class="btn btn-main" @click="onPickup"><text class="btn-text">申请提货</text></view>
@@ -153,7 +164,7 @@
 	import { shopPaymentResultUrl } from '@/utils/shop.uts'
 	import { shopStatusForDisplay } from '@/utils/order-actions.uts'
 	import { ShopOrder, Address } from '@/types/index.uts'
-	import { getShopOrder, payShopOrder, cancelShopOrder, confirmReceive, mockShip, deleteShopOrder, remindShip, updateOrderAddress, pickupOrder } from '@/api/shop.uts'
+	import { isStoredOrder, getShopOrder, payShopOrder, cancelShopOrder, confirmReceive, mockShip, deleteShopOrder, remindShip, updateOrderAddress, pickupOrder } from '@/api/shop.uts'
 	import { MOCK_SHOP } from '@/config/env.uts'
 	import { openService } from '@/utils/drawer.uts'
 	import { asObj, jStrAny } from '@/utils/json.uts'
@@ -172,7 +183,7 @@
 	const EMPTY_ORDER = { id: '', orderNo: '', kind: '', status: '', statusText: '', name: '', image: '', spec: '', price: '', quantity: 0, freight: '', total: '', address: '', receiver: '', createTime: '', payTime: '', shipTime: '', doneTime: '', payWay: '', expireTime: 0 } as ShopOrder
 	const ov = computed((): ShopOrder => order.value ?? EMPTY_ORDER)
 	const purchaseView = ref(false)
-	const showPurchase = computed((): boolean => purchaseView.value && ov.value.kind == 'shop' && ov.value.status == 'unshipped')
+	const showPurchase = computed((): boolean => purchaseView.value && !isStoredOrder(ov.value) && ov.value.kind == 'shop' && ov.value.status == 'unshipped')
 	const loadError = ref(false)
 	const remainMs = ref(0)
 	let timer = 0
@@ -180,8 +191,28 @@
 	// 选地址的用途：edit 修改订单地址 / pickup 寄存提货
 	let addressFor = ''
 
-	// 寄存（文脉兑换未提货）
-	const isDeposit = computed((): boolean => order.value?.kind == 'wenmai')
+	// 交付方式与支付币种分别判断，实物寄存同样可以人民币结算。
+	const isDeposit = computed((): boolean => isStoredOrder(ov.value))
+	const pickupSubmitted = computed((): boolean => isDeposit.value && ov.value.status == 'unshipped' && ov.value.pickupStatus == 'submitted')
+	const warehouseSummary = computed((): string => {
+		const no = ov.value.storageNo ?? ''
+		const condition = ov.value.storageCondition ?? ''
+		return no == '' ? condition : `寄存编号 ${no}${condition == '' ? '' : ' · ' + condition}`
+	})
+	// 完成后可回到商品详情，其余状态展示本单的寄存信息。
+	const showWarehouse = () => {
+		const o = ov.value
+		if (o.status == 'done' && (o.productId ?? '') != '') {
+			uni.navigateTo({ url: `/pages/goods/detail?id=${encodeURIComponent(o.productId ?? '')}&kind=${o.kind == 'wenmai' ? 'wenmai' : 'physical'}` })
+			return
+		}
+		uni.showModal({ title: o.warehouseName || '寄存说明', content: warehouseSummary.value || '藏品由平台保管，申请提货时填写收货地址。', showCancel: false })
+	}
+	// 从已提交的提货详情返回订单列表。
+	const backToOrders = () => {
+		if (getCurrentPages().length > 1) uni.navigateBack({})
+		else uni.redirectTo({ url: '/pages/order/list' })
+	}
 	const receiverText = computed((): string => ov.value.receiver.replace(/(^|[^\d])(1[3-9]\d)\d{4}(\d{4})(?!\d)/g, '$1$2 **** $3'))
 	// 根据订单返回的承运公司和单号显示物流摘要。
 	const shipmentTitle = computed((): string => ov.value.status == 'done' ? '已签收' : ((ov.value.expressCompany ?? '') != '' ? `运输中 · ${ov.value.expressCompany}` : '商品已发出'))
@@ -196,8 +227,9 @@
 		const o = order.value
 		if (o == null) return '订单详情'
 		if (o.status == 'unpaid') return '等待付款'
-		if (o.status == 'unshipped') return o.kind == 'wenmai' ? '寄存中 · 可提货' : '等待卖家发货'
-		if (o.status == 'unreceived') return o.kind == 'wenmai' ? '提货运输中' : '待收货'
+		if (pickupSubmitted.value) return '提货申请已提交'
+		if (o.status == 'unshipped') return isDeposit.value ? '寄存中 · 可提货' : '等待卖家发货'
+		if (o.status == 'unreceived') return isDeposit.value ? '提货运输中' : '待收货'
 		if (o.status == 'done') return '交易完成'
 		return shopStatusForDisplay(o.status, o.statusText)
 	})
@@ -210,9 +242,11 @@
 			return remainMs.value > 0 ? `剩余 ${formatCountdown(remainMs.value)}，超时订单将自动取消` : '已到支付截止时间，请刷新订单状态'
 		}
 		const arrival = (o.deliveryTime ?? '') == '' ? '' : `，预计 ${o.deliveryTime} 送达`
-		if (o.status == 'unshipped') return o.kind == 'wenmai' ? '藏品已存入平台文保仓，可随时申请提货' : '卖家承诺 48 小时内发货' + arrival
+		if (pickupSubmitted.value) return '平台将在 3 个工作日内从文保仓寄出'
+		if (o.status == 'unshipped') return isDeposit.value ? '藏品已存入平台文保仓，可随时申请提货' : '卖家承诺 48 小时内发货' + arrival
+		if (o.status == 'unreceived' && isDeposit.value) return '平台已为本笔寄存订单寄出藏品，请注意查收'
 		if (o.status == 'unreceived') return '商家已发货' + (arrival == '' ? '，请注意查收' : arrival)
-		if (o.status == 'done') return isDeposit.value ? '感谢你对匠人作品的支持' : '藏品已签收，感谢你对匠人作品的支持'
+		if (o.status == 'done') return isDeposit.value ? '藏品已存入你的藏品库，由平台文保仓代为保管' : '藏品已签收，感谢你对匠人作品的支持'
 		if (o.status == 'cancelled') return '订单已取消'
 		return ''
 	})
@@ -220,7 +254,7 @@
 	// 待付款 / 待发货 / 待收货可修改地址（寄存除外）
 	const canEditAddress = computed((): boolean => {
 		const s = order.value?.status ?? ''
-		return !isDeposit.value && (s == 'unpaid' || s == 'unshipped' || s == 'unreceived')
+		return pickupSubmitted.value || !isDeposit.value && (s == 'unpaid' || s == 'unshipped' || s == 'unreceived')
 	})
 	// 运费展示文案（寄存提货时结算，实物 0 元显示包邮）
 	const freightText = computed((): string => {
@@ -232,7 +266,7 @@
 		return zero ? '包邮' : `¥${o.freight}`
 	})
 	// 金额单位：文脉为积分
-	const unit = computed((): string => isDeposit.value ? '积分 ' : '¥')
+	const unit = computed((): string => ov.value.kind == 'wenmai' ? '积分 ' : '¥')
 	// 商品总价 = 单价 × 数量
 	const goodsTotal = computed((): string => {
 		const o = order.value
@@ -501,6 +535,7 @@
 	.label { flex: 1; font-size: 24rpx; color: $v4-text-2; }
 	.label-total { font-size: 28rpx; font-weight: 500; color: $v4-text-primary; }
 	.value { font-size: 26rpx; color: $v4-text-primary; }
+	.value-muted { color: $v4-text-3; }
 	.value-total { font-size: 32rpx; color: $v4-text-primary; font-weight: 600; }
 	.value-unpaid { color: $v4-danger; }
 	.copy { margin-left: 24rpx; font-size: 24rpx; color: $v4-gold; }
