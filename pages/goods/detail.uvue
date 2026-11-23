@@ -197,16 +197,13 @@
 				<view :class="isWenmai ? 'btn wenmai-buy' : 'btn physical-buy'" @click="onBuy"><text class="btn-text">{{ isWenmai ? '立即兑换' : '立即购买' }}</text></view>
 			</view>
 		</view>
-		<!-- M07 文脉兑换 / M08 实物订单确认 -->
+		<!-- v4 商城-08 文脉兑换 / 商城-09 实物订单确认 -->
 		<view v-if="showConfirm" class="mask" @click="showConfirm = false">
 			<view class="sheet-wrap" @click.stop="">
 				<view class="guarantee-strip">
-					<view class="guarantee-item"><image class="guarantee-icon" src="/static/images/collection/m04-cube.svg" mode="aspectFit" /><text class="guarantee-text">3D体验</text></view>
-					<view class="guarantee-item"><image class="guarantee-icon" src="/static/images/collection/m04-seal.svg" mode="aspectFit" /><text class="guarantee-text">兑换实物</text></view>
-					<view class="guarantee-item"><image class="guarantee-icon" src="/static/images/mall/m05-certificate.svg" mode="aspectFit" /><text class="guarantee-text">藏品图鉴</text></view>
-					<view class="guarantee-item"><image class="guarantee-icon" src="/static/images/goods/checkout-info.svg" mode="aspectFit" /><text class="guarantee-text">七天无理由</text></view>
+					<view v-for="item in guarantees" :key="item.label" class="guarantee-item"><image class="guarantee-icon" :src="item.icon" mode="aspectFit" /><text class="guarantee-text">{{ item.label }}</text></view>
 				</view>
-				<view class="sheet" :style="{ paddingBottom: sheetBottom + 'px' }">
+				<view class="sheet" :style="{ paddingBottom: (isWenmai ? sheetBottom : checkoutBottom) + 'px' }">
 					<view class="checkout-grip" />
 					<view class="sheet-head">
 						<text class="sheet-title">{{ isWenmai ? '确认文脉兑换' : '确认订单' }}</text>
@@ -216,6 +213,9 @@
 						</view>
 					</view>
 					<scroll-view class="sheet-body" direction="vertical" :show-scrollbar="false" :style="{ maxHeight: sheetMax + 'px' }">
+					<view v-if="!isWenmai" class="checkout-services">
+						<view v-for="item in guarantees" :key="item.label" class="guarantee-item"><image class="service-tiny" :src="item.icon" mode="aspectFit" /><text class="service-small">{{ item.label }}</text></view>
+					</view>
 					<view v-if="!isWenmai" class="sheet-box sheet-addr" @click="toAddress">
 						<image class="checkout-location" src="/static/images/goods/checkout-location.svg" mode="aspectFit" />
 						<view class="checkout-address">
@@ -233,7 +233,7 @@
 							<image class="sheet-img" :src="g.images.length > 0 ? g.images[0] : ''" mode="aspectFill" />
 							<view class="sheet-goods-info">
 								<text class="sheet-goods-name">{{ g.name }}</text>
-								<text class="sheet-goods-sub">{{ isWenmai ? (g.issueType != '' ? g.issueType : '文脉兑换商品') : '实体藏品' }}{{ g.creatorName != '' ? ` · ${g.creatorName}` : '' }}{{ isWenmai ? ' · 支付成功后显示编号' : '' }}</text>
+								<text class="sheet-goods-sub">{{ isWenmai ? (g.issueType != '' ? g.issueType : '文脉兑换商品') : '实物商品 · 标准款' }}{{ g.creatorName != '' ? ` · ${g.creatorName}` : '' }}{{ isWenmai ? ' · 支付成功后显示编号' : '' }}</text>
 							</view>
 						</view>
 						<view v-if="!isWenmai || isDigitalWenmai" class="sheet-row"><text class="sheet-label">{{ isWenmai ? '交付方式' : '配送方式' }}</text><text class="sheet-value">{{ isWenmai ? '数字寄存' : '快递寄送' }}</text></view>
@@ -261,10 +261,14 @@
 					<view v-if="!isWenmai" class="sheet-box">
 						<view class="pay">
 							<view class="pay-icon"><image class="checkout-wallet" src="/static/images/market/h04-wallet.svg" mode="aspectFit" /></view>
-							<view class="pay-info"><text class="pay-name">钱包余额</text><text v-if="balance != ''" class="pay-sub">可用 ¥{{ balance }}</text></view>
+							<view class="pay-info"><text class="pay-name">余额支付</text><text v-if="balance != ''" class="pay-sub">可用 ¥{{ balance }}</text></view>
 							<view class="pay-check"><text class="pay-check-mark">✓</text></view>
 						</view>
-						<text class="checkout-amount-note">应付金额和支付方式以订单为准</text>
+						<view class="pay pay-off">
+							<view class="pay-icon wechat-icon"><image class="checkout-wallet" src="/static/images/share/m01-wechat.svg" mode="aspectFit" /></view>
+							<view class="pay-info"><text class="pay-name">微信支付</text><text class="pay-sub">暂未开通</text></view>
+							<view class="pay-radio" />
+						</view>
 					</view>
 					</scroll-view>
 					<view class="agree" @click="agreed = !agreed">
@@ -289,7 +293,7 @@
 <script setup lang="uts">
 	import { ShopGoodsDetail, Address, NoticeSection } from '@/types/index.uts'
 	import { toggleCollectionFavorite } from '@/api/collection.uts'
-	import { getShopGoods, addToCart, getAddresses, createShopOrder, exchangeWenmai, addressText, getWenmaiPoints } from '@/api/shop.uts'
+	import { getShopGoods, addToCart, getAddresses, createShopOrder, exchangeWenmai, addressText, getUsableCoupons, getWenmaiPoints } from '@/api/shop.uts'
 	import { handleShopOrderResult, pickCoupon } from '@/utils/shop.uts'
 	import { errorMessage } from '@/utils/validate.uts'
 	import { requireLogin, authState } from '@/utils/auth.uts'
@@ -297,9 +301,17 @@
 
 	const statusBarHeight = statusBarTop()
 	const sheetBottom = SAFE_BOTTOM + rpx(24)
+	const checkoutBottom = SAFE_BOTTOM + rpx(40)
 	const bottomPad = SAFE_BOTTOM + rpx(16)
 	// 下单确认弹层中间滚动区最大高度，避免小屏超出屏幕遮挡底部提交按钮
 	const sheetMax = sheetBodyMax(380)
+	type CheckoutService = { label: string, icon: string }
+	const guarantees: CheckoutService[] = [
+		{ label: '3D体验', icon: '/static/images/collection/m04-cube.svg' },
+		{ label: '兑换实物', icon: '/static/images/collection/m04-seal.svg' },
+		{ label: '藏品图鉴', icon: '/static/images/mall/m05-certificate.svg' },
+		{ label: '七天无理由', icon: '/static/images/goods/checkout-info.svg' }
+	]
 	let goodsId = ''
 	const kind = ref('physical')
 	const detail = ref<ShopGoodsDetail | null>(null)
@@ -422,11 +434,20 @@
 	const confirmLabel = computed((): string => {
 		const total = totalText.value
 		if (isWenmai.value) return total != '' ? `立即兑换 · ${total} 文脉` : '立即兑换'
-		return total != '' ? `确认订单 · ¥${total}` : '确认订单'
+		return total != '' && couponId.value == '' ? `确认支付 · ¥${total}` : '确认支付'
 	})
-	watch(totalText, () => {
+	// 弹层打开或金额变化时按实际金额查询，忽略已经过期的结果。
+	const couponAmount = computed((): string => showConfirm.value && !isWenmai.value ? totalText.value : '')
+	let couponRequest = 0
+	watch(couponAmount, (amount) => {
+		const request = ++couponRequest
 		couponId.value = ''
 		couponLabel.value = '选择优惠券'
+		if (parseFloat(amount) > 0) {
+			getUsableCoupons(amount).then((list) => {
+				if (couponRequest == request && list.length == 0) couponLabel.value = '暂无可用优惠券'
+			}).catch((_) => { /* 查询失败仍可点选并重试。 */ })
+		}
 	})
 	// 协议
 	const openTerms = (t: string) => { uni.navigateTo({ url: `/pages/common/agreement?type=${t}` }) }
@@ -459,7 +480,7 @@
 		task.then((data) => {
 			buying = false
 			showConfirm.value = false
-			handleShopOrderResult(data, false, false, isWenmai.value ? '文脉商品兑换' : '商城实物购买')
+			handleShopOrderResult(data, false, !isWenmai.value, isWenmai.value ? '文脉商品兑换' : '商城实物购买')
 		}).catch((e) => {
 			buying = false
 			const msg = errorMessage(e)
@@ -654,7 +675,12 @@
 	.pay-sub { margin-top: 4rpx; font-size: 24rpx; color: $v4-text-3; }
 	.pay-check { width: 40rpx; height: 40rpx; border-radius: 20rpx; background-color: $v4-text-primary; align-items: center; justify-content: center; flex-shrink: 0; }
 	.pay-check-mark { font-size: 22rpx; color: $v4-white; font-weight: 700; }
-	.checkout-amount-note { margin-top: 12rpx; font-size: 22rpx; color: $v4-text-3; }
+	.pay-off { margin-top: 16rpx; border-color: $v4-border-strong; opacity: 0.34; }
+	.wechat-icon { background-color: #E1F6ED; }
+	.pay-radio { width: 32rpx; height: 32rpx; border-radius: 16rpx; border: 2rpx solid $v4-border-strong; }
+	.checkout-services { margin-top: 24rpx; flex-direction: row; align-items: center; justify-content: space-evenly; }
+	.service-tiny { width: 22rpx; height: 22rpx; margin-right: 8rpx; }
+	.service-small { font-size: 20rpx; color: $v4-text-2; }
 	.agree { margin-top: 24rpx; flex-direction: row; align-items: center; flex-wrap: wrap; }
 	.checkout-check-slot { width: 32rpx; height: 32rpx; align-items: center; justify-content: center; margin-right: 12rpx; }
 	.checkout-checked { width: 32rpx; height: 32rpx; }
