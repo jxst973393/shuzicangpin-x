@@ -5,15 +5,15 @@
 			<view class="form">
 				<form-row :login-row="true" v-model="phone" kind="phone" group-phone placeholder="请输入手机号" />
 				<!-- 密码登录（登录-02 / 04）：密码行右侧「忘记密码」 -->
-				<form-row :login-row="true" v-if="mode == 'password'" v-model="password" kind="password" placeholder="请输入登录密码" right-text="忘记密码" @right="toReset" />
+				<form-row :login-row="true" v-if="passwordEntry" key="password" v-model="password" kind="password" placeholder="请输入登录密码" right-text="忘记密码" @right="toReset" />
 				<!-- 两种登录方式均提交短信码，取码前进行拼图验证。 -->
-				<form-row :login-row="true" v-model="code" kind="code" placeholder="请输入验证码" :phone="phone" scene="login" @before-send="openCaptcha" />
+				<form-row v-else key="sms" :login-row="true" v-model="code" kind="code" placeholder="请输入验证码" :phone="phone" scene="login" @before-send="openCaptcha" />
 			</view>
-			<view class="btn" :class="{ 'btn-disabled': loading || !filled, 'btn-filled': filled, 'btn-filled-password': filled && mode == 'password' }" @click="submit">
+			<view class="btn" :class="{ 'btn-disabled': loading || !filled, 'btn-filled': filled, 'btn-filled-password': filled && passwordEntry }" @click="submit">
 				<text class="btn-text">{{ loading ? '登录中…' : (filled ? '登录并继续' : '立即登录') }}</text>
 			</view>
 			<view class="links">
-				<text class="link" @click="switchMode">{{ mode == 'password' ? '验证码登录' : '密码登录' }}</text>
+				<text class="link" @click="switchMode">{{ passwordSms ? '返回修改密码' : (mode == 'password' ? '验证码登录' : '密码登录') }}</text>
 				<text v-if="mode == 'sms'" class="link" @click="toOneKey">一键登录</text>
 			</view>
 		</view>
@@ -30,6 +30,8 @@
 	const agreed = ref(false)
 	const loading = ref(false)
 	const mode = ref('sms') // sms 验证码登录（默认）| password 密码登录
+	const passwordSms = ref(false)
+	const passwordEntry = computed((): boolean => mode.value == 'password' && !passwordSms.value)
 	const phone = ref('')
 	const password = ref('')
 	const code = ref('')
@@ -39,12 +41,14 @@
 
 	// 切换密码登录 / 验证码登录（左侧 ⇋ 按钮和右侧文字链接都会调用）
 	const switchMode = () => {
+		if (loading.value) return
+		code.value = ''
+		if (passwordSms.value) { passwordSms.value = false; return }
 		mode.value = mode.value == 'password' ? 'sms' : 'password'
 	}
 
-	// 去找回密码页（带上已输入的手机号）
 	// 是否已填写（手机号 + 密码 / 验证码），决定按钮是否可点的样式
-	const filled = computed((): boolean => phone.value.replace(/\s/g, '').length == 11 && code.value.length == 6 && (mode.value != 'password' || password.value != ''))
+	const filled = computed((): boolean => phone.value.replace(/\s/g, '').length == 11 && (passwordEntry.value ? password.value != '' : code.value.length == 6))
 	// 回到一键登录
 	const toOneKey = () => {
 		const params: string[] = []
@@ -53,6 +57,7 @@
 		const query = params.length > 0 ? '?' + params.join('&') : ''
 		uni.redirectTo({ url: '/pages/login/index' + query })
 	}
+	// 找回密码时带上当前手机号。
 	const toReset = () => { uni.navigateTo({ url: `/pages/login/reset?phone=${phone.value}` }) }
 
 	// 调用密码/验证码登录接口；成功后交给 afterLogin：保存登录态，未设置密码时提示设置，然后跳回
@@ -76,8 +81,13 @@
 		let err = checkPhone(phone.value)
 		// 两种模式均需要短信码；密码模式额外校验密码。
 		if (err == '' && mode.value == 'password') err = checkLoginPassword(password.value)
-		if (err == '') err = checkSmsCode(code.value)
+		if (err == '' && !passwordEntry.value) err = checkSmsCode(code.value)
 		if (err != '') { toast(err); return }
+		if (passwordEntry.value) {
+			uni.hideKeyboard()
+			passwordSms.value = true
+			return
+		}
 		if (!agreed.value) {
 			askAgreement(() => { agreed.value = true; doLogin() })
 			return
@@ -89,6 +99,8 @@
 	const onResetDone = (res: any | null) => {
 		if (res != null) phone.value = res as string
 		mode.value = 'password'
+		passwordSms.value = false
+		code.value = ''
 		password.value = ''
 	}
 
@@ -100,11 +112,14 @@
 		uni.$on('auth:reset-done', onResetDone)
 	})
 
-	// 系统返回优先关闭验证弹窗。
+	// 更换号码后旧短信码失效，密码方式从第一步重新确认。
+	watch(phone, (_) => { code.value = ''; passwordSms.value = false })
+	// 先关闭拼图，再处理密码登录的短信步骤。
+
 	onBackPress((): boolean => {
-		if (!showCaptcha.value) return false
-		closeCaptcha()
-		return true
+		if (showCaptcha.value) { closeCaptcha(); return true }
+		if (passwordSms.value) { passwordSms.value = false; code.value = ''; return true }
+		return false
 	})
 
 	// 离开页面时解除事件监听并清空待执行操作。
