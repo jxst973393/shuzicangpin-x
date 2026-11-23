@@ -21,6 +21,7 @@
 	const textClass = (t: TabOption): string => {
 		const active = props.modelValue == t.value
 		if (props.center) return active ? 'text text-center-active' : 'text text-center'
+		if (props.goldIndicator) return active ? 'text community-active' : 'text community-tab'
 		return active ? 'text text-active' : 'text'
 	}
 
@@ -42,5 +43,7 @@
 	.text-center { font-size: 30rpx; color: $v4-text-3; }
 	.text-center-active { font-size: 30rpx; color: $v4-text-primary; font-weight: 700; }
 	.line { position: absolute; left: 50%; bottom: 0; width: 48rpx; height: 6rpx; margin-left: -24rpx; background-color: $v4-text-primary; border-radius: 3rpx; }
-	.line-gold { width: 36rpx; margin-left: -18rpx; background-color: $v4-gold; }
+	.line-gold { bottom: -4rpx; width: 32rpx; margin-left: -16rpx; background-color: $v4-gold; }
+	.community-tab { font-size: 32rpx; }
+	.community-active { font-size: 40rpx; font-weight: 600; color: $v4-text-primary; }
 </style>

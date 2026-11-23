@@ -10,7 +10,7 @@
 			<view class="author-col">
 				<view class="author">
 					<text class="name">{{ item.author.name }}</text>
-					<view v-if="feed && !profile" class="lv-badge">
+					<view v-if="feed && !profile && displayLevel > 0" class="lv-badge">
 						<image class="lv-bg" src="/static/images/community/c03-lv-bronze.svg" mode="aspectFit" />
 						<text class="lv-num">LV.{{ displayLevel }}</text>
 					</view>
@@ -45,9 +45,9 @@
 		</view>
 		<view v-else-if="!profile && item.timeText != ''" :class="feed ? 'meta feed-meta' : 'meta'">
 			<view class="fill" />
-			<text :class="feed ? 'time feed-time' : 'time'">{{ item.timeText }}</text>
+			<text :class="feed ? 'time feed-time' : 'time'">{{ communityList && item.author.verified && !item.isSelf ? '认证创作者 · ' + item.timeText : item.timeText }}</text>
 		</view>
-		<view v-if="item.topic != null && !discussion" class="topic-row">
+		<view v-if="item.topic != null && !discussion" :class="communityList ? 'topic-row community-topic-row' : 'topic-row'">
 			<view :class="feed ? 'topic feed-topic' : 'topic'" @click.stop="emit('topic', item)"><text class="topic-name"># {{ item.topic?.name }}</text></view>
 		</view>
 
@@ -72,7 +72,7 @@
 	import { Post, Author } from '@/types/index.uts'
 
 	// showTimeInHead：设计稿第一条时间在话题行，其余在头部；heartFollow：话题页关注胶囊显示心形「♡ 关注」
-	const props = withDefaults(defineProps<{ item: Post, showTimeInHead?: boolean, profile?: boolean, feed?: boolean, discussion?: boolean, latestTopic?: boolean, heartFollow?: boolean }>(), { showTimeInHead: false, profile: false, feed: false, discussion: false, latestTopic: false, heartFollow: false })
+	const props = withDefaults(defineProps<{ item: Post, showTimeInHead?: boolean, profile?: boolean, feed?: boolean, discussion?: boolean, communityList?: boolean, latestTopic?: boolean, heartFollow?: boolean }>(), { showTimeInHead: false, profile: false, feed: false, discussion: false, communityList: false, latestTopic: false, heartFollow: false })
 	const emit = defineEmits<{
 		(e: 'open', item: Post): void
 		(e: 'user', author: Author): void
@@ -82,10 +82,10 @@
 		(e: 'topic', item: Post): void
 	}>()
 
-	// 作者等级展示：后端返回 userLevel/level 时显示真实等级，暂缺时按 1 级占位
+	// 作者等级展示：后端返回 userLevel/level 时显示真实等级，暂缺时隐藏等级徽章
 	const displayLevel = computed((): number => {
 		const lv = props.item.author.level ?? 0
-		return lv > 0 ? lv : 1
+		return lv
 	})
 
 	// 分享帖子：拉起系统分享面板（正文摘要）；不支持时复制正文
@@ -121,15 +121,15 @@
 	.post { margin-bottom: 16rpx; padding: 32rpx 32rpx 0; background-color: $v4-white; }
 	.head { flex-direction: row; align-items: center; }
 	.avatar-wrap { width: 64rpx; height: 64rpx; }
-	.feed-avatar-wrap { width: 80rpx; height: 80rpx; }
+	.feed-avatar-wrap { width: 72rpx; height: 72rpx; }
 	.avatar { width: 64rpx; height: 64rpx; border-radius: 32rpx; background-color: $v4-img-bg; }
 	.author-col { flex: 1; margin-left: 16rpx; }
 	.author { flex-direction: row; align-items: center; }
 	.head-time { margin-top: 2rpx; font-size: 20rpx; color: $v4-text-3; }
 	.more { padding: 0 8rpx; font-size: 32rpx; font-weight: 700; color: $v4-text-primary; }
 	.name { font-size: 30rpx; font-weight: 500; color: $v4-text-primary; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 280rpx; }
-	.lv-badge { margin-left: 10rpx; width: 108rpx; height: 38rpx; padding-left: 40rpx; justify-content: center; align-items: center; }
-	.lv-bg { position: absolute; left: 0; top: 0; width: 108rpx; height: 38rpx; }
+	.lv-badge { margin-left: 10rpx; width: 96rpx; height: 34rpx; padding-left: 40rpx; justify-content: center; align-items: center; }
+	.lv-bg { position: absolute; left: 0; top: 0; width: 96rpx; height: 34rpx; }
 	.lv-num { font-size: 20rpx; font-weight: 600; font-style: italic; color: $v4-white; line-height: 24rpx; }
 	.verified-icon { margin-left: 10rpx; width: 28rpx; height: 28rpx; }
 	.follow { height: 56rpx; padding: 0 24rpx; border-radius: $radius-pill; border: 1rpx solid $v4-border-strong; background-color: $v4-tag-muted-bg; align-items: center; justify-content: center; }
@@ -153,8 +153,9 @@
 	.cert { margin-top: 8rpx; align-self: flex-start; height: 38rpx; padding: 0 14rpx 0 8rpx; border-radius: 10rpx; background-color: $v4-danger; justify-content: center; }
 	.cert-text { font-size: 22rpx; font-weight: 500; color: $v4-white; line-height: 28rpx; }
 	.topic-row { margin-top: 12rpx; flex-direction: row; }
+	.community-topic-row { margin-top: 24rpx; }
 	.topic { padding: 4rpx 16rpx; border-radius: $radius-pill; background-color: $v4-gold-soft; }
-	.feed-avatar { width: 80rpx; height: 80rpx; border-radius: 40rpx; }
+	.feed-avatar { width: 72rpx; height: 72rpx; border-radius: 40rpx; }
 	.feed-verified { position: absolute; width: 32rpx; height: 32rpx; right: -2rpx; bottom: -2rpx; }
 	.feed-follow { background-color: $v4-white; border-color: $v4-border-strong; }
 	.feed-follow-done { background-color: $v4-tag-muted-bg; }
@@ -166,7 +167,7 @@
 	.single-img { width: 686rpx; border-radius: 16rpx; }
 	.feed-images { flex-wrap: wrap; margin-top: 16rpx; }
 	.feed-img { width: 220rpx; height: 220rpx; margin: 0 0 12rpx; border-radius: 16rpx; }
-	.feed-pair { width: 337rpx; height: 260rpx; margin: 0 0 12rpx; border-radius: 16rpx; }
+	.feed-pair { width: 337rpx; height: 220rpx; margin: 0 0 12rpx; border-radius: 16rpx; }
 	.feed-gap { margin-right: 12rpx; }
 	.feed-meta { margin-top: 8rpx; }
 	.feed-time { font-size: 20rpx; color: $v4-text-3; }

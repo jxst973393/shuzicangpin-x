@@ -77,6 +77,11 @@ export function statusBarTop(): number {
 	return duoState.top
 }
 
+// 社区浮动导航距底 26 点，兼顾设备的手势区域。
+export function communityBarBottom(): number {
+	return duoState.bottom > 0 ? Math.max(rpx(52), duoState.bottom - rpx(16)) : TABBAR_BOTTOM
+}
+
 // 一级页面（带底部导航）底部需要留出的高度：Duo 模式导航在右侧，只留安全区
 export function tabbarSpaceOf(): number {
 	return duoState.side > 0 ? duoState.bottom + uni.rpx2px(24) : TABBAR_SPACE

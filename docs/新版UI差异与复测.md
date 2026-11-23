@@ -342,9 +342,9 @@
 | X_TRANSFER_RECIPIENT_INVALID｜接收人校验 | [transfer](../pages/collection/transfer.uvue) | 待同状态截图复核 |
 | X_TRANSFER_PASSWORD｜转赠密码 | [pay-password](../components/pay-password/pay-password.uvue) | 待同状态截图复核 |
 | X_TRANSFER_FORM｜转赠 · 输入接收人 | [transfer](../pages/collection/transfer.uvue) | 待同状态截图复核 |
-| C03｜社区 · 全部 | [index](../pages/community/index.uvue) | 待同状态截图复核 |
-| X_FEED_FOLLOW｜社区 · 关注 | [index](../pages/community/index.uvue) | 待同状态截图复核 |
-| X_FEED_HOT｜社区 · 热门 | [index](../pages/community/index.uvue) | 待同状态截图复核 |
+| C03｜社区 · 全部 | [index](../pages/community/index.uvue) | [社区-03 实拍](UI核对/v4-社区-03.jpg) |
+| X_FEED_FOLLOW｜社区 · 关注 | [index](../pages/community/index.uvue) | [社区-07 实拍](UI核对/v4-社区-07.jpg) |
+| X_FEED_HOT｜社区 · 热门 | [index](../pages/community/index.uvue) | [社区-08 实拍](UI核对/v4-社区-08.jpg) |
 | C04｜话题 · 复用 Page 1 | [index](../pages/topic/index.uvue) | [社区-04 实拍](UI核对/v4-社区-04.jpg) |
 | C06｜发布 · 复用 Page 1 | [publish](../pages/community/publish.uvue) | [社区-06 实拍](UI核对/v4-社区-06.jpg) |
 | C01｜帖子详情 | [detail](../pages/community/detail.uvue) | 待同状态截图复核 |
@@ -469,3 +469,7 @@
 ### 社区话题的默认与最新排序
 
 社区-04 与 09 使用 375 点宽 iOS 模拟器复拍。默认态调整了正文内边距和作者行间距，按接口字段展示浏览与分享次数。最新态补上搜索，校正双图高度和悬浮参与按钮。每张对照图依次为设计、修改前和修改后。另有[默认态长图下段](UI核对/v4-社区-04下段.jpg)。测试帖子使用本地样例，未执行关注或发帖。
+
+### 社区列表三种标签
+
+社区-03、07、08 使用 375 点宽 iOS 模拟器复拍，三栏为原稿、修改前、修改后。核对了昵称旁等级、个人认证、双图高度、关注人数、活动卡和底部导航。测试使用本地帖子与用户资料。热门的「更多」展开为可滚动的活动列表，原稿仅给出收起态。社区-03 两帖间有一枚脱离作者行的 LV.7，实装等级只跟随对应作者，因此第二帖起点比稿件靠上。
