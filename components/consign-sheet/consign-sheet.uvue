@@ -42,7 +42,8 @@
 						<text class="income-value">{{ incomeText }}</text>
 					</view>
 				</view>
-				<text class="filled-hint">成交后按适用费率结算至收款账户</text>
+				<text v-if="priceNum > 0" class="filled-hint hint-valid">已填写寄售价格，确认后需输入资产管理密码</text>
+				<text v-else class="filled-hint">成交后按适用费率结算至收款账户</text>
 			</view>
 			<!-- 收款方式：寄售款统一进汇付钱包（寄售接口暂无收款账户参数，只做说明，不可切换） -->
 			<view class="payee">
@@ -80,7 +81,7 @@
 
 <script setup lang="uts">
 	import { CONSIGN_FEE_RATE } from '@/api/market.uts'
-	import { SAFE_BOTTOM, rpx, sheetBodyMax } from '@/utils/device.uts'
+	import { SAFE_BOTTOM, sheetBodyMax } from '@/utils/device.uts'
 
 	const props = withDefaults(defineProps<{
 		show: boolean
@@ -97,7 +98,7 @@
 	// 弹层中间内容区最大高度（px），超出在 scroll-view 内滑动
 	const bodyMax = sheetBodyMax(338)
 
-	const bottomPad = SAFE_BOTTOM + rpx(20)
+	const bottomPad = SAFE_BOTTOM
 	const price = ref('')
 	const agreed = ref(false)
 	const feePercent = CONSIGN_FEE_RATE * 100
@@ -193,6 +194,7 @@
 	.income-label { font-size: 28rpx; font-weight: 500; color: $v4-text-primary; }
 	.income-value { font-size: 32rpx; font-weight: 600; color: $v4-text-primary; }
 	.filled-hint { margin-top: 12rpx; font-size: 24rpx; line-height: 34rpx; color: $v4-text-3; }
+	.hint-valid { color: $v4-success; }
 	/* 收款账户：只有汇付钱包（用户确认只用汇付天下），选中项 1.2px 黑描边；图标块 32px 圆角 8px */
 	.payee { padding: 28rpx; border-radius: 12px; background-color: $v4-white; }
 	.payee-head { flex-direction: row; align-items: center; }

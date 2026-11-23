@@ -42,16 +42,22 @@
 			<view class="row"><text class="row-label">购买最低单价</text><text class="row-value">¥{{ shortPrice(minPrice) }} / 份</text></view>
 			<view class="row"><text class="row-label">购买最高单价</text><text class="row-value">¥{{ shortPrice(maxPrice) }} / 份</text></view>
 			<view class="row"><text class="row-label row-label-dark">支付总额</text><text class="row-total">¥{{ totalText }}</text></view>
+			<view class="coupon"><text class="row-label">优惠券</text><text class="coupon-value">不使用优惠券</text></view>
 		</view>
 
 		<view class="card">
 			<view v-for="w in wallets" :key="w.provider" :class="provider == w.provider ? 'pay pay-on' : 'pay'" @click="pick(w)">
 				<view :class="w.accountStatus == 1 ? 'pay-icon' : 'pay-icon pay-icon-off'"><image class="pay-wallet" src="/static/images/market/h04-wallet.svg" mode="aspectFit" /></view>
 				<view class="pay-info">
-					<text :class="w.accountStatus == 1 ? 'pay-name' : 'pay-name pay-off'">{{ w.name }}</text>
-					<text class="pay-sub">{{ w.accountStatus == 1 ? '已开通' : (w.accountStatus == 0 ? '暂未开通' : '暂不可用') }}</text>
+					<text :class="w.accountStatus == 1 ? 'pay-name' : 'pay-name pay-off'">钱包余额</text>
+					<text class="pay-sub">{{ w.accountStatus == 1 ? balanceLabel(w) : (w.accountStatus == 0 ? '暂未开通' : '暂不可用') }}</text>
 				</view>
 				<image class="radio" :src="provider == w.provider ? '/static/images/market/h04-radio.svg' : '/static/images/market/h14-unselected.svg'" mode="aspectFit" />
+			</view>
+			<view class="pay pay-disabled">
+				<view class="pay-icon pay-icon-off"><image class="pay-wallet" src="/static/images/share/m01-wechat.svg" mode="aspectFit" /></view>
+				<view class="pay-info"><text class="pay-name pay-off">微信支付</text><text class="pay-sub">暂未开通</text></view>
+				<image class="radio" src="/static/images/market/h14-unselected.svg" mode="aspectFit" />
 			</view>
 			<text v-if="wallets.length == 0" class="state-text" @click="loadWallets">{{ walletLoading ? '正在获取支付方式…' : '未获取到汇付钱包，点击重试' }}</text>
 		</view>
@@ -81,8 +87,8 @@
 	import { errorMessage } from '@/utils/validate.uts'
 	import { SAFE_BOTTOM, rpx } from '@/utils/device.uts'
 
-	const bottomPad = SAFE_BOTTOM + rpx(20)
-	const panelHeight = Math.min(rpx(1432), uni.getWindowInfo().windowHeight - uni.getWindowInfo().statusBarHeight)
+	const bottomPad = Math.max(rpx(16), SAFE_BOTTOM - rpx(8))
+	const panelHeight = Math.min(rpx(1440), uni.getWindowInfo().windowHeight - uni.getWindowInfo().statusBarHeight)
 	let isDialog = false
 	let collectionId = ''
 	const name = ref('')
@@ -111,6 +117,13 @@
 		return i >= 0 ? s.substring(i) : s
 	}
 
+	// 展示汇付账户可用额，未返回有效金额时显示已知开户状态。
+	const balanceLabel = (wallet: Wallet): string => {
+		const raw = wallet.availableBalance ?? ''
+		const amount = Number(raw)
+		if (raw.trim() == '' || !isFinite(amount) || amount < 0) return '汇付钱包已开通'
+		return `可用 ¥${amount.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',')}`
+	}
 	// 加载钱包，默认选第一个已开通的
 	async function loadWallets(): Promise<void> {
 		if (walletLoading.value) return
@@ -236,7 +249,7 @@
 <style lang="scss">
 	/* 尺寸按 Figma H09 标注换算（1px = 2rpx）：#FAFAF9 底、左右 16px、模块间距 10px；卡片白底、内边距 14px、圆角 12px */
 	.backdrop { flex: 1; justify-content: flex-end; background-color: $v4-scrim; }
-	.page { background-color: $v4-page-bg-warm; border-top-left-radius: 32rpx; border-top-right-radius: 32rpx; }
+	.page { background-color: $v4-page-bg-warm; border-top-left-radius: 16px; border-top-right-radius: 16px; }
 	.grip { align-self: center; width: 64rpx; height: 8rpx; margin: 16rpx 0; border-radius: 4rpx; background-color: $v4-border-strong; }
 	.body { flex: 1; }
 	.heading { flex-direction: row; align-items: center; justify-content: space-between; }
@@ -245,16 +258,16 @@
 	.head { padding: 0 32rpx 4rpx; }
 	.title { font-size: 32rpx; line-height: 44rpx; font-weight: 500; color: $v4-text-primary; }
 	.sub { margin-top: 4rpx; font-size: 24rpx; line-height: 34rpx; color: $v4-text-3; }
-	.card { margin: 20rpx 32rpx 0; padding: 28rpx; background-color: $v4-white; border-radius: 24rpx; }
+	.card { margin: 20rpx 32rpx 0; padding: 28rpx; background-color: $v4-white; border-radius: 12px; }
 	/* 藏品：封面 84px 圆角 10px；名称 16px Medium；分割线 1px #F3F4F6；清单行名称 14px、编号牌、单价 14px Medium、× 14px */
 	.info { flex-direction: row; align-items: center; }
-	.img { width: 168rpx; height: 168rpx; border-radius: 20rpx; background-color: $v4-img-bg; }
+	.img { width: 168rpx; height: 168rpx; border-radius: 10px; background-color: $v4-img-bg; }
 	.info-right { flex: 1; margin-left: 24rpx; }
 	.name { font-size: 32rpx; line-height: 44rpx; font-weight: 500; color: $v4-text-primary; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 	.tag-line { margin-top: 16rpx; flex-direction: row; }
 	.divider { height: 2rpx; margin: 16rpx 0; background-color: $v4-divider-light; }
 	.count { font-size: 28rpx; line-height: 40rpx; font-weight: 500; color: $v4-text-primary; margin-bottom: 8rpx; }
-	.item { flex-direction: row; align-items: center; height: 56rpx; }
+	.item { flex-direction: row; align-items: center; height: 54rpx; }
 	.item-name { flex: 1; font-size: 28rpx; line-height: 40rpx; color: $v4-text-primary; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 	.serial { height: 36rpx; flex-direction: row; align-items: center; padding: 0 8rpx; border-radius: 999rpx; border: 1.5rpx solid $v4-chain-border; background-image: linear-gradient(to right, $v4-chain-start, $v4-chain-end); }
 	.serial-icon { width: 24rpx; height: 24rpx; }
@@ -271,9 +284,12 @@
 	.row-label-dark { font-size: 28rpx; font-weight: 500; color: $v4-text-primary; }
 	.row-total { font-size: 32rpx; font-weight: 600; color: $v4-danger; }
 	/* 支付方式（只有汇付钱包）：选中项 1.2px 黑描边、内边距 10/12px、圆角 8px；图标块 32px 浅金底 */
-	.pay { flex-direction: row; align-items: center; padding: 20rpx 24rpx; margin-bottom: 16rpx; border-radius: 16rpx; border: 2rpx solid $v4-border-strong; }
+	.pay { flex-direction: row; align-items: center; padding: 20rpx 24rpx; margin-bottom: 16rpx; border-radius: 8px; border: 2rpx solid $v4-border-strong; }
+	.coupon { margin-top: 10rpx; padding-top: 18rpx; border-top: 2rpx solid $v4-divider-light; flex-direction: row; align-items: center; justify-content: space-between; }
+	.coupon-value { font-size: 24rpx; color: $v4-text-3; }
+	.pay-disabled { margin-bottom: 0; opacity: 0.5; }
 	.pay-on { border: 2.4rpx solid $color-limit-dark; }
-	.pay-icon { width: 64rpx; height: 64rpx; border-radius: 16rpx; background-color: $v4-gold-soft; align-items: center; justify-content: center; }
+	.pay-icon { width: 64rpx; height: 64rpx; border-radius: 8px; background-color: $v4-gold-soft; align-items: center; justify-content: center; }
 	.pay-icon-off { background-color: $v4-success-soft; }
 	.pay-wallet { width: 36rpx; height: 36rpx; }
 	.pay-info { flex: 1; margin-left: 24rpx; }

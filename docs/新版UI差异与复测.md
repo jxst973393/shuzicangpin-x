@@ -251,7 +251,7 @@
 | X_CANCEL_LISTING_CONFIRM｜取消挂售确认 | [cancel-listing-dialog](../components/cancel-listing-dialog/cancel-listing-dialog.uvue) | 待同状态截图复核 |
 | H04｜发布寄售 | [consign-sheet](../components/consign-sheet/consign-sheet.uvue) | [市场-02 三图对照](UI核对/v4-藏品集市与市场-02.jpg) |
 | H08｜批量购买 · 设置条件 | [batch-sheet](../components/batch-sheet/batch-sheet.uvue) | [设计稿、修改前后截图](UI核对/v4-藏品集市与市场-06.jpg) |
-| H09｜批量订单确认 | [batch](../pages/market/batch.uvue) | 待同状态截图复核 |
+| H09｜批量订单确认 | [batch](../pages/market/batch.uvue) | [v4 设计与修改前后对照](UI核对/v4-藏品集市与市场-07.jpg) |
 | H14｜数字藏品订单 | [order-pay-sheet](../components/order-pay-sheet/order-pay-sheet.uvue) | 待同状态截图复核 |
 | H10｜数字藏品详情 | [item](../pages/market/item.uvue) | 待同状态截图复核 |
 | H12｜藏品百科 | [wiki](../pages/market/wiki.uvue) | 待同状态截图复核 |
@@ -265,7 +265,7 @@
 | X_ORDER_WANTED_SELL｜求购出售处理记录 | [sell-record](../pages/market/sell-record.uvue) | 待同状态截图复核 |
 | X_MEDIA_VIEW｜藏品细节 | [viewer](../pages/community/viewer.uvue) | [集市-25 四栏对照](UI核对/v4-藏品集市与市场-25.jpg) |
 | X_BATCH_PARAMS｜批量条件已填写 | [batch-sheet](../components/batch-sheet/batch-sheet.uvue) | [设计稿、修改前后截图](UI核对/v4-藏品集市与市场-21.jpg) |
-| X_LISTING_FORM｜寄售信息已填写 | [consign-sheet](../components/consign-sheet/consign-sheet.uvue) | 待同状态截图复核 |
+| X_LISTING_FORM｜寄售信息已填写 | [consign-sheet](../components/consign-sheet/consign-sheet.uvue) | [v4 设计与修改前后对照](UI核对/v4-藏品集市与市场-22.jpg) |
 | X_PAY_MARKET｜支付密码 | [pay-password](../components/pay-password/pay-password.uvue) | 待同状态截图复核 |
 | X_PAY_BATCH｜支付密码 | [pay-password](../components/pay-password/pay-password.uvue) | 待同状态截图复核 |
 | X_LIST_PASSWORD｜确认寄售密码 | [pay-password](../components/pay-password/pay-password.uvue) | 待同状态截图复核 |

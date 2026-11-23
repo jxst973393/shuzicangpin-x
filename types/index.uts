@@ -248,6 +248,7 @@ export type CollectionItem = {
 /* ---------- 钱包 ---------- */
 // 支付钱包（GET /api/user/getUserWalletList）；provider：1 快钱 2 汇付天下 3 易宝 4 智付
 export type Wallet = {
+	availableBalance?: string // 当前钱包接口返回的可用余额
 	id: string
 	provider: number
 	name: string

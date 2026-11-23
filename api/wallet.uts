@@ -36,6 +36,7 @@ function toWallet(item: any): Wallet {
 		provider: provider,
 		name: name != '' ? name : providerName(provider),
 		logo: jStr(o, 'logo'),
+		availableBalance: jStr(o, 'availableBalance'),
 		accountStatus: jNum(o, 'accountStatus')
 	} as Wallet
 }
