@@ -202,7 +202,7 @@
 - **打包**：菜单「发行 → 原生 App-云打包」。
   - 鸿蒙需要 DevEco Studio，并在 `manifest.json` 里填写 `app-harmony.distribute.bundleName`。
   - 鸿蒙的构建输出目录在 `.hbuilderx/launch.json` 里设置。
-- **切换环境**：改 `config/env.uts` 的 `CURRENT_ENV`。可选值：`ext` 是外网测试地址 `https://h5.dingdingmen.com.cn/test-api`（当前使用），`dev` 是内网测试地址 `10.239.158.40:8099`，另外还有备用测试环境和线上环境。
+- **切换环境**：改 `config/env.uts` 的 `CURRENT_ENV`。可选值：`ext` 是外网测试地址 `https://h5.dingdingmen.com.cn/test-api`，`dev` 是内网测试地址 `10.239.158.40:8099`（当前使用），另外还有备用测试环境和线上环境。
 - **切换假数据**：改 `config/env.uts` 的 `MOCK_*` / `DEMO_FILL`。
 - **检查接口**：
   - App 内：设置 → 关于花藏 → 接口检查（`pages/settings/api-check`，开发环境才显示），一键检测 `utils/api-catalog.uts` 里列出的 GET 接口。
@@ -222,7 +222,7 @@
 
 ## 当前进度（2026-11-06）
 
-- 后端接口已对接完成，所有 `MOCK_*` 开关为 false；当前环境 `CURRENT_ENV = 'ext'`。
+- 后端接口已对接完成，所有 `MOCK_*` 开关为 false；当前环境 `CURRENT_ENV = 'dev'`。
 - 新 UI（v3）已全部落地：首页、底部导航、我的、藏品集市、市场详情（按藏品集市-1）、成交详情、数字藏品 / 实物详情、我的藏品详情、用户主页、藏品百科、社区 / 话题 / 发布、藏馆、文脉专区、卖同款与各类弹层；无新稿的页面已统一新版配色。
 - 无接口功能已在前端预接（发行方公告、私信、集市卡片创作者等字段、收益率 / 任务签到、藏馆收益明细、链上凭证），后端按 `docs/缺失接口清单.md` 末尾的约定提供即可生效。
 - 待办：等设计方高清切图替换临时图；等后端补接口；售后进度页未做（后端无售后状态）；新 UI 改动尚未真机完整回归。
