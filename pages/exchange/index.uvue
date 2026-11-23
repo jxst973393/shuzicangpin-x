@@ -150,8 +150,13 @@
 			if ((typeof o == 'string' && (o as string).startsWith('http')) || jStrAny(asObj(o), ['payUrl', 'url', 'cashierUrl']) != '') { handleShopOrderResult(data, true); return }
 			const i = infoV.value
 			const orderNo = typeof o == 'string' ? o as string : jStrAny(asObj(o), ['orderNo', 'orderId', 'id'])
-			const q = `kind=rights&name=${encodeURIComponent(i.name)}&image=${encodeURIComponent(i.images.length > 0 ? i.images[0] : '')}&serial=${encodeURIComponent(serial.value)}&amount=${encodeURIComponent('¥' + i.freight)}&delivery=${encodeURIComponent(addressText.value)}&orderNo=${encodeURIComponent(orderNo)}`
-			uni.redirectTo({ url: `/pages/order/result?${q}` })
+			const receipt = asObj(o)
+			const benefit = jStrAny(receipt, ['benefitAmount', 'goodsAmount'])
+			const fee = jStrAny(receipt, ['freight', 'expressFee'], i.freight)
+			const q = `kind=rights&name=${encodeURIComponent(i.name)}&image=${encodeURIComponent(i.images.length > 0 ? i.images[0] : '')}&serial=${encodeURIComponent(serial.value)}&amount=${encodeURIComponent(fee != '' ? '¥' + fee : '')}&delivery=${encodeURIComponent(addressText.value)}&orderNo=${encodeURIComponent(orderNo)}`
+			// 支付与履约状态、时间及金额均取自兑换回执。
+			const details = `&creator=${encodeURIComponent(creator.value)}&benefit=${encodeURIComponent(benefit != '' ? '¥' + benefit : '')}&state=${encodeURIComponent(jStrAny(receipt, ['statusText']))}&badge=${encodeURIComponent(jStrAny(receipt, ['fulfillmentStatusText']))}&time=${encodeURIComponent(jStrAny(receipt, ['applyTime', 'createTime']))}&method=${encodeURIComponent(jStrAny(receipt, ['payMethodText']))}&desc=${encodeURIComponent(jStrAny(receipt, ['statusDesc']))}`
+			uni.redirectTo({ url: `/pages/order/result?${q}${details}` })
 		}).catch((e) => {
 			uni.hideLoading()
 			submitting = false
