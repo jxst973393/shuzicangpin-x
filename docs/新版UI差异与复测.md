@@ -318,8 +318,8 @@
 | M01｜分享 | [share-poster](../components/share-poster/share-poster.uvue) | [商城-01 三栏对照](UI核对/v4-商城-01.jpg) |
 | M07｜确认文脉兑换 | [detail](../pages/goods/detail.uvue) | 待同状态截图复核 |
 | M08｜确认订单 | [detail](../pages/goods/detail.uvue) | 待同状态截图复核 |
-| M09｜购物车 | [index](../pages/cart/index.uvue) | 待同状态截图复核 |
-| M10｜发售历程 | [detail](../pages/collection/detail.uvue) | 待同状态截图复核 |
+| M09｜购物车 | [index](../pages/cart/index.uvue) | [按商城-10 两组商品复拍](UI核对/v4-商城-10.jpg) |
+| M10｜发售历程 | [detail](../pages/collection/detail.uvue) | [按商城-11 三阶段复拍](UI核对/v4-商城-11.jpg) |
 | X_CART_CASH_ORDER｜购物车订单确认 | [confirm](../pages/cart/confirm.uvue) | 待同状态截图复核 |
 | X_CART_PHYSICAL_ORDER｜购物车实物订单确认 | [confirm](../pages/cart/confirm.uvue) | 待同状态截图复核 |
 | X_CASH_DIGITAL_ORDER｜确认数字订单 | [confirm](../pages/cart/confirm.uvue) | 待同状态截图复核 |
@@ -527,3 +527,7 @@
 ### 商城-09 实物商品确认订单
 
 [原稿、修改前与修改后](UI核对/v4-商城-09.jpg)使用 375 点宽 iOS 模拟器。已补齐标题下的服务项目、余额支付和暂未开通的微信支付行；核对了地址、价格、数量、优惠券、协议和支付按钮。实物结算按金额查询可用券，本机样例返回空列表时显示「暂无可用优惠券」。有选券时不在按钮上展示折前价格，支付金额以订单返回为准。实物订单建单后进入订单支付流程；截图复测未发起建单或付款。
+
+### 商城-10 购物车与商城-11 发售历程
+
+[购物车](UI核对/v4-商城-10.jpg)与[发售历程](UI核对/v4-商城-11.jpg)均按原稿、修改前、修改后排列。购物车使用两天的样例记录，选中两份数字商品，实物未选；合计为 ¥376.00。已复核空白区域底色、商品图和卡片圆角、底部结算按钮位置。发售历程使用已结束、进行中、未开始三种状态，核对阶段名称、状态标签、时间线和说明。弹窗打开时收起详情购买栏；「本期 2,000 份」来自匹配当前藏品及阶段的日历记录。样例日期随复拍时间调整。未设置真实提醒或提交结算。

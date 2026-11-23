@@ -191,7 +191,7 @@
 		</view>
 
 		<!-- 底部：发售阶段 + 价格 + 寄售 + 主按钮 -->
-		<view v-if="detail != null" class="bottom" :style="{ paddingBottom: bottomPad + 'px' }">
+		<view v-if="detail != null && !showPhases" class="bottom" :style="{ paddingBottom: bottomPad + 'px' }">
 			<view v-if="d.salePhases.length > 0" class="sale-panel">
 				<view class="sale-head">
 					<view class="sale-info">
@@ -466,7 +466,8 @@
 	const priceDec = computed((): string => { const p = currentPrice.value; const k = p.indexOf('.'); return k < 0 ? '00' : p.substring(k + 1, Math.min(p.length, k + 3)) })
 	// 发售历程逐项展示实际期数及阶段类型。
 	const phaseLabel = (p: SalePhase, i: number): string => {
-		return `${phaseOrdinal(i)} · ${phaseTypeLabel(p)}`
+		const name = p.phaseName.trim()
+		return `${phaseOrdinal(i)} · ${name != '' ? name : phaseTypeLabel(p)}`
 	}
 	// 阶段状态由实际开售时间和结束时间决定。
 	const phaseKind = (p: SalePhase): string => {
@@ -483,19 +484,22 @@
 		if (state == 'coming') return '未开始'
 		return '时间待定'
 	}
+	// 历程日期采用月/日，和原稿的区间格式一致。
+	const historyTime = (ts: number): string => formatMonthDayTime(ts).replace('-', '/')
+	// 只展示该阶段有来源的起止时间和配额。
 	const phaseSummary = (p: SalePhase): string => {
 		const parts: string[] = []
 		if (p.startTime > 0 && p.endTime > p.startTime) {
-			parts.push(`${formatMonthDayTime(p.startTime)} – ${formatMonthDayTime(p.endTime)}`)
+			parts.push(`${historyTime(p.startTime)} – ${historyTime(p.endTime)}`)
 		} else if (p.startTime > 0) {
-			const start = formatMonthDayTime(p.startTime)
+			const start = historyTime(p.startTime)
 			parts.push(phaseKind(p) == 'coming' ? `预计 ${start}` : `${start} 起`)
 		} else if (p.endTime > 0) {
-			parts.push(`截止 ${formatMonthDayTime(p.endTime)}`)
+			parts.push(`截止 ${historyTime(p.endTime)}`)
 		}
 		const sale = periodSale.value
 		if (sale != null && sale.phaseId == p.id && sale.periodLimit >= 0) {
-			parts.push(`本期 ${sale.periodLimit} 份`)
+			parts.push(`本期 ${formatThousands(sale.periodLimit)} 份`)
 		}
 		return parts.join(' · ')
 	}
@@ -798,38 +802,38 @@
 	/* 底部 */
 	.bottom { position: fixed; left: 0; right: 0; bottom: 0; z-index: 80; background-color: $v4-white; box-shadow: $v4-card-shadow; }
 	.phase-mask { position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 300; background-color: $v4-scrim; align-items: center; justify-content: center; }
-	.phase-pop { width: 630rpx; padding: 40rpx; border-radius: 32rpx; background-color: $v4-white; }
+	.phase-pop { width: 630rpx; padding: 40rpx; border-radius: 16px; background-color: $v4-white; }
 	.phase-head { flex-direction: row; align-items: center; margin-bottom: 24rpx; }
 	.phase-head-info { flex: 1; }
-	.phase-pop-title { font-size: 32rpx; font-weight: 700; color: $v4-text-primary; }
-	.phase-pop-sub { margin-top: 6rpx; font-size: 22rpx; color: $v4-text-3; }
+	.phase-pop-title { font-size: 32rpx; line-height: 44rpx; font-weight: 600; color: $v4-text-primary; }
+	.phase-pop-sub { margin-top: 4rpx; font-size: 24rpx; line-height: 34rpx; color: $v4-text-3; }
 	.phase-close { font-size: 32rpx; color: $v4-text-2; padding: 8rpx; }
 	.phase-list { width: 100%; }
 	.phase-row { flex-direction: row; height: 108rpx; }
-	.phase-rail { width: 20rpx; align-items: center; padding-top: 12rpx; }
+	.phase-rail { width: 28rpx; align-items: center; padding-top: 12rpx; }
 	.phase-dot { width: 20rpx; height: 20rpx; border-radius: 10rpx; background-color: $v4-border-strong; }
-	.phase-connector { flex: 1; width: 2rpx; margin-top: 8rpx; background-color: $v4-border-strong; }
-	.phase-dot-ended { background-color: $v4-text-primary; }
-	.phase-dot-active { background-color: $v4-crimson; }
-	.phase-row-info { flex: 1; margin-left: 24rpx; padding: 4rpx 0 10rpx; }
+	.phase-connector { flex: 1; width: 4rpx; margin-top: 0; background-color: #F2F3F5; }
+	.phase-dot-ended { background-color: #000000; }
+	.phase-dot-active { background-color: #851E1E; }
+	.phase-row-info { flex: 1; margin-left: 20rpx; padding: 4rpx 0 10rpx; }
 	.phase-row-line { flex-direction: row; justify-content: space-between; align-items: center; }
 	.phase-row-name { flex: 1; font-size: 28rpx; color: $v4-text-primary; }
 	.phase-row-name-active { font-weight: 600; }
 	.phase-row-name-ended { color: $v4-text-3; }
-	.phase-tag { padding: 4rpx 14rpx; border-radius: 8rpx; font-size: 22rpx; white-space: nowrap; }
+	.phase-tag { padding: 4rpx 12rpx; border-radius: 4px; font-size: 20rpx; line-height: 32rpx; white-space: nowrap; }
 	.phase-tag-ended { color: $v4-text-2; background-color: $v4-tag-muted-bg; }
 	.phase-tag-active { color: $v4-crimson; background-color: $v4-crimson-soft; }
 	.phase-tag-unknown { color: $v4-text-3; background-color: $v4-tag-muted-bg; }
 	.phase-tag-coming { color: $v4-gold-deep; background-color: $v4-gold-soft; }
 	.phase-row-sub { margin-top: 6rpx; font-size: 24rpx; color: $v4-text-3; }
-	.phase-note { margin-top: 24rpx; font-size: 24rpx; color: $v4-text-3; }
+	.phase-note { margin-top: 24rpx; line-height: 36rpx; font-size: 24rpx; color: $v4-text-3; }
 	.phase-btns { flex-direction: row; margin-top: 24rpx; }
 	.phase-btn { flex: 1; height: 88rpx; border-radius: $radius-pill; align-items: center; justify-content: center; }
 	.phase-btn-light { border: 2rpx solid $v4-border-strong; background-color: $v4-white; }
 	.phase-btn-gold { background-color: $v4-gold-soft; }
 	.phase-btn-spaced { margin-left: 24rpx; }
+	.phase-btn-text { font-size: 30rpx; font-weight: 600; color: $v4-text-primary; }
 	.phase-btn-remind { color: $v4-gold-deep; }
-	.phase-btn-text { font-size: 28rpx; font-weight: 600; color: $v4-text-primary; }
 	.bar { flex-direction: row; align-items: center; padding: 44rpx 32rpx 0; }
 	/* 价格不参与压缩、不换行；主按钮占剩余宽度，文字过长时省略 */
 	.bar-price { flex-direction: row; align-items: flex-end; flex-shrink: 0; margin-right: 8rpx; }

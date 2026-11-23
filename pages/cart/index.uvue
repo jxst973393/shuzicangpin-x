@@ -2,7 +2,7 @@
 	<!-- 购物车（design/figma/v4 商城-10）：按加入日期分组；每行 白卡内含左侧勾选圈（图 / 名称 / 类型标签 + 规格 · 交付方式 / 价格 / 数量加减）；
 	     底栏 全选 + 合计（红）+ 结算（N）；长按商品可删除（设计稿无管理按钮）
 	     数据来自 api/shop.uts；结算进入订单确认页（pages/cart/confirm）。入口：商城右上角 -->
-	<view class="page" :style="{ paddingBottom: (bottomPad + 120) + 'px' }">
+	<view class="page" :style="{ minHeight: windowHeight + 'px', paddingBottom: (bottomPad + rpx(120)) + 'px' }">
 		<page-nav title="购物车" :paper="true" />
 
 		<view v-for="g in groups" :key="g.date" class="group">
@@ -60,7 +60,8 @@
 	type CartGroup = { date: string, items: CartItem[] }
 
 	const MAX_QTY = 99
-	const bottomPad = SAFE_BOTTOM + rpx(20)
+	const windowHeight = uni.getWindowInfo().windowHeight
+	const bottomPad = SAFE_BOTTOM
 	const items = ref<CartItem[]>([])
 	const status = ref('loading')
 	const editing = ref(false)
@@ -165,24 +166,24 @@
 <style lang="scss">
 	.page { background-color: $v4-page-bg-warm; }
 	.group { margin: 0 32rpx; }
-	.date { padding: 8rpx 0 24rpx; font-size: 24rpx; font-weight: 500; color: $v4-text-2; }
+	.date { padding: 8rpx 0 28rpx; font-size: 24rpx; font-weight: 500; color: $v4-text-2; }
 	.check { width: 40rpx; height: 40rpx; flex-shrink: 0; margin-right: 20rpx; align-items: center; justify-content: center; }
 	.check-icon { width: 40rpx; height: 40rpx; }
-	.item { flex-direction: row; align-items: center; margin-bottom: 24rpx; padding: 24rpx; border-radius: 24rpx; background-color: $v4-white; box-shadow: $v4-card-shadow; }
-	.img { width: 160rpx; height: 160rpx; flex-shrink: 0; border-radius: 16rpx; background-color: $v4-img-bg; }
+	.item { flex-direction: row; align-items: center; margin-bottom: 24rpx; padding: 24rpx; border-radius: 12px; background-color: $v4-white; box-shadow: $v4-card-shadow; }
+	.img { width: 160rpx; height: 160rpx; flex-shrink: 0; border-radius: 8px; background-color: $v4-img-bg; }
 	.info { flex: 1; min-width: 0; margin-left: 20rpx; }
 	.name { font-size: 28rpx; font-weight: 500; line-height: 40rpx; color: $v4-text-primary; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 	.spec-line { margin-top: 8rpx; flex-direction: row; align-items: center; }
-	.kind { flex-shrink: 0; padding: 4rpx 12rpx; border-radius: 8rpx; background-color: $v4-gold-soft; font-size: 22rpx; color: $v4-gold-deep; white-space: nowrap; }
+	.kind { flex-shrink: 0; padding: 4rpx 12rpx; border-radius: 4px; background-color: $v4-gold-soft; font-size: 22rpx; color: $v4-gold-deep; white-space: nowrap; }
 	.kind-digital { background-color: $v4-tag-muted-bg; color: $v4-text-2; }
 	.spec { flex: 1; margin-left: 12rpx; font-size: 24rpx; color: $v4-text-3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 	.price-line { margin-top: 8rpx; flex-direction: row; align-items: center; }
 	.price { flex: 1; font-size: 32rpx; font-weight: 600; color: $v4-text-primary; }
-	.stepper { flex-direction: row; align-items: center; flex-shrink: 0; border: 1rpx solid $v4-border-strong; border-radius: 12rpx; }
+	.stepper { flex-direction: row; align-items: center; flex-shrink: 0; border: 1rpx solid $v4-border-strong; border-radius: 5px; }
 	.step { width: 56rpx; height: 56rpx; align-items: center; justify-content: center; }
 	.step-icon { width: 24rpx; height: 24rpx; }
 	.step-icon-muted { opacity: 0.46; }
-	.qty { width: 68rpx; height: 56rpx; line-height: 56rpx; text-align: center; font-size: 28rpx; color: $v4-text-primary; border-left: 1rpx solid $v4-border-strong; border-right: 1rpx solid $v4-border-strong; }
+	.qty { width: 62rpx; height: 56rpx; line-height: 56rpx; text-align: center; font-size: 28rpx; color: $v4-text-primary; border-left: 1rpx solid $v4-border-strong; border-right: 1rpx solid $v4-border-strong; }
 	.bottom { position: fixed; left: 0; right: 0; bottom: 0; flex-direction: row; align-items: center; padding: 20rpx 32rpx 0; background-color: $v4-white; border-top: 1rpx solid $v4-divider-light; }
 	.all { flex-direction: row; align-items: center; }
 	.check-all { margin-right: 12rpx; }
@@ -190,7 +191,7 @@
 	.sum { flex: 1; flex-direction: row; align-items: flex-end; justify-content: flex-end; margin-right: 20rpx; }
 	.sum-label { margin-bottom: 3rpx; font-size: 24rpx; color: $v4-text-2; }
 	.sum-value { margin-left: 8rpx; font-size: 36rpx; line-height: 48rpx; font-weight: 600; color: $v4-danger; white-space: nowrap; }
-	.btn { width: 210rpx; height: 88rpx; flex-shrink: 0; border-radius: $radius-pill; background-color: $v4-text-primary; align-items: center; justify-content: center; }
+	.btn { width: 210rpx; height: 88rpx; flex-shrink: 0; border-radius: $radius-pill; background-color: #000000; align-items: center; justify-content: center; }
 	.btn-disabled { background-color: $v4-login-btn-off; }
 	.btn-text { font-size: 32rpx; font-weight: 500; color: $v4-white; white-space: nowrap; }
 </style>
