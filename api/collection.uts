@@ -266,6 +266,8 @@ async function fetchOwnedDetail(itemId: string): Promise<OwnedItemDetail> {
 		txHash: jStr(o, 'txHash'),
 		ownerNickname: jStr(o, 'nickName'),
 		ownerUserCode: jStr(o, 'userCode'),
+		storyCover: jStrAny(o, ['storyCoverUrl', 'storyCover']),
+		seriesName: jStrAny(o, ['seriesName', 'categoryName']),
 		modelUrl: jStrAny(o, ['modelUrl', 'model3dUrl', 'glbUrl', 'threeDUrl'])
 	} as OwnedItemDetail
 }

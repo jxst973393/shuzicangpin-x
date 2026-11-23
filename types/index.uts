@@ -514,6 +514,8 @@ export type OwnedItemDetail = {
 	creatorAvatar: string
 	publisherName: string
 	chainState: number // 1 上链中 2 已上链
+	storyCover?: string // 藏品故事缩略图
+	seriesName?: string // 系列或图鉴名称
 	modelUrl?: string // 3D 模型地址（GLB，后端补 modelUrl/glbUrl 后底部自动切换「3D 鉴赏」）
 	chainSign: string
 	contractAddress: string

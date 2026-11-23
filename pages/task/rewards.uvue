@@ -77,12 +77,12 @@
 	.icon-img { width: 40rpx; height: 40rpx; }
 	.info { flex: 1; margin: 0 20rpx 0 24rpx; }
 	.name { font-size: 30rpx; font-weight: 500; color: $v4-text-primary; }
-	.sub { margin-top: 6rpx; font-size: 22rpx; color: $v2-text-3; }
-	.reward { padding: 6rpx 12rpx; border-radius: $radius-pill; flex-direction: row; align-items: center; background-color: $v4-gold-soft; }
+	.sub { margin-top: 8rpx; font-size: 22rpx; color: $v2-text-3; }
+	.reward { margin-right: 4rpx; padding: 6rpx 12rpx; border-radius: $radius-pill; flex-direction: row; align-items: center; background-color: $v4-gold-soft; }
 	.reward-collection { background-color: $v4-tag-muted-bg; }
 	.reward-coupon { background-color: $v4-danger-soft; }
 	.reward-glyph { width: 24rpx; height: 24rpx; margin-right: 4rpx; }
 	.reward-text { font-size: 22rpx; color: $v4-gold-deep; }
-	.reward-text-collection { color: $v4-tag-muted-text; }
-	.reward-text-coupon { color: $v4-danger; }
+	.reward-text-collection { color: $v4-text-primary; }
+	.reward-text-coupon { color: $v4-err-red; }
 </style>

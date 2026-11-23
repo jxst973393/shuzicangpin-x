@@ -16,7 +16,7 @@
 
 		<view v-else>
 			<!-- 展台 -->
-			<view class="stage" :style="{ paddingTop: (statusBarHeight + 50) + 'px', height: stageHeight + 'px' }">
+			<view class="stage" :style="{ paddingTop: (statusBarHeight + 46) + 'px', height: stageHeight + 'px' }">
 				<image class="spotlight" src="/static/images/collection/u08-spotlight.png" mode="scaleToFill" />
 				<image class="particles" src="/static/images/collection/u08-particles.svg" mode="scaleToFill" />
 				<image class="glow" src="/static/images/collection/u08-glow.png" mode="scaleToFill" />
@@ -27,8 +27,8 @@
 				</view>
 
 				<!-- 左侧藏品故事入口 -->
-				<view class="story-entry" :style="{ top: (statusBarHeight + 110) + 'px' }" @click="toStory">
-					<image class="story-thumb" :src="d.cover" mode="aspectFill" />
+				<view class="story-entry" :style="{ top: (statusBarHeight + 106) + 'px' }" @click="toStory">
+					<image class="story-thumb" :src="storyThumb" mode="aspectFill" />
 					<text class="story-entry-text">藏品故事 ›</text>
 				</view>
 				<image class="item-img" :src="d.cover" mode="aspectFit" @click="previewCover" />
@@ -62,6 +62,8 @@
 					</view>
 				</view>
 			</view>
+
+			<view class="stage-inset" :style="{ height: safeBottom + 'px' }" />
 
 			<!-- 藏品故事 -->
 			<view class="block">
@@ -112,12 +114,13 @@
 	import { openShop } from '@/utils/shop.uts'
 	import { FEATURE_MARKET } from '@/config/env.uts'
 	import { errorMessage } from '@/utils/validate.uts'
-	import { rpx, statusBarTop } from '@/utils/device.uts'
+	import { rpx, SAFE_BOTTOM, statusBarTop } from '@/utils/device.uts'
 
 	// 链上信息行
 	type ChainRow = { label: string, value: string }
 
 	const statusBarHeight = statusBarTop()
+	const safeBottom = SAFE_BOTTOM
 	const stageHeight = rpx(1556)
 	let itemId = ''
 	const detail = ref<OwnedItemDetail | null>(null)
@@ -129,14 +132,19 @@
 	// 持仓状态文字
 	// 藏品故事为图片链接时的图片列表（否则为空，按文字显示）
 	const storyImages = computed((): string[] => descImages(detail.value?.description ?? ''))
+	// 故事入口优先展示故事本身的封面或首图。
+	const storyThumb = computed((): string => {
+		const cover = d.value.storyCover ?? ''
+		if (cover != '') return cover
+		return storyImages.value.length > 0 ? storyImages.value[0] : d.value.cover
+	})
 	const statusText = computed((): string => itemStatusText(detail.value?.status ?? 1))
 	// 编号牌下方系列胶囊文案：正常持有优先展示发行方/创作方系列名，异常状态展示持仓状态
 	const seriesLabel = computed((): string => {
 		const cur = detail.value
 		if (cur == null) return ''
 		if (cur.status != 1) return statusText.value
-		if (cur.publisherName != '') return cur.publisherName
-		if (cur.creatorName != '') return cur.creatorName
+		if ((cur.seriesName ?? '') != '') return cur.seriesName ?? ''
 		return '藏品图鉴'
 	})
 	// 获取方式文字
@@ -168,7 +176,7 @@
 	}
 
 	// 滚动到下方「藏品故事」块
-	const toStory = () => { uni.pageScrollTo({ scrollTop: stageHeight - statusBarHeight - rpx(88), duration: 300 }) }
+	const toStory = () => { uni.pageScrollTo({ scrollTop: stageHeight + safeBottom - statusBarHeight - rpx(88), duration: 300 }) }
 
 	// 鉴赏入口：后端提供 3D 模型地址时进入 3D 展台，否则放大看藏品高清图
 	const onViewModel = () => {
@@ -298,15 +306,16 @@
 <style lang="scss">
 	.page { background-color: $v2-bg; padding-bottom: 60rpx; }
 	.nav { position: fixed; top: 0; left: 0; right: 0; z-index: 90; }
-	.nav-bar { flex-direction: row; align-items: center; height: 88rpx; }
-	.back { width: 88rpx; height: 88rpx; align-items: center; justify-content: center; }
+	.nav-bar { margin-top: 12rpx; flex-direction: row; align-items: center; height: 88rpx; }
+	.back { width: 140rpx; height: 88rpx; align-items: center; justify-content: center; }
 	.back-img { width: 36rpx; height: 36rpx; }
-	.nav-title { flex: 1; text-align: center; padding-right: 88rpx; font-family: 'Songti SC'; font-size: 44rpx; font-weight: 600; color: $v4-gold-bright; letter-spacing: 2rpx; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.nav-title { flex: 1; text-align: center; padding-right: 140rpx; font-family: 'Songti SC'; font-size: 44rpx; font-weight: 600; color: $v4-gold-bright; letter-spacing: 2rpx; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 	.state { align-items: center; }
 	.state-text { font-size: $font-base; color: $v2-text-3; }
 
 	/* 展台 */
-	.stage { overflow: hidden; background-image: linear-gradient(to bottom, $v4-card-dark-top, $v4-card-dark-bottom); }
+	.stage { overflow: hidden; background-image: linear-gradient(to bottom, #1C1714, #0B0908); }
+	.stage-inset { background-color: #B5B5B5; }
 	.spotlight { position: absolute; top: 0; left: 0; width: 750rpx; height: 1352rpx; }
 	.particles { position: absolute; left: 0; top: 0; width: 750rpx; height: 1624rpx; }
 	.glow { position: absolute; left: 74rpx; top: 520rpx; width: 600rpx; height: 600rpx; }
@@ -321,16 +330,16 @@
 	.series-tag-text-warn { color: $v4-gold-bright; }
 	.hold { font-size: 24rpx; color: $v4-gold-accent; }
 	.story-entry { position: absolute; left: 32rpx; top: 0; align-items: center; }
-	.story-thumb { width: 128rpx; height: 128rpx; border: 1rpx solid $v4-gold-accent; border-radius: 20rpx; }
+	.story-thumb { width: 128rpx; height: 128rpx; border: 1rpx solid $v4-gold-accent; border-radius: 10px; }
 	.story-entry-text { margin-top: 8rpx; font-size: 22rpx; color: $v4-gold-accent; }
 	.bottom-info { position: absolute; left: 0; right: 0; bottom: 116rpx; align-items: center; }
 	.view-title { margin-top: 48rpx; font-family: 'Songti SC'; font-size: 36rpx; color: $v4-gold-bright; letter-spacing: 6rpx; }
-	.ornament { width: 480rpx; height: 18rpx; margin-top: 12rpx; }
-	.view-sub { margin-top: 18rpx; font-family: 'Songti SC'; font-size: 38rpx; color: $v4-gold-bright; }
-	.item-img { position: absolute; left: 118rpx; top: 586rpx; width: 514rpx; height: 500rpx; border-radius: 24rpx; }
+	.ornament { width: 500rpx; height: 18rpx; margin-top: 12rpx; }
+	.view-sub { margin-top: 18rpx; font-family: 'Songti SC'; font-size: 40rpx; letter-spacing: 2rpx; color: $v4-gold-bright; }
+	.item-img { position: absolute; left: 118rpx; top: 624rpx; width: 514rpx; height: 440rpx; border-radius: 24rpx; }
 	.actions { position: absolute; right: 32rpx; top: 300rpx; }
-	.action { align-items: center; margin-bottom: 30rpx; }
-	.action-circle { width: 64rpx; height: 64rpx; border-radius: 32rpx; border: 1rpx solid $v4-white-40; background-color: $v4-card-dark-top; align-items: center; justify-content: center; }
+	.action { align-items: center; margin-bottom: 34rpx; }
+	.action-circle { width: 64rpx; height: 64rpx; border-radius: 32rpx; border: 1rpx solid $v4-white-40; background-color: #191616; align-items: center; justify-content: center; }
 	.action-icon { width: 38rpx; height: 38rpx; }
 	.action-text-icon { font-size: $font-md; color: $color-white; }
 	.action-label { margin-top: 8rpx; font-size: 22rpx; color: $color-white; }
