@@ -113,13 +113,13 @@
 		</view>
 
 		<!-- 底部操作：待付款显示 取消订单 / 去支付；其他状态显示 再买一单 -->
-		<view v-if="order != null" class="bottom" :style="{ paddingBottom: bottomPad + 'px' }">
+		<view v-if="order != null" class="bottom" :style="{ paddingBottom: (ov.status == 0 ? SAFE_BOTTOM : bottomPad) + 'px' }">
 			<view v-if="ov.status == 0 && ov.totalAmount != ''" class="bottom-price"><text class="bottom-label">需付款</text><text class="bottom-amount">¥{{ ov.totalAmount }}</text></view>
 			<view v-if="ov.status == 0" class="bottom-fill" />
-			<view v-if="ov.status == 0" class="bottom-btn bottom-btn-compact bottom-btn-gray" @click="onCancel">
+			<view v-if="ov.status == 0" class="bottom-btn-compact bottom-btn-cancel bottom-btn-gray" @click="onCancel">
 				<text class="bottom-btn-text bottom-btn-text-gray">取消订单</text>
 			</view>
-			<view v-if="ov.status == 0" class="bottom-btn bottom-btn-compact bottom-btn-main" @click="onPay">
+			<view v-if="ov.status == 0" class="bottom-btn-compact bottom-btn-pay bottom-btn-main" @click="onPay">
 				<text class="bottom-btn-text">去支付</text>
 			</view>
 			<view v-if="ov.status == ORDER_DONE" class="bottom-btn bottom-btn-gray" @click="onAftersale">
@@ -312,12 +312,14 @@
 	.line-value-unpaid { color: $v4-danger; }
 	.copy { margin-left: 24rpx; font-size: 24rpx; color: $v4-gold; }
 	.bottom { position: fixed; left: 0; right: 0; bottom: 0; flex-direction: row; align-items: center; padding: 20rpx 32rpx 0 8rpx; background-color: $v4-white; border-top: 2rpx solid $v4-divider-light; }
-	.bottom-price { flex-direction: row; align-items: baseline; margin-left: 24rpx; flex-shrink: 0; }
+	.bottom-price { flex-direction: row; align-items: center; margin-left: 24rpx; flex-shrink: 1; }
 	.bottom-fill { flex: 1; }
 	.bottom-label { margin-right: 8rpx; font-size: 24rpx; color: $v4-text-primary; white-space: nowrap; }
-	.bottom-amount { font-size: 34rpx; font-weight: 600; color: $v4-danger; white-space: nowrap; }
+	.bottom-amount { flex-shrink: 1; text-overflow: ellipsis; overflow: hidden; font-size: 34rpx; font-weight: 600; color: $v4-danger; white-space: nowrap; }
 	.bottom-btn { flex: 1; height: 88rpx; margin-left: 24rpx; border-radius: $radius-pill; align-items: center; justify-content: center; }
-	.bottom-btn-compact { flex: 0; padding: 0 32rpx; margin-left: 16rpx; }
+	.bottom-btn-compact { flex-shrink: 0; height: 88rpx; margin-left: 24rpx; border-radius: $radius-pill; align-items: center; justify-content: center; }
+	.bottom-btn-cancel { width: 228rpx; }
+	.bottom-btn-pay { width: 192rpx; }
 	.bottom-btn-gray { background-color: $v4-white; border: 2rpx solid $v4-border-strong; }
 	.bottom-btn-main { background-color: $v3-black; }
 	.bottom-btn-text { font-size: 30rpx; font-weight: 500; color: $v4-white; white-space: nowrap; }
