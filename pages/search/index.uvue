@@ -3,7 +3,7 @@
 	     搜索框下保留历史与热门；搜索后显示藏品 N / 动态 N / 活动 N 三个 Tab
 	     藏品 = 首发（「首发」标签）+ 集市（「集市」标签）两列卡片；动态 = 帖子搜索；活动 = 平台活动入口按名称匹配
 	     参数 tab = collection | post | activity、keyword；入口：首页、商城、集市右上角搜索 -->
-	<view class="page">
+	<view class="page" :style="{ minHeight: pageHeight + 'px' }">
 		<view class="bar" :style="{ paddingTop: statusBarHeight + 'px' }">
 			<view class="nav-row">
 				<view class="back" @click="back"><image class="back-img" src="/static/images/search/v4-back.svg" mode="aspectFit" /></view>
@@ -82,6 +82,9 @@
 	const HISTORY_MAX = 10
 	const HOT_MAX = 8
 	const statusBarHeight = statusBarTop()
+	// 短结果也铺满屏幕，窗口变化时重新计算可用高度。
+	const pageHeight = ref(uni.getWindowInfo().windowHeight)
+	onResize((_) => { pageHeight.value = uni.getWindowInfo().windowHeight })
 
 	// 结果卡片：kind = launch 首发 / market 集市
 	type ResultCard = { id: string, name: string, cover: string, price: string, kind: string }
@@ -272,7 +275,7 @@
 	/* 尺寸按 Figma X_SEARCH 标注换算（1px = 2rpx）：内容区上 8px、左右 16px，模块间距 12px */
 	.page { background-color: $v4-page-bg-warm; padding-bottom: 60rpx; }
 	.bar { padding-bottom: 0; }
-	.nav-row { height: 108rpx; flex-direction: row; align-items: center; padding: 0 32rpx; }
+	.nav-row { height: 100rpx; flex-direction: row; align-items: center; padding: 0 32rpx; }
 	.back { width: 48rpx; height: 48rpx; justify-content: center; }
 	.back-img { width: 48rpx; height: 48rpx; }
 	.nav-title { margin-left: 16rpx; font-size: 34rpx; line-height: 48rpx; font-weight: 500; color: $v4-text-primary; }
@@ -291,11 +294,11 @@
 	.sec-title { font-size: 28rpx; line-height: 40rpx; font-weight: 500; color: $v4-text-primary; }
 	.sec-op { font-size: 24rpx; line-height: 34rpx; color: $v4-text-3; }
 	.chips { flex-direction: row; flex-wrap: wrap; margin-top: 24rpx; }
-	.chip { flex-direction: row; align-items: center; max-width: 686rpx; margin: 0 16rpx 16rpx 0; padding: 10rpx 24rpx; border-radius: 999rpx; background-color: $v4-white; box-shadow: $v4-card-shadow; }
+	.chip { flex-direction: row; align-items: center; max-width: 686rpx; margin: 0 16rpx 16rpx 0; padding: 10rpx 24rpx; border-radius: 999rpx; background-color: $v4-white; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04); }
 	.chip-icon { width: 24rpx; height: 24rpx; margin-right: 8rpx; }
 	.chip-text { font-size: 24rpx; line-height: 34rpx; color: $v4-text-2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 	/* 结果 Tab：上 8px，文字与下划线间距 6px */
-	.tabs { flex-direction: row; padding: 16rpx 32rpx 0; }
+	.tabs { flex-direction: row; padding: 24rpx 32rpx 0; }
 	.tab { flex: 1; align-items: center; }
 	.tab-text { font-size: 28rpx; line-height: 40rpx; color: $v4-text-2; white-space: nowrap; }
 	.tab-text-on { font-weight: 500; color: $v4-text-primary; }
@@ -303,17 +306,17 @@
 	.tab-line-on { background-color: $color-limit-dark; }
 	/* 结果卡：两列间距 11px，封面 150px，信息区上 10 左右 10 下 12，行距 6px */
 	.grid { flex-direction: row; flex-wrap: wrap; justify-content: space-between; padding: 24rpx 32rpx 0; }
-	.card { width: 332rpx; margin-bottom: 22rpx; border-radius: 24rpx; overflow: hidden; background-color: $v4-white; box-shadow: $v4-card-shadow; }
+	.card { width: 332rpx; margin-bottom: 22rpx; border-radius: 12px; overflow: hidden; background-color: $v4-white; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04); }
 	.card-img { width: 332rpx; height: 300rpx; background-color: $v4-img-bg; }
 	.card-name { margin: 20rpx 20rpx 0; font-size: 28rpx; font-weight: 500; line-height: 40rpx; color: $v4-text-primary; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 	.card-line { flex-direction: row; align-items: center; justify-content: space-between; padding: 12rpx 20rpx 24rpx; }
-	.card-tag { height: 40rpx; padding: 0 12rpx; border-radius: 8rpx; background-color: $v4-gold-soft; justify-content: center; }
+	.card-tag { height: 40rpx; padding: 0 12rpx; border-radius: 4px; background-color: $v4-gold-soft; justify-content: center; }
 	.card-tag-red { background-color: $v4-danger-soft; }
 	.card-tag-text { font-size: 20rpx; line-height: 28rpx; color: $v4-gold-deep; }
 	.card-tag-text-red { color: $v4-danger; }
 	.card-price { font-size: 32rpx; font-weight: 600; line-height: 44rpx; color: $v4-text-primary; }
 	/* 活动结果（设计稿无此状态，沿用卡片风格） */
-	.act { margin: 20rpx 32rpx 0; padding: 24rpx; border-radius: 24rpx; background-color: $v4-white; box-shadow: $v4-card-shadow; }
+	.act { margin: 20rpx 32rpx 0; padding: 24rpx; border-radius: 24rpx; background-color: $v4-white; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04); }
 	.act-name { font-size: 28rpx; font-weight: 500; line-height: 40rpx; color: $v4-text-primary; }
 	.act-desc { margin-top: 8rpx; font-size: 24rpx; line-height: 34rpx; color: $v4-text-3; }
 </style>
