@@ -66,6 +66,9 @@ function toDetail(data: any | null): LaunchDetail {
 	return {
 		id: jStr(o, 'id'),
 		name: jStr(o, 'name'),
+		brief: jStrAny(o, ['brief', 'summary']),
+		chainAddress: jStrAny(o, ['chainAddress', 'contractAddress', 'blockchainAddress']),
+		txHash: jStrAny(o, ['txHash', 'transactionHash', 'hash']),
 		description: jStr(o, 'description'),
 		cover: jStrAny(o, ['coverUrl', 'image']),
 		totalSupply: jNumAny(o, ['totalSupply', 'collectionCount', 'totalCount', 'issueCount']),

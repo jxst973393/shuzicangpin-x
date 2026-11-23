@@ -312,7 +312,7 @@
 | X_PAY_PERSONAL｜确认原笔订单支付 | [pay-password](../components/pay-password/pay-password.uvue) | 待同状态截图复核 |
 | M02｜商城 | [index](../pages/mall/index.uvue) | [商城-02 首屏及推荐列表](UI核对/v4-商城-02.jpg) |
 | M05｜文脉专区 | [index](../pages/wenmai/index.uvue) | [商城-05 首屏与页尾复拍](UI核对/v4-商城-05.jpg) |
-| M04｜数字藏品详情 | [detail](../pages/collection/detail.uvue) | 已对照优先购不可买状态，见上方截图 |
+| M04｜数字藏品详情 | [detail](../pages/collection/detail.uvue) | [商城-04 首屏、行情、故事与页尾](UI核对/v4-商城-04.jpg) |
 | M03｜实物藏品详情 | [detail](../pages/goods/detail.uvue) | [商城-03 首屏、中段及页尾](UI核对/v4-商城-03.jpg) |
 | M06｜文脉藏品详情 | [detail](../pages/goods/detail.uvue) | [商城-06 首屏、中段及页尾](UI核对/v4-商城-06.jpg) |
 | M01｜分享 | [share-poster](../components/share-poster/share-poster.uvue) | [商城-01 三栏对照](UI核对/v4-商城-01.jpg) |
@@ -559,3 +559,7 @@
 ### 商城-02 商城首页
 
 同一台 375 点宽 iOS 模拟器上，修改前轮播只显示指示点，修改后图片、标题、副标题均可见。按原图核对了双专区缩略图、精选卡片间距、推荐分类和两列列表。长设计图中的底部导航在实际设备上固定于可视窗口。对照图从左到右为 v4 原稿、修改前、修改后、修改后列表底部。商品、轮播及创作者资料由本地样例接口提供。
+
+### 商城-04 数字藏品详情
+
+原稿包含独立简介、购买人数、行情摘要和故事后的链上信息。对照图按 375 点宽排列原稿、修改前及修改后截图，故事区另取一屏。图片、头像和交易数据使用本地样例。行情为均价时显示「成交均价」，仅返回最近一笔时显示「最近成交」。链上信息按字段先取首发详情，再补同一藏品的市场详情。展示时缩略地址，复制时使用完整值。

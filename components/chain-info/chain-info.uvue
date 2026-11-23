@@ -1,0 +1,28 @@
+<template>
+	<!-- 藏品信息（链上） -->
+	<view v-if="address != '' || hash != ''" class="chain-card">
+		<text class="section-title-sm">藏品信息</text>
+		<view v-if="address != ''" class="chain" @click="copy(address)"><text class="chain-label">区块链地址</text><view class="fill" /><text class="chain-value">{{ shortAddress(address) }}</text><image class="copy" src="/static/images/goods/icon-copy.svg" mode="aspectFit" /></view>
+		<view v-if="hash != ''" class="chain" @click="copy(hash)"><text class="chain-label">哈希值</text><view class="fill" /><text class="chain-value">{{ hash }}</text><image class="copy" src="/static/images/goods/icon-copy.svg" mode="aspectFit" /></view>
+	</view>
+</template>
+
+<script setup lang="uts">
+	defineProps<{ address: string, hash: string }>()
+	// 较长地址仅在展示时缩略。
+	const shortAddress = (v: string): string => v.length > 17 ? `${v.substring(0, 6)}***${v.substring(v.length - 8)}` : v
+	// 复制完整的链上字段。
+	const copy = (v: string) => {
+		uni.setClipboardData({ data: v, success: (_) => { uni.showToast({ title: '已复制', icon: 'none' }) } })
+	}
+</script>
+
+<style lang="scss">
+	.fill { flex: 1; }
+	.chain-card { margin: 16rpx 24rpx 0; background-color: $v4-white; box-shadow: $v4-card-shadow; padding: 34rpx; border-radius: 32rpx; }
+	.section-title-sm { font-size: 28rpx; font-weight: 600; color: $v4-text-primary; line-height: 48rpx; }
+	.chain { flex-direction: row; align-items: center; height: 64rpx; margin-top: 16rpx; padding: 0 16rpx; border-radius: 16rpx; background-color: $v4-chip-bg; }
+	.chain-label { flex-shrink: 0; font-size: 24rpx; color: $v4-text-2; }
+	.chain-value { max-width: 260rpx; font-size: 24rpx; color: $v4-text-primary; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.copy { width: 32rpx; height: 32rpx; margin-left: 16rpx; flex-shrink: 0; }
+</style>

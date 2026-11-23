@@ -26,7 +26,7 @@ import { fillList, fillPage, orDemo } from '@/utils/demo.uts'
 import { MarketCategory, MarketGoods, MarketInfo, Consignment, WantOrder, MyListing, MyWant, PreLockItem, DealRecord, PageResult, FloorTrend, FloorPoint, IssuerNotice } from '@/types/index.uts'
 import { MOCK_MARKET, MOCK_DEALS, MOCK_PENDING } from '@/config/env.uts'
 import { get, post } from '@/utils/request.uts'
-import { asObj, jStr, jNum, jStrAny, jNumAny, jBoolAny, jArr, rawPage } from '@/utils/json.uts'
+import { asObj, jStr, jNum, jStrAny, jNumAny, jBoolAny, jArr, rawPage, parseImages } from '@/utils/json.uts'
 import { providerName } from '@/api/wallet.uts'
 import { delay } from '@/mock/common.uts'
 
@@ -122,6 +122,10 @@ export async function getMarketInfo(collectionId: string): Promise<MarketInfo> {
 async function fetchMarketInfo(collectionId: string): Promise<MarketInfo> {
 	const o = asObj(await get(`/api/market/getCollectionMarketInfo?id=${collectionId}`, null))
 	return {
+		buyUserCount: jNum(o, 'buyUserCount'),
+		buyUserAvatars: parseImages(o?.get('buyUserAvatars')),
+		avgDealPrice: jStr(o, 'avgDealPrice'),
+		avgDealDate: jStr(o, 'avgDealDate'),
 		id: jStrAny(o, ['id', 'collectionId'], collectionId),
 		name: jStrAny(o, ['name', 'collectionName']),
 		image: jStrAny(o, ['image', 'coverUrl', 'collectionImage']),

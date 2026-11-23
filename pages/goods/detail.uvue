@@ -159,12 +159,7 @@
 				<text v-if="descText != ''" class="story-desc">{{ descText }}</text>
 			</view>
 
-			<!-- 藏品信息（链上） -->
-			<view v-if="g.chainAddress != '' || g.hash != ''" class="card chain-card">
-				<text class="section-title-sm">藏品信息</text>
-				<view v-if="g.chainAddress != ''" class="chain" @click="copy(g.chainAddress)"><text class="chain-label">区块链地址</text><view class="fill" /><text class="chain-value">{{ shortAddress(g.chainAddress) }}</text><image class="copy" src="/static/images/goods/icon-copy.svg" mode="aspectFit" /></view>
-				<view v-if="g.hash != ''" class="chain" @click="copy(g.hash)"><text class="chain-label">哈希值</text><view class="fill" /><text class="chain-value">{{ g.hash }}</text><image class="copy" src="/static/images/goods/icon-copy.svg" mode="aspectFit" /></view>
-			</view>
+			<chain-info :address="g.chainAddress" :hash="g.hash" />
 		</view>
 
 		<!-- 顶部操作（浮在图上）：返回 / 分享，右上图片序号 -->
@@ -388,9 +383,6 @@
 	const priceInt = computed((): string => { const p = g.value.price; const k = p.indexOf('.'); return k < 0 ? p : p.substring(0, k) })
 	const priceDec = computed((): string => { const p = g.value.price; const k = p.indexOf('.'); return k < 0 ? '00' : p.substring(k + 1) })
 
-	// 地址显示首尾，复制时仍使用接口返回的完整值。
-	const shortAddress = (v: string): string => v.length > 17 ? `${v.substring(0, 6)}***${v.substring(v.length - 8)}` : v
-
 	// 创作者主页（后端返回创作者 ID 时才可进入）
 	const toCreator = () => {
 		const d = detail.value
@@ -433,11 +425,6 @@
 	const preview = (i: number) => {
 		const d = detail.value
 		if (d != null) uni.previewImage({ urls: d.images, current: i })
-	}
-
-	// 复制
-	const copy = (v: string) => {
-		uni.setClipboardData({ data: v, success: (_) => { uni.showToast({ title: '已复制', icon: 'none' }) } })
 	}
 
 	// 分享：打开分享海报
@@ -654,12 +641,6 @@
 	.story { padding: 28rpx; }
 	.story-image { border-radius: 16rpx; overflow: hidden; }
 	.story-desc { margin-top: 24rpx; font-size: 26rpx; line-height: 40rpx; color: $v4-text-2; }
-	.chain-card { padding: 34rpx; border-radius: 32rpx; }
-	.section-title-sm { font-size: 28rpx; font-weight: 600; color: $v4-text-primary; line-height: 48rpx; }
-	.chain { flex-direction: row; align-items: center; height: 64rpx; margin-top: 16rpx; padding: 0 16rpx; border-radius: 16rpx; background-color: $v4-chip-bg; }
-	.chain-label { flex-shrink: 0; font-size: 24rpx; color: $v4-text-2; }
-	.chain-value { max-width: 260rpx; font-size: 24rpx; color: $v4-text-primary; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-	.copy { width: 32rpx; height: 32rpx; margin-left: 16rpx; flex-shrink: 0; }
 	.nav { position: fixed; left: 0; right: 0; top: 0; }
 	.nav-bar { height: 108rpx; flex-direction: row; align-items: center; padding: 0 16rpx; }
 	.nav-btn { width: 72rpx; height: 72rpx; align-items: center; justify-content: center; }

@@ -452,6 +452,9 @@ export type LaunchItem = {
 
 // 首发藏品详情（GET /api/controller/getFirstLaunchInfo?collectionId=）
 export type LaunchDetail = {
+	brief?: string
+	chainAddress?: string
+	txHash?: string
 	id: string
 	name: string
 	description: string // 详情描述（可能为 HTML）
@@ -560,6 +563,10 @@ export type MarketGoods = {
 
 // 市场藏品详情（GET /api/market/getCollectionMarketInfo?id=），字段文档未写，见 api/market.uts
 export type MarketInfo = {
+	buyUserCount?: number
+	buyUserAvatars?: string[]
+	avgDealPrice?: string
+	avgDealDate?: string
 	id: string
 	name: string
 	image: string
