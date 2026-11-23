@@ -149,6 +149,7 @@
 </template>
 
 <script setup lang="uts">
+	import { shopPaymentResultUrl } from '@/utils/shop.uts'
 	import { shopStatusForDisplay } from '@/utils/order-actions.uts'
 	import { ShopOrder, Address } from '@/types/index.uts'
 	import { getShopOrder, payShopOrder, cancelShopOrder, confirmReceive, mockShip, deleteShopOrder, remindShip, updateOrderAddress, pickupOrder } from '@/api/shop.uts'
@@ -338,16 +339,7 @@
 				uni.showToast({ title: '订单未确认付款，请查看最新订单状态', icon: 'none' })
 				return
 			}
-			const detailUrl = '/pages/order/shop-detail?id=' + encodeURIComponent(confirmed.id) + (purchaseSource == '商城实物购买' ? '&view=purchase&productId=' + encodeURIComponent(sourceProductId.value) : '')
-			const isStored = confirmed.kind == 'wenmai'
-			const resultKind = isStored ? 'exchange' : 'pay'
-			const total = parseFloat(confirmed.total)
-			const amount = isNaN(total) ? '' : (isStored ? `${confirmed.total} 文脉` : `¥${total.toFixed(2)}`)
-			const source = purchaseSource != '' ? purchaseSource : (isStored ? '文脉商品兑换' : '待付款订单')
-			const delivery = isStored ? '数字寄存' : (source == '待付款订单' ? '邮寄' : '快递寄送')
-			const desc = !isStored && confirmed.status == 'unshipped' ? (source == '待付款订单' ? '订单已支付，将按邮寄方式继续处理' : '已付款，等待商家发货') : '可在本笔订单中查看最新状态'
-			const q = `kind=${resultKind}&name=` + encodeURIComponent(confirmed.name) + '&image=' + encodeURIComponent(confirmed.image) + '&serial=' + encodeURIComponent(confirmed.displaySerial ?? '') + '&qty=' + encodeURIComponent(`${confirmed.quantity} ${isStored ? '份' : '件'}`) + '&amount=' + encodeURIComponent(amount) + '&delivery=' + encodeURIComponent(delivery) + '&state=' + encodeURIComponent(confirmed.statusText) + '&source=' + encodeURIComponent(source) + '&desc=' + encodeURIComponent(desc) + '&orderUrl=' + encodeURIComponent(detailUrl)
-			uni.redirectTo({ url: `/pages/order/result?${q}` })
+			uni.redirectTo({ url: shopPaymentResultUrl(confirmed, purchaseSource, sourceProductId.value) })
 		} catch (e) {
 			fail(e, '支付失败')
 		} finally {

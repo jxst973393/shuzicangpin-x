@@ -2,7 +2,7 @@
  * 实物商城入口（文脉专区、实体藏品、购物车、优惠券、收货地址、售后都调用这里）
  * FEATURE_SHOP 为 false（后端接口未就绪）时只提示「暂未开放」，不进入页面
  */
-import { Coupon } from '@/types/index.uts'
+import { Coupon, ShopOrder } from '@/types/index.uts'
 import { getUsableCoupons } from '@/api/shop.uts'
 import { FEATURE_SHOP } from '@/config/env.uts'
 import { requireLogin } from '@/utils/auth.uts'
@@ -26,15 +26,9 @@ export function openShop(url: string, needLogin: boolean = false) {
  * redirect 为 true 时用 redirectTo（下单页不保留在返回栈里）
  */
 export function handleShopOrderResult(data: any | null, redirect: boolean = false, promptPayment: boolean = false, source: string = '', productId: string = '') {
-	const o = asObj(data)
-	const payUrl = jStrAny(o, ['payUrl', 'url', 'cashierUrl'])
-	let orderId = jStrAny(o, ['orderNo', 'orderId', 'id'])
-	if (data != null && typeof data == 'string') {
-		const s = data as string
-		if (s.startsWith('http')) { openPay(s, redirect); return }
-		orderId = s
-	}
+	const payUrl = shopCashierUrl(data)
 	if (payUrl != '') { openPay(payUrl, redirect); return }
+	const orderId = shopCreatedId(data)
 	const url = orderId != '' ? `/pages/order/shop-detail?id=${encodeURIComponent(orderId)}${promptPayment ? '&pay=1' : ''}${source == '' ? '' : '&source=' + encodeURIComponent(source)}${productId == '' ? '' : '&productId=' + encodeURIComponent(productId)}` : '/pages/order/list?tab=unpaid'
 	if (redirect) uni.redirectTo({ url: url })
 	else uni.navigateTo({ url: url })
@@ -80,4 +74,31 @@ export function pickCoupon(orderAmount: string): Promise<CouponSelection | null>
 			resolve(null)
 		})
 	})
+}
+
+
+// 实物订单创建返回订单号或收银台链接，兼容纯文本及对象。
+export function shopCreatedId(data: any | null): string {
+	if (typeof data == 'string') return shopCashierUrl(data) == '' ? (data as string).trim() : ''
+	return jStrAny(asObj(data), ['orderNo', 'orderId', 'id'])
+}
+
+// 读取接口返回的收银台链接。
+export function shopCashierUrl(data: any | null): string {
+	const url = typeof data == 'string' ? (data as string).trim() : jStrAny(asObj(data), ['payUrl', 'url', 'cashierUrl'])
+	return url.startsWith('https://') || url.startsWith('http://') ? url : ''
+}
+
+// 根据后端已确认的订单信息生成支付结果页地址。
+export function shopPaymentResultUrl(confirmed: ShopOrder, purchaseSource: string, productId: string): string {
+	const detailUrl = '/pages/order/shop-detail?id=' + encodeURIComponent(confirmed.id) + (purchaseSource == '商城实物购买' ? '&view=purchase&productId=' + encodeURIComponent(productId) : '')
+	const isStored = confirmed.kind == 'wenmai'
+	const resultKind = isStored ? 'exchange' : 'pay'
+	const total = parseFloat(confirmed.total)
+	const amount = isNaN(total) ? '' : (isStored ? `${confirmed.total} 文脉` : `¥${total.toFixed(2)}`)
+	const source = purchaseSource != '' ? purchaseSource : (isStored ? '文脉商品兑换' : '待付款订单')
+	const delivery = isStored ? '数字寄存' : (source == '待付款订单' ? '邮寄' : '快递寄送')
+	const desc = !isStored && confirmed.status == 'unshipped' ? (source == '待付款订单' ? '订单已支付，将按邮寄方式继续处理' : '已付款，等待商家发货') : '可在本笔订单中查看最新状态'
+	const q = `kind=${resultKind}&name=` + encodeURIComponent(confirmed.name) + '&image=' + encodeURIComponent(confirmed.image) + '&serial=' + encodeURIComponent(confirmed.displaySerial ?? '') + '&qty=' + encodeURIComponent(`${confirmed.quantity} ${isStored ? '份' : '件'}`) + '&amount=' + encodeURIComponent(amount) + '&delivery=' + encodeURIComponent(delivery) + '&state=' + encodeURIComponent(confirmed.statusText) + '&source=' + encodeURIComponent(source) + '&desc=' + encodeURIComponent(desc) + '&orderUrl=' + encodeURIComponent(detailUrl)
+	return `/pages/order/result?${q}`
 }

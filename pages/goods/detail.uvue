@@ -291,6 +291,13 @@
 				</view>
 			</view>
 		</view>
+		<pay-password :show="pendingOrder != null" :shop-dialog="true" title="支付密码" :goods-name="pendingOrder?.name ?? ''"
+			:goods-qty="`${pendingOrder?.quantity ?? 0} 件 · 快递寄送`" :amount="`¥${pendingOrder?.total ?? ''}`" confirm-text="确认支付"
+			@close="leavePayment" @confirm="confirmPayment" />
+		<pay-password :show="exchangePayment" :shop-dialog="true" title="确认文脉兑换" :goods-name="g.name"
+			amount-label="本次文脉" qty-label="兑换数量" :goods-qty="`${qty} 份${isDigitalWenmai ? ' · 数字寄存' : ''}`"
+			:amount="`${totalText} 文脉`" confirm-text="确认兑换" :unavailable-message="exchangeUnavailable"
+			@close="exchangePayment = false" @confirm="confirmDemoExchange" />
 		<share-poster :show="showPoster" :image="posterImage" :title="detail?.name ?? ''" @close="showPoster = false" />
 		<notice-dialog :show="phaseVisible" :title="isWenmai ? '兑换历程' : '发售历程'" :sections="phaseNotes" button-text="关闭" @close="phaseVisible = false" />
 		<notice-dialog :show="exchangeRulesVisible" title="兑换须知" :sections="EXCHANGE_NOTES" button-text="关闭" @close="exchangeRulesVisible = false" />
@@ -298,12 +305,13 @@
 </template>
 
 <script setup lang="uts">
-	import { ShopGoodsDetail, Address, NoticeSection, ShopGoodsPhase } from '@/types/index.uts'
+	import { ShopGoodsDetail, ShopOrder, Address, NoticeSection, ShopGoodsPhase } from '@/types/index.uts'
 	import { formatMonthDayTime } from '@/utils/time.uts'
 	import { toggleCollectionFavorite } from '@/api/collection.uts'
-	import { getShopGoods, addToCart, getAddresses, createShopOrder, exchangeWenmai, addressText, getUsableCoupons, getWenmaiPoints } from '@/api/shop.uts'
-	import { handleShopOrderResult, pickCoupon } from '@/utils/shop.uts'
+	import { getShopGoods, addToCart, getAddresses, createShopOrder, getShopOrder, payShopOrder, exchangeWenmai, addressText, getUsableCoupons, getWenmaiPoints } from '@/api/shop.uts'
+	import { handleShopOrderResult, shopCashierUrl, shopCreatedId, shopPaymentResultUrl, pickCoupon } from '@/utils/shop.uts'
 	import { errorMessage } from '@/utils/validate.uts'
+	import { MOCK_SHOP } from '@/config/env.uts'
 	import { requireLogin, authState } from '@/utils/auth.uts'
 	import { statusBarTop, SAFE_BOTTOM, rpx, sheetBodyMax } from '@/utils/device.uts'
 
@@ -503,24 +511,92 @@
 		showConfirm.value = true
 	}
 
-	// 弹层确认：校验地址、协议后下单，结果交给 handleShopOrderResult
-	const submitOrder = () => {
+	const exchangePayment = ref(false)
+	const exchangeUnavailable = MOCK_SHOP ? '' : '文脉兑换密码校验暂未开通'
+	// 演示模式延用本地兑换；正式环境等待后端提供带交易密码校验的接口。
+	async function confirmDemoExchange(): Promise<void> {
 		const d = detail.value
-		if (d == null || buying) return
+		if (!MOCK_SHOP || buying || d == null || !exchangePayment.value) return
+		buying = true
+		try {
+			const data = await exchangeWenmai(d, qty.value)
+			exchangePayment.value = false
+			showConfirm.value = false
+			handleShopOrderResult(data, false, false, '文脉商品兑换')
+		} catch (e) { uni.showToast({ title: errorMessage(e), icon: 'none' }) }
+		finally { buying = false }
+	}
+
+	const pendingOrder = ref<ShopOrder | null>(null)
+	// 已建单后退出或付款结果不确定时，进入同一笔订单继续处理。
+	function showCreatedOrder(id: string) {
+		pendingOrder.value = null
+		showConfirm.value = false
+		handleShopOrderResult(id, false, false, '商城实物购买', goodsId)
+	}
+
+	// 关闭密码框仍保留待付款订单。
+	function leavePayment() {
+		const order = pendingOrder.value
+		if (order != null && !buying) showCreatedOrder(order.id)
+	}
+
+	// 使用已创建订单的实际金额与订单号付款，复查后再展示成功页。
+	async function confirmPayment(pwd: string): Promise<void> {
+		const order = pendingOrder.value
+		if (order == null || buying) return
+		if (order.expireTime > 0 && order.expireTime <= Date.now()) { showCreatedOrder(order.id); return }
+		buying = true
+		uni.showLoading({ title: '支付中', mask: true })
+		try {
+			const data = await payShopOrder(order.id, pwd)
+			if (shopCashierUrl(data) != '') {
+				pendingOrder.value = null
+				showConfirm.value = false
+				handleShopOrderResult(data)
+				return
+			}
+			const paid = await getShopOrder(order.id)
+			if (paid.id != order.id || (paid.status != 'unshipped' && paid.status != 'unreceived' && paid.status != 'done')) {
+				showCreatedOrder(order.id)
+				return
+			}
+			pendingOrder.value = null
+			showConfirm.value = false
+			uni.$emit('shopOrder:changed', null)
+			uni.navigateTo({ url: shopPaymentResultUrl(paid, '商城实物购买', goodsId) })
+		} catch (e) {
+			showCreatedOrder(order.id)
+			uni.showToast({ title: errorMessage(e), icon: 'none' })
+		} finally { buying = false; uni.hideLoading() }
+	}
+
+	// 确认订单：实物先建单并读取应付金额，文脉打开兑换密码卡。
+	async function submitOrder(): Promise<void> {
+		const d = detail.value
+		if (d == null || buying || pendingOrder.value != null) return
 		const addr = address
 		if (!isWenmai.value && addr == null) { toAddress(); return }
 		if (!agreed.value) { uni.showToast({ title: '请先阅读并同意服务条款和购买须知', icon: 'none' }); return }
+		if (isWenmai.value) { exchangePayment.value = true; return }
 		buying = true
-		const task: Promise<any | null> = isWenmai.value ? exchangeWenmai(d, qty.value) : createShopOrder(d, qty.value, addr!, couponId.value)
-		task.then((data) => {
-			buying = false
-			showConfirm.value = false
-			handleShopOrderResult(data, false, !isWenmai.value, isWenmai.value ? '文脉商品兑换' : '商城实物购买', isWenmai.value ? '' : d.id)
-		}).catch((e) => {
-			buying = false
-			const msg = errorMessage(e)
-			uni.showToast({ title: msg != '' ? msg : '下单失败', icon: 'none' })
-		})
+		uni.showLoading({ title: '提交中', mask: true })
+		let created = ''
+		try {
+			const data = await createShopOrder(d, qty.value, addr!, couponId.value)
+			created = shopCreatedId(data)
+			if (shopCashierUrl(data) != '' || created == '') {
+				showConfirm.value = false
+				handleShopOrderResult(data, false, true, '商城实物购买', d.id)
+				return
+			}
+			const order = await getShopOrder(created)
+			if (order.id != created || order.status != 'unpaid' || order.total == '' || (order.expireTime > 0 && order.expireTime <= Date.now())) { showCreatedOrder(created); return }
+			pendingOrder.value = order
+		} catch (e) {
+			if (created != '') showCreatedOrder(created)
+			uni.showToast({ title: errorMessage(e), icon: 'none' })
+		} finally { buying = false; uni.hideLoading() }
 	}
 
 	const setAddress = (a: Address) => {

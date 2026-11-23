@@ -329,10 +329,10 @@
 | X_SUCCESS_CART｜支付成功 | [result](../pages/order/result.uvue) | 待同状态截图复核 |
 | X_SUCCESS_POINTS｜兑换完成 | [result](../pages/order/result.uvue) | 待同状态截图复核 |
 | X_ORDER_CASH_PHYSICAL｜商城实物购买订单 | [shop-detail](../pages/order/shop-detail.uvue) | 待同状态截图复核 |
-| X_PAY_CASH｜支付密码 | [pay-password](../components/pay-password/pay-password.uvue) | 待同状态截图复核 |
-| X_PAY_CASH_DIGITAL｜支付密码 | [pay-password](../components/pay-password/pay-password.uvue) | 待同状态截图复核 |
-| X_PAY_CART｜支付密码 | [pay-password](../components/pay-password/pay-password.uvue) | 待同状态截图复核 |
-| X_PAY_POINTS｜确认文脉兑换 | [pay-password](../components/pay-password/pay-password.uvue) | 待同状态截图复核 |
+| X_PAY_CASH｜支付密码 | [pay-password](../components/pay-password/pay-password.uvue) | [商城-13 复拍](UI核对/v4-商城-13.jpg) |
+| X_PAY_CASH_DIGITAL｜支付密码 | [pay-password](../components/pay-password/pay-password.uvue) | [商城-15 复拍](UI核对/v4-商城-15.jpg) |
+| X_PAY_CART｜支付密码 | [pay-password](../components/pay-password/pay-password.uvue) | [商城-14 复拍](UI核对/v4-商城-14.jpg) |
+| X_PAY_POINTS｜确认文脉兑换 | [pay-password](../components/pay-password/pay-password.uvue) | [商城-20 复拍](UI核对/v4-商城-20.jpg) |
 | M11｜品牌专区 | [index](../pages/brand/index.uvue) | 待同状态截图复核 |
 | P09｜转赠 · 已接收 | [detail](../pages/transfer/detail.uvue) | [转赠-01 实拍](UI核对/v4-转赠-01.jpg) |
 | P21｜转赠 · 物流跟踪弹层 | [detail](../pages/transfer/detail.uvue) | [转赠-03 实拍](UI核对/v4-转赠-03.jpg) |
@@ -563,3 +563,14 @@
 ### 商城-04 数字藏品详情
 
 原稿包含独立简介、购买人数、行情摘要和故事后的链上信息。对照图按 375 点宽排列原稿、修改前及修改后截图，故事区另取一屏。图片、头像和交易数据使用本地样例。行情为均价时显示「成交均价」，仅返回最近一笔时显示「最近成交」。链上信息按字段先取首发详情，再补同一藏品的市场详情。展示时缩略地址，复制时使用完整值。
+
+### 商城支付与兑换密码卡（13、14、15、20）
+
+| 入口 | 对照内容 | 对照图（左原稿，右模拟器） |
+|---|---|---|
+| 实物商品详情 → 立即购买 → 确认订单 | 建单后在订单确认层上显示后端应付金额、实际件数和快递寄送。取消后进入同一笔待付款订单。 | [商城-13](UI核对/v4-商城-13.jpg) |
+| 纯数字购物车 → 结算 → 确认支付 | 购物车数量合计、两份商品及合计 ¥376.00。 | [商城-14](UI核对/v4-商城-14.jpg) |
+| 混合购物车 → 数字商品 → 确认支付 | 单份数字寄存、金额 ¥188.00，返回后仍在数字分组。 | [商城-15](UI核对/v4-商城-15.jpg) |
+| 文脉商品详情 → 立即兑换 → 同意条款 → 立即兑换 | 标题、商品、兑换数量、交付方式及文脉总数。 | [商城-20](UI核对/v4-商城-20.jpg) |
+
+四张图均为 375 点宽 iOS 模拟器截图，使用本地样例商品及账户名。商城-13 用模拟输入展示四位掩码；商城-14、15、20 截取打开时的空格状态，正式接口尚缺，点击密码区或确认按钮显示对应提示。购物车两张金额均为商品小计，正式支付时需以建单结果为准。

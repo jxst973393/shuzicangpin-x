@@ -91,6 +91,9 @@
 			<view v-if="!mixed" class="btn" @click="submit"><text class="btn-text">确认支付</text></view>
 		</view>
 
+		<pay-password :show="digitalPayment" :shop-dialog="true" title="支付密码" :goods-name="digitalName"
+			:goods-qty="digitalQty" :amount="`¥${totalText}`" confirm-text="确认支付" unavailable-message="数字商品购物车支付暂未开通"
+			@close="digitalPayment = false" />
 	</view>
 </template>
 
@@ -122,6 +125,14 @@
 
 	// 数字商品（规格 3D）/ 实物商品
 	const digital = computed((): CartItem[] => items.value.filter((c: CartItem): boolean => c.spec == '3D'))
+	const digitalPayment = ref(false)
+	// 密码卡使用本次选中的数字商品与数量。
+	const digitalName = computed((): string => digital.value.length == 0 ? '' : (digital.value.length == 1 ? digital.value[0].name : `${digital.value[0].name} 等${digital.value.length}款`))
+	const digitalQty = computed((): string => {
+		let count = 0
+		digital.value.forEach((item: CartItem) => { count += item.quantity })
+		return `${count} 份 · ${digitalSheet.value ? '数字寄存' : '购物车'}`
+	})
 	const physical = computed((): CartItem[] => items.value.filter((c: CartItem): boolean => c.spec != '3D'))
 	// 同时含两类时按 22 分组显示
 	const mixed = computed((): boolean => digital.value.length > 0 && physical.value.length > 0)
@@ -193,7 +204,11 @@
 	// 先创建实物订单，支付和密码验证交给收银台或待付款订单详情。
 	const submit = () => {
 		if (submitting || mixed.value) return
-		if (digital.value.length > 0) { uni.showToast({ title: '数字商品购物车支付暂未开通', icon: 'none' }); return }
+		if (digital.value.length > 0) {
+			if (!agreed.value) { uni.showToast({ title: '请先阅读并同意服务条款和购买须知', icon: 'none' }); return }
+			digitalPayment.value = true
+			return
+		}
 		if (physical.value.length == 0) return
 		const a = address
 		if (a == null) { toAddress(); return }
