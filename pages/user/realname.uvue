@@ -61,7 +61,8 @@
 </template>
 
 <script setup lang="uts">
-	import { realNameAuth } from '@/api/user.uts'
+	import { jStr } from '@/utils/json.uts'
+	import { getRealNameInfo, realNameAuth } from '@/api/user.uts'
 	import { authState, updateUser, finishLogin } from '@/utils/auth.uts'
 	import { toast, errorMessage } from '@/utils/validate.uts'
 	import { SAFE_BOTTOM, rpx } from '@/utils/device.uts'
@@ -160,7 +161,19 @@
 	}
 
 	// 参数：from=login 表示从登录流程进入；redirect 认证完成后要回到的页面
+	// 已实名用户仅展示脱敏值；查询失败仍可查看本地认证状态。
+	async function loadVerifiedInfo(): Promise<void> {
+		try {
+			const info = await getRealNameInfo()
+			const name = jStr(info, 'realName')
+			const card = jStr(info, 'idCard')
+			if (name != '') maskedName.value = name.substring(0, 1) + '*'
+			if (card.length >= 6) maskedId.value = `${card.substring(0, 4)} **** **** **${card.substring(card.length - 2)}`
+		} catch (e) { toast('实名详情暂不可用') }
+	}
+
 	onLoad((options: OnLoadOptions) => {
+		if (verified.value) loadVerifiedInfo()
 		fromLogin.value = options['from'] == 'login'
 		redirect = options['redirect'] ?? ''
 	})

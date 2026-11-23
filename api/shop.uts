@@ -306,10 +306,12 @@ function addressBody(a: Address, isDefault: boolean): UTSJSONObject {
 		district: a.district,
 		detailAddress: a.detail != '' ? `${a.region} ${a.detail}` : a.region,
 		postalCode: '',
-		tag: a.tag,
-		isDefault: isDefault ? 1 : 0
+		tag: a.tag
 	} as UTSJSONObject
-	if (a.id != '') body['id'] = parseInt(a.id)
+	if (a.id != '') {
+		body['id'] = parseInt(a.id)
+		body['isDefault'] = isDefault ? 1 : 0
+	}
 	return body
 }
 

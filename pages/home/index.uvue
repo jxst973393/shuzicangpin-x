@@ -282,6 +282,19 @@
 		bannerIndex.value = e.detail.current
 	}
 
+	// 账号切换时再取集市，忽略上一账号尚未返回的结果。
+	function refreshMarket() {
+		const session = authState.token
+		loadHomeMarket().then((v: MarketItem[]) => {
+			const h = home.value
+			if (h != null && session == authState.token) h.market = v
+		}).catch((e) => { console.log('[首页] 集市失败', errorMessage(e)) })
+	}
+
+	watch((): string => authState.token, () => {
+		if (home.value != null) refreshMarket()
+	})
+
 	/**
 	 * 加载首页：先用初始数据立即渲染页面框架，各模块再分别请求填充；
 	 * 某个接口失败只影响自己的模块（控制台打印 [首页] 日志），不会整页空白
@@ -309,10 +322,7 @@
 				noticeTime.value = n.publishTime.substring(0, 10)
 			}
 		}).catch((e) => { console.log('[首页] 公告失败', errorMessage(e)) })
-		loadHomeMarket().then((v: MarketItem[]) => {
-			const h = home.value
-			if (h != null) h.market = v
-		}).catch((e) => { console.log('[首页] 集市失败', errorMessage(e)) })
+		refreshMarket()
 		getHomeMuseums().then((v: MuseumItem[]) => { const h = home.value; if (h != null) h.museums = v }).catch((e) => { console.log('[首页] 博物馆卡片失败', errorMessage(e)) })
 	}
 
