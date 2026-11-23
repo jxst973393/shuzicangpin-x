@@ -156,6 +156,15 @@
 
 复拍使用临时用户资料，未执行保存、注销或密码操作。资产管理密码设置及重置接口仍待提供。
 
+### 实名认证表单与成功页
+
+| 入口和状态 | v4 对照 |
+|---|---|
+| 账号与安全 → 实名认证 → 填写并勾选协议 | [我的-31](UI核对/v4-我的-31.jpg)。按稿校正提示条、资料卡、协议和底栏；输入框失焦时只展示脱敏值。 |
+| 实名认证 → 已认证 | [我的-32](UI核对/v4-我的-32.jpg)。修正顶部渐变、资料行距和按钮位置；认证时间取自详情回执，缺少该字段时省略时间行。 |
+
+隔离模拟器以本地样例复拍，未提交认证。时间字段名待后端确认。
+
 历史代码基线为 main 的 ca6f734，默认 dev。核对 13 个导出包的同名最新稿，排除两张备选首页及一张透明素材。每张设计稿的原文件已与上轮提取件按 SHA-256 比对。
 
 ## 历史对照记录
@@ -342,8 +351,8 @@
 | U06｜消息通知 | [settings](../pages/message/settings.uvue) | 待同状态截图复核 |
 | U09｜通用设置 | [general](../pages/settings/general.uvue) | 已复拍，见设置与通用弹窗对照 |
 | U05｜邀请好友 | [index](../pages/invite/index.uvue) | 待同状态截图复核 |
-| X_ACCOUNT_KYC｜实名认证 | [realname](../pages/user/realname.uvue) | 待同状态截图复核 |
-| X_ACCOUNT_KYC_SUCCESS｜实名认证成功 | [realname](../pages/user/realname.uvue) | 待同状态截图复核 |
+| X_ACCOUNT_KYC｜实名认证 | [realname](../pages/user/realname.uvue) | [已复拍](UI核对/v4-我的-31.jpg) |
+| X_ACCOUNT_KYC_SUCCESS｜实名认证成功 | [realname](../pages/user/realname.uvue) | [已复拍](UI核对/v4-我的-32.jpg) |
 | U16｜博古架 · 复用 Page 1 藏馆 | [index](../pages/museum/index.uvue) | 9 |
 | U16｜博古架 · 增益弹窗 | [index](../pages/museum/index.uvue) | 8 |
 | U14｜任务中心 | [index](../pages/task/index.uvue) | 待同状态截图复核 |

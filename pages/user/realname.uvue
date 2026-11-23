@@ -2,7 +2,8 @@
 	<!-- 实名认证（design/figma/v4 我的-31 填写、我的-32 认证成功；docs/产品逻辑.md 第 9 节）：
 	     填写：深色提示条、当前账号 + 真实姓名 + 身份证号、说明、协议勾选、底部 取消 / 提交认证；成功：对勾 + 认证信息（姓名、证件号脱敏）+ 返回账号安全 / 回我的
 	     入口：登录后提示（from=login）、账号与安全、需要实名的操作（购买 / 转赠 / 寄售）前 -->
-	<view :class="verified ? 'page page-done' : 'page'" :style="{ paddingBottom: (bottomPad + 120) + 'px' }">
+	<view class="page" :style="{ minHeight: windowHeight + 'px' }">
+		<view v-if="verified" class="glow" />
 		<page-nav :title="verified ? '' : '实名认证'" :transparent="verified" :paper="!verified" />
 
 		<!-- 认证成功 -->
@@ -14,6 +15,7 @@
 				<view class="info-row"><text class="info-label">账号</text><text class="info-value">{{ nickname }}</text></view>
 				<view v-if="maskedName != ''" class="info-row"><text class="info-label">姓名</text><text class="info-value">{{ maskedName }}</text></view>
 				<view v-if="maskedId != ''" class="info-row"><text class="info-label">证件号码</text><text class="info-value">{{ maskedId }}</text></view>
+				<view v-if="verifiedAt != ''" class="info-row"><text class="info-label">认证时间</text><text class="info-value">{{ verifiedAt }}</text></view>
 				<view class="info-row"><text class="info-label">当前状态</text><text class="info-value info-green">已认证</text></view>
 			</view>
 			<view class="done-btns">
@@ -23,7 +25,7 @@
 		</view>
 
 		<!-- 填写 -->
-		<view v-else class="body">
+		<view v-else class="body" :style="{ paddingBottom: (bottomPad + 68) + 'px' }">
 			<view class="banner">
 				<image class="banner-icon" src="/static/images/mine/kyc-seal.svg" mode="aspectFit" />
 				<view class="banner-info">
@@ -35,14 +37,20 @@
 				<view class="row row-line"><text class="label">当前账号</text><text class="value">{{ nickname }}</text></view>
 				<view class="row row-line">
 					<text class="label">真实姓名</text>
-					<input v-model="realName" class="input" placeholder="请输入身份证上的姓名" placeholder-class="placeholder" maxlength="20" />
+					<view class="field">
+						<text v-if="!nameFocused && realName != ''" class="field-display">{{ maskName(realName) }}</text>
+						<input v-model="realName" :class="!nameFocused && realName != '' ? 'input input-hidden' : 'input'" placeholder="请输入身份证上的姓名" placeholder-class="placeholder" maxlength="20" @focus="nameFocused = true" @blur="nameFocused = false" />
+					</view>
 				</view>
 				<view class="row">
 					<text class="label">身份证号</text>
-					<input v-model="idCard" class="input" placeholder="请输入 18 位身份证号" placeholder-class="placeholder" maxlength="18" />
+					<view class="field">
+						<text v-if="!idFocused && idCard != ''" class="field-display">{{ maskId(idCard) }}</text>
+						<input v-model="idCard" :class="!idFocused && idCard != '' ? 'input input-hidden' : 'input'" placeholder="请输入 18 位身份证号" placeholder-class="placeholder" maxlength="18" @focus="idFocused = true" @blur="idFocused = false" />
+					</view>
 				</view>
 			</view>
-			<text class="note">· 实名信息仅用于身份核验，平台将加密保存</text>
+			<text class="note note-first">· 实名信息仅用于身份核验，平台将加密保存</text>
 			<text class="note">· 一个身份证号仅可认证一个花藏账号</text>
 			<text class="note">· 认证完成后姓名不可修改</text>
 			<view class="agree" @click="agreed = !agreed">
@@ -65,12 +73,26 @@
 	import { getRealNameInfo, realNameAuth } from '@/api/user.uts'
 	import { authState, updateUser, finishLogin } from '@/utils/auth.uts'
 	import { toast, errorMessage } from '@/utils/validate.uts'
-	import { SAFE_BOTTOM, rpx } from '@/utils/device.uts'
+	import { SAFE_BOTTOM } from '@/utils/device.uts'
 
 	const realName = ref('')
 	const idCard = ref('')
 	const loading = ref(false)
-	const bottomPad = SAFE_BOTTOM + rpx(16)
+	const bottomPad = SAFE_BOTTOM
+	const windowHeight = ref(uni.getWindowInfo().windowHeight)
+	// 窗口变化后保持页面背景铺满可视区域。
+	onResize(() => { windowHeight.value = uni.getWindowInfo().windowHeight })
+	const nameFocused = ref(false)
+	const idFocused = ref(false)
+	const verifiedAt = ref('')
+	// 未编辑时只展示姓氏。
+	function maskName(value: string): string {
+		return value == '' ? '' : value.substring(0, 1) + '*'
+	}
+	// 证件号只保留前四后两位，输入不完整时也不暴露整串数字。
+	function maskId(value: string): string {
+		return value.length >= 7 ? `${value.substring(0, 4)} **** **** **${value.substring(value.length - 2)}` : '****'
+	}
 	// 协议勾选
 	const agreed = ref(false)
 	// 认证成功后显示的脱敏信息（本次提交才有；之前已认证的只显示账号和状态）
@@ -140,9 +162,12 @@
 			// 显示认证成功页（姓名只留姓，证件号留前 4 后 2）
 			const name = realName.value.trim()
 			const id = idCard.value.trim().toUpperCase()
-			maskedName.value = name.substring(0, 1) + '*'
-			maskedId.value = id.length >= 6 ? `${id.substring(0, 4)} **** **** **${id.substring(id.length - 2)}` : ''
+			maskedName.value = maskName(name)
+			maskedId.value = maskId(id)
 			verified.value = true
+			realName.value = ''
+			idCard.value = ''
+			await loadVerifiedInfo(false)
 		} catch (e) {
 			const msg = errorMessage(e)
 			toast(msg != '' ? msg : '认证失败，请核对信息后重试')
@@ -162,18 +187,19 @@
 
 	// 参数：from=login 表示从登录流程进入；redirect 认证完成后要回到的页面
 	// 已实名用户仅展示脱敏值；查询失败仍可查看本地认证状态。
-	async function loadVerifiedInfo(): Promise<void> {
+	async function loadVerifiedInfo(reportError: boolean): Promise<void> {
 		try {
 			const info = await getRealNameInfo()
 			const name = jStr(info, 'realName')
 			const card = jStr(info, 'idCard')
-			if (name != '') maskedName.value = name.substring(0, 1) + '*'
-			if (card.length >= 6) maskedId.value = `${card.substring(0, 4)} **** **** **${card.substring(card.length - 2)}`
-		} catch (e) { toast('实名详情暂不可用') }
+			if (name != '') maskedName.value = maskName(name)
+			if (card != '') maskedId.value = maskId(card)
+			verifiedAt.value = jStr(info, 'authTime').replace('T', ' ').substring(0, 16)
+		} catch (e) { if (reportError) toast('实名详情暂不可用') }
 	}
 
 	onLoad((options: OnLoadOptions) => {
-		if (verified.value) loadVerifiedInfo()
+		if (verified.value) loadVerifiedInfo(true)
 		fromLogin.value = options['from'] == 'login'
 		redirect = options['redirect'] ?? ''
 	})
@@ -181,44 +207,49 @@
 
 <style lang="scss">
 	.page { background-color: $v4-page-bg-warm; }
-	.page-done { background-image: linear-gradient(to bottom, $v4-glow-warm, $v4-home-bg); }
+	.glow { position: absolute; top: 0; left: 0; right: 0; height: 720rpx; background-image: linear-gradient(to bottom, $v4-glow-warm, $v4-page-bg-warm); }
 	.body { padding: 8rpx 32rpx 0; }
-	.banner { flex-direction: row; align-items: center; padding: 32rpx; border-radius: 24rpx; background-image: linear-gradient(to right, $v4-ink-dark, $v4-brown-mid); }
-	.banner-icon { width: 64rpx; height: 48rpx; }
+	.banner { flex-direction: row; align-items: center; height: 144rpx; padding: 0 32rpx; border-radius: 12px; background-image: linear-gradient(to right, $v4-ink-dark, $v4-brown-mid); }
+	.banner-icon { width: 64rpx; height: 64rpx; }
 	.banner-info { flex: 1; margin-left: 24rpx; }
 	.banner-title { font-size: 28rpx; font-weight: 500; color: $v4-gold-badge; }
 	.banner-sub { margin-top: 6rpx; font-size: 24rpx; color: $v4-text-placeholder; }
-	.card { margin-top: 24rpx; padding: 0 32rpx; border-radius: 24rpx; background-color: $v2-card; }
+	.card { margin-top: 24rpx; padding: 0 32rpx; border-radius: 12px; background-color: $v2-card; box-shadow: 0 1px 2px rgba(0,0,0,0.04); }
 	.row { flex-direction: row; align-items: center; height: 102rpx; }
 	.row-line { border-bottom: 1rpx solid $v2-line; }
 	.label { width: 168rpx; font-size: 28rpx; color: $v4-text-2; white-space: nowrap; }
-	.value { flex: 1; font-size: 28rpx; color: $v2-text; }
-	.input { flex: 1; height: 100%; font-size: 28rpx; color: $v2-text; }
-	.placeholder { color: $v2-text-3; }
-	.note { margin: 12rpx 16rpx 0; font-size: 24rpx; color: $v2-text-3; }
+	.value { flex: 1; font-size: 28rpx; color: $v4-text-primary; }
+	.field { flex: 1; height: 100%; justify-content: center; }
+	.field-display { font-size: 28rpx; color: $v4-text-primary; }
+
+	.input { position: absolute; left: 0; right: 0; top: 0; bottom: 0; height: 100%; font-size: 28rpx; color: $v4-text-primary; }
+	.input-hidden { color: transparent; }
+	.placeholder { color: $v4-text-3; }
+	.note { margin: 10rpx 16rpx 0; line-height: 36rpx; font-size: 24rpx; color: $v4-text-3; }
+	.note-first { margin-top: 20rpx; }
 	.agree { flex-direction: row; align-items: center; margin: 28rpx 16rpx 0; }
-	.box { width: 30rpx; height: 30rpx; border-radius: 6rpx; border: 1rpx solid $v2-text; align-items: center; justify-content: center; }
+	.box { width: 22rpx; height: 22rpx; border-radius: 3px; border: 1rpx solid $v2-text; align-items: center; justify-content: center; }
 	.box-on { background-color: $v3-black; }
-	.box-mark { font-size: 20rpx; color: $color-white; }
+	.box-mark { font-size: 16rpx; color: $color-white; }
 	.agree-text { margin-left: 12rpx; font-size: 22rpx; color: $v2-text-2; }
 	.agree-link { font-size: 22rpx; color: $v2-gold; }
-	.skip { margin-top: 40rpx; text-align: center; font-size: 26rpx; color: $v2-text-3; }
+	.skip { margin-top: 40rpx; text-align: center; font-size: 26rpx; color: $v4-text-3; }
 	.bottom { position: fixed; left: 0; right: 0; bottom: 0; flex-direction: row; padding: 20rpx 32rpx 0; background-color: $v2-card; border-top: 1rpx solid $v2-line; }
 	.btn { flex: 1; height: 88rpx; border-radius: $radius-pill; align-items: center; justify-content: center; }
 	.btn-light { margin-right: 24rpx; background-color: $v2-card; border: 1rpx solid $v2-line; }
 	.btn-dark { background-color: $v3-black; }
 	.btn-off { opacity: 0.5; }
 	.btn-text { font-size: 32rpx; font-weight: 500; color: $color-white; }
-	.btn-text-dark { color: $v2-text; }
+	.btn-text-dark { color: $v4-text-primary; }
 	.done { align-items: center; padding: 16rpx 32rpx 0; }
 	.check { width: 128rpx; height: 128rpx; border-radius: 64rpx; background-color: $v3-black; align-items: center; justify-content: center; }
 	.check-icon { width: 64rpx; height: 64rpx; }
-	.done-title { margin-top: 32rpx; font-size: 40rpx; font-weight: 700; color: $v2-text; }
-	.done-desc { margin-top: 10rpx; font-size: 24rpx; color: $v2-text-2; }
-	.done-card { width: 686rpx; margin-top: 32rpx; padding: 18rpx 32rpx; }
-	.info-row { flex-direction: row; justify-content: space-between; align-items: center; height: 60rpx; }
+	.done-title { line-height: 56rpx; margin-top: 32rpx; font-size: 40rpx; font-weight: 700; color: $v4-text-primary; }
+	.done-desc { line-height: 36rpx; margin-top: 10rpx; font-size: 24rpx; color: $v2-text-2; }
+	.done-card { width: 686rpx; margin-top: 32rpx; padding: 15rpx 32rpx; }
+	.info-row { flex-direction: row; justify-content: space-between; align-items: center; height: 62rpx; }
 	.info-label { font-size: 24rpx; color: $v4-text-2; }
-	.info-value { font-size: 24rpx; color: $v2-text; }
+	.info-value { font-size: 24rpx; color: $v4-text-primary; }
 	.info-green { color: $v3-down; }
 	.done-btns { flex-direction: row; width: 686rpx; margin-top: 48rpx; }
 </style>
