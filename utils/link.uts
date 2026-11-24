@@ -6,6 +6,31 @@
  */
 const TAB_PAGES = ['/pages/home/index', '/pages/mall/index', '/pages/community/index', '/pages/mine/index']
 
+// 第三方签名链接只在内存里交接，路由解码不会改写链接中的百分号。
+const pendingWebUrls = new Map<string, string>()
+let nextWebId = 0
+
+// 保存原始地址，跳转失败时清除本次交接。
+export function openWebUrl(url: string, title: string) {
+	nextWebId++
+	const id = nextWebId.toString()
+	pendingWebUrls.set(id, url)
+	uni.navigateTo({
+		url: `/pages/common/webview?title=${encodeURIComponent(title)}&webId=${id}`,
+		fail: () => {
+			pendingWebUrls.delete(id)
+			uni.showToast({ title: '网页打开失败，请重试', icon: 'none' })
+		}
+	})
+}
+
+// 页面首次打开时取回并清除原始链接。
+export function takeWebUrl(id: string): string {
+	const url = pendingWebUrls.get(id) ?? ''
+	pendingWebUrls.delete(id)
+	return url
+}
+
 // 打开链接，成功返回 true
 export function openLink(link: string, title: string): boolean {
 	if (link.startsWith('http')) {

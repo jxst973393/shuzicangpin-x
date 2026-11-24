@@ -42,6 +42,7 @@
 
 <script setup lang="uts">
 	import { Wallet } from '@/types/index.uts'
+	import { openWebUrl } from '@/utils/link.uts'
 	import { getWallets, openWallet, PLATFORM_PROVIDER } from '@/api/wallet.uts'
 	import { getWenmaiPoints } from '@/api/shop.uts'
 	import { toast, errorMessage } from '@/utils/validate.uts'
@@ -105,7 +106,7 @@
 			const url = await openWallet(w.provider)
 			uni.hideLoading()
 			if (url != '') {
-				uni.navigateTo({ url: `/pages/common/webview?title=${encodeURIComponent(w.name)}&url=${encodeURIComponent(url)}` })
+				openWebUrl(url, w.name)
 			} else {
 				toast('正在更新开户状态')
 				load()

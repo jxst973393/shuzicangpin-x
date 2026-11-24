@@ -1,23 +1,63 @@
 <template>
-	<!-- 通用网页页：打开第三方页面（如钱包开户、支付收银台）。参数：url 网页地址，title 标题 -->
-	<view class="page">
+	<!-- 通用网页页：显示钱包开户、支付和客服等外部网页。 -->
+	<view class="page" :style="{ height: windowHeight + 'px' }">
 		<page-nav :title="title" />
-		<web-view v-if="url != ''" class="web" :src="url"></web-view>
+		<view v-if="errorText != ''" class="message">
+			<text class="description">{{ errorText }}</text>
+			<text v-if="url != ''" class="retry" @click="retry">重新加载</text>
+		</view>
+		<web-view v-else-if="url != ''" :key="attempt" class="web" :src="url" @error="onWebError" />
 	</view>
 </template>
 
 <script setup lang="uts">
-	// 页面标题与网页地址（均由跳转参数传入，已 encodeURIComponent）
+	import { takeWebUrl } from '@/utils/link.uts'
+
 	const title = ref('')
 	const url = ref('')
+	const errorText = ref('')
+	const attempt = ref(0)
+	const windowHeight = ref(uni.getWindowInfo().windowHeight)
 
+	// 页面参数可能已由路由解码；保留签名链接内部的转义字符。
+	function readUrl(value: string): string {
+		const raw = value.trim()
+		if (/^https?:\/\//i.test(raw)) return raw
+		try {
+			const decoded = decodeURIComponent(raw).trim()
+			if (/^https?:\/\//i.test(decoded)) return decoded
+		} catch (_) {}
+		return ''
+	}
+
+	// 外部页面导航失败时给出可操作的错误状态。
+	function onWebError() {
+		errorText.value = '网页加载失败，请检查网络或返回后重新获取链接。'
+	}
+
+	// 用户主动重试时重新创建 WebView。
+	function retry() {
+		attempt.value++
+		errorText.value = ''
+	}
+
+	// 从导航参数读取标题和网页地址。
 	onLoad((options: OnLoadOptions) => {
-		title.value = decodeURIComponent(options['title'] ?? '')
-		url.value = decodeURIComponent(options['url'] ?? '')
+		const rawTitle = options['title'] ?? ''
+		try { title.value = decodeURIComponent(rawTitle) } catch (_) { title.value = rawTitle }
+		const id = options['webId'] ?? ''
+		url.value = readUrl(id != '' ? takeWebUrl(id) : (options['url'] ?? ''))
+		if (url.value == '') errorText.value = '未获取到有效的网页地址，请返回后重试。'
 	})
+
+	// 窗口尺寸发生变化时更新网页可用空间。
+	onResize((_) => { windowHeight.value = uni.getWindowInfo().windowHeight })
 </script>
 
 <style lang="scss">
-	.page { flex: 1; background-color: $color-bg; }
-	.web { flex: 1; }
+	.page { background-color: $color-bg; }
+	.web { flex: 1; width: 100%; }
+	.message { flex: 1; align-items: center; justify-content: center; padding: 32rpx; }
+	.description { font-size: 28rpx; color: $v4-text-2; text-align: center; }
+	.retry { margin-top: 24rpx; padding: 16rpx 32rpx; font-size: 28rpx; color: $v4-text-primary; }
 </style>

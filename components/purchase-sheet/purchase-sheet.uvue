@@ -172,8 +172,9 @@
 
 <style lang="scss">
 	.mask { position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 300; background-color: $v4-scrim; justify-content: flex-end; }
-	.sheet-wrap { flex-direction: column; }
-	.guarantee-strip { flex-direction: row; align-items: center; justify-content: space-between; margin: 0 0 -24rpx; padding: 20rpx 28rpx 44rpx; border-top-left-radius: 36rpx; border-top-right-radius: 36rpx; background-color: $v4-gold-pale; }
+	/* 暖金底色延伸到订单面板圆角下方，避免透出遮罩。 */
+	.sheet-wrap { flex-direction: column; border-top-left-radius: 18px; border-top-right-radius: 18px; background-color: $v4-gold-pale; overflow: hidden; }
+	.guarantee-strip { flex-direction: row; align-items: center; justify-content: space-between; padding: 20rpx 28rpx; }
 	.guarantee-item { flex-direction: row; align-items: center; }
 	.guarantee-icon { width: 26rpx; height: 26rpx; margin-right: 6rpx; }
 	.guarantee-text { font-size: 22rpx; line-height: 30rpx; color: $v4-brown-deep; font-weight: 500; white-space: nowrap; }

@@ -48,7 +48,7 @@
 	}
 
 	// 是否已填写（手机号 + 密码 / 验证码），决定按钮是否可点的样式
-	const filled = computed((): boolean => phone.value.replace(/\s/g, '').length == 11 && (passwordEntry.value ? password.value != '' : code.value.length == 6))
+	const filled = computed((): boolean => checkPhone(phone.value) == '' && (passwordEntry.value ? checkLoginPassword(password.value) == '' : checkSmsCode(code.value) == ''))
 	// 回到一键登录
 	const toOneKey = () => {
 		const params: string[] = []
