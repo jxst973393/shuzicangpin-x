@@ -869,3 +869,5 @@ C04 话题与 C06 发布独立稿完成 375 点宽模拟器复拍。讨论区调
 2026-11-29：在「我的 → 图鉴」右上方新增「3D 鉴赏」，可选择随 App 打包的洛书、龙马、神龟。查看器按选择加载单个模型。Chrome 断网模式下从本地文件重新加载，三个模型均成功渲染并播放各自的内置动画。手机安装新版后仍需验证原生 WebView 的显示与手势。
 
 2026-11-30：修正底部悬浮 TabBar 在 iOS / 安卓 / 鸿蒙三端的安全距离（`utils/device.uts`、`components/tab-bar/tab-bar.uvue`、`App.uvue`）。去掉 `floatingBarBottom()` 原先从安全区减 `16rpx` 导致被三键虚拟导航栏遮挡的逻辑；同时兼容 `safeAreaInsets.bottom` 与 `windowHeight - safeArea.bottom`，有系统安全区时统一上移 `20rpx`，安卓 / 鸿蒙未上报安全区且窗口未扣除底栏时按至少 `56px / 112rpx` 保底避开三键虚拟按键；四个一级页统一使用响应式 `floatingBarBottom()`，并在启动、挂载及切回前台时重算安全区。待在 iOS、安卓（三键虚拟导航）、鸿蒙（三键虚拟导航）真机实测验证。
+
+2026-11-30：修复一轮非 UI 逻辑隐患（不动任何界面样式）：① 订单列表「继续转赠」改用 `switchTab` + 本地标记切到「我的 → 藏品展示」，并给 `listingUrl` 判空；② 全部 8 处 `uni.$off(event, null)` 改为传入具名回调精确解绑，避免返回子页误删父页监听；③ `utils/device.uts` 二级页 `SAFE_BOTTOM` 在安卓 / 鸿蒙未上报安全区且窗口未扣除底栏时按 48px 保底（iOS 与正常机型不变）；④ `utils/request.uts` 的 `postText` 补齐敏感字段日志过滤与 token 脱敏；⑤ 商城与我的页去掉 `getBoundingClientRectAsync()!` 强制解包。待真机回归验证。

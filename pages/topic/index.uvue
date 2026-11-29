@@ -187,14 +187,17 @@
 	const openProfile = (a: Author) => { uni.navigateTo({ url: `/pages/user/home?userId=${a.id}&from=community` }) }
 	const onLike = (p: Post) => { togglePostLike(p) }
 
+	// 监听发帖成功刷新当前话题讨论（保存引用便于精确解绑，避免影响社区页监听）
+	const onPostPublished = (_: any | null) => { loadPosts(true) }
+
 	// 参数：id 话题 ID，name 话题名
 	onLoad((options: OnLoadOptions) => {
 		topicId = options['id'] ?? ''
 		name.value = decodeURIComponent(options['name'] ?? '')
 		loadTopic().then(() => { loadPosts(true) })
-		uni.$on('post:published', (_: any | null) => { loadPosts(true) })
+		uni.$on('post:published', onPostPublished)
 	})
-	onUnload(() => { uni.$off('post:published', null) })
+	onUnload(() => { uni.$off('post:published', onPostPublished) })
 	onPullDownRefresh(() => {
 		loadPosts(true).then(() => { uni.stopPullDownRefresh() })
 	})

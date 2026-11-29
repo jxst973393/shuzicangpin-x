@@ -117,14 +117,16 @@
 	}
 
 	// 参数 tab：初始 Tab（selling / sold / wanting / wanted）
+	// 挂售详情里取消挂售后，回到本页刷新（保存引用便于精确解绑）
+	const onListingChanged = (_: any | null) => { load(true) }
+
 	onLoad((options: OnLoadOptions) => {
 		const t = options['tab'] ?? ''
 		if (t != '') tab.value = t
 		load(true)
-		// 挂售详情里取消挂售后，回到本页刷新
-		uni.$on('market:listingChanged', (_: any | null) => { load(true) })
+		uni.$on('market:listingChanged', onListingChanged)
 	})
-	onUnload(() => { uni.$off('market:listingChanged', null) })
+	onUnload(() => { uni.$off('market:listingChanged', onListingChanged) })
 	onPullDownRefresh(() => {
 		load(true).then(() => { uni.stopPullDownRefresh() })
 	})

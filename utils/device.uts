@@ -20,7 +20,18 @@ function calcTabbarBottom(sysBottom: number, screenHeight: number, windowHeight:
 	return Math.max(56, uni.rpx2px(112))
 }
 
-export const SAFE_BOTTOM: number = calcBottomInset(win.safeAreaInsets.bottom, win.safeArea.bottom, win.windowHeight)
+// 计算二级页 / 底部弹层安全区高度（px）：系统有上报时原样返回；iOS 无上报为 0；安卓 / 鸿蒙无上报且窗口未扣除底栏时按 48px 保底避开三键虚拟导航栏
+function calcSafeBottom(sysBottom: number, screenHeight: number, windowHeight: number, statusBarHeight: number, isIOS: boolean): number {
+	if (sysBottom > 0) return sysBottom
+	if (isIOS) return 0
+	const trimmed = screenHeight > 0 && windowHeight > 0 ? screenHeight - windowHeight : 0
+	if (trimmed >= statusBarHeight + 36) return 0
+	return 48
+}
+
+const initDev = uni.getDeviceInfo()
+const initIsIOS = (initDev.platform ?? '') == 'ios'
+export const SAFE_BOTTOM: number = calcSafeBottom(calcBottomInset(win.safeAreaInsets.bottom, win.safeArea.bottom, win.windowHeight), win.screenHeight, win.windowHeight, win.statusBarHeight, initIsIOS)
 
 // rpx 转 px（用于需要在脚本里计算尺寸的地方）
 export function rpx(v: number): number {

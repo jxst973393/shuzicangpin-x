@@ -94,14 +94,16 @@
 	}
 
 	// 参数 status：初始 Tab
+	// 订单详情里支付 / 取消 / 收货后刷新（保存引用便于精确解绑）
+	const onShopOrderChanged = (_: any | null) => { load(true) }
+
 	onLoad((options: OnLoadOptions) => {
 		const s = options['status'] ?? ''
 		if (s != '') status.value = s
 		load(true)
-		// 订单详情里支付 / 取消 / 收货后刷新
-		uni.$on('shopOrder:changed', (_: any | null) => { load(true) })
+		uni.$on('shopOrder:changed', onShopOrderChanged)
 	})
-	onUnload(() => { uni.$off('shopOrder:changed', null) })
+	onUnload(() => { uni.$off('shopOrder:changed', onShopOrderChanged) })
 	onPullDownRefresh(() => {
 		load(true).then(() => { uni.stopPullDownRefresh() })
 	})

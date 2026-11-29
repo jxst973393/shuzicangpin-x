@@ -341,24 +341,28 @@
 		})
 	}
 
+	// 地址页选择后回传（保存引用便于精确解绑）
+	const onAddressSelected = (a: any | null) => {
+		if (a == null) return
+		const o = a as Address
+		const text = `${addressText(o)}`
+		const phone = o.phone.length == 11 ? `${o.phone.substring(0, 3)} **** ${o.phone.substring(7)}` : o.phone
+		if (addressFor == 'receive') receiveAddress.value = text
+		else {
+			form.address = text
+			shipContact.value = o.name != '' ? `${o.name}  ${phone}`.trim() : phone
+		}
+	}
+
 	// 参数：orderId、type
 	onLoad((options: OnLoadOptions) => {
 		form.orderId = options['orderId'] ?? ''
 		type.value = options['type'] ?? 'refund'
 		form.type = type.value
 		load()
-		uni.$on('address:selected', (a: any | null) => {
-			const o = a as Address
-			const text = `${addressText(o)}`
-			const phone = o.phone.length == 11 ? `${o.phone.substring(0, 3)} **** ${o.phone.substring(7)}` : o.phone
-			if (addressFor == 'receive') receiveAddress.value = text
-			else {
-				form.address = text
-				shipContact.value = o.name != '' ? `${o.name}  ${phone}`.trim() : phone
-			}
-		})
+		uni.$on('address:selected', onAddressSelected)
 	})
-	onUnload(() => { uni.$off('address:selected', null) })
+	onUnload(() => { uni.$off('address:selected', onAddressSelected) })
 </script>
 
 <style lang="scss">

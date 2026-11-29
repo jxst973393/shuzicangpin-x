@@ -562,7 +562,9 @@
 		setTimeout(() => {
 			const el = tabsRef.value
 			if (el == null) return
-			el.getBoundingClientRectAsync()!.then((rect: DOMRect) => {
+			const task = el.getBoundingClientRectAsync()
+			if (task == null) return
+			task.then((rect: DOMRect) => {
 				tabsTop = rect.top + scrollTop
 				if (revealCollections) {
 					revealCollections = false
@@ -649,8 +651,23 @@
 		uni.stopPullDownRefresh()
 	}
 
-	// 每次显示时同步登录态：刚登录 → 加载数据；已退出/ token 失效 → 清空
+	// 每次显示时同步登录态：刚登录 → 加载数据；已退出/ token 失效 → 清空；处理 switchTab 跳转指定的子 Tab
 	onShow(() => {
+		const pendingTab = uni.getStorageSync('mine_pending_tab')
+		if (typeof pendingTab == 'string' && (pendingTab as string) == 'collections') {
+			uni.removeStorageSync('mine_pending_tab')
+			tab.value = 'collections'
+			revealCollections = true
+			if (loggedIn.value && user.value != null) {
+				ensureTabLoaded()
+				if (tabsTop > 0) {
+					revealCollections = false
+					uni.pageScrollTo({ scrollTop: Math.max(0, tabsTop - navHeight.value), duration: 0 })
+				} else {
+					measureTabs()
+				}
+			}
+		}
 		if (loggedIn.value && user.value == null) {
 			loadUser()
 			ensureTabLoaded()

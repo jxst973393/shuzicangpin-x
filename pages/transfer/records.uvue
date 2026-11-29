@@ -60,13 +60,16 @@
 	const toDetail = (r: TransferRecord) => { uni.navigateTo({ url: `/pages/transfer/detail?id=${r.id}&direction=${r.direction}` }) }
 
 	// 参数 tab
+	// 转赠记录变更后刷新（保存引用便于精确解绑）
+	const onTransferChanged = (_: any | null) => { load(true) }
+
 	onLoad((options: OnLoadOptions) => {
 		const t = options['tab'] ?? ''
 		if (t != '') tab.value = t
 		load(true)
-		uni.$on('transfer:recordChanged', (_: any | null) => { load(true) })
+		uni.$on('transfer:recordChanged', onTransferChanged)
 	})
-	onUnload(() => { uni.$off('transfer:recordChanged', null) })
+	onUnload(() => { uni.$off('transfer:recordChanged', onTransferChanged) })
 	onPullDownRefresh(() => {
 		load(true).then(() => { uni.stopPullDownRefresh() })
 	})

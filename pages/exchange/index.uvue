@@ -159,6 +159,11 @@
 		})
 	}
 
+	// 地址页选择后回传（保存引用便于精确解绑）
+	const onAddressSelected = (a: any | null) => {
+		if (a != null) showAddress(a as Address)
+	}
+
 	// 参数 id：藏品编号 ID
 	onLoad((options: OnLoadOptions) => {
 		itemId = options['id'] ?? ''
@@ -169,11 +174,9 @@
 		holdDate.value = decodeURIComponent(options['holdTime'] ?? '').slice(0, 10)
 		storyCover.value = decodeURIComponent(options['image'] ?? '')
 		load()
-		uni.$on('address:selected', (a: any | null) => {
-			showAddress(a as Address)
-		})
+		uni.$on('address:selected', onAddressSelected)
 	})
-	onUnload(() => { uni.$off('address:selected', null) })
+	onUnload(() => { uni.$off('address:selected', onAddressSelected) })
 </script>
 
 <style lang="scss">

@@ -640,14 +640,16 @@
 	}
 
 	// 参数：id 商品 ID，kind physical | wenmai
+	// 地址页选择后回传（保存引用便于精确解绑）
+	const onAddressSelected = (a: any | null) => {
+		if (a != null) setAddress(a as Address)
+	}
+
 	onLoad((options: OnLoadOptions) => {
 		goodsId = options['id'] ?? ''
 		kind.value = options['kind'] ?? 'physical'
 		load()
-		// 地址页选择后回传
-		uni.$on('address:selected', (a: any | null) => {
-			if (a != null) setAddress(a as Address)
-		})
+		uni.$on('address:selected', onAddressSelected)
 	})
 	onShow(() => {
 		pageVisible = true
@@ -658,7 +660,7 @@
 		else if (authState.token != '') loadAddress()
 	})
 	onHide(() => { pageVisible = false; stopClock() })
-	onUnload(() => { stopClock(); uni.$off('address:selected', null) })
+	onUnload(() => { stopClock(); uni.$off('address:selected', onAddressSelected) })
 </script>
 
 <style lang="scss">

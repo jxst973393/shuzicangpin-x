@@ -194,6 +194,7 @@ export function del(url: string, data: UTSJSONObject | null = null): Promise<any
 export function postText(url: string, data: UTSJSONObject | null = null): Promise<any | null> {
 	return new Promise<any | null>((resolve, reject) => {
 		const token = getToken()
+		const logBody = data?.get('captchaVerification') == null && data?.get('payPassword') == null
 		const header = {} as UTSJSONObject
 		header['Content-Type'] = 'application/json'
 		if (token != '') header['Authorization'] = `${TOKEN_PREFIX}${token}`
@@ -207,7 +208,7 @@ export function postText(url: string, data: UTSJSONObject | null = null): Promis
 			success: (res) => {
 				try {
 					const text = (res.data ?? '').trim()
-					if (API_LOG) console.log(`[API] POST ${url}`, data, '→', res.statusCode, text)
+					if (API_LOG && logBody) console.log(`[API] POST ${url}`, data, `[token ${maskToken(token)}]`, '→', res.statusCode, text)
 					if (res.statusCode == 401) { handleUnauthorized(); reject(new Error('登录已失效，请重新登录')); return }
 					if (text.startsWith('{')) {
 						const body = JSON.parse<UTSJSONObject>(text)

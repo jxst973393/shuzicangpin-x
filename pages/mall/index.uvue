@@ -208,7 +208,9 @@
 		setTimeout(() => {
 			const el = tabsRef.value
 			if (el == null) return
-			el.getBoundingClientRectAsync()!.then((rect: DOMRect) => {
+			const task = el.getBoundingClientRectAsync()
+			if (task == null) return
+			task.then((rect: DOMRect) => {
 				tabsTop = rect.top + scrollTop
 			})
 		}, 100)

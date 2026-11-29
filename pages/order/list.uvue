@@ -316,7 +316,11 @@
 
 	// 点卡片：进对应详情
 	const openRow = (r: OrderRow) => {
-		if (r.kind == 'listing') { uni.navigateTo({ url: r.listingUrl ?? '' }); return }
+		if (r.kind == 'listing') {
+			const url = r.listingUrl ?? ''
+			if (url != '') uni.navigateTo({ url: url })
+			return
+		}
 		if ((r.aftersaleQuery ?? '') != '') { uni.navigateTo({ url: `/pages/aftersale/progress?${r.aftersaleQuery}` }); return }
 		if (r.kind == 'collection') {
 			const order = collMap.get(r.key)
@@ -329,13 +333,21 @@
 
 	// 卡片按钮
 	const onAction = (r: OrderRow, key: string) => {
-		if (key == 'cancelListing') { uni.navigateTo({ url: `${r.listingUrl ?? ''}&cancel=1` }); return }
+		if (key == 'cancelListing') {
+			const url = r.listingUrl ?? ''
+			if (url != '') uni.navigateTo({ url: `${url}&cancel=1` })
+			return
+		}
 		if (key == 'buyProduct') { uni.navigateTo({ url: `/pages/goods/detail?id=${encodeURIComponent(r.productId ?? '')}&kind=physical` }); return }
 		if (key == 'materials' || key == 'progress') {
 			uni.navigateTo({ url: `/pages/aftersale/progress?${r.aftersaleQuery ?? ''}&view=${key}` })
 			return
 		}
-		if (key == 'chooseOwned') { uni.navigateTo({ url: '/pages/mine/index?tab=collections' }); return }
+		if (key == 'chooseOwned') {
+			uni.setStorageSync('mine_pending_tab', 'collections')
+			uni.switchTab({ url: '/pages/mine/index' })
+			return
+		}
 		if (key == 'receivedItem' && (r.itemId ?? '') != '') {
 			uni.navigateTo({ url: `/pages/collection/mine-detail?id=${encodeURIComponent(r.itemId ?? '')}` })
 			return

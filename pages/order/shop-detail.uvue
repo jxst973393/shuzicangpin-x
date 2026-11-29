@@ -472,6 +472,9 @@
 		if (o != null) uni.setClipboardData({ data: o.orderNo, success: (_) => { uni.showToast({ title: '已复制', icon: 'none' }) } })
 	}
 
+	// 地址页选择后回传（保存引用便于精确解绑）
+	const onAddressSelectedEvent = (a: any | null) => { if (a != null && addressFor != '') onAddressSelected(a as Address) }
+
 	// 参数 id
 	onLoad((options: OnLoadOptions) => {
 		orderId = decodeURIComponent(options['id'] ?? '')
@@ -481,13 +484,13 @@
 		promptPayment = options['pay'] == '1'
 		checkoutPayment.value = promptPayment && purchaseSource != ''
 		load()
-		uni.$on('address:selected', (a: any | null) => { if (addressFor != '') onAddressSelected(a as Address) })
+		uni.$on('address:selected', onAddressSelectedEvent)
 	})
 	// 从支付页返回时刷新状态
 	onShow(() => { if (order.value != null) load() })
 	onUnload(() => {
 		if (timer != 0) clearInterval(timer)
-		uni.$off('address:selected', null)
+		uni.$off('address:selected', onAddressSelectedEvent)
 	})
 </script>
 
