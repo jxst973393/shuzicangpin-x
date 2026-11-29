@@ -1,7 +1,7 @@
 <script setup lang="uts">
 	import { initAuth } from '@/utils/auth.uts'
 	import { checkUpdateOnLaunch } from '@/utils/app-update.uts'
-	import { initDuoLayout } from '@/utils/device.uts'
+	import { initDuoLayout, onDuoResize } from '@/utils/device.uts'
 
 	// 设计稿使用自定义 TabBar（components/tab-bar），隐藏原生 TabBar；
 	// onLaunch 时原生 TabBar 可能尚未创建，tab-bar 组件挂载后还会再隐藏一次
@@ -16,7 +16,11 @@
 		// 启动 2 秒后静默检查更新（等首页渲染完再弹窗）
 		setTimeout(() => { checkUpdateOnLaunch() }, 2000)
 	})
-	onShow(() => { hideNativeTabBar() })
+	onShow(() => {
+		hideNativeTabBar()
+		// 切回前台时重算安全区（兼容安卓 / 鸿蒙在系统设置中切换三键虚拟导航栏与手势导航）
+		onDuoResize()
+	})
 </script>
 
 <style>

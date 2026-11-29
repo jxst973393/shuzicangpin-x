@@ -19,7 +19,7 @@
 </template>
 
 <script setup lang="uts">
-	import { TABBAR_BOTTOM, floatingBarBottom, duoState, onDuoResize } from '@/utils/device.uts'
+	import { floatingBarBottom, duoState, onDuoResize } from '@/utils/device.uts'
 	import { requireLogin } from '@/utils/auth.uts'
 
 	// isTab：是否原生 Tab 页（是用 switchTab，否用 navigateTo）
@@ -33,8 +33,8 @@
 		{ key: 'community', text: '社区', path: '/pages/community/index', isTab: true },
 		{ key: 'mine', text: '我的', path: '/pages/mine/index', isTab: true }
 	]
-	// 胶囊距底：与 utils/device.uts 的 TABBAR_BOTTOM 保持统一（避开安卓底部虚拟按键与系统安全区）
-	const bottom = computed((): number => (props.current == 'community' || props.current == 'home' || props.current == 'mine') ? floatingBarBottom() : TABBAR_BOTTOM)
+	// 胶囊距底：四个一级页统一使用响应式的 floatingBarBottom()，保证 iOS / 安卓 / 鸿蒙底部安全区与三键虚拟导航栏均不遮挡
+	const bottom = computed((): number => floatingBarBottom())
 
 	// iPhone Duo 右侧竖列宽度（px）；0 表示普通手机，用底部导航
 	const side = computed((): number => duoState.side)
@@ -50,9 +50,10 @@
 		uni.navigateTo({ url: t.path })
 	}
 
-	// 隐藏原生 TabBar：App.uvue onLaunch 时原生 TabBar 可能尚未创建，挂载后再隐藏一次
+	// 隐藏原生 TabBar 并刷新一次安全区：App.uvue onLaunch 时原生 TabBar 或系统安全区可能尚未就绪
 	onMounted(() => {
 		uni.hideTabBar({ animation: false, fail: (_) => {} })
+		onDuoResize()
 	})
 
 	// iPhone Duo 展开 / 合上 / 旋转时页面尺寸变化，重新计算右侧竖列（见 utils/device.uts）
