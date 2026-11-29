@@ -6,6 +6,7 @@
 		<canvas id="handbook-gray" class="gray-canvas" :style="{ width: canvasSide + 'px', height: canvasSide + 'px' }" />
 		<view class="nav">
 			<view class="back" @click="back"><image class="back-img" src="/static/images/common/icon-back-white.png" mode="aspectFit" /></view>
+			<text class="local-models" @click="chooseLocalModel">3D 鉴赏</text>
 		</view>
 		<view class="head">
 			<!-- v4 题字「藏品图鉴」 -->
@@ -70,6 +71,20 @@
 	const windowHeight = ref(uni.getWindowInfo().windowHeight)
 	// 窗口尺寸变动时刷新页面最小高度。
 	onResize(() => { windowHeight.value = uni.getWindowInfo().windowHeight })
+
+	// 离线模型独立于持有状态和系列接口。
+	function chooseLocalModel() {
+		const names = ['洛书', '龙马', '神龟']
+		const ids = ['luoshu', 'longma', 'shengui']
+		uni.showActionSheet({
+			itemList: names,
+			success: (result) => {
+				const index = result.tapIndex
+				if (index < 0 || index >= ids.length) return
+				uni.navigateTo({ url: `/pages/common/model3d?local=${ids[index]}&title=${encodeURIComponent(names[index])}` })
+			}
+		})
+	}
 
 	const categories = ref<HandbookCategory[]>([])
 	const currentId = ref('')
@@ -239,7 +254,8 @@
 <style lang="scss">
 	.gray-canvas { position: absolute; left: -300px; top: 0;  }
 	.page { background-image: linear-gradient(to bottom, #2E241F, #130F0C); padding-bottom: 60rpx; }
-	.nav { height: 88rpx; }
+	.nav { height: 88rpx; flex-direction: row; align-items: center; justify-content: space-between; }
+	.local-models { padding: 20rpx 32rpx; font-size: 28rpx; color: $v4-gold-bright; }
 	.back { width: 96rpx; height: 88rpx; align-items: center; justify-content: center; }
 	.back-img { width: 30rpx; height: 42rpx; }
 	.head { padding: 8rpx 40rpx 0; }

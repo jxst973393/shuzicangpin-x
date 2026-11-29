@@ -1,14 +1,18 @@
 <template>
 	<!-- 3D 藏品展示（CLAUDE.md「3D 藏品展示」方案）：web-view 加载本地 static/3d/viewer.html（model-viewer，自动旋转 / 单指旋转 / 双指缩放）
 	     参数：src = GLB 地址（后端字段 modelUrl，需 https 且允许跨域），poster = 封面图，title = 标题
-	     入口：藏品详情封面右下角「3D」（modelUrl 为空时不显示） -->
-	<view class="page">
+	     本地模型从图鉴的「3D 鉴赏」进入；在线入口：藏品详情封面右下角「3D」（modelUrl 为空时不显示） -->
+	<view class="page" :style="{ height: windowHeight + 'px' }">
 		<page-nav :title="title" />
 		<web-view v-if="viewerUrl != ''" class="web" :src="viewerUrl"></web-view>
 	</view>
 </template>
 
 <script setup lang="uts">
+	const windowHeight = ref(uni.getWindowInfo().windowHeight)
+	// 屏幕尺寸变化时同步网页容器高度。
+	onResize(() => { windowHeight.value = uni.getWindowInfo().windowHeight })
+
 	const title = ref('3D 展示')
 	const viewerUrl = ref('')
 
@@ -16,6 +20,11 @@
 	onLoad((options: OnLoadOptions) => {
 		const t = decodeURIComponent(options['title'] ?? '')
 		if (t != '') title.value = t
+		const local = options['local'] ?? ''
+		if (local != '') {
+			viewerUrl.value = `/static/3d/viewer.html?local=${encodeURIComponent(local)}`
+			return
+		}
 		const src = options['src'] ?? ''
 		const poster = options['poster'] ?? ''
 		viewerUrl.value = `/static/3d/viewer.html?src=${src}&poster=${poster}`
@@ -23,6 +32,6 @@
 </script>
 
 <style lang="scss">
-	.page { flex: 1; background-color: $color-stage-bottom; }
-	.web { flex: 1; }
+	.page { background-color: $color-stage-bottom; }
+	.web { flex: 1; width: 100%; }
 </style>

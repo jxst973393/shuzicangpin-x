@@ -33,12 +33,24 @@
 		var mv = document.getElementById('mv')
 		var poster = param('poster')
 		if (poster) mv.setAttribute('poster', poster)
-		mv.setAttribute('src', param('src'))
 		// 加载失败显示提示
-		mv.addEventListener('error', function () {
+		function showError() {
 			document.getElementById('err').style.display = 'flex'
 			document.getElementById('tip').style.display = 'none'
-		})
+		}
+		mv.addEventListener('error', showError)
+		var local = param('local')
+		if (!local) {
+			mv.setAttribute('src', param('src'))
+		} else if (['luoshu', 'longma', 'shengui'].indexOf(local) !== -1) {
+			// 只加载选中的随包资源，避免 file 页面跨域读取 GLB。
+			var script = document.createElement('script')
+			script.onerror = showError
+			script.src = './models/' + local + '.js'
+			document.body.appendChild(script)
+		} else {
+			showError()
+		}
 	})()
 	</script>
 </body>
