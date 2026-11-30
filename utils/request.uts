@@ -99,6 +99,16 @@ function codeOf(body: UTSJSONObject | null): string {
 	return ''
 }
 
+// 后端或网络层的短信错误可能回显请求值，日志先移除敏感信息并限制长度。
+function smsLogText(text: string, data: UTSJSONObject | null, token: string): string {
+	let safe = text
+	const secrets = [token, data?.getString('phone') ?? '', data?.getString('captchaVerification') ?? '']
+	for (let i = 0; i < secrets.length; i++) {
+		if (secrets[i] != '') safe = safe.split(secrets[i]).join('***')
+	}
+	return safe.replace(/1[3-9]\d{9}/g, '***').replace(/[\r\n]+/g, ' ').substring(0, 200)
+}
+
 // token 失效：清登录态并跳登录页（登录页为栈底，登录后回首页）
 function handleUnauthorized() {
 	onUnauthorized()
@@ -118,7 +128,8 @@ function handleUnauthorized() {
 export function request(url: string, method: RequestMethod, data: UTSJSONObject | null, silent401: boolean = false): Promise<any | null> {
 	return new Promise<any | null>((resolve, reject) => {
 		const token = getToken()
-		const logBody = url != '/api/user/selectAuthInfo' && url != '/api/user/login' && data?.get('captchaVerification') == null && data?.get('payPassword') == null
+		const sms = method == 'POST' && url == '/api/user/sendMsg'
+		const logBody = !sms && url != '/api/user/selectAuthInfo' && url != '/api/user/login' && data?.get('captchaVerification') == null && data?.get('payPassword') == null
 		const header = {} as UTSJSONObject
 		header['Content-Type'] = 'application/json'
 		if (token != '') header['Authorization'] = `${TOKEN_PREFIX}${token}`
@@ -132,6 +143,11 @@ export function request(url: string, method: RequestMethod, data: UTSJSONObject 
 				// 回调内任何异常都要 reject，否则 Promise 永远不结束（页面一直转圈）
 				try {
 				const body = toBody(res.data)
+				if (API_LOG && sms) {
+					const code = codeOf(body)
+					const msg = body == null ? '非 JSON 响应' : (body.getString('msg') ?? body.getString('message') ?? '无')
+					console.log(`[短信] sendMsg HTTP=${res.statusCode} code=${code == '' ? '缺失' : smsLogText(code, data, token)} msg=${smsLogText(msg, data, token)}`)
+				}
 				// 返回的不是 JSON 对象（HTML 错误页、纯文本、数组等）：404 或网关错误页按「接口不存在」，其余按格式错误
 				if (body == null) {
 					const text = res.data != null ? (typeof res.data == 'string' ? (res.data as string) : (JSON.stringify(res.data) ?? '')) : ''
@@ -173,6 +189,7 @@ export function request(url: string, method: RequestMethod, data: UTSJSONObject 
 				}
 			},
 			fail: (err) => {
+				if (API_LOG && sms) console.log(`[短信] sendMsg HTTP=无响应 code=无 msg=${smsLogText(err.errMsg, data, token)}`)
 				if (API_LOG && logBody) console.log(`[API] ${method} ${url} 网络失败`, err)
 				reject(new Error('网络连接失败，请检查网络'))
 			}
